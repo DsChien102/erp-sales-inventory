@@ -81,11 +81,15 @@ function body(v) {
     }));
   }
   if (kind === 'empty' || kind === 'no-result') {
-    const ek = kind === 'empty' ? emptyKind(f) : 'no-result';
-    const head = ek === 'no-result'
+    // Sửa lỗi 5 (10-8l): rỗng do bộ lọc (không từ khoá) → "Không tìm thấy kết quả" + "Xóa lọc", không mời thêm đối tác.
+    const ek = kind === 'empty' ? (!f.query && filterCount(f) ? 'filtered' : emptyKind(f)) : 'no-result';
+    const head = ek === 'filtered'
+      ? [emptyMedia('searchOff'), emptyTitle('Không tìm thấy kết quả'), gap(8), emptyDesc('Không có KH & NCC khớp bộ lọc đang chọn.')]
+      : ek === 'no-result'
       ? [emptyMedia('search'), emptyTitle('Không tìm thấy kết quả'), gap(8), emptyDesc(`Thử kiểm tra lại từ khóa "${f.query}"\nhoặc bộ lọc.`)]
       : [emptyMedia('users'), emptyTitle('Chưa có KH & NCC'), gap(8), emptyDesc('Thêm đối tác để bắt đầu bán hàng,\nnhập hàng và quản lý công nợ.')];
-    const act = ek === 'no-result' ? `${gap(8)}${button('Xóa từ khóa', { variant: 'tertiary' })}`
+    const act = ek === 'filtered' ? `${gap(8)}${button('Xóa lọc', { variant: 'tertiary' })}`
+      : ek === 'no-result' ? `${gap(8)}${button('Xóa từ khóa', { variant: 'tertiary' })}`
       : v.canCreate ? `${gap(8)}${button('Thêm KH & NCC', { variant: 'tertiary' })}` : '';
     return stateCard(emptyState({ bg: 'surface', header: head, content: act }));
   }
@@ -117,23 +121,21 @@ export function listPageWeb(v, { sortOpen = false } = {}) {
 
 // ---------------------------------------------------------------- PT-02 Bộ lọc (hộp thoại web) — chip có dấu ✓ (chọn qua /impeccable live, 2026-11-27)
 // Hộp 520 (thay 480); mỗi nhóm có "Tất cả" (FR-02; "Vai trò giao dịch" thêm "Tất cả" cho đồng bộ); chip chọn có ✓;
-// "Tùy chọn" mở ô Từ ngày – Đến ngày ngay trong hộp; đầu hộp "N đang chọn"; chân cố định "Đặt lại" | "Áp dụng". iPhone giữ filterSheet (list.js).
+// Bỏ chip "Tùy chọn" (RPC chỉ nhận số ngày — 10-8l, chốt 2026-11-27); đầu hộp "N đang chọn"; chân cố định "Đặt lại" | "Áp dụng". iPhone: filterSheetMobile (list-mobile.js).
 const FILTER_GROUPS = [
   ['role', 'Vai trò giao dịch', [[null, 'Tất cả'], ['customer', 'Khách hàng'], ['supplier', 'Nhà cung cấp'], ['both', 'KH & NCC']]],
   ['type', 'Loại hồ sơ', [[null, 'Tất cả'], ['person', 'Cá nhân'], ['organization', 'Tổ chức']]],
   ['status', 'Trạng thái', [[null, 'Tất cả'], ['active', 'Đang hoạt động'], ['inactive', 'Ngừng hoạt động']]],
-  ['updated', 'Thời gian cập nhật', [[null, 'Tất cả'], [7, '7 ngày gần đây'], [30, '30 ngày gần đây'], ['custom', 'Tùy chọn']]],
+  ['updated', 'Thời gian cập nhật', [[null, 'Tất cả'], [7, '7 ngày gần đây'], [30, '30 ngày gần đây']]],
 ];
 
-/** sel: {role, type, status, updated} (updated: 7 | 30 | 'custom' | null). */
+/** sel: {role, type, status, updated} (updated: 7 | 30 | null). */
 export function filterDialogWeb(sel = {}) {
   const n = FILTER_GROUPS.filter(([k]) => sel[k] != null).length;
-  const chip = (on, l, ic) => `<button type="button" class="wpf-chip" aria-pressed="${on}">${on ? icon('check') : ic ? icon(ic) : ''}<span>${esc(l)}</span></button>`;
-  const range = sel.updated === 'custom'
-    ? '<div class="wpf-range"><label><span>Từ ngày</span><input type="text" placeholder="dd/mm/yyyy"></label><span class="wpf-range__dash">–</span><label><span>Đến ngày</span><input type="text" placeholder="dd/mm/yyyy"></label></div>' : '';
+  const chip = (on, l) => `<button type="button" class="wpf-chip" aria-pressed="${on}">${on ? icon('check') : ''}<span>${esc(l)}</span></button>`;
   return `<div class="wpf">
     <header class="wpf-head"><h2>Bộ lọc KH &amp; NCC</h2>${n ? `<span class="wpf-badge">${n} đang chọn</span>` : ''}</header>
-    ${FILTER_GROUPS.map(([k, label, opts]) => `<section class="wpf-s"><h3>${esc(label)}</h3><div class="wpf-chips">${opts.map(([v, l]) => chip((sel[k] ?? null) === v, l, v === 'custom' ? 'calendar' : '')).join('')}</div>${k === 'updated' ? range : ''}</section>`).join('')}
+    ${FILTER_GROUPS.map(([k, label, opts]) => `<section class="wpf-s"><h3>${esc(label)}</h3><div class="wpf-chips">${opts.map(([v, l]) => chip((sel[k] ?? null) === v, l)).join('')}</div></section>`).join('')}
     <footer class="wpf-foot"><button type="button" class="wpf-reset">Đặt lại</button><span class="wpf-grow"></span><button type="button" class="wp-btn wp-btn--primary">Áp dụng</button></footer>
   </div>`;
 }

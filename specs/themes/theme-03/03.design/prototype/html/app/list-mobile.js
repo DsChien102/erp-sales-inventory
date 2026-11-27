@@ -50,11 +50,15 @@ function body(v) {
     return `<div class="mp-error" role="alert"><span class="mp-error__media" aria-hidden="true">${icon('cloudOff')}</span><h2>Không tải được danh sách</h2><p>Vui lòng kiểm tra kết nối internet<br>hoặc thử lại sau.</p><button type="button" class="mp-error__btn">${icon('rotate')}<span>Thử lại</span></button></div>`;
   }
   if (kind === 'empty' || kind === 'no-result') {
-    const ek = kind === 'empty' ? emptyKind(f) : 'no-result';
-    const h = ek === 'no-result'
+    // Sửa lỗi 5 (10-8l): rỗng do bộ lọc (không từ khoá) → "Không tìm thấy kết quả" + "Xóa lọc", không mời thêm đối tác.
+    const ek = kind === 'empty' ? (!f.query && filterCount(f) ? 'filtered' : emptyKind(f)) : 'no-result';
+    const h = ek === 'filtered'
+      ? [emptyMedia('searchOff'), emptyTitle('Không tìm thấy kết quả'), gap(8), emptyDesc('Không có KH & NCC khớp bộ lọc đang chọn.')]
+      : ek === 'no-result'
       ? [emptyMedia('search'), emptyTitle('Không tìm thấy kết quả'), gap(8), emptyDesc(`Thử kiểm tra lại từ khóa "${f.query}"\nhoặc bộ lọc.`)]
       : [emptyMedia('users'), emptyTitle('Chưa có KH & NCC'), gap(8), emptyDesc('Thêm đối tác để bắt đầu bán hàng,\nnhập hàng và quản lý công nợ.')];
-    const act = ek === 'no-result' ? button('Xóa từ khóa', { variant: 'tertiary' }) : v.canCreate ? button('Thêm KH & NCC', { variant: 'tertiary' }) : '';
+    const act = ek === 'filtered' ? button('Xóa lọc', { variant: 'tertiary' })
+      : ek === 'no-result' ? button('Xóa từ khóa', { variant: 'tertiary' }) : v.canCreate ? button('Thêm KH & NCC', { variant: 'tertiary' }) : '';
     return `<div class="mp-scroll">${listHead(v)}${emptyState({ bg: 'surface', fill: false, header: h, content: act ? `${gap(8)}${act}` : '', cls: 'mp-empty' })}</div>`;
   }
   const more = kind === 'more' ? Array.from({ length: 2 }, skelRow).join('') : '';
@@ -81,19 +85,18 @@ export const noPermissionPageMobile = () => `<div class="t3-page mp-page mp-page
 /**
  * PT-02 Bộ lọc khổ iPhone (chọn qua /impeccable live 2026-11-27): đầu sheet "Bộ lọc KH & NCC" (18/700) + "Đặt lại" (tertiary) bên phải;
  * 4 nhóm cách bằng đường kẻ mảnh; mỗi nhóm có chip "Tất cả" (lệch đặc tả, giống web); chip chọn có ✓; chip thời gian tự xuống dòng
- * (không cắt chữ), "Tùy chọn" viền nét đứt; chân sheet một nút "Áp dụng". sel: {role, type, status, updated}.
+ * (không cắt chữ), bỏ chip "Tùy chọn" (10-8l); chân sheet một nút "Áp dụng". sel: {role, type, status, updated}.
  */
 export function filterSheetMobile(sel) {
   const chip = (on, label) => `<button type="button" role="radio" aria-checked="${on}">${on ? icon('check') : ''}<span>${esc(label)}</span></button>`;
-  const group = (title, opts, key, extra = '') => `<fieldset class="mf-group"><legend>${esc(title)}</legend><div class="mf-chips" role="radiogroup" aria-label="${esc(title)}">${opts.map(([val, l]) => chip((sel[key] ?? null) === val, l)).join('')}${extra}</div></fieldset>`;
-  const custom = `<button type="button" class="mf-custom">${icon('calendar')}<span>Tùy chọn</span></button>`;
+  const group = (title, opts, key) => `<fieldset class="mf-group"><legend>${esc(title)}</legend><div class="mf-chips" role="radiogroup" aria-label="${esc(title)}">${opts.map(([val, l]) => chip((sel[key] ?? null) === val, l)).join('')}</div></fieldset>`;
   return `<div class="mf">
     <header class="mf-head"><h2>Bộ lọc KH &amp; NCC</h2><button type="button" class="mf-reset">Đặt lại</button></header>
     <div class="mf-body">
       ${group('Vai trò giao dịch', [[null, 'Tất cả'], ['customer', 'Khách hàng'], ['supplier', 'Nhà cung cấp'], ['both', 'KH & NCC']], 'role')}
       ${group('Loại hồ sơ', [[null, 'Tất cả'], ['person', 'Cá nhân'], ['organization', 'Tổ chức']], 'type')}
       ${group('Trạng thái', [[null, 'Tất cả'], ['active', 'Đang hoạt động'], ['inactive', 'Ngừng hoạt động']], 'status')}
-      ${group('Thời gian cập nhật', [[null, 'Tất cả'], [7, '7 ngày gần đây'], [30, '30 ngày gần đây']], 'updated', custom)}
+      ${group('Thời gian cập nhật', [[null, 'Tất cả'], [7, '7 ngày gần đây'], [30, '30 ngày gần đây']], 'updated')}
     </div>
     <footer class="mf-foot">${button('Áp dụng', { full: true })}</footer>
   </div>`;

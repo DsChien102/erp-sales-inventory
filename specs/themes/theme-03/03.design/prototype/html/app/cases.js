@@ -19,7 +19,7 @@ export const SCREENS = [
       ['more', 'Đang tải thêm', 'Cuộn tới cuối: thêm khối xám dưới thẻ cuối (Flutter thêm 20 khối = pageSize).'],
       ['empty', 'Trống (L-03)', 'Hộp trắng (không viền) ở đầu vùng danh sách, không canh giữa dọc: "Chưa có KH & NCC" + mô tả + nút chữ "Thêm KH & NCC". Nút + nổi vẫn hiện.'],
       ['empty-no-create', 'Trống, không có quyền tạo', 'Không nút "Thêm KH & NCC", không nút +.'],
-      ['filter-empty', 'Lọc không ra kết quả', 'Đang lọc (không từ khoá) mà rỗng → vẫn hiện "Chưa có KH & NCC / Thêm đối tác để bắt đầu…" như chưa có đối tác nào; đầu danh sách ghi "0 kết quả phù hợp".'],
+      ['filter-empty', 'Lọc không ra kết quả', 'Đang lọc (không từ khoá) mà rỗng. Flutter cũ: hiện "Chưa có KH & NCC / Thêm đối tác để bắt đầu…" như chưa có đối tác nào. Web + iPhone (sửa lỗi 5, 10-8l): "Không tìm thấy kết quả" + "Không có KH & NCC khớp bộ lọc đang chọn." + nút chữ "Xóa lọc".'],
       ['no-result', 'Không kết quả (L-04)', '"Không tìm thấy kết quả" + câu có từ khoá + "Xóa từ khóa" (nút chữ).'],
       ['error', 'Lỗi tải (L-06)', 'Biểu tượng mây gạch nền đỏ nhạt, tiêu đề chữ đỏ, mô tả, "Thử lại" (nút chính) canh giữa vùng còn lại; ô tìm / chip / "Sắp xếp" vẫn bấm được. iPhone (thiết kế lại): ô tìm / lọc / chip mờ 40%; giữa màn vòng đỏ nhạt 72 + tiêu đề + câu + nút chính "Thử lại" có icon tải lại.'],
       ['view-only', 'Chỉ có quyền xem', 'Không có partner.create: không có nút +.'],
@@ -28,7 +28,7 @@ export const SCREENS = [
   },
   {
     id: 'filter', group: 'list', code: 'PT-02', title: 'Bộ lọc / Sắp xếp', route: '/partner', states: [
-      ['filter', 'Bộ lọc', 'Sheet không tiêu đề: "Bộ lọc KH & NCC" (H4), 4 nhóm chip; "Thời gian cập nhật" là 3 chip chia đều (iPhone: chữ bị cắt "…", chữ canh trái). "Tùy chọn" bấm không làm gì. Vai trò không có chip "Tất cả" (Trạng thái thì có). "Đặt lại" | "Áp dụng". iPhone: sheet mở trong vùng tab nên thanh dưới vẫn hiện, không bị phủ tối. Web (thiết kế lại, filterDialogWeb): hộp 520, mỗi nhóm có "Tất cả", chip chọn có ✓, đầu hộp "N đang chọn", "Tùy chọn" mở ô Từ ngày – Đến ngày trong hộp, chân cố định "Đặt lại" | "Áp dụng". iPhone (thiết kế lại, filterSheetMobile): tiêu đề 18 + "Đặt lại" góc phải; nhóm kẻ mảnh; mỗi nhóm có chip "Tất cả"; chip chọn có ✓; chip thời gian tự xuống dòng (không cắt chữ), "Tùy chọn" viền nét đứt; chân một nút "Áp dụng".'],
+      ['filter', 'Bộ lọc', 'Sheet không tiêu đề: "Bộ lọc KH & NCC" (H4), 4 nhóm chip; "Thời gian cập nhật" là 3 chip chia đều (iPhone: chữ bị cắt "…", chữ canh trái). "Tùy chọn" bấm không làm gì. Vai trò không có chip "Tất cả" (Trạng thái thì có). "Đặt lại" | "Áp dụng". iPhone: sheet mở trong vùng tab nên thanh dưới vẫn hiện, không bị phủ tối. Web (thiết kế lại, filterDialogWeb): hộp 520, mỗi nhóm có "Tất cả", chip chọn có ✓, đầu hộp "N đang chọn", bỏ chip "Tùy chọn" (10-8l: RPC chỉ nhận số ngày), chân cố định "Đặt lại" | "Áp dụng". iPhone (thiết kế lại, filterSheetMobile): tiêu đề 18 + "Đặt lại" góc phải; nhóm kẻ mảnh; mỗi nhóm có chip "Tất cả"; chip chọn có ✓; chip thời gian tự xuống dòng (không cắt chữ), không có "Tùy chọn"; chân một nút "Áp dụng".'],
       ['filter-selected', 'Bộ lọc đã chọn', 'Khách hàng + Tổ chức + Đang hoạt động + 7 ngày.'],
       ['sort', 'Sắp xếp', 'Web (thiết kế lại): menu thả xuống dưới nút sắp xếp của bảng, 4 lựa chọn, dấu ✓ ở lựa chọn đang dùng, chọn là áp (không "Áp dụng"). iPhone: Nhãn "Sắp xếp danh sách" + 4 radio (mỗi dòng cao 64 + khe 12) + "Áp dụng".'],
     ],

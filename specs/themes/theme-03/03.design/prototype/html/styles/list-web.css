@@ -64,8 +64,9 @@
 .wp-table tbody tr:hover { background: var(--c45-v2-neutral-50); }
 .wp-table tbody tr:focus-visible { outline: 2px solid var(--c45-v2-focus-ring); outline-offset: -2px; }
 .wp-table tbody tr[data-off] .wp-name b { color: var(--c45-v2-text-secondary); }
-.wp-table :is(th, td):nth-child(1) { width: 34%; } .wp-table :is(th, td):nth-child(2) { width: 13%; } .wp-table :is(th, td):nth-child(3) { width: 15%; }
-.wp-table :is(th, td):nth-child(4) { width: 15%; } .wp-table :is(th, td):nth-child(5) { width: 10%; }
+/* Cột cố định, tên giãn (10-8l Q: ở 1280 "Đang hoạt động" và ngày bị cắt "…"). */
+.wp-table :is(th, td):nth-child(2) { width: 140px; } .wp-table :is(th, td):nth-child(3) { width: 150px; }
+.wp-table :is(th, td):nth-child(4) { width: 150px; } .wp-table :is(th, td):nth-child(5) { width: 120px; } .wp-table :is(th, td):nth-child(6) { width: 160px; }
 .wp-name { display: flex; align-items: center; gap: var(--c45-v2-space-3); min-width: 0; }
 .wp-name > span:last-child { display: flex; flex-direction: column; min-width: 0; }
 .wp-name b, .wp-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -112,13 +113,6 @@
 .wpf-chip:hover { background: var(--c45-v2-neutral-50); }
 .wpf-chip[aria-pressed="true"] { padding-left: 10px; background: var(--c45-v2-surface-brand); border-color: var(--c45-v2-border-brand); color: var(--c45-v2-text-brand); }
 .wpf-chip .icon { font-size: 16px; }
-.wpf-range { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; }
-.wpf-range label { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-.wpf-range label span { font-size: 12px; line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
-.wpf-range input { height: 40px; padding: 0 12px; border: 1px solid var(--c45-v2-border-input); border-radius: var(--c45-v2-radius-input); font: inherit; font-family: var(--c45-v2-font-mono); font-size: 13px; color: var(--c45-v2-text-primary); caret-color: var(--c45-v2-action-primary-default); }
-.wpf-range input::placeholder { color: var(--c45-v2-text-muted); }
-.wpf-range input:focus { outline: 0; border-color: var(--c45-v2-action-primary-default); box-shadow: 0 0 0 3px var(--c45-v2-surface-success); }
-.wpf-range__dash { padding-bottom: 9px; color: var(--c45-v2-text-secondary); }
 .wpf-foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 12px 24px; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); border-radius: 0 0 var(--c45-v2-radius-sheet) var(--c45-v2-radius-sheet); }
 .wpf-grow { flex: 1; }
 .wpf-reset { height: 40px; margin-left: -12px; padding: 0 12px; border: 0; border-radius: var(--c45-v2-radius-button); background: transparent; color: var(--c45-v2-text-brand); font-size: 14px; font-weight: 600; cursor: pointer; }

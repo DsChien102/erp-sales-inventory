@@ -89,7 +89,6 @@
 .mf-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-default); font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
 .mf-chips button[aria-checked="true"] { padding-left: 10px; background: var(--c45-v2-surface-brand); border-color: var(--c45-v2-border-brand); color: var(--c45-v2-text-brand); }
 .mf-chips .icon { font-size: 16px; }
-.mf-chips .mf-custom { border-style: dashed; color: var(--c45-v2-text-secondary); }
 .mf-foot { padding: 12px 16px 16px; border-top: 1px solid var(--c45-v2-border-default); }
 
 /* PT-03 Thêm KH & NCC mới (createTypeSheetMobile) */
