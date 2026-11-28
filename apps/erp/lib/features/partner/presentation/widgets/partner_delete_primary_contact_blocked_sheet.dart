@@ -39,15 +39,7 @@ class PartnerDeletePrimaryContactBlockedSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: colors.borderDefault,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: VSpacing.space5),
+            const SizedBox(height: VSpacing.space2),
             VIcon(icon: VIcons.delete, size: 44, color: colors.danger),
             const SizedBox(height: VSpacing.space3),
             VText(

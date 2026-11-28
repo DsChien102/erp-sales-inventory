@@ -612,26 +612,27 @@ final appRouter = GoRouter(
                               showCreateSuccessToast: showCreateSuccessToast,
                               showTransformSuccessToast: showTransformSuccessToast,
                               onMutated: () => listCubit.fetchPartners(isRefresh: true),
-                              customerSection: (ctx, dto) =>
-                                  CustomerReceivableSummaryCard(customerId: dto.partnerId),
-                              supplierSection: (ctx, dto) => Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  SupplierProgramsSection(
-                                    partnerId: dto.partnerId,
+                              customerSection: (ctx, dto, layout) =>
+                                  CustomerReceivableSummaryCard(
+                                    customerId: dto.partnerId,
+                                    layout: layout,
                                   ),
-                                  const SizedBox(height: VSpacing.space4),
-                                  ReceiptHistorySection(
-                                    supplierId: dto.partnerId,
-                                    repository: getIt<GoodsReceiptRepository>(),
-                                    onViewAll: () => ctx.push(
-                                      '/warehouse/receipts?supplier_id=${dto.partnerId}',
-                                    ),
-                                    onOpenReceipt: (id) =>
-                                        ctx.push('/warehouse/receipts/$id'),
+                              supplierSections: (ctx, dto, layout) => [
+                                SupplierProgramsSection(
+                                  partnerId: dto.partnerId,
+                                  layout: layout,
+                                ),
+                                ReceiptHistorySection(
+                                  supplierId: dto.partnerId,
+                                  repository: getIt<GoodsReceiptRepository>(),
+                                  layout: layout,
+                                  onViewAll: () => ctx.push(
+                                    '/warehouse/receipts?supplier_id=${dto.partnerId}',
                                   ),
-                                ],
-                              ),
+                                  onOpenReceipt: (id) =>
+                                      ctx.push('/warehouse/receipts/$id'),
+                                ),
+                              ],
                             );
                           },
                         ),

@@ -139,3 +139,6 @@
 .mdc-warn { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid var(--c45-v2-border-warning); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-warning); }
 .mdc-warn .icon { flex: 0 0 auto; margin-top: 1px; font-size: 18px; color: var(--c45-v2-text-warning); }
 .mdc-warn p { margin: 0; font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-primary); }
+
+/* Toast nổi trên hàng nút đáy (khe 8) */
+.mdd ~ .t3-toast, .mdd ~ .t3-ttoast { bottom: 77px !important; }

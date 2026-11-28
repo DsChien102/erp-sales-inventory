@@ -6,6 +6,8 @@ import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
 import 'package:erp/features/inventory/presentation/supplier_program/supplier_programs_section.dart';
+import 'package:erp/core/widgets/profile_block/profile_block.dart';
+import 'package:erp/core/widgets/profile_block/profile_block_tag.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -234,6 +236,77 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Thử lại'), findsOneWidget);
+    });
+
+    testWidgets('programs: error shows Thử lại and retries', (tester) async {
+      fakeRepo.listError =
+          const AppException(InventoryErrorCode.contextInvalid);
+
+      await tester.pumpWidget(buildApp(partnerId: 'sup-1'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Không tải được chương trình ưu đãi.'), findsOneWidget);
+      fakeRepo.listError = null;
+      fakeRepo.rows = [
+        ProgramRow(
+          id: 'prog-1',
+          name: 'Mốc 1.000 hộp Q4',
+          supplierId: 'sup-1',
+          supplierName: 'NCC A',
+          kind: ProgramKind.volumeRebate,
+          status: ProgramStatus.active,
+          startedOn: DateTime.utc(2026, 11, 10),
+          productIds: const ['prod-1'],
+          productCount: 1,
+          commonUom: 'hộp',
+          tiers: const [],
+          targetQty: 1000,
+          rebatePercent: 5,
+          progressQty: 400,
+        ),
+      ];
+
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mốc 1.000 hộp Q4'), findsOneWidget);
+    });
+
+    testWidgets('programs: status tag uses the info tone for Đang chạy', (tester) async {
+      fakeRepo.rows = [
+        ProgramRow(
+          id: 'prog-1',
+          name: 'Mốc 1.000 hộp Q4',
+          supplierId: 'sup-1',
+          supplierName: 'NCC A',
+          kind: ProgramKind.volumeRebate,
+          status: ProgramStatus.active,
+          startedOn: DateTime.utc(2026, 11, 10),
+          productIds: const ['prod-1'],
+          productCount: 1,
+          commonUom: 'hộp',
+          tiers: const [],
+          targetQty: 1000,
+          rebatePercent: 5,
+          progressQty: 400,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightTheme,
+          home: const Scaffold(
+            body: SupplierProgramsSection(
+              partnerId: 'sup-1',
+              layout: ProfileBlockLayout.wide,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final tag = tester.widget<ProfileBlockTag>(find.byType(ProfileBlockTag));
+      expect(tag.label, 'Đang chạy');
+      expect(tag.tone, ProfileBlockTone.info);
     });
   });
 }

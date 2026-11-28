@@ -46,4 +46,27 @@ void main() {
     );
     expect(find.textContaining('Khách hàng này'), findsNothing);
   });
+
+  testWidgets('390: blocked sheets have no duplicate 40x4 drag handle', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: PartnerDeletePrimaryContactBlockedSheet(organizationName: 'ABC'),
+        ),
+      ),
+    );
+    final handles = find.byWidgetPredicate(
+      (w) => w is Container && w.constraints?.maxWidth == 40 && w.constraints?.maxHeight == 4,
+    );
+    expect(handles, findsNothing);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: PartnerTransformPrimaryContactBlockedSheet(organizationName: 'ABC'),
+        ),
+      ),
+    );
+    expect(handles, findsNothing);
+  });
 }

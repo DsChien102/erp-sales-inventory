@@ -84,9 +84,9 @@ void main() {
         home: PartnerDetailPage(
           partnerId: 'p-1',
           repository: repo,
-          supplierSection: (context, d) {
+          supplierSections: (context, d, layout) {
             calls++;
-            return const Text('SECTION_SUPPLIER');
+            return const [Text('SECTION_SUPPLIER')];
           },
         ),
       ),

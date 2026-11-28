@@ -1,137 +1,215 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/widgets/profile_block/profile_block.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
+import 'package:flutter/material.dart';
 
-import 'partner_detail_expandable_card.dart';
+import '../shared/partner_avatar.dart';
+import '../shared/partner_menu.dart';
+import '../shared/partner_status.dart';
+import 'partner_contact_add_method_sheet.dart';
 
-/// Card «Người liên hệ» (org) — preview + thêm / xem tất cả (S5).
+/// Card «Người liên hệ» (org) — luôn mở sẵn (Q2, Q11, Q12).
 class PartnerDetailContactsCard extends StatelessWidget {
   const PartnerDetailContactsCard({
     super.key,
     required this.dto,
-    this.onTapAdd,
+    this.layout = ProfileBlockLayout.narrow,
+    this.first = false,
+    this.onAdd,
     this.onTapViewAll,
-    this.initiallyExpanded = false,
   });
 
   final PartnerDetailDto dto;
-  final VoidCallback? onTapAdd;
+  final ProfileBlockLayout layout;
+  final bool first;
+  final ValueChanged<AddContactMethod?>? onAdd;
   final VoidCallback? onTapViewAll;
-  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
     final contacts = dto.contacts;
+    final isNarrow = layout == ProfileBlockLayout.narrow;
+    final showAdd = !dto.isSystem && onAdd != null;
 
-    return PartnerDetailExpandableCard(
-      title: 'Người liên hệ',
-      icon: VIcons.people,
-      initiallyExpanded: initiallyExpanded,
-      trailingWhenCollapsed: contacts.isEmpty
-          ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: colors.warning.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(VRadius.r8),
-              ),
-              child: VText(
-                'Chưa có',
-                style: VTypography.bodySmall.copyWith(
-                  color: colors.warning,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            )
-          : Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(VRadius.r8),
-              ),
-              child: VText(
-                '${contacts.length}',
-                style: VTypography.bodySmall.copyWith(
-                  color: colors.textSecondary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
+    final trailing = contacts.isEmpty
+        ? const PartnerStatusPill(label: 'Chưa có', tone: PartnerPillTone.warning)
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+            decoration: BoxDecoration(
+              color: colors.surfaceAlt,
+              borderRadius: BorderRadius.circular(VRadius.pill),
+            ),
+            child: Text(
+              '${contacts.length}',
+              style: VTypography.caption.copyWith(
+                color: colors.textSecondary,
+                fontWeight: FontWeight.w600,
               ),
             ),
+          );
+
+    return ProfileBlock(
+      layout: layout,
+      title: 'Người liên hệ',
+      icon: VIcons.people,
+      trailing: trailing,
+      first: first,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
           if (contacts.isEmpty)
             Padding(
-              padding: const EdgeInsets.only(bottom: VSpacing.space2),
-              child: VText(
+              padding: EdgeInsets.all(isNarrow ? VSpacing.space4 : 0),
+              child: Text(
                 'Chưa có người liên hệ.',
-                variant: VTextVariant.bodySmall,
-                color: colors.textSecondary,
+                style: VTypography.bodySmall.copyWith(color: colors.textSecondary),
               ),
             )
           else
-            _ContactsListBody(
-              contacts: contacts,
-              colors: colors,
+            Padding(
+              padding: EdgeInsets.all(isNarrow ? VSpacing.space4 : 0),
+              child: _ContactsListBody(contacts: contacts, colors: colors),
             ),
-          const SizedBox(height: VSpacing.space3),
-          Divider(color: colors.borderDefault, height: 1),
-          const SizedBox(height: VSpacing.space3),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              InkWell(
-                onTap: onTapAdd,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: VSpacing.space1),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      VIcon(
-                        icon: VIcons.addCircle,
-                        size: 16,
-                        color: colors.success,
+          if (showAdd || onTapViewAll != null) ...[
+            if (!isNarrow) const SizedBox(height: 14),
+            Divider(color: colors.borderDefault, height: 1),
+            if (isNarrow)
+              _NarrowActionsRow(
+                showAdd: showAdd,
+                onAdd: () => onAdd?.call(null),
+                onTapViewAll: onTapViewAll,
+                count: contacts.length,
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  runAlignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    if (showAdd)
+                      PartnerMenu(
+                        width: 280,
+                        alignEnd: false,
+                        entries: [
+                          PartnerMenuItem(
+                            label: 'Tạo người liên hệ mới',
+                            subtitle: 'Nhập thông tin người liên hệ mới cho tổ chức.',
+                            icon: VIcons.personAdd,
+                            onSelected: () => onAdd?.call(AddContactMethod.createNew),
+                          ),
+                          PartnerMenuItem(
+                            label: 'Chọn từ cá nhân có sẵn',
+                            subtitle: 'Gắn hồ sơ cá nhân đang có làm người liên hệ.',
+                            icon: VIcons.people,
+                            onSelected: () => onAdd?.call(AddContactMethod.selectExisting),
+                          ),
+                        ],
+                        anchorBuilder: (context, controller) => ProfileBlockLink(
+                          label: 'Thêm người liên hệ',
+                          icon: VIcons.addCircle,
+                          leadingIcon: true,
+                          onTap: () =>
+                              controller.isOpen ? controller.close() : controller.open(),
+                        ),
                       ),
-                      const SizedBox(width: VSpacing.space1),
-                      VText(
-                        'Thêm người liên hệ',
-                        variant: VTextVariant.bodyDefault,
-                        color: colors.success,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                    if (onTapViewAll != null)
+                      ProfileBlockLink(
+                        label: contacts.isEmpty ? 'Tất cả' : 'Xem tất cả (${contacts.length})',
+                        onTap: onTapViewAll!,
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-              if (onTapViewAll != null)
-                InkWell(
-                  onTap: onTapViewAll,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: VSpacing.space1),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        VText(
-                          contacts.isEmpty ? 'Tất cả' : 'Xem tất cả (${contacts.length})',
-                          color: colors.success,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const VGap.horizontalXs(),
-                        VIcon(
-                          icon: VIcons.chevronRight,
-                          size: 16,
-                          color: colors.success,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _NarrowActionsRow extends StatelessWidget {
+  const _NarrowActionsRow({
+    required this.showAdd,
+    required this.onAdd,
+    required this.onTapViewAll,
+    required this.count,
+  });
+
+  final bool showAdd;
+  final VoidCallback onAdd;
+  final VoidCallback? onTapViewAll;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.vColors;
+
+    return Row(
+      children: [
+        if (showAdd)
+          Expanded(
+            child: InkWell(
+              onTap: onAdd,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    VIcon(icon: VIcons.addCircle, size: 16, color: colors.textBrand),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Thêm người liên hệ',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: VTypography.bodySmall.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: colors.textBrand,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (showAdd && onTapViewAll != null)
+          Container(width: 1, height: 24, color: colors.borderDefault),
+        if (onTapViewAll != null)
+          Expanded(
+            child: InkWell(
+              onTap: onTapViewAll,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  mainAxisAlignment:
+                      showAdd ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        count == 0 ? 'Tất cả' : 'Xem tất cả ($count)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: VTypography.bodySmall.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: colors.textBrand,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    VIcon(icon: VIcons.chevronRight, size: 16, color: colors.textBrand),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -145,24 +223,6 @@ class _ContactsListBody extends StatelessWidget {
   final List<PartnerContactDto> contacts;
   final VColorScheme colors;
 
-  Widget _buildStatusTag(BuildContext context, String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(VRadius.r4),
-      ),
-      child: VText(
-        text,
-        style: VTypography.bodySmall.copyWith(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final sorted = List<PartnerContactDto>.from(contacts)
@@ -175,63 +235,46 @@ class _ContactsListBody extends StatelessWidget {
         for (var i = 0; i < displayContacts.length; i++) ...[
           if (i > 0) const SizedBox(height: VSpacing.space3),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              VAvatar(name: displayContacts[i].displayName, textSize: 14),
+              PartnerInitialsAvatar(name: displayContacts[i].displayName, size: 36),
               const SizedBox(width: VSpacing.space3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Flexible(
-                          child: VText(
-                            displayContacts[i].displayName,
-                            variant: VTextVariant.bodyDefault,
+                        Text(
+                          displayContacts[i].displayName,
+                          style: VTypography.bodyDefault.copyWith(
+                            fontWeight: FontWeight.w600,
                             color: colors.textPrimary,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
-                        if (displayContacts[i].isPrimary) ...[
-                          const SizedBox(width: VSpacing.space2),
-                          _buildStatusTag(context, 'Chính', colors.success),
-                        ],
-                        if (displayContacts[i].status == PartnerStatus.inactive) ...[
-                          const SizedBox(width: VSpacing.space2),
-                          _buildStatusTag(
-                            context,
-                            'Ngừng hoạt động',
-                            colors.warning,
+                        if (displayContacts[i].isPrimary)
+                          const PartnerStatusPill(
+                            label: 'Chính',
+                            tone: PartnerPillTone.success,
                           ),
-                        ],
+                        if (displayContacts[i].status == PartnerStatus.inactive)
+                          const PartnerStatusPill(
+                            label: 'Ngừng hoạt động',
+                            tone: PartnerPillTone.warning,
+                          ),
                       ],
                     ),
-                    if (displayContacts[i].contactRole != null &&
-                        displayContacts[i].contactRole!.isNotEmpty) ...[
-                      const VGap.xs(),
-                      VText(
-                        displayContacts[i].contactRole!,
-                        variant: VTextVariant.bodySmall,
-                        color: colors.textSecondary,
-                      ),
-                    ],
-                    if (displayContacts[i].phone != null &&
-                        displayContacts[i].phone!.isNotEmpty) ...[
-                      const VGap.xs(),
-                      VText(
-                        displayContacts[i].phone!,
-                        variant: VTextVariant.bodySmall,
-                        color: colors.textSecondary,
-                      ),
-                    ],
-                    if (displayContacts[i].email != null &&
-                        displayContacts[i].email!.isNotEmpty) ...[
-                      const VGap.xs(),
-                      VText(
-                        displayContacts[i].email!,
-                        variant: VTextVariant.bodySmall,
-                        color: colors.textSecondary,
+                    if (_contactMeta(displayContacts[i]).isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        _contactMeta(displayContacts[i]),
+                        style: VTypography.caption.copyWith(
+                          color: colors.textSecondary,
+                          height: 18 / 12,
+                        ),
                       ),
                     ],
                   ],
@@ -242,5 +285,13 @@ class _ContactsListBody extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  String _contactMeta(PartnerContactDto c) {
+    return [
+      if (c.contactRole != null && c.contactRole!.isNotEmpty) c.contactRole!,
+      if (c.phone != null && c.phone!.isNotEmpty) c.phone!,
+      if (c.email != null && c.email!.isNotEmpty) c.email!,
+    ].join(' · ');
   }
 }

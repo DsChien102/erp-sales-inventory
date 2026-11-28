@@ -122,24 +122,24 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 
 **Bố cục hồ sơ (PT-07)**
 
-35. **Web: hàng nút "Chỉnh sửa | Thao tác" không chạm hai mép cột.** Hàng nút nằm trong thân `VPageScaffold`, mà thân bị giới hạn cột 640 trong cột phải rộng 679, nên hai bên hở ~20 px nền xám. App bar thì kéo hết cột.
-36. **Toast đè lên hàng nút đáy.** Web: khung không có Scaffold, nên SnackBar hiện ở Scaffold của hồ sơ, sát đáy cột phải. iPhone: SnackBar hiện ở `ErpTabScaffold`, ngay trên thanh dưới. Cả hai đều che "Chỉnh sửa | Thao tác".
+35. **Web: hàng nút "Chỉnh sửa | Thao tác" không chạm hai mép cột.** Hàng nút nằm trong thân `VPageScaffold`, mà thân bị giới hạn cột 640 trong cột phải rộng 679, nên hai bên hở ~20 px nền xám. App bar thì kéo hết cột. *(sửa ở 10-8n: web bỏ hàng nút đáy)*
+36. **Toast đè lên hàng nút đáy.** Web: khung không có Scaffold, nên SnackBar hiện ở Scaffold của hồ sơ, sát đáy cột phải. iPhone: SnackBar hiện ở `ErpTabScaffold`, ngay trên thanh dưới. Cả hai đều che "Chỉnh sửa | Thao tác". *(sửa ở 10-8n: messenger riêng, iPhone nổi trên hàng nút, web góc dưới phải)*
 37. Ba kiểu nhãn trạng thái cho cùng một việc. Danh sách: `VBadge` bo tròn, cỡ thường / nhỏ. Đầu hồ sơ: `_StatusTag` bo 4, 11 px, nền 10%. Người liên hệ: "Chính" cùng kiểu `_StatusTag`. Nhãn nhỏ trên thẻ đóng: bo 8, 10 px.
-38. **Mọi thẻ thông tin đều đóng khi mở hồ sơ**, nên muốn xem SĐT phụ, email, địa chỉ… phải bấm từng thẻ. Thẻ đóng dùng mũi tên ›, giống thẻ điều hướng (Công nợ, Lịch sử thao tác).
+38. **Mọi thẻ thông tin đều đóng khi mở hồ sơ**, nên muốn xem SĐT phụ, email, địa chỉ… phải bấm từng thẻ. Thẻ đóng dùng mũi tên ›, giống thẻ điều hướng (Công nợ, Lịch sử thao tác). *(sửa ở 10-8n: mọi mục mở sẵn)*
 39. "Lịch sử thao tác " (thừa dấu cách cuối) dùng icon bánh răng (`VIcons.settings`).
 40. Thứ tự khối trộn lẫn: Công nợ (Theme 6) chen giữa "Thông tin" và "Người liên hệ"; khối NCC (Theme 7) nằm sau "Ghi chú". Ba khối ngoài mỗi khối một kiểu: Công nợ là thẻ viền nhạt có chevron; Chương trình ưu đãi là `VCard` viền đậm có đầu "Xem tất cả ›"; Lịch sử nhập hàng không có thẻ bọc, đầu H4 + nút link 44, mỗi phiếu một `VCard`.
-41. Lịch sử nhập hàng: ngày là chuỗi thô "2026-11-18", tiền "12.500.000 đ" (Công nợ "₫"). Chữ không màu DS (Text + VTypography không màu). Rỗng: một dòng `Text` mặc định đệm 8, không tiêu đề. **Lỗi tải hiện như rỗng.** Đang tải: vòng Material.
-42. Công nợ đang tải / lỗi → không vẽ gì, nhưng khe 8 phía sau vẫn còn (hai khe liền nhau). Lỗi không báo.
-43. Hai câu thiếu hoá đơn khác nhau: banner "Thiếu MST và địa chỉ hóa đơn. " (có dấu cách cuối), nhãn thẻ "Thiếu MST và địa chỉ" / "Thiếu MST, tên HĐ và địa chỉ". Hồ sơ ngừng hoạt động không hiện banner thiếu thông tin dù vẫn thiếu.
-44. Đối tác hệ thống "Mua lẻ / khác": không có hàng nút đáy (không có lối "Thao tác"), không có khối NCC dù có vai trò NCC. Thẻ Người liên hệ vẫn cho "Thêm người liên hệ". Nhãn đỏ "Thiếu MST, tên HĐ và địa chỉ" trên hồ sơ không sửa được.
+41. Lịch sử nhập hàng: ngày là chuỗi thô "2026-11-18", tiền "12.500.000 đ" (Công nợ "₫"). Chữ không màu DS (Text + VTypography không màu). Rỗng: một dòng `Text` mặc định đệm 8, không tiêu đề. **Lỗi tải hiện như rỗng.** Đang tải: vòng Material. *(sửa ở 10-8n: ngày dd/MM/yyyy, tiền ₫, lỗi có Thử lại)*
+42. Công nợ đang tải / lỗi → không vẽ gì, nhưng khe 8 phía sau vẫn còn (hai khe liền nhau). Lỗi không báo. *(sửa ở 10-8n: khe nằm trong ProfileBlock)*
+43. Hai câu thiếu hoá đơn khác nhau: banner "Thiếu MST và địa chỉ hóa đơn. " (có dấu cách cuối), nhãn thẻ "Thiếu MST và địa chỉ" / "Thiếu MST, tên HĐ và địa chỉ". Hồ sơ ngừng hoạt động không hiện banner thiếu thông tin dù vẫn thiếu. *(sửa ở 10-8n: bỏ dấu cách cuối)*
+44. Đối tác hệ thống "Mua lẻ / khác": không có hàng nút đáy (không có lối "Thao tác"), không có khối NCC dù có vai trò NCC. Thẻ Người liên hệ vẫn cho "Thêm người liên hệ". Nhãn đỏ "Thiếu MST, tên HĐ và địa chỉ" trên hồ sơ không sửa được. *(sửa ở 10-8n: ẩn "Thêm người liên hệ" khi đối tác hệ thống)*
 45. Trạng thái lỗi của hồ sơ dùng `PartnerDetailErrorState` riêng (hình ghép khiên + "?", tài liệu + kính lúp; nút viền rộng cố định 220). Danh sách dùng `VEmptyState` (nút chính, tiêu đề đỏ). Hai kiểu lỗi trong cùng khu.
 
 **Sheet thao tác (PT-07)**
 
 46. Sheet thao tác không có tiêu đề sheet; "Thao tác hồ sơ" là chữ H3 trong nội dung. Web: hộp thoại không tiêu đề nên có nút Đóng góc và đệm đôi. Mỗi thao tác là một thẻ có ›, thêm "Hủy" đầy ngang.
 47. **Xác nhận "Ngừng hoạt động" là nút xanh chính** (không cảnh báo màu); "Xóa hồ sơ" đỏ. Nút "Hủy" lúc chữ xanh (ngừng / kích hoạt), lúc chữ đen (xoá).
-48. Banner cảnh báo "đang là liên hệ chính" dùng `VBanner(title: '')`: hàng đầu chỉ có icon, câu thụt 32 xuống dòng dưới.
-49. Bốn kiểu đầu sheet xác nhận. Vòng tròn 64 (ngừng / kích hoạt / xoá). Icon cảnh báo trơ 56 (không xoá được vì có giao dịch). Icon thùng rác trơ 44 + **tay kéo tự vẽ 40 × 4** (không xoá được vì là liên hệ chính) → iPhone hiện hai tay kéo. Sheet xoá / chặn xoá có nút × riêng 32 → web thêm nút Đóng của hộp thoại thành hai ×.
+48. Banner cảnh báo "đang là liên hệ chính" dùng `VBanner(title: '')`: hàng đầu chỉ có icon, câu thụt 32 xuống dòng dưới. *(sửa ở 10-8n: câu cùng hàng icon)*
+49. Bốn kiểu đầu sheet xác nhận. Vòng tròn 64 (ngừng / kích hoạt / xoá). Icon cảnh báo trơ 56 (không xoá được vì có giao dịch). Icon thùng rác trơ 44 + **tay kéo tự vẽ 40 × 4** (không xoá được vì là liên hệ chính) → iPhone hiện hai tay kéo. Sheet xoá / chặn xoá có nút × riêng 32 → web thêm nút Đóng của hộp thoại thành hai ×. *(sửa ở 10-8n: bỏ tay kéo tự vẽ và nút × riêng 32)*
 50. Hai sheet cùng tiêu đề "Không thể xóa hồ sơ" khác icon, khe, màu.
 
 **Toast**
@@ -189,7 +189,7 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 73. Xác nhận là `Dialog` Material (cả iPhone), không phải sheet như mọi xác nhận khác. Tiêu đề canh giữa nhưng 3 câu canh trái.
 74. **Đang chuyển: lớp phủ màu `textPrimary` (gần đen, đặc)** che toàn thân, kèm vòng xoay xanh.
 75. Trùng SĐT từ máy chủ: quay về bước 1, lỗi dưới ô, không có banner, "Tiếp" vẫn bật. Lỗi ô thiếu: banner vàng + "Tiếp" mờ.
-76. Sheet "Không thể chuyển thành tổ chức" (mở từ PT-07) tự vẽ tay kéo 40 × 4 giống sheet chặn xoá, nên iPhone có hai tay kéo.
+76. Sheet "Không thể chuyển thành tổ chức" (mở từ PT-07) tự vẽ tay kéo 40 × 4 giống sheet chặn xoá, nên iPhone có hai tay kéo. *(sửa ở 10-8n: bỏ tay kéo tự vẽ)*
 77. Bước 2: hai khối "Trước / Sau khi chuyển" nền `surfaceAlt`, trùng màu nền trang (`background`), nên khối không thấy, chỉ còn tiêu đề trôi; thẻ "Người liên hệ chính" bên dưới không nằm trong khối nên lệch vào trái 12 px so với hai thẻ trên.
 
 ## Khác biệt có chủ đích với Flutter

@@ -48,7 +48,7 @@ void main() {
       expect(find.byKey(_detailKey), findsOneWidget);
       expect(find.byType(PartnerListPage), findsNothing);
 
-      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.tap(find.text('KH & NCC').first);
       await tester.pumpAndSettle();
 
       expect(partnerCurrentPath, '/partner');
@@ -63,7 +63,7 @@ void main() {
       expect(find.byKey(_detailKey), findsOneWidget);
       expect(partnerSearchCalls(repo), 1);
 
-      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.tap(find.text('KH & NCC').first);
       await tester.pumpAndSettle();
 
       expect(partnerCurrentPath, '/partner');
@@ -89,7 +89,7 @@ void main() {
       await tester.pumpAndSettle();
       tester.view.physicalSize = _wide;
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.tap(find.text('KH & NCC').first);
       await tester.pumpAndSettle();
       expect(partnerCurrentPath, '/partner');
       expect(tester.takeException(), isNull);
@@ -103,10 +103,10 @@ void main() {
         location: '/partner/p-person-1',
       );
       expect(
-        find.descendant(of: find.byType(PartnerDetailPage), matching: find.byTooltip('Quay lại')),
+        find.descendant(of: find.byType(PartnerDetailPage), matching: find.text('KH & NCC')),
         findsOneWidget,
       );
-      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.tap(find.text('KH & NCC').first);
       await tester.pumpAndSettle();
       expect(partnerCurrentPath, '/partner');
     });
@@ -138,7 +138,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Xóa hồ sơ'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('soft_delete_confirm')));
+      await tester.tap(find.text('Xóa hồ sơ').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 800));
 
@@ -158,7 +158,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ngừng hoạt động'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('deactivate_confirm')));
+      await tester.tap(find.text('Ngừng hoạt động').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 800));
 
@@ -215,7 +215,7 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 6));
     });
 
-    testWidgets('1280: sheet thao tác trong hồ sơ là VSheetDialog, Esc đóng', (tester) async {
+    testWidgets('1280: thao tác trong hồ sơ là PartnerMenu, Esc đóng', (tester) async {
       await pumpPartnerApp(
         tester,
         repo: FakePartnerRepository(scenario: FakePartnerScenario.detailPersonActive),
@@ -225,12 +225,12 @@ void main() {
 
       await tester.tap(find.textContaining('Thao tác'));
       await tester.pumpAndSettle();
-      expect(find.byType(VSheetDialog), findsOneWidget);
+      expect(find.text('Xóa hồ sơ'), findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
-      expect(find.byType(VSheetDialog), findsNothing);
+      expect(find.text('Xóa hồ sơ'), findsNothing);
     });
   });
 

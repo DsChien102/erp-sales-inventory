@@ -51,23 +51,7 @@ class _PartnerSoftDeleteConfirmationSheetState extends State<PartnerSoftDeleteCo
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: IconButton(
-                  key: const Key('soft_delete_close'),
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: VIcon(
-                    icon: VIcons.close,
-                    color: colors.textMuted,
-                  ),
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                ),
-              ),
+              const SizedBox(height: VSpacing.space2),
               Align(
                 child: VIconBox(
                   icon: VIcons.delete,

@@ -2,6 +2,7 @@
 //
 // `partner_rules.dart`: bảng ca giữ nguyên hành vi của module cũ (đã xoá ở 4-C).
 import 'package:erp/core/errors/app_exception.dart';
+import 'package:erp/features/partner/data/models/partner_detail.dart';
 import 'package:erp/features/partner/data/models/partner_enums.dart';
 import 'package:erp/features/partner/data/models/partner_inputs.dart';
 import 'package:erp/features/partner/logic/partner_rules.dart';
@@ -180,6 +181,151 @@ void main() {
         () => PartnerRules.checkProfileMatchesType(PartnerType.person, organization: _newOrg()),
         _validation(),
       );
+    });
+  });
+
+  group('partnerMissingDescription & partnerDetailHasSideColumn', () {
+    test('missing description has no trailing space; null when complete', () {
+      const complete = PartnerDetailDto(
+        partnerId: 'p-1',
+        partnerType: PartnerType.person,
+        status: PartnerStatus.active,
+        displayName: 'A',
+        roles: [PartnerRoleType.customer],
+        availableActions: [],
+        expectedVersion: 1,
+        personProfile: PersonProfileDto(
+          fullName: 'A',
+          phone: '0901234567',
+          taxCode: '0101234567',
+          invoice: InvoiceProfileInput(invoiceAddress: '1 Lê Lợi'),
+        ),
+      );
+      expect(partnerMissingDescription(complete), isNull);
+
+      const missing = PartnerDetailDto(
+        partnerId: 'p-2',
+        partnerType: PartnerType.person,
+        status: PartnerStatus.active,
+        displayName: 'B',
+        roles: [PartnerRoleType.customer],
+        availableActions: [],
+        expectedVersion: 1,
+        personProfile: PersonProfileDto(fullName: 'B', phone: '0901234567'),
+      );
+      expect(partnerMissingDescription(missing), 'Thiếu MST và địa chỉ hóa đơn.');
+      expect(partnerMissingDescription(missing)!.endsWith(' '), isFalse);
+    });
+
+    test('side column is decided by type and roles, not by loading', () {
+      const personCustomer = PartnerDetailDto(
+        partnerId: 'p-1',
+        partnerType: PartnerType.person,
+        status: PartnerStatus.active,
+        displayName: 'A',
+        roles: [PartnerRoleType.customer],
+        availableActions: [],
+        expectedVersion: 1,
+      );
+      expect(
+        partnerDetailHasSideColumn(
+          personCustomer,
+          hasCustomerSection: true,
+          hasSupplierSections: false,
+        ),
+        isTrue,
+      );
+      expect(
+        partnerDetailHasSideColumn(
+          personCustomer,
+          hasCustomerSection: false,
+          hasSupplierSections: false,
+        ),
+        isFalse,
+      );
+
+      const sysCustomer = PartnerDetailDto(
+        partnerId: 'p-sys',
+        partnerType: PartnerType.person,
+        status: PartnerStatus.active,
+        displayName: 'Khách lẻ',
+        roles: [PartnerRoleType.customer],
+        availableActions: [],
+        expectedVersion: 1,
+        isSystem: true,
+      );
+      expect(
+        partnerDetailHasSideColumn(
+          sysCustomer,
+          hasCustomerSection: true,
+          hasSupplierSections: true,
+        ),
+        isFalse,
+      );
+
+      const orgNoRole = PartnerDetailDto(
+        partnerId: 'o-1',
+        partnerType: PartnerType.organization,
+        status: PartnerStatus.active,
+        displayName: 'Org',
+        roles: [],
+        availableActions: [],
+        expectedVersion: 1,
+      );
+      expect(
+        partnerDetailHasSideColumn(
+          orgNoRole,
+          hasCustomerSection: false,
+          hasSupplierSections: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('actions for person / organization / inactive / no permission', () {
+      const personActive = PartnerDetailDto(
+        partnerId: 'p-1',
+        partnerType: PartnerType.person,
+        status: PartnerStatus.active,
+        displayName: 'A',
+        roles: [PartnerRoleType.customer],
+        availableActions: [
+          PartnerAvailableAction.transform,
+          PartnerAvailableAction.deactivate,
+          PartnerAvailableAction.delete,
+        ],
+        expectedVersion: 1,
+      );
+      expect(partnerDetailActionsFor(personActive), [
+        PartnerDetailAction.transform,
+        PartnerDetailAction.toggleStatus,
+        PartnerDetailAction.delete,
+      ]);
+
+      const orgInactive = PartnerDetailDto(
+        partnerId: 'o-1',
+        partnerType: PartnerType.organization,
+        status: PartnerStatus.inactive,
+        displayName: 'Org',
+        roles: [PartnerRoleType.customer],
+        availableActions: [
+          PartnerAvailableAction.transform,
+          PartnerAvailableAction.reactivate,
+        ],
+        expectedVersion: 1,
+      );
+      expect(partnerDetailActionsFor(orgInactive), [PartnerDetailAction.toggleStatus]);
+
+      const noPerm = PartnerDetailDto(
+        partnerId: 'p-2',
+        partnerType: PartnerType.person,
+        status: PartnerStatus.active,
+        displayName: 'B',
+        roles: [PartnerRoleType.customer],
+        availableActions: [PartnerAvailableAction.viewHistory],
+        expectedVersion: 1,
+      );
+      expect(partnerDetailActionsFor(noPerm), isEmpty);
     });
   });
 }

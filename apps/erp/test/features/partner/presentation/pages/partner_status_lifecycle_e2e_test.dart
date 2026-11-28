@@ -11,7 +11,6 @@ import '../../../../core/session/fake_session_repository.dart';
 import 'package:erp/core/session/session_store.dart';
 import 'package:erp/core/session/models/session_principal.dart';
 import '../../support/fake_partner_repository.dart';
-import 'package:erp/features/partner/presentation.dart';
 
 void main() {
   final getIt = GetIt.instance;
@@ -105,7 +104,7 @@ void main() {
 
       expect(find.text('Ngừng hoạt động'), findsWidgets);
       expect(
-        find.text(PartnerDetailInactiveBanner.message),
+        find.text('KH & NCC này sẽ không được chọn cho giao dịch mới.'),
         findsOneWidget,
       );
       expect(find.byKey(const Key('wgt_e02_u01_fr02_01')), findsOneWidget);

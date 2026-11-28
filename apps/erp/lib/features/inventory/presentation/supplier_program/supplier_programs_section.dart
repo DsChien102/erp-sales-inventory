@@ -1,19 +1,22 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
+import 'package:erp/core/widgets/profile_block/profile_block.dart';
+import 'package:erp/core/widgets/profile_block/profile_block_tag.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
 import 'package:erp/features/inventory/logic/supplier_program/supplier_program_rules.dart';
-import 'package:erp/features/inventory/presentation/patterns/k6_task_list.dart';
 import 'package:erp/features/inventory/presentation/supplier_program/program_row_below.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
 
 class SupplierProgramsSection extends StatefulWidget {
   final String partnerId;
+  final ProfileBlockLayout layout;
 
   const SupplierProgramsSection({
     super.key,
     required this.partnerId,
+    this.layout = ProfileBlockLayout.narrow,
   });
 
   @override
@@ -76,129 +79,152 @@ class _SupplierProgramsSectionState extends State<SupplierProgramsSection> {
     }
   }
 
+  ProfileBlockTone _toneFor(ProgramStatus status) => switch (status) {
+        ProgramStatus.active => ProfileBlockTone.info,
+        ProgramStatus.reached => ProfileBlockTone.warning,
+        ProgramStatus.recorded || ProgramStatus.ended => ProfileBlockTone.success,
+      };
+
   @override
   Widget build(BuildContext context) {
     if (!getIt.isRegistered<SupplierProgramRepository>()) {
       return const SizedBox.shrink();
     }
     final colors = context.vColors;
+    final isNarrow = widget.layout == ProfileBlockLayout.narrow;
 
-    return VCard(
-      padding: const EdgeInsets.all(VSpacing.space4),
-      child: Column(
+    Widget body;
+    if (_loading) {
+      body = Padding(
+        padding: EdgeInsets.all(isNarrow ? VSpacing.space4 : 0),
+        child: const VSkeleton(height: 44, width: double.infinity),
+      );
+    } else if (_hasError) {
+      body = Padding(
+        padding: EdgeInsets.all(isNarrow ? VSpacing.space4 : 0),
+        child: Row(
+          children: [
+            Expanded(
+              child: VText(
+                'Không tải được chương trình ưu đãi.',
+                variant: VTextVariant.bodySmall,
+                color: colors.textSecondary,
+              ),
+            ),
+            VButton(
+              label: 'Thử lại',
+              variant: VButtonVariant.tertiary,
+              onPressed: _load,
+            ),
+          ],
+        ),
+      );
+    } else if (_programs.isEmpty) {
+      body = Padding(
+        padding: EdgeInsets.all(isNarrow ? VSpacing.space4 : 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VText(
+              'Chưa có chương trình đang chạy.',
+              variant: VTextVariant.bodySmall,
+              color: colors.textSecondary,
+            ),
+            const SizedBox(height: VSpacing.space2),
+            VButton(
+              label: 'Tạo chương trình',
+              variant: VButtonVariant.tertiary,
+              leading: VIcons.add,
+              onPressed: () async {
+                await context.push(
+                  '/warehouse/supplier-programs/new?supplierId=${widget.partnerId}',
+                );
+                if (mounted) _load();
+              },
+            ),
+          ],
+        ),
+      );
+    } else {
+      body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: VText(
-                  'Chương trình ưu đãi',
-                  variant: VTextVariant.bodyDefault,
-                  color: colors.textPrimary,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+          for (var i = 0; i < _programs.length; i++) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: colors.borderDefault),
+            InkWell(
+              onTap: () async {
+                await context.push(
+                  '/warehouse/supplier-programs/${_programs[i].id}',
+                );
+                if (mounted) _load();
+              },
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isNarrow ? VSpacing.space4 : 0,
+                  vertical: isNarrow ? 12 : 10,
                 ),
-              ),
-              InkWell(
-                onTap: () async {
-                  await context.push(
-                    '/warehouse/supplier-programs?supplierId=${widget.partnerId}',
-                  );
-                  if (mounted) _load();
-                },
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    VText(
-                      'Xem tất cả',
-                      variant: VTextVariant.bodySmall,
-                      color: colors.primary,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _programs[i].name,
+                                style: VTypography.bodyDefault.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                programKindShort(_programs[i].kind),
+                                style: VTypography.bodySmall.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: VSpacing.space2),
+                        ProfileBlockTag(
+                          label: programStatusLabel(_programs[i].status),
+                          tone: _toneFor(_programs[i].status),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: VSpacing.space1),
-                    VIcon(
-                      icon: VIcons.chevronRight,
-                      size: 16,
-                      color: colors.primary,
-                    ),
+                    const SizedBox(height: 4),
+                    ProgramRowBelow(_programs[i]),
                   ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: VSpacing.space3),
-          if (_loading)
-            const VSkeleton(height: 44, width: double.infinity)
-          else if (_hasError)
-            Row(
-              children: [
-                Expanded(
-                  child: VText(
-                    'Không tải được chương trình ưu đãi.',
-                    variant: VTextVariant.bodySmall,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                VButton(
-                  label: 'Thử lại',
-                  variant: VButtonVariant.tertiary,
-                  onPressed: _load,
-                ),
-              ],
-            )
-          else if (_programs.isEmpty)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                VText(
-                  'Chưa có chương trình đang chạy.',
-                  variant: VTextVariant.bodySmall,
-                  color: colors.textSecondary,
-                ),
-                const SizedBox(height: VSpacing.space2),
-                VButton(
-                  label: 'Tạo chương trình',
-                  variant: VButtonVariant.tertiary,
-                  leading: VIcons.add,
-                  onPressed: () async {
-                    await context.push(
-                      '/warehouse/supplier-programs/new?supplierId=${widget.partnerId}',
-                    );
-                    if (mounted) _load();
-                  },
-                ),
-              ],
-            )
-          else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < _programs.length; i++) ...[
-                  K6TaskRow(
-                    title: _programs[i].name,
-                    subtitle: programKindShort(_programs[i].kind),
-                    status: K6Status(
-                      label: programStatusLabel(_programs[i].status),
-                      tone: programStatusTone(_programs[i].status),
-                    ),
-                    below: ProgramRowBelow(_programs[i]),
-                    onTap: () async {
-                      await context.push(
-                        '/warehouse/supplier-programs/${_programs[i].id}',
-                      );
-                      if (mounted) _load();
-                    },
-                  ),
-                  if (i < _programs.length - 1)
-                    const SizedBox(height: VSpacing.space2),
-                ],
-              ],
             ),
+          ],
         ],
+      );
+    }
+
+    return ProfileBlock(
+      layout: widget.layout,
+      title: 'Chương trình ưu đãi',
+      icon: VIcons.tag,
+      trailing: ProfileBlockLink(
+        label: 'Xem tất cả',
+        onTap: () async {
+          await context.push(
+            '/warehouse/supplier-programs?supplierId=${widget.partnerId}',
+          );
+          if (mounted) _load();
+        },
       ),
+      child: body,
     );
   }
 }
-

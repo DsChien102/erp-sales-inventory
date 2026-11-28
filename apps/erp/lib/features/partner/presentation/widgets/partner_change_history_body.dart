@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:erp/features/partner/presentation.dart';
-
-import 'partner_change_history_card.dart';
+import 'package:flutter/material.dart';
 
 class PartnerChangeHistoryBody extends StatelessWidget {
   const PartnerChangeHistoryBody({
@@ -71,19 +70,13 @@ class PartnerChangeHistoryBody extends StatelessWidget {
       );
     }
 
-    return RefreshIndicator(
+    if (isWideLayout(context)) {
+      return PartnerHistoryWide(entries: state.items);
+    }
+
+    return PartnerHistoryNarrow(
+      entries: state.items,
       onRefresh: onRefresh,
-      child: VPagePadding(
-        vertical: VSpacing.md,
-        applyBottomSafeArea: true,
-        child: ListView.separated(
-          itemCount: state.items.length,
-          separatorBuilder: (_, _) => const VGap.sm(),
-          itemBuilder: (context, index) => PartnerChangeHistoryCard(
-            entry: state.items[index],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -69,7 +69,7 @@ void main() {
         home: PartnerDetailPage(
           partnerId: 'p-1',
           repository: repo,
-          customerSection: (context, d) {
+          customerSection: (context, d, layout) {
             calls++;
             return const Text('SECTION_CUSTOMER');
           },

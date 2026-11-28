@@ -149,6 +149,9 @@
 .wh-reason { margin: 6px 0 0; font-size: 13px; font-style: italic; color: var(--c45-v2-text-secondary); }
 .wh-by { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 12px; color: var(--c45-v2-text-secondary); }
 
+/* Toast góc dưới phải vùng nội dung, rộng 360, cách mép 24 */
+.wd ~ .t3-toast, .wd ~ .t3-ttoast { left: auto; right: 24px; bottom: 24px !important; width: 360px; }
+
 /* ---------- PT-08 Người liên hệ — bảng (app/contacts-web.js) */
 .wcn { background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-primary); font-size: 14px; line-height: 22px; font-weight: 500; font-feature-settings: 'tnum'; }
 .wcn button { font-family: inherit; }

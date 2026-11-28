@@ -12,11 +12,14 @@ Future<void> runPartnerDetailAddContactFlow({
   required PartnerRepository repository,
   required Future<void> Function() onReload,
   List<String> excludePersonPartnerIds = const [],
+  AddContactMethod? method,
+  ScaffoldMessengerState? messenger,
+  GlobalKey? areaKey,
 }) async {
-  final method = await showPartnerContactAddMethodSheet(context);
-  if (!context.mounted || method == null) return;
+  final chosen = method ?? await showPartnerContactAddMethodSheet(context);
+  if (!context.mounted || chosen == null) return;
 
-  switch (method) {
+  switch (chosen) {
     case AddContactMethod.createNew:
       final result = await context.push<Object?>(
         '/partner/$partnerId/contacts/new',
@@ -25,11 +28,13 @@ Future<void> runPartnerDetailAddContactFlow({
       await onReload();
       if (!context.mounted) return;
       if (result == true) {
-        VToast.show(
+        showPartnerToast(
           context,
           title: 'Thành công',
           message: 'Thêm người liên hệ thành công',
           type: VToastType.success,
+          messenger: messenger,
+          areaKey: areaKey,
         );
       }
     case AddContactMethod.selectExisting:
@@ -58,7 +63,7 @@ Future<void> runPartnerDetailAddContactFlow({
         // Một phần có thể đã thêm: tải lại để màn khớp server.
         await onReload();
         if (!context.mounted) return;
-        VToast.show(
+        showPartnerToast(
           context,
           title: 'Không thành công',
           message: partnerErrorMessage(
@@ -67,6 +72,8 @@ Future<void> runPartnerDetailAddContactFlow({
             noPermission: 'Bạn không có quyền quản lý người liên hệ.',
           ),
           type: VToastType.danger,
+          messenger: messenger,
+          areaKey: areaKey,
         );
         return;
       }
@@ -74,11 +81,13 @@ Future<void> runPartnerDetailAddContactFlow({
       if (!context.mounted) return;
       await onReload();
       if (!context.mounted) return;
-      VToast.show(
+      showPartnerToast(
         context,
         title: 'Thành công',
         message: 'Thêm người liên hệ thành công',
         type: VToastType.success,
+        messenger: messenger,
+        areaKey: areaKey,
       );
   }
 }

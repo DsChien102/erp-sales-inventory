@@ -28,7 +28,7 @@ void main() {
     expect(find.text('0/200'), findsOneWidget);
     expect(find.byKey(const Key('soft_delete_cancel')), findsOneWidget);
     expect(find.byKey(const Key('soft_delete_confirm')), findsOneWidget);
-    expect(find.byKey(const Key('soft_delete_close')), findsOneWidget);
+    expect(find.byKey(const Key('soft_delete_close')), findsNothing);
   });
 
   testWidgets('confirm returns trimmed reason; cancel returns null', (

@@ -14,6 +14,17 @@ final class PartnerDetailCubit extends Cubit<PartnerDetailState> {
 
   Future<void> loadDetail(String partnerId) async {
     emit(const PartnerDetailLoading());
+    await _fetch(partnerId);
+  }
+
+  /// Tải lại sau thao tác: đã có dữ liệu thì giữ nguyên trên màn (không phát
+  /// [PartnerDetailLoading]) đến khi có kết quả mới; chưa có thì như [loadDetail].
+  Future<void> refresh(String partnerId) async {
+    if (state is! PartnerDetailLoaded) return loadDetail(partnerId);
+    await _fetch(partnerId);
+  }
+
+  Future<void> _fetch(String partnerId) async {
     try {
       final result = await _repository.getDetail(partnerId);
       // Contact-only Person (no customer/supplier role) is not a working-list

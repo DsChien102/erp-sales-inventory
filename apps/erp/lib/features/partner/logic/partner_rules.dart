@@ -1,5 +1,6 @@
 import 'package:erp/core/errors/app_exception.dart';
 
+import '../data/models/partner_detail.dart';
 import '../data/models/partner_enums.dart';
 import '../data/models/partner_inputs.dart';
 
@@ -86,4 +87,64 @@ abstract final class PartnerRules {
 
   static Never _fail(String message) =>
       throw AppException(AppErrorCode.validation, serverMessage: message);
+}
+
+/// Câu mô tả các thông tin hóa đơn còn thiếu của hồ sơ (không có dấu cách cuối).
+/// Trả `null` khi đã đủ.
+String? partnerMissingDescription(PartnerDetailDto d) {
+  final isPerson = d.partnerType == PartnerType.person;
+  final missing = isPerson
+      ? <String>[
+          if (d.personProfile?.taxCode?.trim().isEmpty ?? true) 'MST',
+          if (d.personProfile?.invoice?.invoiceAddress?.trim().isEmpty ?? true)
+            'địa chỉ hóa đơn',
+        ]
+      : <String>[
+          if (d.organizationProfile?.taxCode?.trim().isEmpty ?? true) 'MST',
+          if (d.organizationProfile?.invoice?.invoiceName?.trim().isEmpty ?? true)
+            'tên xuất hóa đơn',
+          if (d.organizationProfile?.invoice?.invoiceAddress?.trim().isEmpty ?? true)
+            'địa chỉ hóa đơn',
+        ];
+  if (missing.isEmpty) return null;
+  final joined = switch (missing.length) {
+    1 => missing.single,
+    2 => '${missing[0]} và ${missing[1]}',
+    _ => '${missing.sublist(0, missing.length - 1).join(', ')} và ${missing.last}',
+  };
+  return 'Thiếu $joined.';
+}
+
+/// Quyết định tĩnh xem bố cục web của hồ sơ có cột phải hay không (Q2).
+bool partnerDetailHasSideColumn(
+  PartnerDetailDto d, {
+  required bool hasCustomerSection,
+  required bool hasSupplierSections,
+}) {
+  if (d.partnerType != PartnerType.person) return true;
+  if (d.isSystem) return false;
+  final hasCustomer = d.roles.contains(PartnerRoleType.customer) && hasCustomerSection;
+  final hasSupplier = d.roles.contains(PartnerRoleType.supplier) && hasSupplierSections;
+  return hasCustomer || hasSupplier;
+}
+
+/// Thao tác có thể thực hiện trên hồ sơ (Q6).
+enum PartnerDetailAction { transform, toggleStatus, delete }
+
+/// Danh sách thao tác hợp lệ cho [dto] theo loại, trạng thái và quyền (Q6).
+List<PartnerDetailAction> partnerDetailActionsFor(PartnerDetailDto dto) {
+  if (dto.isSystem) return const [];
+  final isPerson = dto.partnerType == PartnerType.person;
+  final isInactive = dto.status == PartnerStatus.inactive;
+  final actions = dto.availableActions.toSet();
+
+  return [
+    if (isPerson && actions.contains(PartnerAvailableAction.transform))
+      PartnerDetailAction.transform,
+    if (isInactive
+        ? actions.contains(PartnerAvailableAction.reactivate)
+        : actions.contains(PartnerAvailableAction.deactivate))
+      PartnerDetailAction.toggleStatus,
+    if (actions.contains(PartnerAvailableAction.delete)) PartnerDetailAction.delete,
+  ];
 }

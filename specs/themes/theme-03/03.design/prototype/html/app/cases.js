@@ -99,7 +99,7 @@ export const SCREENS = [
       ['not-found', 'Không tìm thấy', 'Hình ghép: tài liệu mờ 90 + "?" + kính lúp 64; "Không tìm thấy hồ sơ"; "Quay lại".'],
       ['contact-only', 'Chỉ là người liên hệ', '"Không phải hồ sơ đối tác" + "Người liên hệ chỉ quản lý trong hồ sơ tổ chức…".'],
       ['no-permission', 'Không có quyền', 'Khiên mờ 120 + vòng "?"; "Không có quyền xem hồ sơ".'],
-      ['toast-created', 'Toast tạo xong', '"Đã tạo KH & NCC thành công". Web: toast nằm trong cột phải, đè hàng nút đáy. iPhone: nổi ngay trên thanh dưới, đè hàng nút.'],
+      ['toast-created', 'Toast tạo xong', '"Đã tạo KH & NCC thành công". Web: góc dưới phải vùng nội dung, rộng 360, cách mép 24. iPhone: nổi trên hàng nút đáy (khe 8), không che nút.'],
       ['toast-updated', 'Toast cập nhật', '"Đã cập nhật hồ sơ KH & NCC" (không có dấu chấm; "Đã ngừng hoạt động KH & NCC." có).'],
       ['toast-deactivated', 'Toast ngừng hoạt động', '"Đã ngừng hoạt động KH & NCC."'],
       ['toast-failed', 'Toast lỗi', 'VToast đỏ "Hồ sơ đã được cập nhật bởi người khác. Vui lòng tải lại."'],

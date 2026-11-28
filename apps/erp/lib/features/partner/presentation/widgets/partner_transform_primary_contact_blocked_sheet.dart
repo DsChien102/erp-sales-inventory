@@ -39,15 +39,7 @@ class PartnerTransformPrimaryContactBlockedSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: colors.borderDefault,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: VSpacing.space5),
+            const SizedBox(height: VSpacing.space2),
             VIcon(icon: VIcons.apartment, size: 44, color: colors.warning),
             const SizedBox(height: VSpacing.space3),
             VText(

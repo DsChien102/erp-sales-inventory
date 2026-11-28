@@ -82,3 +82,46 @@ abstract final class PartnerDetailFormatters {
     return 'Tạo mới hồ sơ';
   }
 }
+
+/// Nhãn ngắn vai trò ở đầu hồ sơ (`KH & NCC` / `Khách hàng` / `Nhà cung cấp` / `Chưa có vai trò`).
+String partnerDetailRoleLabel(List<PartnerRoleType> roles) {
+  final hasCustomer = roles.contains(PartnerRoleType.customer);
+  final hasSupplier = roles.contains(PartnerRoleType.supplier);
+  if (hasCustomer && hasSupplier) return 'KH & NCC';
+  if (hasCustomer) return 'Khách hàng';
+  if (hasSupplier) return 'Nhà cung cấp';
+  return 'Chưa có vai trò';
+}
+
+String? organizationTypeLabel(OrganizationType? type) => switch (type) {
+      OrganizationType.company => 'Công ty',
+      OrganizationType.businessHousehold => 'Hộ kinh doanh',
+      OrganizationType.other => 'Khác',
+      null => null,
+    };
+
+/// Nhãn thiếu ở mục Hóa đơn / thuế (chuyển từ `_invoiceBadgeLabel`, giữ chữ).
+String? partnerInvoiceBadgeLabel(PartnerDetailDto dto) {
+  final invoice = PartnerDetailFormatters.invoice(dto);
+  final taxCode = PartnerDetailFormatters.taxCode(dto)?.trim() ?? '';
+  final invoiceName = invoice?.invoiceName?.trim() ?? '';
+  final invoiceAddress = invoice?.invoiceAddress?.trim() ?? '';
+
+  final missing = <String>[];
+  if (taxCode.isEmpty) missing.add('MST');
+
+  if (dto.partnerType == PartnerType.person) {
+    if (invoiceAddress.isEmpty) missing.add('địa chỉ');
+  } else {
+    if (invoiceName.isEmpty) missing.add('tên HĐ');
+    if (invoiceAddress.isEmpty) missing.add('địa chỉ');
+  }
+
+  if (missing.isEmpty) return null;
+  final joined = switch (missing.length) {
+    1 => missing.single,
+    2 => '${missing[0]} và ${missing[1]}',
+    _ => '${missing.sublist(0, missing.length - 1).join(', ')} và ${missing.last}',
+  };
+  return 'Thiếu $joined';
+}

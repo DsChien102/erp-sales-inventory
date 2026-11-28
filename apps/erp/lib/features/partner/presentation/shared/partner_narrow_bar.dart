@@ -63,34 +63,37 @@ class PartnerNarrowBar extends StatelessWidget implements PreferredSizeWidget {
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(left: onBack == null ? VSpacing.space3 : 0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: VTypography.headingH3.copyWith(
-                          fontSize: 18,
-                          height: 26 / 18,
-                          fontWeight: FontWeight.w700,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      if (subtitle != null)
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.5,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          subtitle!,
+                          title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: VTypography.caption.copyWith(
-                            fontSize: 12,
-                            height: 18 / 12,
-                            fontWeight: FontWeight.w600,
-                            color: colors.textSecondary,
+                          style: VTypography.headingH3.copyWith(
+                            fontSize: 18,
+                            height: 26 / 18,
+                            fontWeight: FontWeight.w700,
+                            color: colors.textPrimary,
                           ),
                         ),
-                    ],
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: VTypography.caption.copyWith(
+                              fontSize: 12,
+                              height: 18 / 12,
+                              fontWeight: FontWeight.w600,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
