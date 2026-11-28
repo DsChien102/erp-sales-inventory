@@ -12,7 +12,8 @@
 
 ## Global Constraints
 
-- Chữ, câu lỗi, RPC, route giữ nguyên, trừ Quyết định. Giữ `Key('btn_add_contact_fab')`, `Key('wgt_contact_form')`, `Key('wgt_e01_u06_fr01_01')`, `Key('transform_app_bar_back')` và `Key` khác trong file được sửa (grep trước khi xoá).
+- Chữ, câu lỗi, RPC, route giữ nguyên, trừ Quyết định. Giữ `Key('btn_add_contact_fab')`, `Key('wgt_contact_form')`, `Key('wgt_e01_u06_fr01_01')`, `Key('transform_app_bar_back')` và `Key` khác trong file được sửa (grep trước khi xoá). `Key` trong file bị xoá (Q15) chuyển theo bảng Q20.
+- Nhánh hẹp / rộng của mọi sheet / hộp / menu trong plan rẽ bằng `isWideLayout(context)` (≥ 840), **không** dựa vào `showVAdaptiveSheet` (tự đổi sang hộp ở ≥ 1024) — nếu không, 840–1023 hiện sheet trên bố cục web.
 - Route người liên hệ / chuyển đổi vẫn ngoài khung (web không thanh bên, như prototype).
 - Màu / chữ / icon theo bảng token ở 10-8l. Không sửa `c45_design_system`.
 - Chỉ chạy test liệt kê ở từng task; **không** chạy `flutter test` toàn app.
@@ -22,20 +23,25 @@
 | # | Quyết định | Lý do |
 |---|---|---|
 | Q1 | PT-08 iPhone "Danh bạ gọn": `PartnerNarrowBar('Người liên hệ', subtitle: tên tổ chức)`; bỏ "⋯" (**sửa README 56**) và khối tên tổ chức riêng; ô tìm; "N người liên hệ"; một khối kẻ mảnh, dòng avatar 36 \| tên + "Chính" / "Ngừng hoạt động" \| "vai trò · SĐT" \| email \| `›`; chạm dòng → sheet "Thao tác" hiện có; FAB khi đã tải. Trống / lỗi / không quyền giữ chữ + hình cũ (prototype giữ) | `contacts-mobile.js:9-29` |
-| Q2 | PT-08 web: `PartnerWebCrumbHeader('‹ Hồ sơ KH & NCC', 'Người liên hệ', '<tên> · Tổ chức • <vai trò>', trailing: VButton '+ Thêm người liên hệ' mở `PartnerMenu` 2 mục)`; ô tìm 320 + "N người liên hệ"; `PartnerTable` Họ và tên (+ nhãn) \| Vai trò \| SĐT \| Email \| cột nút: "Chỉnh sửa liên hệ" (`edit3`), "Đặt làm chính" (`star`, chỉ khi `canSetPrimary`, không thì chừa chỗ), "Gỡ khỏi tổ chức" (`trash2` đỏ), mỗi nút 32 có tooltip. Bấm dòng / Enter → `PartnerMenu` cuối dòng (cùng 3 mục, gạch trước "Gỡ") | `contacts-web.js:10-53` |
+| Q2 | PT-08 web: `PartnerWebCrumbHeader('‹ Hồ sơ KH & NCC', 'Người liên hệ', '<tên> · Tổ chức • <vai trò>', trailing: VButton '+ Thêm người liên hệ' mở `PartnerMenu` 2 mục)`; ô tìm 320 + "N người liên hệ"; `PartnerTable` Họ và tên (+ nhãn) \| Vai trò \| SĐT \| Email \| cột nút: "Chỉnh sửa liên hệ" (`edit3`), "Đặt làm chính" (`star`, chỉ khi `PartnerRules.canSetPrimary` — Q18, không thì chừa chỗ), "Gỡ khỏi tổ chức" (`trash2` đỏ), mỗi nút 32 có tooltip. Bấm dòng / Enter → `PartnerMenu` cuối dòng (cùng 3 mục, gạch trước "Gỡ") | `contacts-web.js:10-53` |
 | Q3 | Đổi người liên hệ chính: iPhone giữ nội dung sheet nhưng **bỏ `VBottomSheet` tự bọc** (**sửa README 61**: sheet lồng sheet, hai tay kéo); web `showPartnerAlertDialog(star, success)` + hàng avatar cũ → mới, "Quay lại" \| "Xác nhận đổi" | `contacts-web.js:108-113` |
 | Q4 | Gỡ người liên hệ: iPhone giữ sheet; web `showPartnerConsequenceDialog(danger, reason: false)` "Gỡ liên hệ" | `contacts-web.js:116-120` |
 | Q5 | PT-09 iPhone: cùng khuôn form hồ sơ — `PartnerNarrowBar` + tên tổ chức; nhóm "Thông tin liên hệ" (Bắt buộc), "Trong tổ chức" (công tắc "Người liên hệ chính" / "Là người liên hệ chính cho tổ chức"), "Ghi chú" (Tùy chọn); `PartnerFormFooter` "Cần có để lưu: họ và tên, vai trò, SĐT chính" + "Hủy" \| "Lưu" (**sửa README 65**: bỏ chữ trên app bar). "Lưu" **luôn bấm được** (bấm khi thiếu → lỗi ở ô, như đặc tả) | `contacts-mobile.js:36-57` |
 | Q6 | PT-09 web: `PartnerWebCrumbHeader('‹ Người liên hệ', …)` + `PartnerFormWideLayout`: thẻ lưới 2 cột (công tắc trong khung `wcf-prim` cả hàng, ghi chú cả hàng); cột phải `PartnerSaveSummary` (icon người + tên / "Người liên hệ mới" + vai trò hoặc tên tổ chức; 3 dòng ✓) + "Lưu" + "Hủy" | `contacts-web.js:58-82` |
-| Q7 | **Sửa lỗi 66:** đang lưu → "Lưu" quay vòng và tắt, "Hủy" tắt, các ô tắt (`enabled: false`) ở cả hai khung | README 66 |
+| Q7 | **Sửa lỗi 66:** hiện các ô đã `enabled: !isSubmitting` (`partner_contact_form.dart`) nhưng "Lưu" trên app bar vẫn bấm được và không có vòng xoay. Sau sửa: đang lưu → "Lưu" quay vòng và tắt, "Hủy" tắt, các ô giữ tắt ở cả hai khung | README 66 |
 | Q8 | Lỗi máy chủ form: web `VBanner(danger)` đầu cột; iPhone giữ hộp đỏ `t3-cformerr` (prototype giữ README 67). Thứ tự vai trò, chữ công tắc giữ (README 68) | Prototype giữ |
-| Q9 | PT-10 iPhone: `PartnerNarrowBar('Chọn từ cá nhân', 'Thêm vào <tổ chức>')`; ô tìm; "N cá nhân · đã chọn M"; khối kẻ mảnh, dòng avatar \| tên + "SĐT · email" \| ô tick **vuông** 22 bên phải (**sửa README 69**), dòng chọn nền `surfaceBrand`; chân dính "Hủy" \| "Chọn (M)" tắt khi 0 (`SafeArea`). Lỗi: ô tìm mờ, `PartnerLoadError(message, onRetry)` (thêm "Thử lại" — **sửa README 69** phần lỗi không có thử lại), chân chỉ "Hủy" | `contacts-mobile.js:64-84` |
-| Q10 | PT-10 web: từ bảng PT-08, "Chọn từ cá nhân có sẵn" mở `showPartnerDialog(maxWidth: 560)` `PartnerContactSelectDialog` (thay `push` route khi `isWideLayout`); tiêu đề + tên tổ chức + Đóng; ô tìm; danh sách ô tick vuông bên trái; chân "**M** đã chọn" + "Hủy" \| "Chọn (M)". Kết quả trả về như route cũ (`List<String>` id) rồi trang làm tiếp như hiện tại | `contacts-web.js:87-104` |
+| Q9 | PT-10 iPhone: `PartnerNarrowBar('Chọn từ cá nhân', 'Thêm vào <tổ chức>')` (tên lấy từ `PartnerContactSelectArgs.organizationName`, Q16; không có — gõ URL — thì bỏ dòng phụ); ô tìm; "N cá nhân · đã chọn M"; khối kẻ mảnh, dòng avatar \| tên + "SĐT · email" \| ô tick **vuông** 22 bên phải (**sửa README 69**), dòng chọn nền `surfaceBrand`; chân dính "Hủy" \| "Chọn (M)" tắt khi 0 (`SafeArea`). Lỗi: ô tìm mờ, `PartnerLoadError(message, onRetry)` (thêm "Thử lại" — **sửa README 69** phần lỗi không có thử lại), chân chỉ "Hủy" | `contacts-mobile.js:64-84` |
+| Q10 | PT-10 web: từ bảng PT-08, "Chọn từ cá nhân có sẵn" mở `showPartnerDialog(maxWidth: 560)` `PartnerContactSelectDialog` (thay `push` route khi `isWideLayout`); tiêu đề + tên tổ chức + Đóng; ô tìm; danh sách ô tick vuông bên trái; chân "**M** đã chọn" + "Hủy" \| "Chọn (M)". Danh sách bỏ người đã liên kết (`excludePersonPartnerIds`, TH-03 FR-01 PT-10) ở cả hộp lẫn trang. **Kết quả:** route giữ nguyên dạng trả về cũ (`List<Map>` có khoá `'personPartnerId'` — test giả lập route đang `pop` dạng này); `showPartnerContactSelect` đổi về `List<String>?` id cho cả hai nhánh (hộp trả id thẳng, nhánh route đọc map), hai chỗ gọi (`partner_contacts_page.dart`, `partner_detail_add_contact_flow.dart`) bỏ đoạn tự đọc map | `contacts-web.js:87-104` |
 | Q11 | PT-11 iPhone: `PartnerNarrowBar(<tiêu đề theo bước>, subtitle: tên cá nhân)` (giữ `Key('transform_app_bar_back')`); thanh 3 đoạn + "**Bước n/3** · …" (bỏ vạch 96 × 4 giống tay kéo — **sửa README 71**); bước 1 nhóm "Thông tin tổ chức (mới)" (Bắt buộc, 7 ô dùng `VField` nhãn chuẩn — **sửa README 72** phần nhãn) + nhóm "Người liên hệ chính"; banner vàng khi thiếu; chân "Cần có để tiếp tục: …" + "Huỷ" \| "Tiếp". Bước 2: "Trước khi chuyển" → mũi tên → "Sau khi chuyển" (ô icon tòa nhà nền trắng viền brand) → "Người liên hệ chính" → banner info; chân "Quay lại" \| "Xác nhận" | `transform-mobile.js` |
 | Q12 | PT-11 web: `PartnerWebCrumbHeader('‹ Hồ sơ KH & NCC', <tiêu đề>, '<tên> · Cá nhân • <vai trò>')` + thanh 3 bước ngang (số tròn / ✓, đoạn nối); bước 1 thẻ lưới 2 cột \| cột phải thẻ người liên hệ chính + `PartnerSaveSummary(title: 'Cần có để tiếp tục')` + "Tiếp →" / "Huỷ"; bước 2 thẻ Trước → Sau ngang (Sau nền `surfaceBrand`) + người liên hệ chính + banner info \| cột phải "Sẽ thay đổi" (cũ gạch → mới) + "Xác nhận" / "Quay lại" | `transform-web.js` |
-| Q13 | **Sửa lỗi 74 cả hai khung:** đang chuyển không phủ lớp đen; thân mờ (`VOpacity.disabled`) + `IgnorePointer`; "Quay lại" tắt; nút chính quay vòng "Đang chuyển…". Web: prototype còn lớp `t3-tsubmit` đen — sửa ca `transform__submitting` web ở Task 1 | README 74 |
-| Q14 | Hộp xác nhận chuyển đổi (`partner_transform_confirmation_dialog.dart`) và sheet bị chặn giữ như cũ (prototype giữ README 73, 75); "Huỷ" giữ chữ "uỷ" | Prototype giữ |
-| Q15 | Xoá: `widgets/{partner_contacts_loaded_body,partner_contact_tile,partner_contact_select_list,partner_transform_stepper,partner_transform_field,partner_transform_preview_card}.dart` khi đã thay (grep) | Thay bằng narrow / wide |
+| Q13 | **Sửa lỗi 74 cả hai khung:** đang chuyển không phủ lớp đen; thân mờ (`VOpacity.disabled`) + `IgnorePointer`; "Quay lại" tắt; nút chính quay vòng "Đang chuyển…". iPhone prototype đã sửa (`transform-mobile.js:67`). Web prototype còn lớp `t3-tsubmit` (đã đổi sang trắng 72% ở `form-web.css:141`, vẫn là lớp phủ che thân) — bỏ lớp phủ ở ca `transform__submitting` web, Task 1 | README 74 |
+| Q14 | Hộp xác nhận chuyển đổi (`partner_transform_confirmation_dialog.dart`) và sheet bị chặn giữ như cũ (prototype giữ README 73, 75); "Huỷ" giữ chữ "uỷ"; bước 1 **vẫn không điền sẵn** SĐT / email của cá nhân (phần còn lại của README 72, prototype giữ) | Prototype giữ |
+| Q15 | Xoá: `widgets/{partner_contacts_loaded_body,partner_contact_tile,partner_contact_select_list,partner_transform_stepper,partner_transform_field,partner_transform_preview_card}.dart` khi đã thay (grep); `Key` chuyển theo Q20 | Thay bằng narrow / wide |
+| Q16 | **Sửa kèm (kiến trúc):** `PartnerContactSelectList` đang gọi `repository.search` thẳng trong widget (trái AGENTS.md "mọi lời gọi dữ liệu đi qua cubit"). Thêm `logic/partner_contact_select_cubit.dart` + `_state.dart`: tải (`PartnerType.person`, `active`, `limit 30`), tìm (debounce 300 ms ở widget), lọc `excludePersonPartnerIds`, chọn / bỏ chọn (giữ chọn đang có trong kết quả mới, như cũ), lỗi (`partnerErrorMessage`, câu cũ), `retry()`. Trang hẹp và hộp rộng cùng dùng cubit này. Route nhận `extra` là `PartnerContactSelectArgs({List<String> excludePersonPartnerIds, String? organizationName})`; vẫn chấp nhận `List<String>` cũ và `null` (gõ URL → loại trừ rỗng, máy chủ chặn trùng) | Kiến trúc đích; Q9 cần tên tổ chức mà route không có |
+| Q17 | **Form người liên hệ — đưa trạng thái lên trang:** controller các ô (họ tên, SĐT, email, ghi chú), vai trò, công tắc chính và lỗi ô chuyển từ `PartnerContactForm` (StatefulWidget) lên `_PartnerContactFormPageState`; bỏ cơ chế `onFormCreated` + `setState` sau frame. Trang có `_submit()` (kiểm ô → lỗi dưới ô + cuộn / focus ô lỗi đầu, như 10-8m; đủ → gọi cubit). `PartnerContactFormNarrow/Wide` nhận một `PartnerContactFormFields` (controller + giá trị + lỗi + `onChanged`) và `onSave` / `onCancel`; cột tóm tắt web nghe controller (`Listenable.merge`) để tick ✓. `PartnerContactForm` còn lại chỉ là phần thân ô dùng chung cho hai khung (hoặc xoá nếu narrow / wide tự dựng — ghi ở Kết quả). Giữ `Key('input_contact_*')` trên các ô | Nút lưu nằm ở chân (hẹp) / cột phải (rộng), tóm tắt cần giá trị sống |
+| Q18 | Điều kiện "Đặt làm chính" tách thành hàm thuần `PartnerRules.canSetPrimary(PartnerContactDto c) => !c.isPrimary && c.status == PartnerStatus.active` (`logic/partner_rules.dart`); sheet thao tác (hẹp) và nút ★ trên bảng (rộng) cùng dùng | Hiện điều kiện viết thẳng trong `partner_contact_action_sheet.dart` |
+| Q19 | Thêm từ hồ sơ (`widgets/partner_detail_add_contact_flow.dart`) dùng `showPartnerContactSelect` như trang PT-08. Vòng `repository.addContact` trong luồng này (gọi repository từ presentation) **giữ**, ngoài phạm vi UI — ghi vào Kết quả để dọn ở việc sau | Cùng quy tắc rộng → hộp |
+| Q20 | **Chuyển `Key` của file bị xoá:** `input_contact_search`, `list_contacts_view` → `PartnerContactsNarrow` / `PartnerContactsWide` (ô tìm, danh sách / bảng); `input_contact_select_search`, `btn_contact_select_submit` → `PartnerContactSelectNarrow` và `PartnerContactSelectDialog` (ô tìm, "Chọn (M)"); `transform_step_connector_1/2` → đoạn nối của `PartnerStepper` (web). iPhone không có đoạn nối: ca trong `partner_transform_step_one_view_test` kiểm đoạn nối chạy ở 1280; ở 390 thay bằng kiểm 3 đoạn `Key('transform_step_bar_1..3')` của `PartnerStepBars` | Test đang dùng các key này |
 
 ## Ảnh
 
@@ -798,14 +804,16 @@ export function transformPageWeb(state) {
 | Thứ bị thay | Đang làm gì | Sau khi sửa | Test giữ hành vi |
 |---|---|---|---|
 | PT-08 | Tìm, "⋯" không làm gì, FAB → sheet 2 lựa chọn, dòng → sheet thao tác, đổi chính / gỡ → toast, tải lại; về hồ sơ báo `onMutated` | Nguyên; bỏ "⋯"; web nút trên dòng + menu | có sẵn `partner_contacts_page_e2e_test`, `partner_contacts_page_action_error_test`, `partner_contact_action_sheet_test` |
-| PT-09 | Lưu chữ trên app bar; trùng → sheet trùng; sửa nạp chi tiết | Nút đáy / cột phải; đang lưu quay vòng | có sẵn `partner_flows_error_test` ca form liên hệ |
-| PT-10 | Trang chọn nhiều → trả id | iPhone trang; web hộp thoại (**đổi có chủ đích**) | có sẵn `R1-2: thêm người có sẵn…` |
+| PT-09 | Lưu chữ trên app bar; trùng → sheet trùng; sửa nạp chi tiết; trạng thái ô nằm trong `PartnerContactForm`, hàm lưu đưa ra qua `onFormCreated` | Nút đáy / cột phải; đang lưu quay vòng; trạng thái ô ở trang (Q17) | có sẵn `partner_flows_error_test` ca form liên hệ |
+| PT-10 | Trang chọn nhiều, widget tự gọi `repository.search`, bỏ người đã liên kết (`extra: List<String>`) → `pop` `List<Map>{'personPartnerId'}` | iPhone trang; web hộp thoại (**đổi có chủ đích**); tải / chọn qua `PartnerContactSelectCubit` (Q16); `extra` → `PartnerContactSelectArgs`; route vẫn trả `List<Map>` | có sẵn `R1-2: thêm người có sẵn…` (**sửa ca 1280**: kiểm hộp thay vì `PartnerContactSelectPage`), `partner_4w_behavior_preservation_test` `/partner/:id/contacts/select` |
 | PT-11 | 2 bước + hộp xác nhận; trùng SĐT về bước 1; bị chặn quyền / dữ liệu cũ; thiếu `extra` về hồ sơ | Nguyên; không phủ đen | có sẵn `partner_transform_cubit_test`, `partner_transform_step_one_view_test`, `partner_transform_preview_view_test`, `R1-1` |
 
 ## Review Focus
 
 1. **Web: mở "Chọn từ cá nhân", chọn 2 người, "Chọn (2)":** cả hai được thêm, bảng tải lại một lần, hộp đóng; Esc khi đang chọn không thêm ai. Test ở Task 3.
-2. **Web: gõ thẳng URL `/partner/:id/contacts/select` ở 1280:** vẫn mở trang chọn (route giữ), không lỗi. Test ở Task 3.
+2. **Web: gõ thẳng URL `/partner/:id/contacts/select` ở 1280:** vẫn mở trang chọn (route giữ), `extra` null → không dòng phụ, loại trừ rỗng, không lỗi. Test ở Task 3.
+6. **Chọn từ cá nhân không hiện người đã liên kết** ở cả hộp (web) lẫn trang (iPhone); `showPartnerContactSelect` trả `List<String>` id ở cả hai nhánh. Test ở Task 3.
+7. **Form người liên hệ web: tick ✓ cột phải đổi khi gõ** (controller ở trang, Q17); "Lưu" ở chân / cột phải gọi cùng `_submit`. Test ở Task 2.
 3. **PT-09 iPhone bấm "Lưu" khi thiếu họ tên:** lỗi dưới ô, không gọi RPC, cuộn tới ô. Test ở Task 2.
 4. **PT-11 trùng SĐT từ máy chủ:** về bước 1, lỗi dưới ô SĐT, "Tiếp" vẫn bật, banner không hiện (giữ README 75). Test ở Task 4.
 5. **Bàn phím:** web hàng nút trên dòng người liên hệ có tooltip + nhãn đọc màn hình, Tab tới được; iPhone chữ to 2.0 ở 320 không tràn. Test ở Task 2, 3.
@@ -833,25 +841,28 @@ testWidgets('T0: contact form duplicate phone opens the duplicate sheet', …)
 **Files:**
 - Modify: `specs/themes/theme-03/03.design/prototype/html/app/{transform-web.js,cases.js}`, `styles/form-web.css`, `README.md`
 
-- [ ] **Step 1:** `transformPageWeb('submitting')`: bỏ `t3-tsubmit`; thân `wfm-scroll` mờ 0.4 + `aria-busy`; cột phải "Quay lại" tắt, "Xác nhận" → "Đang chuyển…" có vòng. Sửa mô tả ca `transform__submitting`; README điểm 56, 61, 65, 66, 69, 71, 72 (nhãn), 74: "sửa ở 10-8o".
+- [ ] **Step 1:** `transformPageWeb('submitting')`: bỏ `t3-tsubmit` (và rule `.wtf .t3-tsubmit` ở `form-web.css:141`); thân `wfm-scroll` mờ 0.4 + `aria-busy`; cột phải "Quay lại" tắt, "Xác nhận" → "Đang chuyển…" có vòng. Sửa mô tả ca `transform__submitting`; README điểm 56, 61, 65, 66, 69, 71, 72 (nhãn), 74: "sửa ở 10-8o".
 - [ ] **Step 2:** `node --test` PASS; `DEVICE=web node tools/capture.mjs transform__submitting`; chép lại `proto-transform__submitting-1280.png`.
 
 ### Task 2: Người liên hệ (PT-08) + form (PT-09) + sheet / hộp
 
 **Files:**
 - Create: `presentation/widgets/contacts/{partner_contacts_narrow,partner_contacts_wide,partner_contact_form_narrow,partner_contact_form_wide,partner_primary_switch_tile,partner_row_icon_button}.dart`
-- Modify: `pages/partner_contacts_page.dart`, `pages/partner_contact_form_page.dart`, `widgets/{partner_contact_change_primary_dialog,partner_contact_remove_dialog,partner_contact_add_method_sheet,partner_contact_form,partner_contacts_error_body,partner_contact_empty_illustration}.dart`
-- Delete (Q15): `widgets/{partner_contacts_loaded_body,partner_contact_tile}.dart`
-- Test: `presentation/pages/partner_contacts_page_e2e_test.dart`, `partner_contacts_page_action_error_test.dart`, `presentation_module/widgets/partner_contact_action_sheet_test.dart`, `partner_flows_error_test.dart`
+- Create: `presentation/widgets/contacts/partner_contact_form_fields.dart` (Q17)
+- Modify: `pages/partner_contacts_page.dart`, `pages/partner_contact_form_page.dart` (Q17: giữ controller + `_submit`), `widgets/{partner_contact_action_sheet,partner_contact_change_primary_dialog,partner_contact_remove_dialog,partner_contact_add_method_sheet,partner_contact_form,partner_contacts_error_body,partner_contact_empty_illustration}.dart`, `logic/partner_rules.dart` (Q18)
+- Delete (Q15): `widgets/{partner_contacts_loaded_body,partner_contact_tile}.dart` — `Key` theo Q20
+- Test: `presentation/pages/partner_contacts_page_e2e_test.dart`, `partner_contacts_page_action_error_test.dart`, `presentation_module/widgets/partner_contact_action_sheet_test.dart`, `partner_flows_error_test.dart`, `logic/partner_rules_test.dart` (Q18), `presentation/partner_4w_wide_layout_test.dart` (ca `R1-2: vào "Người liên hệ" rồi quay lại`: 1280 về bằng crumb "‹ Hồ sơ KH & NCC" thay tooltip "Quay lại" — **sửa ca**, giữ kỳ vọng search +1)
 
 **Interfaces:**
 - Produces:
 
 ```dart
-Future<bool?> showPartnerChangePrimary(BuildContext context, {required String from, required String to}); // hẹp: sheet (không tự bọc VBottomSheet); rộng: hộp cảnh báo
-Future<bool?> showPartnerRemoveContact(BuildContext context);                                         // hẹp: sheet cũ; rộng: hộp hệ quả
-class PartnerContactFormNarrow extends StatelessWidget { /* nhận state + controller từ trang; onSave luôn bật trừ khi submitting */ }
-class PartnerContactFormWide extends StatelessWidget { /* như trên + PartnerSaveSummary */ }
+Future<bool?> showPartnerChangePrimary(BuildContext context, {required String from, required String to}); // isWideLayout: hộp cảnh báo; hẹp: sheet (không tự bọc VBottomSheet)
+Future<bool?> showPartnerRemoveContact(BuildContext context);                                         // isWideLayout: hộp hệ quả (đổi PartnerConsequenceResult → bool); hẹp: sheet cũ
+abstract final class PartnerRules { static bool canSetPrimary(PartnerContactDto c); }                  // Q18
+class PartnerContactFormFields { /* controller họ tên, SĐT, email, ghi chú; role; isPrimary; lỗi từng ô; FocusNode + GlobalKey từng ô để cuộn tới */ }
+class PartnerContactFormNarrow extends StatelessWidget { /* fields, isSubmitting, errorMessage, onSave, onCancel; onSave luôn bật trừ khi submitting */ }
+class PartnerContactFormWide extends StatelessWidget { /* như trên + PartnerSaveSummary nghe Listenable.merge(controllers) */ }
 ```
 
 - [ ] **Step 1: Viết test**
@@ -866,28 +877,38 @@ testWidgets('1280: change primary alert shows from → to and confirms', …)
 testWidgets('1280: remove dialog lists consequences and confirms', …)
 testWidgets('390: change primary sheet has one drag handle', …)      // đếm hộp 40 × 4 == 1
 testWidgets('390: contact form footer Hủy | Lưu, Lưu enabled while missing, errors under fields', …)
+testWidgets('save with errors scrolls to the first error field and focuses it; no RPC', …) // Review Focus 3; cuộn đáy, thiếu họ tên → ô họ tên trong khung nhìn + có focus, repo không có createContact
+testWidgets('900: change primary / remove open as dialogs, not sheets', …)                 // ngưỡng isWideLayout, không theo showVAdaptiveSheet
+test('canSetPrimary: false when primary or inactive', …)                                    // partner_rules_test
 testWidgets('saving shows a spinner and disables fields and buttons (both layouts)', …) // Q7
 testWidgets('1280: contact form summary checks and crumb back', …)
 testWidgets('320 at text scale 2.0 does not overflow', …)
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation/pages/partner_contacts_page_e2e_test.dart test/features/partner/presentation/pages/partner_contacts_page_action_error_test.dart test/features/partner/presentation_module/widgets/partner_contact_action_sheet_test.dart test/features/partner/presentation_module/widgets/partner_flows_error_test.dart`
-- [ ] **Step 3: Cài đặt** Q1–Q8.
+- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation/pages/partner_contacts_page_e2e_test.dart test/features/partner/presentation/pages/partner_contacts_page_action_error_test.dart test/features/partner/presentation_module/widgets/partner_contact_action_sheet_test.dart test/features/partner/presentation_module/widgets/partner_flows_error_test.dart test/features/partner/logic/partner_rules_test.dart test/features/partner/presentation/partner_4w_wide_layout_test.dart`
+- [ ] **Step 3: Cài đặt** Q1–Q8, Q17, Q18, Q20 (phần người liên hệ).
 - [ ] **Step 4: Chạy → PASS** (lệnh Step 2)
 
 ### Task 3: Chọn từ cá nhân (PT-10)
 
 **Files:**
-- Create: `widgets/contacts/{partner_contact_select_narrow,partner_contact_select_dialog,partner_select_row}.dart`
-- Modify: `pages/partner_contact_select_page.dart`, `pages/partner_contacts_page.dart` (`_showAddMethodSheet` / menu: rộng → hộp, hẹp → route), `pages/partner_detail_page.dart` (thêm từ hồ sơ — cùng quy tắc)
-- Delete (Q15): `widgets/partner_contact_select_list.dart`
-- Test: Create `presentation/pages/partner_contact_select_test.dart`; `partner_wide_layout_test.dart` (`R1-2` thêm người có sẵn)
+- Create: `logic/{partner_contact_select_cubit,partner_contact_select_state}.dart` (Q16), `widgets/contacts/{partner_contact_select_narrow,partner_contact_select_dialog,partner_select_row,partner_contact_select_args}.dart`
+- Modify: `pages/partner_contact_select_page.dart` (nhận `PartnerContactSelectArgs`, tạo cubit), `pages/partner_contacts_page.dart` (`_showAddMethodSheet` / menu gọi `showPartnerContactSelect`), `widgets/partner_detail_add_contact_flow.dart` (Q19), `apps/erp/lib/core/router/app_router.dart` (route `partner.contacts.select`: đọc `extra` là `PartnerContactSelectArgs` / `List<String>` / `null`), `presentation.dart` (export nếu cần)
+- Delete (Q15): `widgets/partner_contact_select_list.dart` — `Key` theo Q20
+- Test: Create `logic/partner_contact_select_cubit_test.dart`, `presentation/pages/partner_contact_select_test.dart`; Modify `presentation/partner_4w_wide_layout_test.dart` (ca `R1-2: thêm người có sẵn từ hồ sơ` ở 1280: kiểm `PartnerContactSelectDialog` thay `PartnerContactSelectPage` — **đổi có chủ đích**, giữ kỳ vọng `addContact` + search +1); chạy lại `presentation/partner_4w_behavior_preservation_test.dart`, `presentation_module/widgets/partner_flows_error_test.dart` (giả lập route vẫn `pop` `List<Map>`)
 
 **Interfaces:**
 - Produces:
 
 ```dart
-Future<List<String>?> showPartnerContactSelect(BuildContext context, {required String organizationId, required String organizationName}); // rộng: hộp; hẹp: context.push route cũ
+class PartnerContactSelectArgs { const PartnerContactSelectArgs({this.excludePersonPartnerIds = const [], this.organizationName}); }
+class PartnerContactSelectCubit extends Cubit<PartnerContactSelectState> {
+  PartnerContactSelectCubit({required PartnerRepository repository, List<String> excludePersonPartnerIds = const []});
+  Future<void> load([String? query]); Future<void> retry(); void toggle(String partnerId);
+}
+// state: items, selectedIds, isLoading, errorMessage, query
+Future<List<String>?> showPartnerContactSelect(BuildContext context, {required String organizationId, String? organizationName, List<String> excludePersonPartnerIds = const []});
+// isWideLayout: showPartnerDialog(maxWidth: 560) → id; hẹp: context.push('/partner/$id/contacts/select', extra: PartnerContactSelectArgs(...)) rồi đọc List<Map>['personPartnerId'] → id; huỷ / Esc → null
 ```
 
 - [ ] **Step 1: Viết test**
@@ -897,25 +918,32 @@ testWidgets('390: square checkboxes on the right, count line, Chọn (n) disable
 testWidgets('390: load error dims search, shows Thử lại and retries; footer only Hủy', …)
 testWidgets('1280: select opens as a dialog over the contacts table', …)
 testWidgets('1280: Chọn (2) returns two ids; Esc returns null', …)
-testWidgets('1280: deep link to /contacts/select still renders the page', …)
+testWidgets('1280: deep link to /contacts/select still renders the page', …)   // extra null: không dòng phụ, không lỗi
+testWidgets('dialog and page hide already linked people', …)                     // excludePersonPartnerIds
+testWidgets('390: subtitle Thêm vào <tổ chức> from args', …)
+// partner_contact_select_cubit_test
+test('load filters excluded ids and keeps only active persons query', …)
+test('new search keeps selections still in results', …)
+test('error sets message; retry reloads', …)
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation/pages/partner_contact_select_test.dart test/features/partner/presentation/partner_wide_layout_test.dart`
-- [ ] **Step 3: Cài đặt** Q9, Q10.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2)
+- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/logic/partner_contact_select_cubit_test.dart test/features/partner/presentation/pages/partner_contact_select_test.dart test/features/partner/presentation/partner_4w_wide_layout_test.dart`
+- [ ] **Step 3: Cài đặt** Q9, Q10, Q16, Q19, Q20 (phần chọn).
+- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation/partner_4w_behavior_preservation_test.dart test/features/partner/presentation_module/widgets/partner_flows_error_test.dart test/features/partner/presentation/pages/partner_contacts_page_e2e_test.dart`
 
 ### Task 4: Chuyển thành tổ chức (PT-11)
 
 **Files:**
 - Create: `widgets/transform/{partner_transform_narrow,partner_transform_wide,partner_step_bars,partner_stepper,partner_transform_person_card,partner_change_list}.dart`
 - Modify: `pages/partner_transform_page.dart`, `widgets/{partner_transform_step_one_view,partner_transform_organization_form,partner_transform_preview_view,partner_transform_primary_contact_card,partner_transform_blocking_banner}.dart`
-- Delete (Q15): `widgets/{partner_transform_stepper,partner_transform_field,partner_transform_preview_card}.dart`
-- Test: `presentation_module/widgets/{partner_transform_step_one_view_test,partner_transform_preview_view_test}.dart`, `logic/partner_transform_cubit_test.dart` (không đổi)
+- Delete (Q15): `widgets/{partner_transform_stepper,partner_transform_field,partner_transform_preview_card}.dart` — `Key('transform_step_connector_1/2')` sang `PartnerStepper` (Q20)
+- Test: `presentation_module/widgets/{partner_transform_step_one_view_test,partner_transform_preview_view_test}.dart` (ca kiểm `transform_step_connector_*` chuyển sang 1280; ca 390 kiểm `transform_step_bar_1..3`), `logic/partner_transform_cubit_test.dart` (không đổi), `presentation/pages/partner_detail_e2e_test.dart` (dùng `transform_continue`, `transform_preview_continue`, `wgt_e01_u06_fr01_01` — chạy lại)
 
 - [ ] **Step 1: Viết test**
 
 ```dart
-testWidgets('390: three progress bars and Bước 1/3 label, no handle-like bar', …)
+testWidgets('390: three progress bars and Bước 1/3 label, no handle-like bar', …) // Key('transform_step_bar_1..3')
+testWidgets('1280: stepper keeps transform_step_connector_1/2', …)
 testWidgets('390: fields use standard labels; footer lists missing items', …)   // 'Cần có để tiếp tục: loại tổ chức, tên tổ chức, SĐT tổ chức'
 testWidgets('1280: horizontal stepper, two-column grid, side summary with Tiếp', …)
 testWidgets('1280: step 2 before → after and change list', …)                     // 'Cá nhân' gạch → 'Tổ chức'
@@ -926,7 +954,7 @@ testWidgets('320 at text scale 2.0 does not overflow', …)
 
 - [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets/partner_transform_step_one_view_test.dart test/features/partner/presentation_module/widgets/partner_transform_preview_view_test.dart`
 - [ ] **Step 3: Cài đặt** Q11–Q14.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/logic/partner_transform_cubit_test.dart`
+- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/logic/partner_transform_cubit_test.dart test/features/partner/presentation/pages/partner_detail_e2e_test.dart`
 
 ### Task 5: Golden + đối chiếu ảnh + đóng Theme 3
 
@@ -957,3 +985,14 @@ Expected: PASS; không info / warning mới ở `features/partner`; không vi ph
 ## Review
 
 <!-- Claude ghi -->
+
+**2026-11-28 — review plan trước duyệt (đã sửa vào plan):**
+
+- Q10: route cũ trả `List<Map>{'personPartnerId'}` chứ không phải `List<String>`; chữ ký thiếu `excludePersonPartnerIds` (TH-03 FR-01 PT-10) → sửa Q10, chữ ký Task 3.
+- Q9: route không có tên tổ chức → thêm `PartnerContactSelectArgs` (Q16), gõ URL thì bỏ dòng phụ.
+- Test vỡ chưa liệt kê: `partner_4w_wide_layout_test` (2 ca R1-2 ở 1280), `partner_4w_behavior_preservation_test`, `partner_detail_e2e_test`; tên file sai `partner_wide_layout_test` → sửa Task 2, 3, 4.
+- `Key` trong file bị xoá đang được test dùng → Q20.
+- `PartnerContactSelectList` gọi repository từ widget → `PartnerContactSelectCubit` (Q16).
+- Form liên hệ: trạng thái ô kẹt trong `PartnerContactForm` + `onFormCreated` → đưa lên trang (Q17); thêm test cuộn tới ô lỗi.
+- `canSetPrimary` chưa có → `PartnerRules.canSetPrimary` (Q18). Luồng thêm từ hồ sơ ở `partner_detail_add_contact_flow.dart` (Q19).
+- Nhỏ: Q7 ghi đúng hiện trạng; Q13 web là lớp phủ trắng 72%, iPhone đã sửa; Q14 ghi rõ giữ "không điền sẵn"; ràng buộc rẽ nhánh theo `isWideLayout` (840–1023).

@@ -15,8 +15,7 @@ class PartnerDeliverySection extends StatefulWidget {
 }
 
 class _PartnerDeliverySectionState extends State<PartnerDeliverySection> {
-  late final Future<List<VnAdministrativeUnit>> _unitsFuture =
-      VnAdministrativeUnitsLoader.load();
+  late final Future<List<VnAdministrativeUnit>> _unitsFuture = VnAdministrativeUnitsLoader.load();
 
   Future<void> _openPicker({
     required BuildContext context,
@@ -74,9 +73,7 @@ class _PartnerDeliverySectionState extends State<PartnerDeliverySection> {
                 child: _AdministrativeUnitTouchField(
                   fieldKey: const Key('input_delivery_province'),
                   clearKey: const Key('input_delivery_province_clear'),
-                  value: state.deliveryProvince.isEmpty
-                      ? null
-                      : state.deliveryProvince,
+                  value: state.deliveryProvince.isEmpty ? null : state.deliveryProvince,
                   hintText: 'Chọn tỉnh / thành phố',
                   prefixIcon: Icons.location_on_outlined,
                   enabled: units.isNotEmpty,
@@ -84,12 +81,8 @@ class _PartnerDeliverySectionState extends State<PartnerDeliverySection> {
                     context: context,
                     units: units,
                     cubit: cubit,
-                    provinceName: state.deliveryProvince.isEmpty
-                        ? null
-                        : state.deliveryProvince,
-                    communeName: state.deliveryCommune.isEmpty
-                        ? null
-                        : state.deliveryCommune,
+                    provinceName: state.deliveryProvince.isEmpty ? null : state.deliveryProvince,
+                    communeName: state.deliveryCommune.isEmpty ? null : state.deliveryCommune,
                     initialTab: 0,
                   ),
                   onClear: state.deliveryProvince.isNotEmpty
@@ -106,24 +99,16 @@ class _PartnerDeliverySectionState extends State<PartnerDeliverySection> {
                 child: _AdministrativeUnitTouchField(
                   fieldKey: const Key('input_delivery_commune'),
                   clearKey: const Key('input_delivery_commune_clear'),
-                  value: state.deliveryCommune.isEmpty
-                      ? null
-                      : state.deliveryCommune,
-                  hintText: canSelectWard
-                      ? 'Chọn xã / phường'
-                      : 'Chọn tỉnh / thành phố trước',
+                  value: state.deliveryCommune.isEmpty ? null : state.deliveryCommune,
+                  hintText: canSelectWard ? 'Chọn xã / phường' : 'Chọn tỉnh / thành phố trước',
                   prefixIcon: Icons.apartment_outlined,
                   enabled: canSelectWard,
                   onTap: () => _openPicker(
                     context: context,
                     units: units,
                     cubit: cubit,
-                    provinceName: state.deliveryProvince.isEmpty
-                        ? null
-                        : state.deliveryProvince,
-                    communeName: state.deliveryCommune.isEmpty
-                        ? null
-                        : state.deliveryCommune,
+                    provinceName: state.deliveryProvince.isEmpty ? null : state.deliveryProvince,
+                    communeName: state.deliveryCommune.isEmpty ? null : state.deliveryCommune,
                     initialTab: canSelectWard ? 1 : 0,
                   ),
                   onClear: state.deliveryCommune.isNotEmpty
@@ -143,8 +128,6 @@ class _PartnerDeliverySectionState extends State<PartnerDeliverySection> {
       },
     );
   }
-
-
 }
 
 /// Interactive touch field that triggers the administrative unit picker bottom sheet.
@@ -182,14 +165,10 @@ class _AdministrativeUnitTouchField extends StatelessWidget {
         height: VCombobox.controlHeight,
         padding: const EdgeInsets.symmetric(horizontal: VSpacing.space3),
         decoration: BoxDecoration(
-          color: enabled
-              ? colors.surface
-              : colors.surfaceAlt.withValues(alpha: 0.5),
+          color: enabled ? colors.surface : colors.surfaceAlt.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(VRadius.input),
           border: Border.all(
-            color: enabled
-                ? colors.borderStrong
-                : colors.borderDefault.withValues(alpha: 0.5),
+            color: enabled ? colors.borderStrong : colors.borderDefault.withValues(alpha: 0.5),
           ),
         ),
         child: Row(
@@ -220,8 +199,7 @@ class _AdministrativeUnitTouchField extends StatelessWidget {
                 icon: Icon(Icons.close, size: 16, color: colors.textSecondary),
                 splashRadius: 16,
                 padding: EdgeInsets.zero,
-                constraints:
-                    const BoxConstraints(minWidth: 28, minHeight: 28),
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 tooltip: 'Xóa lựa chọn',
                 onPressed: onClear,
               )
@@ -277,12 +255,10 @@ class _DeliveryDetailAddressField extends StatefulWidget {
   final ValueChanged<String> onChanged;
 
   @override
-  State<_DeliveryDetailAddressField> createState() =>
-      _DeliveryDetailAddressFieldState();
+  State<_DeliveryDetailAddressField> createState() => _DeliveryDetailAddressFieldState();
 }
 
-class _DeliveryDetailAddressFieldState
-    extends State<_DeliveryDetailAddressField> {
+class _DeliveryDetailAddressFieldState extends State<_DeliveryDetailAddressField> {
   late final TextEditingController _controller;
 
   @override
@@ -294,8 +270,7 @@ class _DeliveryDetailAddressFieldState
   @override
   void didUpdateWidget(covariant _DeliveryDetailAddressField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialValue != widget.initialValue &&
-        _controller.text != widget.initialValue) {
+    if (oldWidget.initialValue != widget.initialValue && _controller.text != widget.initialValue) {
       _controller.value = TextEditingValue(
         text: widget.initialValue,
         selection: TextSelection.collapsed(offset: widget.initialValue.length),
@@ -345,8 +320,7 @@ class _DeliverySectionLoading extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final label in ['Tỉnh / Thành phố', 'Xã / Phường']) ...[
-            if (label != 'Tỉnh / Thành phố')
-              const SizedBox(height: VSpacing.space2),
+            if (label != 'Tỉnh / Thành phố') const SizedBox(height: VSpacing.space2),
             _LabeledSearchDropdown(
               label: label,
               child: SizedBox(

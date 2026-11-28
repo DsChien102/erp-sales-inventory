@@ -27,12 +27,8 @@ final class PartnerStatusSubmitState {
   }) {
     return PartnerStatusSubmitState(
       status: status ?? this.status,
-      generalError: clearGeneralError
-          ? null
-          : (generalError ?? this.generalError),
-      successMessage: clearSuccessMessage
-          ? null
-          : (successMessage ?? this.successMessage),
+      generalError: clearGeneralError ? null : (generalError ?? this.generalError),
+      successMessage: clearSuccessMessage ? null : (successMessage ?? this.successMessage),
     );
   }
 }

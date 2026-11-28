@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../data/models/partner_enums.dart';
 import '../data/models/partner_list_item.dart';
 import '../data/partner_repository.dart';
@@ -16,9 +17,30 @@ final class PartnerListCubit extends Cubit<PartnerListState> {
 
   int? _nextPage;
   String? _query;
+  PartnerListLoaded? _lastLoaded;
+
+  /// Tăng mỗi lần tải lại từ đầu (tìm, lọc, sắp xếp, làm mới). Kết quả của lời gọi
+  /// thuộc phiên cũ (vd. nạp thêm trang 2 còn đang chạy khi người dùng gõ tìm) bị bỏ.
+  int _generation = 0;
 
   Future<void> fetchPartners({bool isRefresh = false, String? query}) async {
     if (isClosed) return;
+    final currentState = state;
+    if (!isRefresh && currentState is PartnerListLoading) {
+      return;
+    }
+    if (!isRefresh && currentState is PartnerListLoaded && currentState.hasReachedMax) {
+      return;
+    }
+
+    final generation = isRefresh ? ++_generation : _generation;
+
+    if (currentState is PartnerListLoaded && !isRefresh) {
+      _lastLoaded = currentState;
+    } else if (isRefresh) {
+      _lastLoaded = null;
+    }
+
     try {
       if (query != null) {
         _query = query.trim().isEmpty ? null : query.trim();
@@ -27,16 +49,11 @@ final class PartnerListCubit extends Cubit<PartnerListState> {
         _nextPage = 1;
       }
 
-      final currentState = state;
       final currentItems = switch (currentState) {
         PartnerListLoaded(:final items) when !isRefresh => items,
         PartnerListLoading(:final items) when !isRefresh => items,
         _ => <PartnerListItemDto>[],
       };
-
-      if (!isRefresh && currentState is PartnerListLoaded && currentState.hasReachedMax) {
-        return;
-      }
 
       emit(
         PartnerListLoading(
@@ -90,31 +107,37 @@ final class PartnerListCubit extends Cubit<PartnerListState> {
         limit: pageSize,
         sort: sortParam,
       );
-      if (isClosed) return;
+      if (isClosed || generation != _generation) return;
 
       final pageItems = result.items.where((item) => item.roles.isNotEmpty).toList(growable: false);
       final newItems = isRefresh ? pageItems : [...currentItems, ...pageItems];
       final hasReachedMax = result.items.length < pageSize || result.items.isEmpty;
       _nextPage = hasReachedMax ? null : page + 1;
 
-      emit(
-        PartnerListLoaded(
-          items: newItems,
-          total: result.total,
-          hasReachedMax: hasReachedMax,
-          query: _query,
-          partnerType: currentState.partnerType,
-          roleFilter: currentState.roleFilter,
-          status: currentState.status,
-          updatedTimeFilter: currentState.updatedTimeFilter,
-          sortOption: currentState.sortOption,
-        ),
+      final loaded = PartnerListLoaded(
+        items: newItems,
+        total: result.total,
+        hasReachedMax: hasReachedMax,
+        query: _query,
+        partnerType: currentState.partnerType,
+        roleFilter: currentState.roleFilter,
+        status: currentState.status,
+        updatedTimeFilter: currentState.updatedTimeFilter,
+        sortOption: currentState.sortOption,
       );
+      _lastLoaded = loaded;
+      emit(loaded);
     } catch (error) {
-      if (isClosed) return;
+      if (isClosed || generation != _generation) return;
+      final userMessage = AppException.from(error).userMessage();
+      final last = _lastLoaded;
+      if (!isRefresh && last != null && last.items.isNotEmpty) {
+        emit(last.copyWith(loadMoreFailed: true, loadMoreMessage: userMessage));
+        return;
+      }
       emit(
         PartnerListError(
-          error.toString(),
+          userMessage,
           query: state.query,
           partnerType: state.partnerType,
           roleFilter: state.roleFilter,
@@ -126,8 +149,30 @@ final class PartnerListCubit extends Cubit<PartnerListState> {
     }
   }
 
+  void clearLoadMoreFailure() {
+    final current = state;
+    if (current is PartnerListLoaded && current.loadMoreFailed) {
+      final cleared = current.copyWith(loadMoreFailed: false, clearLoadMoreMessage: true);
+      _lastLoaded = cleared;
+      emit(cleared);
+    }
+  }
+
   void searchByKeyword(String keyword) {
     fetchPartners(isRefresh: true, query: keyword);
+  }
+
+  void applySelection(PartnerFilterSelection sel) {
+    applyFilters(
+      roleFilter: sel.role,
+      partnerType: sel.partnerType,
+      status: sel.status,
+      updatedTimeFilter: sel.updatedTime,
+      clearRole: sel.role == null,
+      clearType: sel.partnerType == null,
+      clearStatus: sel.status == null,
+      clearUpdatedTime: sel.updatedTime == null,
+    );
   }
 
   void applyFilters({
@@ -141,6 +186,7 @@ final class PartnerListCubit extends Cubit<PartnerListState> {
     bool clearStatus = false,
     bool clearUpdatedTime = false,
   }) {
+    _lastLoaded = null;
     emit(
       PartnerListLoading(
         items: const [],
@@ -157,6 +203,7 @@ final class PartnerListCubit extends Cubit<PartnerListState> {
   }
 
   void clearFilters() {
+    _lastLoaded = null;
     emit(
       PartnerListLoading(
         items: const [],
@@ -166,7 +213,7 @@ final class PartnerListCubit extends Cubit<PartnerListState> {
         roleFilter: null,
         status: null,
         updatedTimeFilter: null,
-        sortOption: PartnerSortOption.updatedAtDesc,
+        sortOption: state.sortOption,
       ),
     );
     fetchPartners(isRefresh: true);

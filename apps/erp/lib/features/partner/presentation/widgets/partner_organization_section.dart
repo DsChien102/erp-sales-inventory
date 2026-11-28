@@ -26,9 +26,7 @@ class PartnerOrganizationSection extends StatelessWidget {
           PartnerOutlinedDropdown<String>(
             key: const Key('input_organization_type'),
             label: 'Loại tổ chức',
-            value: state.organizationTypeLabel.isEmpty
-                ? null
-                : state.organizationTypeLabel,
+            value: state.organizationTypeLabel.isEmpty ? null : state.organizationTypeLabel,
             hintText: 'Chọn loại tổ chức',
             items: const [
               DropdownMenuItem(value: 'Công ty', child: VText('Công ty')),

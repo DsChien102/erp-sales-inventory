@@ -48,8 +48,7 @@ class PartnerAdministrativeUnitPickerSheet extends StatefulWidget {
       _PartnerAdministrativeUnitPickerSheetState();
 }
 
-class _PartnerAdministrativeUnitPickerSheetState
-    extends State<PartnerAdministrativeUnitPickerSheet>
+class _PartnerAdministrativeUnitPickerSheetState extends State<PartnerAdministrativeUnitPickerSheet>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
@@ -135,10 +134,12 @@ class _PartnerAdministrativeUnitPickerSheetState
       ..sort((a, b) => a.fullName.compareTo(b.fullName));
     if (_searchQuery.isEmpty) return sorted;
     final normalizedQuery = _foldVietnamese(_searchQuery);
-    return sorted.where((p) {
-      final normalizedName = _foldVietnamese(p.fullName);
-      return normalizedName.contains(normalizedQuery);
-    }).toList(growable: false);
+    return sorted
+        .where((p) {
+          final normalizedName = _foldVietnamese(p.fullName);
+          return normalizedName.contains(normalizedQuery);
+        })
+        .toList(growable: false);
   }
 
   List<VnWard> _filterWards() {
@@ -147,10 +148,12 @@ class _PartnerAdministrativeUnitPickerSheetState
       ..sort((a, b) => a.fullName.compareTo(b.fullName));
     if (_searchQuery.isEmpty) return sorted;
     final normalizedQuery = _foldVietnamese(_searchQuery);
-    return sorted.where((w) {
-      final normalizedName = _foldVietnamese(w.fullName);
-      return normalizedName.contains(normalizedQuery);
-    }).toList(growable: false);
+    return sorted
+        .where((w) {
+          final normalizedName = _foldVietnamese(w.fullName);
+          return normalizedName.contains(normalizedQuery);
+        })
+        .toList(growable: false);
   }
 
   @override
@@ -670,8 +673,7 @@ class _WardListView extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (isSelected)
-                  Icon(Icons.check_circle_rounded, size: 18, color: colors.primary),
+                if (isSelected) Icon(Icons.check_circle_rounded, size: 18, color: colors.primary),
               ],
             ),
           ),

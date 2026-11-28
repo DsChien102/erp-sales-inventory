@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
 import 'package:erp/features/partner/data/partner_repository.dart';
 import 'package:erp/features/partner/presentation.dart';
@@ -76,12 +77,12 @@ class _PartnerDetailPageState extends State<PartnerDetailPage> {
     super.dispose();
   }
 
-  /// Nút "Quay lại" của trạng thái lỗi: web 2 cột về `/partner` (ô phải trống).
+  /// Nút "Quay lại" của trạng thái lỗi: pop nếu được, không thì về `/partner`.
   void _goBackToList() {
-    if (VListDetailLayout.isSplitOf(context)) {
-      context.go('/partner');
-    } else {
+    if (context.canPop()) {
       context.pop();
+    } else {
+      context.go('/partner');
     }
   }
 
@@ -220,9 +221,9 @@ class _PartnerDetailPageState extends State<PartnerDetailPage> {
     await _openOrganization(context, organizationId);
   }
 
-  /// Mở hồ sơ tổ chức: web 2 cột đổi cột phải (`go`), hẹp thì đẩy lên như cũ.
+  /// Mở hồ sơ tổ chức: web mở bằng `go`, hẹp mở bằng `push`.
   Future<void> _openOrganization(BuildContext context, String organizationId) async {
-    if (VListDetailLayout.isSplitOf(context)) {
+    if (isWideLayout(context)) {
       context.go('/partner/$organizationId');
       return;
     }
@@ -258,7 +259,7 @@ class _PartnerDetailPageState extends State<PartnerDetailPage> {
         // tải lại danh sách rồi quay về.
         showPartnerSoftDeleteSuccessToast(context);
         widget.onMutated?.call();
-        if (!VListDetailLayout.isSplitOf(context) && context.canPop()) {
+        if (context.canPop()) {
           context.pop();
         } else {
           context.go('/partner');
@@ -301,7 +302,7 @@ class _PartnerDetailPageState extends State<PartnerDetailPage> {
         child: VPageScaffold(
           key: const Key('wgt_e01_u04_fr01_01'),
           title: 'Hồ sơ KH & NCC',
-          showBackButton: !VListDetailLayout.isSplitOf(context),
+          showBackButton: true,
           body: BlocBuilder<PartnerDetailCubit, PartnerDetailState>(
             builder: (context, state) {
               if (state is PartnerDetailLoading || state is PartnerDetailInitial) {
@@ -468,49 +469,49 @@ class _PartnerDetailPageState extends State<PartnerDetailPage> {
                     ),
 
                     if (!dto.isSystem)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: colors.surface,
-                        border: Border(top: BorderSide(color: colors.borderDefault)),
-                      ),
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            VSpacing.space4,
-                            VSpacing.space3,
-                            VSpacing.space4,
-                            VSpacing.space4,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: VButton(
-                                  label: 'Chỉnh sửa',
-                                  variant: VButtonVariant.secondary,
-                                  foregroundColor: colors.success,
-                                  onPressed:
-                                      dto.availableActions.contains(
-                                        PartnerAvailableAction.update,
-                                      )
-                                      ? () => _openEdit(dto.partnerId)
-                                      : null,
+                      Container(
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          border: Border(top: BorderSide(color: colors.borderDefault)),
+                        ),
+                        child: SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              VSpacing.space4,
+                              VSpacing.space3,
+                              VSpacing.space4,
+                              VSpacing.space4,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: VButton(
+                                    label: 'Chỉnh sửa',
+                                    variant: VButtonVariant.secondary,
+                                    foregroundColor: colors.success,
+                                    onPressed:
+                                        dto.availableActions.contains(
+                                          PartnerAvailableAction.update,
+                                        )
+                                        ? () => _openEdit(dto.partnerId)
+                                        : null,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: VSpacing.space3),
-                              Expanded(
-                                child: VButton(
-                                  label: 'Thao tác',
-                                  variant: VButtonVariant.primary,
-                                  trailing: VIcons.expandLess,
-                                  onPressed: () => _showActionSheet(context, dto),
+                                const SizedBox(width: VSpacing.space3),
+                                Expanded(
+                                  child: VButton(
+                                    label: 'Thao tác',
+                                    variant: VButtonVariant.primary,
+                                    trailing: VIcons.expandLess,
+                                    onPressed: () => _showActionSheet(context, dto),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 );
               }

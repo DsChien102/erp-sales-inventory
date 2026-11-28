@@ -49,7 +49,8 @@ const allPartnerPermissions = {
 /// trả danh sách rỗng để test Đối tác không phụ thuộc Kho.
 class _EmptyGoodsReceiptRepository extends Fake implements GoodsReceiptRepository {
   @override
-  Future<List<ReceiptListRow>> list({String? supplierId, int limit = 20, int offset = 0}) async => [];
+  Future<List<ReceiptListRow>> list({String? supplierId, int limit = 20, int offset = 0}) async =>
+      [];
 }
 
 class _EmptySupplierProgramRepository extends Fake implements SupplierProgramRepository {
@@ -61,7 +62,6 @@ class _EmptySupplierProgramRepository extends Fake implements SupplierProgramRep
 Future<void> setUpPartnerRouterTest() async {
   await getIt.reset();
   getIt
-    
     ..registerSingleton<DefaultPairRepository>(FakeDefaultPairRepository())
     ..registerSingleton<GoodsReceiptRepository>(_EmptyGoodsReceiptRepository())
     ..registerSingleton<SupplierProgramRepository>(_EmptySupplierProgramRepository());

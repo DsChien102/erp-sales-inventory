@@ -25,8 +25,7 @@ abstract final class PartnerCreateFormValidator {
           errors['roles'] = 'Vui lòng chọn vai trò giao dịch';
         }
       case PartnerCreateSection.main:
-        if (state.partnerType == PartnerType.person &&
-            state.fullName.trim().isEmpty) {
+        if (state.partnerType == PartnerType.person && state.fullName.trim().isEmpty) {
           errors['fullName'] = 'Vui lòng nhập họ và tên';
         }
         if (state.partnerType == PartnerType.organization &&
@@ -39,8 +38,7 @@ abstract final class PartnerCreateFormValidator {
       case PartnerCreateSection.primaryContact:
         if (state.primaryContactEnabled) {
           if (state.primaryContactName.trim().isEmpty) {
-            errors['primaryContactName'] =
-                'Vui lòng nhập họ và tên người liên hệ';
+            errors['primaryContactName'] = 'Vui lòng nhập họ và tên người liên hệ';
           }
           validatePhone(
             state.primaryContactPhone,

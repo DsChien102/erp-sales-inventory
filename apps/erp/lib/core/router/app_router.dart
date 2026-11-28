@@ -571,7 +571,6 @@ final appRouter = GoRouter(
                       return const PartnerNoPermissionView();
                     }
                     return PartnerAreaShell(
-                      selectedId: state.pathParameters['partnerId'],
                       child: child,
                     );
                   },
@@ -580,21 +579,6 @@ final appRouter = GoRouter(
                       path: '/partner',
                       name: 'partner.list',
                       builder: (context, state) {
-                        if (VListDetailLayout.isSplitOf(context)) {
-                          return Scaffold(
-                            backgroundColor: context.vColors.surfaceAlt,
-                            body: const Center(
-                              child: VEmptyState(
-                                child: VEmptyHeader(
-                                  children: [
-                                    VEmptyMedia(icon: VIcons.info),
-                                    VEmptyTitle('Chọn một KH & NCC để xem chi tiết.'),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        }
                         return PartnerListPage(
                           cubit: context.read<PartnerListCubit>(),
                         );

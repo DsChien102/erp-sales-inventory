@@ -39,12 +39,8 @@ final class PartnerTransformSubmitState {
     return PartnerTransformSubmitState(
       status: status ?? this.status,
       blocked: clearBlocked ? null : (blocked ?? this.blocked),
-      generalError: clearGeneralError
-          ? null
-          : (generalError ?? this.generalError),
-      fieldErrors: clearFieldErrors
-          ? const {}
-          : (fieldErrors ?? this.fieldErrors),
+      generalError: clearGeneralError ? null : (generalError ?? this.generalError),
+      fieldErrors: clearFieldErrors ? const {} : (fieldErrors ?? this.fieldErrors),
       transformedPartnerId: transformedPartnerId ?? this.transformedPartnerId,
     );
   }

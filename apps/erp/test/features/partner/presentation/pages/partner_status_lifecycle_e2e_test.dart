@@ -41,7 +41,6 @@ void main() {
       );
 
     getIt
-      
       ..registerSingleton<PartnerRepository>(partnerModule)
       ..registerSingleton<SessionController>(
         SessionController(repository: FakeSessionRepository(), store: session),

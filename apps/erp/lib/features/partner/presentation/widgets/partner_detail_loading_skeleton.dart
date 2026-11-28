@@ -40,8 +40,7 @@ class PartnerDetailLoadingSkeleton extends StatelessWidget {
               child: ListView.separated(
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: 5,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(height: VSpacing.space3),
+                separatorBuilder: (context, index) => const SizedBox(height: VSpacing.space3),
                 itemBuilder: (context, index) {
                   return Container(
                     height: 48,

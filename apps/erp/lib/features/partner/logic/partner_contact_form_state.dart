@@ -48,10 +48,10 @@ final class PartnerContactFormState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        errorMessage,
-        personDetail,
-        duplicateMatches,
-        duplicateLevel,
-      ];
+    status,
+    errorMessage,
+    personDetail,
+    duplicateMatches,
+    duplicateLevel,
+  ];
 }

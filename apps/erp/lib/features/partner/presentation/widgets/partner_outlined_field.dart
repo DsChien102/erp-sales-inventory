@@ -76,10 +76,9 @@ class _PartnerOutlinedTextFieldState extends State<PartnerOutlinedTextField> {
             hintText: widget.hintText,
             enabled: widget.enabled,
             keyboardType: widget.keyboardType,
-            inputFormatters: widget.inputFormatters ??
-                (widget.digitsOnly
-                    ? [FilteringTextInputFormatter.digitsOnly]
-                    : null),
+            inputFormatters:
+                widget.inputFormatters ??
+                (widget.digitsOnly ? [FilteringTextInputFormatter.digitsOnly] : null),
             onChanged: widget.onChanged,
           ),
           if (hasError) VFieldError(widget.errorText!),
@@ -117,8 +116,7 @@ class PartnerOutlinedMultilineTextField extends StatefulWidget {
       _PartnerOutlinedMultilineTextFieldState();
 }
 
-class _PartnerOutlinedMultilineTextFieldState
-    extends State<PartnerOutlinedMultilineTextField> {
+class _PartnerOutlinedMultilineTextFieldState extends State<PartnerOutlinedMultilineTextField> {
   late final TextEditingController _controller;
 
   @override

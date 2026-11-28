@@ -150,6 +150,7 @@ final class PartnerCreateCubit extends Cubit<PartnerCreateState> {
     next.sort((a, b) => a.index.compareTo(b.index));
     updateRoles(next);
   }
+
   void updatePersonTitle(String value) => _update(state.copyWith(personTitle: value));
   void updateFullName(String value) =>
       _update(state.copyWith(fullName: value), clearErrors: const ['fullName']);

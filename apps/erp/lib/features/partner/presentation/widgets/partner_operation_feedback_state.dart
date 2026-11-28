@@ -78,8 +78,7 @@ class PartnerOperationFeedbackState extends StatelessWidget {
     ),
     PartnerOperationFeedbackKind.sourceChanged: (
       title: 'Dữ liệu đã thay đổi',
-      description:
-          'Hồ sơ đã được cập nhật ở nơi khác. Vui lòng tải lại để tiếp tục.',
+      description: 'Hồ sơ đã được cập nhật ở nơi khác. Vui lòng tải lại để tiếp tục.',
       actionLabel: 'Tải lại',
       key: 'wgt_e02_d10_source_changed',
       actionKey: 'feedback_source_changed_reload',
@@ -112,10 +111,8 @@ class PartnerOperationFeedbackState extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           switch (kind) {
-            PartnerOperationFeedbackKind.noPermission =>
-              const _NoPermissionIllustration(),
-            PartnerOperationFeedbackKind.sourceChanged =>
-              const _SourceChangedIllustration(),
+            PartnerOperationFeedbackKind.noPermission => const _NoPermissionIllustration(),
+            PartnerOperationFeedbackKind.sourceChanged => const _SourceChangedIllustration(),
             PartnerOperationFeedbackKind.error => const _ErrorIllustration(),
           },
           const SizedBox(height: VSpacing.space6),

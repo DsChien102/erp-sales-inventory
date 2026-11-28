@@ -81,13 +81,19 @@ void main() {
   }
 
   testWidgets('customer role builds the section', (tester) async {
-    final calls = await pump(tester, _dto(isSystem: false, roles: const [PartnerRoleType.customer]));
+    final calls = await pump(
+      tester,
+      _dto(isSystem: false, roles: const [PartnerRoleType.customer]),
+    );
     expect(find.text('SECTION_CUSTOMER'), findsOneWidget);
     expect(calls, greaterThan(0));
   });
 
   testWidgets('supplier only has no section', (tester) async {
-    final calls = await pump(tester, _dto(isSystem: false, roles: const [PartnerRoleType.supplier]));
+    final calls = await pump(
+      tester,
+      _dto(isSystem: false, roles: const [PartnerRoleType.supplier]),
+    );
     expect(find.text('SECTION_CUSTOMER'), findsNothing);
     expect(calls, 0);
   });

@@ -5,8 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   late String root;
 
-  String read(String name) =>
-      File('$root/supabase/migrations/$name').readAsStringSync();
+  String read(String name) => File('$root/supabase/migrations/$name').readAsStringSync();
 
   setUpAll(() {
     root = _findRepoRoot().path;

@@ -147,3 +147,12 @@
 .wp-sortmi { align-items: center; padding: 8px 12px; }
 .wp-sortmi[aria-checked="true"] b { color: var(--c45-v2-text-brand); }
 .wp-sortmi[aria-checked="true"] .wd-mi__ic { color: var(--c45-v2-action-primary-default); }
+
+/* Q12, Q23 (10-8l): 840–999 tách thanh công cụ 2 hàng, ẩn cột MST */
+@media (max-width: 1000px) {
+  .wp-toolbar { flex-wrap: wrap; }
+  .wp-search { flex: 1 1 200px; min-width: 200px; }
+  .wp-grow { display: none; }
+  .wp-seg { order: 4; }
+  .wp-table :is(th, td):nth-child(4) { display: none; }
+}

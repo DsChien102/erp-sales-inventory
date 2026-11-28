@@ -22,19 +22,21 @@
 | # | Quyết định | Lý do |
 |---|---|---|
 | Q1 | Bỏ đóng / mở từng mục và hàng "Bỏ qua \| Tiếp": cubit xoá `activeSection`, `completedSections`, `setActiveSection`, `skipActiveSection`, `continueActiveSection`, `_advance`; `PartnerCreateFormValidator.validateSection`, `firstErrorSection` thay bằng `firstErrorField(Map<String,String> errors) → String?` theo thứ tự ô trên form | Thiết kế đã duyệt |
-| Q2 | Lưu lỗi kiểm ở app → trang `Scrollable.ensureVisible` tới ô lỗi đầu tiên (`GlobalKey` từng ô, `alignment: 0.1`) rồi `requestFocus`; lỗi ở mục đang thu gọn (iPhone) → mở mục đó trước | Thay "mở mục lỗi đầu tiên" (README điểm 19) |
+| Q2 | Lưu lỗi kiểm ở app → trang `Scrollable.ensureVisible` tới ô lỗi đầu tiên (`GlobalKey` từng ô, `alignment: 0.1`) rồi `requestFocus` (lỗi `roles` → chỉ cuộn, không focus). Validator không sinh lỗi ở mục giao hàng / ghi chú nên mục thu gọn (Q3) không bao giờ chứa ô lỗi — **không** làm nhánh "mở mục thu gọn khi lỗi" | Thay "mở mục lỗi đầu tiên" (README điểm 19) |
 | Q3 | iPhone: "Địa chỉ giao hàng", "Ghi chú" thu gọn thành dòng `mfm-more` khi trống và chưa mở; chạm → mở (trạng thái ở trang, `Set<PartnerCreateSection> _expanded`); có dữ liệu → luôn mở. Web: mọi mục mở | `form-mobile.js:66-75` |
-| Q4 | Tiêu đề mục bỏ số ("Vai trò giao dịch", "Thông tin cá nhân"…). Nhãn: iPhone vai trò + thông tin chính "Bắt buộc"; người liên hệ, giao hàng, ghi chú "Tùy chọn"; hoá đơn "Tùy chọn" với cá nhân, không nhãn với tổ chức. Web: thẻ có số tròn (`wfm-n`) + "Bắt buộc" (vai trò, thông tin) / "Tùy chọn" (người liên hệ, giao hàng, ghi chú) / hoá đơn không nhãn; thẻ khoá "1 Loại hồ sơ 🔒 Cá nhân" đầu cột | Hai khung prototype |
+| Q4 | Tiêu đề mục bỏ số ("Vai trò giao dịch", "Thông tin cá nhân"…). Nhãn: iPhone vai trò + thông tin chính "Bắt buộc"; người liên hệ, giao hàng, ghi chú "Tùy chọn"; hoá đơn "Tùy chọn" với cá nhân, không nhãn với tổ chức. Web: thẻ có số tròn (`wfm-n`) + "Bắt buộc" (vai trò, thông tin) / "Tùy chọn" (người liên hệ, giao hàng, ghi chú) / hoá đơn không nhãn; thẻ khoá "1 Loại hồ sơ 🔒 Cá nhân" đầu cột. **Màu nhãn khác nhau giữa hai khung:** iPhone "Bắt buộc" `surfaceBrand` / `textBrand` (`.mfm-tag.is-req`); web "Bắt buộc" `dangerBg` / `textDanger` (`.wfm-req`); "Tùy chọn" iPhone `VColors.neutral150` / `textSecondary`, web `surfaceSubtle` / `textSecondary` | Hai khung prototype (`form-mobile.css:16-17`, `form-web.css:16-18`) |
 | Q5 | Chân: iPhone dính, `SafeArea(bottom)` (**sửa lỗi 18**), dòng ⓘ "Cần có để lưu: vai trò, họ và tên, SĐT chính" (chỉ phần thiếu) hoặc "Chưa có thay đổi để lưu." (sửa, chưa đổi); bị chặn quyền → không có dòng; "Hủy" \| "Lưu & Xem" / "Lưu thay đổi". Web: cột phải 300 dính (`wfm-side`): ô icon + tên (hoặc "Cá nhân mới" / "Tổ chức mới") + vai trò ("Chưa có vai trò"), "Cần có để lưu" 3 dòng ✓, câu "Chưa có thay đổi để lưu.", "Lưu…" + "Hủy" | `form-mobile.js:77-106`, `form-web.js:80-98` |
 | Q6 | Nút lưu tắt theo `state.canSubmit` (không đổi). iPhone ← là chevron 44 (`mfm-back`), tiêu đề + "Loại hồ sơ: Cá nhân"; web đầu trang `PartnerWebCrumbHeader` "‹ KH & NCC" (tạo) / "‹ Hồ sơ KH & NCC" (sửa) + tiêu đề 22; ← / đường dẫn đều qua kiểm "Rời khỏi màn hình?" như nút Hủy | `form-mobile.js:91`, `form-web.js:103` |
-| Q7 | **Sửa lỗi 27:** hồ sơ mở màn sửa kèm `extra: PartnerType` (`/partner/:id/edit`); trang lấy loại từ `extra`, thiếu → tiêu đề lúc tải "Chỉnh sửa KH & NCC". Vòng tải: `VLoading` (thay `CircularProgressIndicator`). Sửa prototype ca `form__edit-loading` ("Chỉnh sửa tổ chức") | Tiêu đề "Chỉnh sửa cá nhân" khi sửa tổ chức |
+| Q7 | **Sửa lỗi 27:** hồ sơ mở màn sửa kèm `extra: PartnerType` (`partner_detail_page.dart:89` `context.push<bool>('/partner/$partnerId/edit', extra: …partnerType)`); router đọc `state.extra is PartnerType ? state.extra as PartnerType : null` (không ép `as PartnerType?` — `extra` kiểu khác sẽ văng). `PartnerCreatePage.edit` nhận `PartnerType? partnerType`; **cubit không đổi**. Tiêu đề lúc tải: có `partnerType` → "Chỉnh sửa cá nhân / tổ chức"; `null` → "Chỉnh sửa KH & NCC"; tải xong → theo `state.partnerType`. Vòng tải: `VLoading` (thay `CircularProgressIndicator`). Sửa prototype ca `form__edit-loading` ("Chỉnh sửa tổ chức") | Tiêu đề "Chỉnh sửa cá nhân" khi sửa tổ chức |
 | Q8 | Khe ô đều 16 (`.t3-form` / `wfm-grid` gap) — **sửa lỗi 21**; ô nhiều dòng đệm ngang 12 như ô một dòng (**lỗi 24**); nhãn ô tỉnh / xã cùng kiểu nhãn ô khác, viền `borderInput`, tắt mờ `VOpacity.disabled` (**lỗi 23**) | README 21, 23, 24 |
-| Q9 | Banner thiếu hoá đơn (tổ chức) chỉ hiện khi đã nhập ít nhất một trong ba ô MST / tên HĐ / địa chỉ HĐ **hoặc** đã bấm lưu (**sửa lỗi 22** phần "hiện ngay khi vừa mở"). Không đổi việc chặn lưu (BR giữ như cũ) | README 22; `invoiceWarning` vẫn là nguồn chữ |
+| Q9 | Banner thiếu hoá đơn (tổ chức) chỉ hiện khi đã nhập ít nhất một trong ba ô MST / tên HĐ / địa chỉ HĐ **hoặc** đã bấm lưu (**sửa lỗi 22** phần "hiện ngay khi vừa mở"). Không đổi việc chặn lưu (BR giữ như cũ). Prototype sửa theo ở Task 1 (hiện đang hiện banner ngay: `form-web.js:50`, `form-mobile.js:45`) | README 22; `invoiceWarning` vẫn là nguồn chữ |
 | Q10 | Trùng hồ sơ: iPhone giữ sheet hiện có; web hộp 600 so sánh "Bạn đang nhập" \| "Hồ sơ đã có (n)", ô trùng nền `dangerBg` + "⚠ Trùng", nút canh phải. **Sửa lỗi 30 (phần "luôn mở hồ sơ đầu tiên")**: mỗi thẻ khớp (iPhone) / khối hồ sơ (web) bấm được, mở đúng hồ sơ đó, có `›` 20 `textMuted`; nút "Đi đến hồ sơ" / "Xem chi tiết" giữ mở hồ sơ đầu | `form-web.js:121-151` |
 | Q11 | Khu vực: iPhone sheet cao 75% `PartnerUnitPickerSheet` hai tab gạch chân, dòng 52, "N xã/phường" phải, dòng chọn nền `surfaceBrand` + ✓; web hộp 640 × 600 lưới 2 cột, **một** nút Đóng (**sửa lỗi 32**). Sắp xếp theo `VTextNormalizer.normalizeForSearch`, bằng nhau so chuỗi gốc (**sửa lỗi 31**, như 10-8h Q12) | `form-mobile.js:109-130`, `form-web.js:153-175` |
 | Q12 | Rời màn: iPhone giữ sheet hiện có (`showPartnerLeaveFormDialog`); web `PartnerAlertDialog` (⚠ vàng, "Ở lại chỉnh sửa" \| "Rời khỏi" đỏ) | `form-web.js:177-182` |
 | Q13 | Lỗi chung / xung đột phiên bản: `VBanner(tone: danger)` đầu cột như cũ (giữ README 28 — không thêm nút tải lại) | Prototype giữ |
-| Q14 | Xoá file chết (README 34): `partner_form_field_row.dart`, `partner_ward_search_dropdown.dart`, `partner_compact_field.dart`, `partner_section_shell.dart`, `partner_form_section.dart` (sau khi thay) — grep trước | Không ai dùng |
+| Q14 | Xoá file hết người dùng **sau Task 3** (bước cuối Task 3): `partner_form_field_row.dart` (đã chết), `partner_ward_search_dropdown.dart` (chết nhưng **còn export ở `lib/features/partner/presentation.dart`** — xoá dòng export cùng lúc), `partner_compact_field.dart` (còn `partner_note_section.dart:6` dùng `PartnerCompactMultilineTextField` → xoá sau khi thay mục ghi chú), `partner_section_shell.dart`, `partner_form_section.dart` (còn `partner_create_form.dart` dùng → xoá sau khi thay form). Grep lại trước khi xoá | README 34 (chỉ `PartnerCompactTextField` / `Dropdown` là chết sẵn); phần còn lại hết người dùng sau khi thay form |
+| Q15 | Web: `PartnerFieldGrid` về **một cột** khi bề ngang thẻ < 640 (prototype không có ngưỡng này — `.wfm-grid` luôn 2 cột). Chấp nhận ảnh 840 lệch prototype; ảnh 1280 vẫn 2 cột như prototype | Ở 840 × 900 thẻ chỉ còn ~450, lưới 2 cột quá chật |
+| Q16 | Hỏi "Rời khỏi màn hình?" áp cho ← / "‹ KH & NCC" / Hủy / back hệ thống (Android, `Navigator.maybePop`). **Nút back trình duyệt (Flutter web) không chặn được** bằng `PopScope` (go_router đổi URL) — ghi giới hạn đã biết, kiểm tay, không viết widget test | Giới hạn Flutter web |
 
 ## Ảnh
 
@@ -842,13 +844,13 @@ export function alertDialogWeb({ ic, tone, title, desc, actions }) {
 | Prototype | Flutter |
 |---|---|
 | `.mfm-bar` (‹ 44 + tiêu đề + "Loại hồ sơ: …") | `PartnerNarrowBar(title, subtitle, onBack)` (10-8n, 10-8o dùng lại): nền `surface` gạch dưới, nút `VIcons.chevronLeft` 44 |
-| `.mfm-grp` / `.mfm-gh` / `.mfm-card` | `PartnerFormGroup(title, tag, child)`: tiêu đề `bodyDefault` w700 + `PartnerFormTag` ("Bắt buộc" `successBg`/`textBrand`, "Tùy chọn" `VColors.neutral150`/`textSecondary`); thẻ `surface` viền `borderStrong` bo `card` đệm 16, khe ô 16 |
+| `.mfm-grp` / `.mfm-gh` / `.mfm-card` | `PartnerFormGroup(title, tag, child)`: tiêu đề `bodyDefault` w700 + `PartnerFormTag` ("Bắt buộc" `surfaceBrand`/`textBrand`, "Tùy chọn" `VColors.neutral150`/`textSecondary`); thẻ `surface` viền `borderStrong` bo `card` đệm 16, khe ô 16 |
 | `.mfm-more` | `PartnerFormCollapsedRow(title, onTap)`: dòng 56 tiêu đề + "Tùy chọn" + `chevronDown` |
 | `.mfm-foot`, `.mfm-need` | `PartnerFormFooter(need, primaryLabel, secondaryLabel, onPrimary, onSecondary, busy)` (10-8o dùng lại; `onPrimary` null = nút chính tắt): `SafeArea(top: false)`, gạch trên, dòng ⓘ `bodySmall` `textSecondary` |
 | `.wcn-head` + `.wcn-crumb` | `PartnerWebCrumbHeader(crumb, onCrumb, current, title, subtitle, trailing)` (10-8n, 10-8o dùng lại); `current` != null → "‹ crumb  /  **current**" (`wd-crumb`, 10-8n) |
-| `.wfm-cols` / `.wfm-stack` / `.wfm-side` | `PartnerFormWideLayout(main, side)`: tối đa 1120 giữa, đệm 24 / 32, cột phải 300 dính (`CustomScrollView` + `SliverToBoxAdapter`; cột phải `Align(topCenter)` trong `Stack` với `Positioned` bám đỉnh khung nhìn) |
-| `.wfm-card` / `.wfm-card__head` / `.wfm-n` | `PartnerWideCard(number, title, tag, description, child)` |
-| `.wfm-grid` / `.wfm-wide` | `PartnerFieldGrid(children, wide: Set<int>)`: hai cột khe 16 / 20; phần tử `wide` chiếm cả hàng; dưới 640 bề ngang thẻ → một cột |
+| `.wfm-cols` / `.wfm-stack` / `.wfm-side` | `PartnerFormWideLayout(main, side)`: tối đa 1100 giữa (`max-width: 1100px`), khe cột 24, khe thẻ 16, đệm 24 / 32, cột phải 300 dính (`CustomScrollView` + `SliverToBoxAdapter`; cột phải `Align(topCenter)` trong `Stack` với `Positioned` bám đỉnh khung nhìn) |
+| `.wfm-card` / `.wfm-card__head` / `.wfm-n` | `PartnerWideCard(number, title, tag, description, child)`: đệm 20 / 24 / 24, viền `borderStrong` bo `card`; số tròn 24 nền `surfaceSubtle` chữ 12 w700 `textSecondary`; tiêu đề 16 w700; nhãn viên 22: `.wfm-req` "Bắt buộc" `dangerBg` / `textDanger`, `.wfm-opt` "Tùy chọn" `surfaceSubtle` / `textSecondary` (Q4) |
+| `.wfm-grid` / `.wfm-wide` | `PartnerFieldGrid(children, wide: Set<int>)`: hai cột khe 16 (dọc) / 20 (ngang); phần tử `wide` chiếm cả hàng; dưới 640 bề ngang thẻ → một cột (Q15, không có trong prototype) |
 | `.wfm-sum`, `.wfm-check` | `PartnerSaveSummary(icon, name, caption, checks, note, primary, secondary)` (10-8o dùng lại cho PT-09, PT-11) |
 | `.wfm-card--lock`, `.wfm-locktag` | `PartnerWideCard` dạng một dòng + viên `VColors.neutral150` có `VIcons.lock` |
 | `.t3-unit` | `PartnerUnitField(label, value, hint, icon, enabled, onTap, onClear)` (thay `_AdministrativeUnitTouchField`) |
@@ -863,7 +865,8 @@ export function alertDialogWeb({ ic, tone, title, desc, actions }) {
 |---|---|---|---|
 | Mục đóng / mở + "Bỏ qua \| Tiếp" | Kiểm từng mục khi "Tiếp", ✓ mục xong | Bỏ (**đổi có chủ đích**) | `partner_create_cubit_test` ca `continue/skip…` xoá; `partner_create_form_test` viết lại |
 | Lưu | Kiểm toàn bộ → mở mục lỗi đầu | Kiểm toàn bộ → cuộn tới ô lỗi đầu (Q2) | Task 2 |
-| | Trùng → sheet; "Tiếp tục tạo mới" gửi `confirmDuplicate` | Nguyên; web hộp so sánh | có sẵn `partner_flows_error_test` ca trùng |
+| | Trùng → sheet; "Tiếp tục tạo mới" gửi `confirmDuplicate` | Nguyên; web hộp so sánh | có sẵn `partner_create_form_test` ca `wgt_e01_u02_fr06_01`, `fr06_02` (**giữ** khi viết lại file ở Task 3) |
+| Trùng ở màn người liên hệ | `partner_contact_form_page.dart:63` gọi `showPartnerDuplicateSheet` | Nguyên (chữ ký cũ giữ, `onOpen` từng thẻ là tham số tuỳ chọn) | có sẵn `partner_contacts_page_e2e_test` |
 | | Tạo xong `onCreated(id)`; sửa xong pop + toast ở hồ sơ | Nguyên | có sẵn `partner_create_page_test`, `partner_update_e2e_test` |
 | Rời màn | Đã nhập → hỏi; chưa nhập → đi luôn | Nguyên; web hộp cảnh báo | có sẵn `partner_create_page_test` |
 | Khu vực | Chọn tỉnh → tab xã; đổi tỉnh xoá xã; tìm bỏ dấu | Nguyên; thứ tự Việt (**đổi có chủ đích**) | có sẵn `partner_delivery_section_test`; T0 |
@@ -871,11 +874,12 @@ export function alertDialogWeb({ ic, tone, title, desc, actions }) {
 
 ## Review Focus
 
-1. **Bấm "Lưu & Xem" khi lỗi email nằm dưới đáy và ô "Ghi chú" đang thu gọn (iPhone):** cuộn tới đúng ô Email, bàn phím mở ở ô đó. Test ở Task 2.
-2. **Web 840 × 900 (không thanh bên):** cột phải 300 + thẻ vẫn đủ chỗ, lưới ô về một cột khi thẻ < 640, không tràn. Test ở Task 3.
-3. **Gõ dở rồi bấm "‹ KH & NCC" trên web / nút back trình duyệt:** hỏi "Rời khỏi màn hình?" đúng một lần. Test ở Task 3.
-4. **Sửa tổ chức mở thẳng URL (không có `extra`):** tiêu đề lúc tải "Chỉnh sửa KH & NCC", tải xong "Chỉnh sửa tổ chức". Test ở Task 2.
+1. **Tổ chức (iPhone), đang cuộn ở đáy, lỗi chỉ ở "SĐT phụ" người liên hệ chính rồi bấm "Lưu & Xem":** cuộn lên đúng ô đó, bàn phím mở ở ô đó (`fieldOrder` có `primaryContactSecondaryPhone`). Test ở Task 3.
+2. **Web 840 × 900 (không thanh bên):** cột phải 300 + thẻ vẫn đủ chỗ, lưới ô về một cột khi thẻ < 640 (Q15), không tràn. Test ở Task 3.
+3. **Gõ dở rồi bấm "‹ KH & NCC" trên web:** hỏi "Rời khỏi màn hình?" đúng một lần. Test ở Task 3. Nút back trình duyệt: giới hạn đã biết (Q16), chỉ kiểm tay.
+4. **Sửa tổ chức mở thẳng URL (không có `extra`):** tiêu đề lúc tải "Chỉnh sửa KH & NCC", tải xong "Chỉnh sửa tổ chức". Test ở Task 2 (mức trang).
 5. **Trùng "có thể" với 2 hồ sơ:** chạm hồ sơ thứ hai mở đúng id thứ hai, form không bị pop hai lần. Test ở Task 4.
+6. **Xoá file (Q14):** `presentation.dart` không còn export file đã xoá; `dart analyze lib test` sạch. Kiểm ở cuối Task 3.
 
 ---
 
@@ -901,39 +905,46 @@ testWidgets('T0: leaving with changes asks, without changes pops', …)
 **Files:**
 - Modify: `specs/themes/theme-03/03.design/prototype/html/app/{form.js,form-web.js,form-mobile.js,data.js,cases.js}`, `styles/{form-web.css,t3.css}`, `README.md`, `tests/*.test.mjs`
 
-- [ ] **Step 1:** `formTitle({edit, type, loading})` bỏ ép `person` khi đang tải (Q7); `filterProvinces` sắp theo `foldVietnamese(a).localeCompare(foldVietnamese(b))`, bằng nhau so chuỗi gốc (Q11); thẻ khớp (`duplicateSheet`) và khối `wdp-rec` thêm `chevronRight` 20 bên phải, `role="button"` (Q10). Sửa câu mô tả ca `form__edit-loading`, `duplicate__*`, `picker__*`; README điểm 27, 30, 31, 32: "sửa ở 10-8m".
-- [ ] **Step 2:** `node --test` PASS; `node tools/capture.mjs form__edit-loading`, `duplicate`, `picker`; chép lại `proto-*` vào `docs/refactor/plans/P10/img/10-8m/`.
+- [ ] **Step 1:** `formTitle({edit, type, loading})` bỏ ép `person` khi đang tải (Q7); banner hoá đơn ở `form-web.js:50`, `form-mobile.js:45` chỉ hiện khi `invoiceWarning(s) && (s.taxCode || s.invoiceName || s.invoiceAddress || s.submitted)` (Q9; thêm `submitted: false` vào `EMPTY`, ca muốn thấy banner khi trống đặt `submitted: true`); `filterProvinces` sắp theo `foldVietnamese(a).localeCompare(foldVietnamese(b))`, bằng nhau so chuỗi gốc (Q11); thẻ khớp (`duplicateSheet`) và khối `wdp-rec` thêm `chevronRight` 20 bên phải, `role="button"` (Q10). Sửa câu mô tả ca `form__edit-loading`, `form__org-*`, `duplicate__*`, `picker__*`; README điểm 22, 27, 30, 31, 32: "sửa ở 10-8m".
+- [ ] **Step 2:** `node --test` PASS; `node tools/capture.mjs form__edit-loading`, `form__org-new`, `form__org-contact`, `form__org-invoice`, `form__org-invoice-partial`, `duplicate`, `picker`; chép lại `proto-*` vào `docs/refactor/plans/P10/img/10-8m/`.
 
 ### Task 2: Cubit + validator + cuộn tới lỗi
 
 **Files:**
-- Modify: `apps/erp/lib/features/partner/logic/{partner_create_cubit,partner_create_state,partner_create_form_validator}.dart`, `apps/erp/lib/core/router/app_router.dart:221-240` (đọc `extra`)
-- Test: `test/features/partner/logic/partner_create_cubit_test.dart`, Create `test/features/partner/logic/partner_create_form_validator_test.dart`
+- Modify: `apps/erp/lib/features/partner/logic/{partner_create_cubit,partner_create_state,partner_create_form_validator}.dart`, `apps/erp/lib/core/router/app_router.dart:221-240` (đọc `extra`), `apps/erp/lib/features/partner/presentation/pages/partner_create_page.dart` (tham số `partnerType`, tiêu đề lúc tải, `VLoading`), `apps/erp/lib/features/partner/presentation/pages/partner_detail_page.dart:89` (truyền `extra`)
+- Test: Modify `test/features/partner/logic/partner_create_cubit_test.dart`, Modify `test/features/partner/logic/partner_create_form_validator_test.dart` (đã có ca MST — giữ), Modify `test/features/partner/presentation/pages/partner_create_page_test.dart` (ca tiêu đề)
 
 **Interfaces:**
 - Produces:
 
 ```dart
 // PartnerCreateFormValidator
+// Thứ tự = thứ tự ô trên màn (form-web.js BODY, lưới xếp theo hàng; iPhone cùng thứ tự):
+// cá nhân: Họ và tên, SĐT chính, SĐT phụ, Email; tổ chức: Tên tổ chức, SĐT chính, Email;
+// người liên hệ chính: Họ và tên, SĐT chính, SĐT phụ, Email; hoá đơn: MST, Email nhận HĐ.
+// Phải chứa MỌI khoá validateAll sinh ra (test kiểm).
 static const List<String> fieldOrder = ['roles', 'fullName', 'organizationName', 'phone', 'secondaryPhone', 'email',
-  'primaryContactName', 'primaryContactPhone', 'primaryContactEmail', 'taxCode', 'invoiceEmail'];
+  'primaryContactName', 'primaryContactPhone', 'primaryContactSecondaryPhone', 'primaryContactEmail', 'taxCode', 'invoiceEmail'];
 static String? firstErrorField(Map<String, String> errors);
 // PartnerCreateState: bỏ activeSection, completedSections; thêm bool get showInvoiceWarning (Q9: có nhập 1 trong 3 ô HĐ || submitAttempted); bool submitAttempted
-// PartnerCreateCubit.edit({required String partnerId, required PartnerRepository repository, PartnerType? partnerType}) — partnerType chỉ để tiêu đề lúc tải
-// PartnerCreatePage.edit(..., PartnerType? partnerType)
+// PartnerCreateCubit: KHÔNG thêm tham số (Q7)
+// PartnerCreatePage.edit({..., PartnerType? partnerType}) — chỉ để tiêu đề lúc tải; null → 'Chỉnh sửa KH & NCC'
 ```
 
 - [ ] **Step 1: Viết test**
 
 ```dart
 test('firstErrorField follows form order', …)                  // {'email':…, 'phone':…} → 'phone'
+test('fieldOrder covers every key validateAll can emit', …)     // tổ chức + người liên hệ chính, mọi ô sai → mọi khoá ∈ fieldOrder
 test('submit with errors sets errors and submitAttempted, no section state', …)
 test('invoice warning hidden until an invoice field or submit', …)   // tổ chức mới: false; taxCode '0312345678' → true; submit → true
-test('edit title type comes from partnerType while loading', …)      // state.partnerType == organization trước khi tải xong
+// partner_create_page_test.dart
+testWidgets('edit title while loading follows partnerType, falls back to KH & NCC', …)
+// partnerType: organization → 'Chỉnh sửa tổ chức' trước khi tải xong; null → 'Chỉnh sửa KH & NCC'; tải xong tổ chức → 'Chỉnh sửa tổ chức'
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/logic/partner_create_cubit_test.dart test/features/partner/logic/partner_create_form_validator_test.dart`
-- [ ] **Step 3: Cài đặt** Q1, Q7, Q9. Router `partner.edit`: `partnerType: state.extra as PartnerType?`; nơi `push('/partner/$id/edit')` (hồ sơ) truyền `extra: dto.partnerType` (grep).
+- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/logic/partner_create_cubit_test.dart test/features/partner/logic/partner_create_form_validator_test.dart test/features/partner/presentation/pages/partner_create_page_test.dart`
+- [ ] **Step 3: Cài đặt** Q1, Q7, Q9. Router `partner.edit`: `partnerType: state.extra is PartnerType ? state.extra as PartnerType : null`; `partner_detail_page.dart:89`: `context.push<bool>('/partner/$partnerId/edit', extra: <PartnerType của hồ sơ đang xem>)`. Grep lại `'/edit'` trong `lib/features/partner` để chắc không còn chỗ mở màn sửa khác.
 - [ ] **Step 4: Chạy → PASS** (lệnh Step 2)
 
 ### Task 3: Trang form hai khung (PT-05) + rời màn
@@ -941,8 +952,9 @@ test('edit title type comes from partnerType while loading', …)      // state.
 **Files:**
 - Create: `apps/erp/lib/features/partner/presentation/shared/{partner_narrow_bar,partner_web_crumb_header,partner_alert_dialog,partner_form_layout}.dart`; `presentation/widgets/form/{partner_form_narrow,partner_form_wide,partner_form_fields,partner_unit_field,partner_form_footer,partner_save_summary}.dart`
 - Modify: `pages/partner_create_page.dart`, `widgets/{partner_create_form,partner_role_section,partner_person_section,partner_organization_section,partner_primary_contact_section,partner_invoice_section,partner_delivery_section,partner_note_section,partner_leave_form_dialog}.dart` (gom vào `partner_form_fields.dart` các ô theo mục; xoá file mục cũ khi hết người dùng)
-- Delete (Q14): `widgets/{partner_form_field_row,partner_ward_search_dropdown,partner_compact_field,partner_section_shell,partner_form_section}.dart`
+- Delete (Q14, **Step 5**, sau khi form mới chạy): `widgets/{partner_form_field_row,partner_ward_search_dropdown,partner_compact_field,partner_section_shell,partner_form_section}.dart`; Modify `lib/features/partner/presentation.dart` (xoá `export 'presentation/widgets/partner_ward_search_dropdown.dart';`)
 - Test: `test/features/partner/presentation_module/widgets/partner_create_form_test.dart`, `test/features/partner/presentation/pages/partner_create_page_test.dart`, Create `test/features/partner/presentation/shared/partner_form_shared_test.dart`
+- Viết lại `partner_create_form_test.dart`: **bỏ** các ca đóng / mở mục và "Bỏ qua | Tiếp" ('section header toggles expand and collapse', 'next action is compact and wider', 'note section has no skip/next actions', 'collapsing section preserves entered field values', `wgt_e01_u02_fr02_01` phần "accordion" → đổi thành "một trang"); **giữ** (sửa cách tìm nếu cần, giữ ý): 'role buttons toggle independently…', 'titles are free-text fields', 'person phone fields reject invalid characters…', ca dòng 257, 'tax code keeps digits only…', `wgt_e01_u02_fr04_01`, `wgt_e01_u02_fr05_01`, ca dòng 383, `wgt_e01_u02_fr06_01`, `wgt_e01_u02_fr06_02`, 'submitting disables and loads the primary action', 'permission denial removes save action…'
 
 **Interfaces:**
 - Consumes: Task 2; 10-8l `showPartnerDialog`, `PartnerDialogCloseButton`.
@@ -952,7 +964,7 @@ test('edit title type comes from partnerType while loading', …)      // state.
 class PartnerNarrowBar extends StatelessWidget implements PreferredSizeWidget { const PartnerNarrowBar({super.key, required String title, String? subtitle, VoidCallback? onBack, List<Widget> actions = const []}); }
 class PartnerWebCrumbHeader extends StatelessWidget { const PartnerWebCrumbHeader({super.key, required String crumb, required VoidCallback onCrumb, String? current, required Widget title, Widget? subtitle, Widget? trailing, Widget? leading}); }
 // title là Widget để 10-8n đặt hàng avatar + tên; 10-8m / 10-8o truyền Text 22 w700. leading: avatar 56 (10-8n)
-Future<T?> showPartnerAlertDialog<T>({required BuildContext context, required IconData icon, required PartnerTone tone, required String title, required List<String> lines, Widget? extra, required List<Widget> Function(BuildContext dialogContext) actions});
+Future<T?> showPartnerAlertDialog<T>({required BuildContext context, required VIcons icon, required PartnerTone tone, required String title, required List<String> lines, Widget? extra, required List<Widget> Function(BuildContext dialogContext) actions});
 enum PartnerTone { success, warning, danger }
 class PartnerFormGroup extends StatelessWidget { const PartnerFormGroup({super.key, required String title, PartnerFormTagKind? tag, required Widget child}); }
 enum PartnerFormTagKind { required, optional }
@@ -973,9 +985,10 @@ testWidgets('390: delivery and note collapsed when empty, tap expands', …)
 testWidgets('390: footer lists only missing items, respects bottom safe area', …) // 'Cần có để lưu: vai trò, họ và tên, SĐT chính'; viewPadding.bottom 34 → nút cách đáy ≥ 34
 testWidgets('390: edit unchanged shows Chưa có thay đổi để lưu.', …)
 testWidgets('save with errors scrolls to the first error field and focuses it', …)
+// tổ chức, bật người liên hệ chính, cuộn đáy, chỉ SĐT phụ người liên hệ sai → ô đó hiện trong khung nhìn và có focus (Review Focus 1)
 testWidgets('1280: cards open, two-column grid, locked type card', …)
 testWidgets('1280: summary checks turn green as fields fill', …)
-testWidgets('1280: crumb asks to leave once when dirty', …)
+testWidgets('1280: crumb asks to leave once when dirty', …)            // chạm "‹ KH & NCC" hai lần nhanh → một hộp (không test nút back trình duyệt, Q16)
 testWidgets('1280: leave dialog Rời khỏi pops the page; Ở lại keeps', …)
 testWidgets('840x900: grid falls back to one column, no overflow', …)
 testWidgets('org invoice warning appears after typing tax code', …)
@@ -983,16 +996,17 @@ testWidgets('320 at text scale 2.0 does not overflow', …)
 ```
 
 - [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets/partner_create_form_test.dart test/features/partner/presentation/pages/partner_create_page_test.dart test/features/partner/presentation/shared`
-- [ ] **Step 3: Cài đặt** Q2–Q6, Q8, Q12, Q14.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation/pages/partner_update_e2e_test.dart`
+- [ ] **Step 3: Cài đặt** Q2–Q6, Q8, Q12, Q15, Q16.
+- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation/pages/partner_update_e2e_test.dart test/features/partner/presentation/partner_4w_behavior_preservation_test.dart test/features/partner/presentation/pages/partner_list_page_test.dart` (hai file sau có dựng `PartnerCreatePage`)
+- [ ] **Step 5: Xoá file (Q14)** — grep từng tên lớp / tên file (`PartnerFormFieldRow`, `PartnerWardSearchDropdown`, `PartnerCompact`, `PartnerSectionShell`, `PartnerFormSection`) trong `lib test`, chỉ còn chính file đó mới xoá; xoá dòng export trong `presentation.dart`. Chạy `dart analyze lib test` + lệnh Step 4.
 
 ### Task 4: Trùng hồ sơ (PT-04) + chọn khu vực (PT-06)
 
 **Files:**
 - Create: `widgets/form/{partner_duplicate_dialog,partner_unit_picker_sheet,partner_unit_picker_dialog,partner_unit_picker_controller}.dart`
-- Modify: `widgets/partner_duplicate_sheet.dart` (thẻ khớp bấm được), `widgets/partner_create_form.dart` (`_showDuplicate` → `showPartnerDuplicate`)
+- Modify: `widgets/partner_duplicate_sheet.dart` (thẻ khớp bấm được; **giữ chữ ký `showPartnerDuplicateSheet`**, thêm `ValueChanged<String>? onOpen` tuỳ chọn — `partner_contact_form_page.dart:63` (10-8o) vẫn gọi kiểu cũ; `onOpen == null` → thẻ không bấm được, không có `›`), `widgets/partner_create_form.dart` (`_showDuplicate` → `showPartnerDuplicate`)
 - Delete: `widgets/partner_administrative_unit_picker_sheet.dart` (thay bằng hai file mới; dữ liệu `presentation/data/vn_administrative_units_loader.dart` giữ)
-- Test: `test/features/partner/presentation_module/widgets/partner_flows_error_test.dart`, `partner_delivery_section_test.dart`, Create `partner_unit_picker_test.dart`
+- Test: Create `test/features/partner/presentation_module/widgets/partner_duplicate_test.dart` (ca trùng mới), `partner_delivery_section_test.dart`, Create `partner_unit_picker_test.dart`; chạy lại `partner_create_form_test.dart` (ca `fr06_01`, `fr06_02`) và `test/features/partner/presentation/pages/partner_contacts_page_e2e_test.dart` (màn người liên hệ dùng sheet trùng). **Không** dùng `partner_flows_error_test.dart` (file đó là H14–H16 người liên hệ / xoá mềm)
 
 **Interfaces:**
 - Produces:
@@ -1018,9 +1032,9 @@ testWidgets('1280: duplicate dialog marks the hit field and lists both records',
 testWidgets('1280: exact duplicate offers Quay lại and Đi đến hồ sơ only', …)
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets/partner_unit_picker_test.dart test/features/partner/presentation_module/widgets/partner_flows_error_test.dart test/features/partner/presentation_module/widgets/partner_delivery_section_test.dart`
+- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets/partner_unit_picker_test.dart test/features/partner/presentation_module/widgets/partner_duplicate_test.dart test/features/partner/presentation_module/widgets/partner_delivery_section_test.dart`
 - [ ] **Step 3: Cài đặt** Q10, Q11.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2)
+- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation_module/widgets/partner_create_form_test.dart test/features/partner/presentation/pages/partner_contacts_page_e2e_test.dart`
 
 ### Task 5: Golden + đối chiếu ảnh
 
@@ -1039,6 +1053,8 @@ Expected: PASS; không info / warning mới ở `features/partner`; không vi ph
 
 - [ ] iPhone: tạo cá nhân / tổ chức (thiếu, sai, trùng chắc chắn, có thể trùng → tạo tiếp / xem hồ sơ thứ hai), sửa (chưa đổi, đổi, xung đột), mở / thu gọn giao hàng + ghi chú, chọn tỉnh / xã, rời màn; nút không đè thanh home.
 - [ ] Web 1280 và 900: Tab theo thứ tự ô, cột phải đứng yên khi cuộn, đường dẫn ‹, Esc đóng hộp, hộp khu vực một nút Đóng.
+- [ ] Web: gõ dở rồi bấm back trình duyệt — ghi lại hành vi thực tế (Q16: không chặn được, chấp nhận).
+- [ ] Màn người liên hệ (10-8o chưa làm): trùng SĐT vẫn hiện sheet trùng như cũ.
 - [ ] CHECKLIST PT-04, PT-05, PT-06 cột "Mới".
 
 ## Kết quả

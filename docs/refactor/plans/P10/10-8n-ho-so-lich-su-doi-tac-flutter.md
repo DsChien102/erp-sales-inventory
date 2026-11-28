@@ -4,7 +4,7 @@
 
 **Goal:** PT-07 Hồ sơ (kể cả các khối Công nợ của Theme 6, Chương trình ưu đãi và Lịch sử nhập hàng của Theme 7), các thao tác hồ sơ (menu / sheet / hộp xác nhận / toast) và PT-12 Lịch sử thao tác có bố cục iPhone và web đúng prototype Theme 3; mọi mục mở sẵn.
 
-**Architecture:** `PartnerDetailPage` giữ cubit, `PartnerStatusCubit`, điều hướng, toast; bên trong `PartnerDetailNarrow` (← `detail-mobile.js`) / `PartnerDetailWide` (← `detail-web.js`). Khối của feature khác vẽ trong khung chung `core/widgets/profile_block/` (feature nào cũng import được); router truyền `ProfileBlockLayout` theo `isWideLayout`. Thao tác: hẹp → sheet; rộng → `PartnerMenu` / `showPartnerAlertDialog` / `showPartnerConsequenceDialog` (mới).
+**Architecture:** `PartnerDetailPage` giữ cubit, `PartnerStatusCubit`, điều hướng, toast; khung là `ScaffoldMessenger` riêng + `Scaffold` (bỏ `VPageScaffold`, Q19–Q20); bên trong `PartnerDetailNarrow` (← `detail-mobile.js`) / `PartnerDetailWide` (← `detail-web.js`). Khối của feature khác vẽ trong khung chung `core/widgets/profile_block/` (feature nào cũng import được); router truyền `ProfileBlockLayout` theo `isWideLayout`. Thao tác: hẹp → sheet; rộng → `PartnerMenu` / `showPartnerAlertDialog` / `showPartnerConsequenceDialog` (mới).
 
 **Tech Stack:** Flutter 3.44.8, flutter_bloc, go_router 17.5.0, `c45_design_system` 1.10.0.
 
@@ -12,7 +12,12 @@
 
 ## Global Constraints
 
-- Chữ, câu lỗi, RPC, route giữ nguyên, trừ Quyết định. Giữ `Key('wgt_e01_u04_fr01_01')` (hồ sơ), `Key('partner_change_history_page')` và `Key` hiện có trong `partner_detail_*`, `partner_*_sheet.dart` (grep trước khi xoá).
+- Chữ, câu lỗi, RPC, route giữ nguyên, trừ Quyết định. `Key` — giữ / bỏ theo danh sách dưới (đã grep `test/` 2026-11-27):
+  - **Giữ, gắn vào widget gốc của cả hai khung:** `wgt_e01_u04_fr01_01` (hồ sơ), `partner_change_history_page`.
+  - **Giữ, chuyển sang widget mới:** `wgt_e02_u01_fr01_01`, `action_transform`, `action_toggle_status`, `action_delete` → `PartnerActionsSheet`; `wgt_e02_u01_fr05_01`, `deactivate_primary_contact_warning`, `deactivate_reason_input`, `deactivate_cancel`, `deactivate_confirm` → `PartnerStatusConfirmSheet(kind: deactivate)`; `wgt_e02_u01_fr03_01`, `reactivate_cancel`, `reactivate_confirm` → `PartnerStatusConfirmSheet(kind: reactivate)`; `wgt_e02_u01_fr02_01` → banner ngừng hoạt động mới (cả hai khung; `partner_status_lifecycle_e2e_test` dùng); `wgt_pt07_receivable_card` → dòng / thẻ Công nợ (cả hai khung); `partner_change_history_entry_<id>`, `partner_change_<id>_<i>` → thẻ dòng thời gian.
+  - **Giữ nguyên chỗ:** mọi `Key` khác trong `partner_soft_delete_confirmation_sheet`, `partner_delete_blocked_sheet`, `partner_*_primary_contact_blocked_sheet` (kể cả `delete_blocked_close` của nút "Đóng").
+  - **Bỏ (đổi có chủ đích):** `action_sheet_cancel` (Q6 bỏ "Hủy"; không test nào dùng); `soft_delete_close`, `delete_blocked_close` ở **nút × 32** của `partner_delete_blocked_sheet.dart:61` (Q10) — sửa `partner_soft_delete_confirmation_sheet_test` (đang tìm `soft_delete_close`) sang đóng bằng nút "Hủy"; `partner_detail_note_card` (không test nào dùng).
+- Icon: `VIcons` là **enum** (`packages/c45_design_system/lib/src/foundations/icons/v_icons.dart`); tham số icon trong plan này đều kiểu `VIcons`, không `IconData`. Tên Lucide (`plusCircle`, `edit3`, `userPlus`, `userX`, `building2`, `trash2`, `alertTriangle`) là lớp riêng `_Lucide`, **không dùng**; đổi theo bảng icon 10-8l.
 - Chỉ đổi **trình bày** của khối Theme 6 / 7; cách tải, RPC, điều hướng (`/receivable/...`, `/warehouse/receipts...`, `/warehouse/programs...`) giữ.
 - Màu / chữ / icon theo bảng token ở 10-8l. Không sửa `c45_design_system`.
 - Chỉ chạy test liệt kê ở từng task; **không** chạy `flutter test` toàn app.
@@ -21,24 +26,26 @@
 
 | # | Quyết định | Lý do |
 |---|---|---|
-| Q1 | Hồ sơ toàn trang ở cả hai khung (10-8l). Web: đầu trang đường dẫn "‹ KH & NCC / Hồ sơ KH & NCC" (`go('/partner')`), avatar 56, tên 22, "Loại · Vai trò" + `PartnerStatusDot`, dòng nhanh SĐT · email · MST; nút "Lịch sử thao tác" (viền), "Thao tác ▾" (viền, `PartnerMenu`), "Chỉnh sửa" (chính). Đối tác hệ thống chỉ có "Lịch sử thao tác". iPhone: `PartnerNarrowBar('Hồ sơ KH & NCC', onBack)` (← luôn có; `pop`, không pop được thì `go('/partner')`) | `detail-web.js:32-43`, `detail-mobile.js:128` |
-| Q2 | Mọi mục mở sẵn; bỏ `PartnerDetailExpandableCard` (**README 38**). Web hai cột: trái Thông tin / Hóa đơn / Địa chỉ / Ghi chú (ô trống "—"), phải Công nợ / Người liên hệ / Chương trình ưu đãi / Lịch sử nhập hàng; không có khối phải → một cột. iPhone: hero → dòng nhanh → banner → Công nợ → Thông tin (ẩn dòng trống) → Người liên hệ → Hóa đơn / Địa chỉ / Ghi chú khi có dữ liệu → "Chưa có thông tin" (mục trống, "+ Thêm" mở màn sửa; đối tác hệ thống "Chưa có") → khối NCC → dòng "Lịch sử thao tác" | `detail-web.js:100-117`, `detail-mobile.js:103-119` |
-| Q3 | Banner: ngừng hoạt động → `VBanner(warning)` "KH & NCC này sẽ không được chọn cho giao dịch mới."; đối tác hệ thống → `VBanner(info)`; thiếu thông tin + đang hoạt động → web `VBanner(warning, title, desc)`, iPhone hộp vàng có nút "Bổ sung" (mở màn sửa). Câu thiếu lấy `missingDescription` hiện có, **bỏ dấu cách cuối** (`.trim()`, **README 43**) | `detail-mobile.js:77` |
+| Q1 | Hồ sơ toàn trang ở cả hai khung (10-8l). Web: đầu trang đường dẫn "‹ KH & NCC / Hồ sơ KH & NCC" (`go('/partner')`), avatar 56, tên 22, "Loại · Vai trò" + `PartnerStatusDot`, dòng nhanh SĐT · email · MST; nút "Lịch sử thao tác" (viền), "Thao tác ▾" (viền, `PartnerMenu`), "Chỉnh sửa" (chính). Đối tác hệ thống chỉ có "Lịch sử thao tác". "Chỉnh sửa" (cả hai khung) tắt khi thiếu `PartnerAvailableAction.update` (như hàng nút đáy hiện nay); "Thao tác" ẩn khi `partnerDetailActionsFor(dto)` rỗng (Q6). iPhone: `PartnerNarrowBar('Hồ sơ KH & NCC', onBack)` (← luôn có; `pop`, không pop được thì `go('/partner')`) | `detail-web.js:32-43`, `detail-mobile.js:128` |
+| Q2 | Mọi mục mở sẵn; bỏ `PartnerDetailExpandableCard` (**README 38**; `partner_detail_contacts_card.dart` đang dùng nó → sửa ở Task 3). Web hai cột: trái Thông tin / Hóa đơn / Địa chỉ / Ghi chú (ô trống "—"), phải Công nợ / Người liên hệ / Chương trình ưu đãi / Lịch sử nhập hàng. Có cột phải hay không **quyết định tĩnh** theo loại / vai trò, không chờ tải: có khi `!isPerson \|\| (!dto.isSystem && ((KH && customerSection != null) \|\| (NCC && supplierSections != null)))` (tổ chức luôn có thẻ Người liên hệ; điều kiện khối Theme 6 / 7 giữ như code hiện tại). Không có → một cột. Khối tự ẩn sau khi tải (Công nợ lỗi) không làm đổi số cột (tránh nhảy bố cục); cột phải trống khi đó chấp nhận. iPhone: hero → dòng nhanh → banner → Công nợ → Thông tin (ẩn dòng trống) → Người liên hệ → Hóa đơn / Địa chỉ / Ghi chú khi có dữ liệu → "Chưa có thông tin" (mục trống, "+ Thêm" mở màn sửa; đối tác hệ thống "Chưa có") → khối NCC → dòng "Lịch sử thao tác" | `detail-web.js:100-117`, `detail-mobile.js:103-119` |
+| Q3 | Banner: ngừng hoạt động → `VBanner(warning)` "KH & NCC này sẽ không được chọn cho giao dịch mới."; đối tác hệ thống → `VBanner(info)`; thiếu thông tin + đang hoạt động → web `VBanner(warning, title, desc)`, iPhone hộp vàng có nút "Bổ sung" (mở màn sửa). Câu thiếu: tách đoạn tính `missingRequired` / `warningDescription` + `_joinWarningLabels` đang viết thẳng trong `build()` của `partner_detail_page.dart` thành hàm thuần `partnerMissingDescription(dto)` (`logic/partner_rules.dart`, file có sẵn; ← `missingDescription` ở `detail.js`), giữ chữ, **bỏ dấu cách cuối** (**README 43**). Nhãn thiếu của mục Hóa đơn (← `invoiceBadge`): `_invoiceBadgeLabel` đang nằm trong `partner_detail_invoice_card.dart` (sẽ xoá) → chuyển thành `partnerInvoiceBadgeLabel(dto)` công khai trong `widgets/partner_detail_formatters.dart` (giữ file; dùng `PartnerDetailFormatters` nên không đưa vào logic), giữ chữ | `detail-mobile.js:77` |
 | Q4 | Hàng nút đáy iPhone: "✎ Chỉnh sửa" (viền) \| "Thao tác ˄" (chính), `SafeArea`; đối tác hệ thống không có hàng nút. Web không có hàng nút đáy (**sửa README 35**) | `detail-mobile.js:117` |
-| Q5 | **Sửa lỗi 36:** toast không che hàng nút. iPhone: `VToast` nổi trên hàng nút đáy (lề dưới = cao hàng nút + 8); web: toast góc dưới phải vùng nội dung, rộng 360. Sửa ca `detail__toast-*` trong prototype ở Task 1 | README 36 |
-| Q6 | Thao tác hồ sơ: web `PartnerMenu` dưới "Thao tác ▾": "Chuyển thành tổ chức", "Ngừng hoạt động" / "Kích hoạt lại", gạch, "Xóa hồ sơ" đỏ, mỗi mục có dòng phụ; iPhone sheet `mda`: tiêu đề 18 + X 44, khối thường (ô icon tròn theo tone), khối "Xóa hồ sơ" đỏ riêng; không "Hủy". Điều kiện hiện mục: `sheetActions` hiện có (`PartnerDetailActionSheet`) | `detail-web.js:20-30`, `detail-mobile.js:141-154` |
+| Q5 | **Sửa lỗi 36:** toast không che hàng nút. iPhone: toast nổi trên hàng nút đáy (khe 8); web: toast góc dưới phải vùng nội dung, rộng 360, cách mép 24. Cách làm ở Q20. Sửa ca `detail__toast-*` trong prototype ở Task 1 | README 36 |
+| Q6 | Thao tác hồ sơ: web `PartnerMenu` dưới "Thao tác ▾": "Chuyển thành tổ chức", "Ngừng hoạt động" / "Kích hoạt lại", gạch, "Xóa hồ sơ" đỏ, mỗi mục có dòng phụ; iPhone sheet `mda`: tiêu đề 18 + X 44, khối thường (ô icon tròn theo tone), khối "Xóa hồ sơ" đỏ riêng; không "Hủy". Điều kiện hiện mục: tách `canTransform` / `canToggleStatus` / `canDelete` đang viết trong `PartnerDetailActionSheet.build` (cùng điều kiện với `sheetActions` ở `detail.js`) thành hàm thuần `List<PartnerDetailAction> partnerDetailActionsFor(PartnerDetailDto)` (`logic/partner_rules.dart` có sẵn), dùng chung cho sheet và menu; danh sách rỗng → ẩn "Thao tác" (Q1). Enum `PartnerDetailAction { transform, toggleStatus, delete }` **giữ** tên và giá trị (test dùng `action_toggle_status`) nhưng **chuyển** từ `partner_detail_action_sheet.dart` sang `logic/partner_rules.dart` (logic không được import presentation); nhãn "Ngừng hoạt động" / "Kích hoạt lại" theo `dto.status` | `detail-web.js:20-30`, `detail-mobile.js:141-154` |
 | Q7 | Ngừng hoạt động: web `showPartnerConsequenceDialog` 460: hai dòng ⊘ (vàng) / ✓ (xanh), [banner liên hệ chính có tiêu đề rỗng → vẽ câu cùng hàng icon], "+ Thêm lý do (không bắt buộc)" mở ô 3 dòng 0/200, "Hủy" \| "Ngừng hoạt động" màu cảnh báo (`VColors.yellow500`). iPhone sheet `mdc`: ô icon tròn vàng 40 + tiêu đề + X, hai dòng hệ quả, cảnh báo `mdc-warn` (**sửa README 48**), "Lý do (không bắt buộc)" + ô + 0/200, "Hủy" \| "Ngừng hoạt động" xanh chính (như đặc tả) | `detail-web.js:137-154`, `detail-mobile.js:161-171` |
-| Q8 | Kích hoạt lại: web `showPartnerAlertDialog(power, success)`; iPhone sheet `mdc` một dòng ✓. Lý do không có (như cũ: `reason` null) | `detail-web.js:173-177`, `detail-mobile.js:174-178` |
-| Q9 | Xoá hồ sơ: web `showPartnerConsequenceDialog(danger)` có "+ Thêm lý do"; iPhone giữ sheet hiện có. Không xoá được (có giao dịch): web `showPartnerAlertDialog(alertTriangle, warning)` ["Quay lại" \| "Ngừng hoạt động" khi được]; iPhone giữ | `detail-web.js:157-162, 180-184` |
-| Q10 | Không xoá / không chuyển được (đang là liên hệ chính): web `showPartnerAlertDialog` ("Đóng" \| "Xem tổ chức"); iPhone giữ sheet, **bỏ tay kéo tự vẽ 40 × 4** ở `partner_delete_primary_contact_blocked_sheet.dart`, `partner_transform_primary_contact_blocked_sheet.dart` (**sửa README 49, 76**) và nút × riêng 32 ở sheet xoá / chặn xoá (vỏ DS đã có cách đóng) | README 49, 76 |
-| Q11 | "Thêm người liên hệ" trong thẻ: web `PartnerMenu(alignEnd: false)` 2 mục ("Tạo người liên hệ mới", "Chọn từ cá nhân có sẵn" + dòng phụ); iPhone giữ sheet `PartnerContactAddMethodSheet` | `contacts-web.js:27-30` |
-| Q12 | Đối tác hệ thống: thẻ Người liên hệ **không** có "Thêm người liên hệ" (**sửa README 44** phần này); "Chưa có thông tin" dùng "Chưa có" không bấm được | `detail-mobile.js:70-74` |
-| Q13 | Khối Theme 6 / 7 vẽ trong `ProfileBlock` (core): tiêu đề có icon (web) / tiêu đề nhóm ngoài thẻ (iPhone), `trailing` (link "Xem ›", "Xem tất cả ›", số, nhãn). Công nợ: web thẻ số tiền 24 mono + "Còn nợ · n đơn" + "⚠ Quá hạn n ngày"; đang tải xương; lỗi ẩn khối (như cũ). iPhone `mdd-recv` dòng bấm được (icon ví vàng / xanh khi hết nợ), đang tải / lỗi ẩn | `detail-web.js:64-71`, `detail-mobile.js:32-37` |
-| Q14 | Chương trình ưu đãi: tải xương 44; lỗi câu + "Thử lại"; rỗng câu + "＋ Tạo chương trình"; có: dòng tên · loại · (thanh tiến độ hoặc tóm tắt) + nhãn trạng thái. Lịch sử nhập hàng: web xương, iPhone `VLoading`; rỗng: iPhone **một dòng chữ không thẻ** (như prototype), web trong thẻ; có: số phiếu mono · "dd/MM/yyyy · n dòng (m lô)" (**sửa README 41**: ngày `VDateTime.date`, tiền `'${MoneyFormatter.formatMinorPlain(minor)} ₫'` — `core/formatting/money_formatter.dart`, cùng chữ với `formatVnd` của Công nợ; inventory không import receivable) + `›`. **Sửa kèm:** lỗi tải phiếu nhập → "Không tải được lịch sử nhập hàng." + "Thử lại" (khuôn Chương trình ưu đãi; README 41 "lỗi hiện như rỗng") | `detail-web.js:78-96`, `detail-mobile.js:80-101` |
-| Q15 | Đổi API slot: `PartnerDetailPage.customerSection` / `supplierSection` thành `Widget Function(BuildContext, PartnerDetailDto, ProfileBlockLayout)`; `supplierSection` trả **một** `ProfileBlockGroup` (danh sách khối) để trang xếp vào cột phải / dòng iPhone | Khối nằm ở hai chỗ khác nhau theo khung |
+| Q8 | Kích hoạt lại: web `showPartnerAlertDialog(VIcons.power, success)`; iPhone sheet `mdc` một dòng ✓. Lý do không có (như cũ: `reason` null) | `detail-web.js:173-177`, `detail-mobile.js:174-178` |
+| Q9 | Xoá hồ sơ: web `showPartnerConsequenceDialog(danger)` có "+ Thêm lý do"; iPhone giữ sheet hiện có. Không xoá được (có giao dịch): web `showPartnerAlertDialog(VIcons.warning, warning)` ["Quay lại" \| "Ngừng hoạt động" khi được]; iPhone giữ. Chọn sheet / hộp thoại nằm trong `runPartnerDetailSoftDeleteFlow` (`partner_detail_soft_delete_flow.dart` gọi thẳng `showPartnerDeleteBlockedSheet` + `showPartnerSoftDeleteConfirmationSheet`) → sửa flow rẽ nhánh theo `isWideLayout(context)`, kết quả `PartnerSoftDeleteFlowResult` giữ | `detail-web.js:157-162, 180-184` |
+| Q10 | Không xoá / không chuyển được (đang là liên hệ chính): web `showPartnerAlertDialog` ("Đóng" \| "Xem tổ chức"): chặn xoá `(VIcons.delete, danger)`, chặn chuyển `(VIcons.apartment, warning)`; iPhone giữ sheet, **bỏ tay kéo tự vẽ 40 × 4** ở `partner_delete_primary_contact_blocked_sheet.dart`, `partner_transform_primary_contact_blocked_sheet.dart` (**sửa README 49, 76**) và nút × riêng 32 ở `partner_soft_delete_confirmation_sheet.dart:57` (`soft_delete_close`), `partner_delete_blocked_sheet.dart:61` (vỏ DS đã có cách đóng; `Key` bỏ theo Global Constraints) | README 49, 76 |
+| Q11 | "Thêm người liên hệ" trong thẻ: web `PartnerMenu(alignEnd: false)` 2 mục ("Tạo người liên hệ mới", "Chọn từ cá nhân có sẵn" + dòng phụ); iPhone giữ sheet `PartnerContactAddMethodSheet`. `runPartnerDetailAddContactFlow` (`partner_detail_add_contact_flow.dart`) hiện tự mở sheet chọn cách → thêm tham số `AddContactMethod? method`: có thì bỏ qua sheet (web chọn từ menu), null thì mở sheet như cũ (iPhone). Thẻ `PartnerDetailContactsCard` nhận `onAdd(AddContactMethod?)` | `contacts-web.js:27-30` |
+| Q12 | Đối tác hệ thống: thẻ Người liên hệ **không** có "Thêm người liên hệ" (**sửa README 44** phần này; sửa ở `partner_detail_contacts_card.dart`: `dto.isSystem` → không vẽ nút); "Chưa có thông tin" dùng "Chưa có" không bấm được | `detail-mobile.js:70-74` |
+| Q13 | Khối Theme 6 / 7 vẽ trong `ProfileBlock` (core): tiêu đề có icon (web) / tiêu đề nhóm ngoài thẻ (iPhone), `trailing` (link "Xem ›", "Xem tất cả ›", số, nhãn). Công nợ: tách trạng thái `loading` / `error` / `loaded` (hiện cả hai là `_summary == null`). Web: đang tải → xương trong `ProfileBlock` (ca `detail__blocks-loading`); lỗi → `SizedBox.shrink` (như cũ). iPhone `mdd-recv` dòng bấm được (icon ví vàng / xanh khi hết nợ); đang tải / lỗi → `SizedBox.shrink`. Bấm vẫn gọi `openCustomerReceivable` bên trong widget (không thêm `onOpen`) | `detail-web.js:64-71`, `detail-mobile.js:32-37` |
+| Q14 | Chương trình ưu đãi: tải xương 44; lỗi câu + "Thử lại"; rỗng câu + "＋ Tạo chương trình"; có: dòng tên · loại · (thanh tiến độ hoặc tóm tắt) + nhãn trạng thái `ProfileBlockTag` (core, Q19; **không** dùng `PartnerStatusPill` — inventory không import `partner/presentation`; prototype có tông `info` "Đang chạy"). Lịch sử nhập hàng: web xương, iPhone `VLoading`; rỗng: iPhone **một dòng chữ không thẻ** (như prototype), web trong thẻ; có: số phiếu mono · "dd/MM/yyyy · n dòng (m lô)" (**sửa README 41**: `ReceiptListRow.businessDate` là `String` 'yyyy-MM-dd', có thể `''` → `DateTime.tryParse`; parse được → `VDateTime.date`, không được → giữ chuỗi thô, rỗng → bỏ phần ngày và dấu " · " đầu; tiền `'${MoneyFormatter.formatMinorPlain(minor)} ₫'` — `core/formatting/money_formatter.dart`, cùng chữ với `formatVnd` của Công nợ; inventory không import receivable) + `›`. **Sửa kèm:** lỗi tải phiếu nhập → "Không tải được lịch sử nhập hàng." + "Thử lại" (khuôn Chương trình ưu đãi; README 41 "lỗi hiện như rỗng") | `detail-web.js:78-96`, `detail-mobile.js:80-101` |
+| Q15 | Đổi API slot: `customerSection` thành `Widget Function(BuildContext, PartnerDetailDto, ProfileBlockLayout)`; `supplierSection` **đổi tên** `supplierSections`, kiểu `List<Widget> Function(BuildContext, PartnerDetailDto, ProfileBlockLayout)` (mỗi phần tử một khối) để trang xếp vào cột phải / dòng iPhone. Bỏ `ProfileBlockGroup`. **Khoảng cách giữa các khối nằm trong `ProfileBlock`** (lề trên = khe giữa khối theo layout; khối đầu cột tắt bằng `first: true`), trang **không** đặt `VGap` sau slot ⇒ khối tự ẩn bằng `SizedBox.shrink` không để khe (**sửa README 42**) | Khối nằm ở hai chỗ khác nhau theo khung |
 | Q16 | Lỗi / không tìm thấy / không quyền giữ `PartnerDetailErrorState` + chữ cũ (prototype giữ `errorBody`); nút "Quay lại" = Q1. Đang tải: web xương 2 cột, iPhone xương `mdd` | `detail-web.js:119-131` |
-| Q17 | Lịch sử thao tác: dòng thời gian nhóm theo tháng ("Tháng 11/2026"), chấm icon theo loại (ngừng / xoá vàng), thẻ: tiêu đề \| giờ; thay đổi "nhãn  cũ (gạch) → mới (đậm)", "Thêm mới" / "Đã xóa" là nhãn nhỏ; "Lý do: …" nghiêng; "bởi <8 ký tự>" (giữ README 53). Web giờ "yyyy-MM-dd HH:mm" (giữ README 54), iPhone "dd/MM · HH:mm"; tiêu đề tháng iPhone dính. Web đầu trang "‹ Hồ sơ KH & NCC" + tên đối tác; iPhone `PartnerNarrowBar` + tên. Route vẫn ngoài khung | `history-web.js`, `history-mobile.js` |
-| Q18 | Xoá: `partner_detail_expandable_card.dart`, `partner_detail_header.dart`, `partner_detail_status_banners.dart` (nếu thay hết), `partner_detail_action_sheet.dart` (thay `partner_actions_sheet.dart`), `partner_change_history_card.dart` — grep trước | Thay bằng narrow / wide |
+| Q17 | Lịch sử thao tác: dòng thời gian nhóm theo tháng ("Tháng 11/2026"), chấm icon theo loại (ngừng / xoá vàng), thẻ: tiêu đề \| giờ; thay đổi "nhãn  cũ (gạch) → mới (đậm)", "Thêm mới" / "Đã xóa" là nhãn nhỏ; "Lý do: …" nghiêng; "bởi <8 ký tự>" (giữ README 53). Web giờ "yyyy-MM-dd HH:mm" (giữ README 54), iPhone "dd/MM · HH:mm"; tiêu đề tháng iPhone dính. **Mọi mốc giờ (tháng, giờ ngắn, giờ dài) tính trên `VDateTime.toIct(at)`** như `_formatDateTime` hiện tại, để nhóm tháng khớp giờ hiện. Web đầu trang "‹ Hồ sơ KH & NCC" + tên đối tác: bấm → `canPop() ? pop() : go('/partner/$partnerId')` (mở thẳng URL thì không pop được và mất `extra`; tên lấy mặc định "Đối tác" như router); iPhone `PartnerNarrowBar` + tên, ← cùng quy tắc. Route vẫn ngoài khung | `history-web.js`, `history-mobile.js` |
+| Q18 | Xoá: `partner_detail_expandable_card.dart`, `partner_detail_header.dart` (gồm `PartnerDetailContactQuickRow`), `partner_detail_status_banners.dart`, `partner_detail_main_info_card.dart`, `partner_detail_invoice_card.dart`, `partner_detail_delivery_card.dart`, `partner_detail_note_card.dart`, `partner_detail_system_card.dart`, `partner_detail_loading_skeleton.dart` (Task 3); `partner_detail_action_sheet.dart`, `partner_deactivate_confirmation_sheet.dart`, `partner_reactivate_confirmation_sheet.dart` (Task 4, thay bằng `partner_actions_sheet.dart`, `partner_status_confirm_sheet.dart`); `partner_change_history_card.dart` (Task 5). Gỡ export tương ứng trong `lib/features/partner/presentation.dart` (dòng 20, 30, 35, 47–52 và dòng export hai sheet ngừng / kích hoạt) và thêm export file mới. Grep tên lớp trước khi xoá | Thay bằng narrow / wide |
+| Q19 | **Khung trang hồ sơ:** bỏ `VPageScaffold` (luôn có `VAppBar` và giới hạn nội dung 720 ở desktop — gốc README 35). Dùng `Scaffold(key: Key('wgt_e01_u04_fr01_01'), backgroundColor: colors.background)`: hẹp `appBar: PartnerNarrowBar(...)`, `bottomNavigationBar: PartnerDetailFooter` (khi đã tải, `!dto.isSystem`); rộng không `appBar`, thân bắt đầu bằng `PartnerDetailWideHeader`, nội dung tràn hết vùng nội dung (lề 32 như `.wd-wrap`), không giới hạn 720. Trang lịch sử làm cùng cách (giữ `Key('partner_change_history_page')` trên `Scaffold`). Nhãn trạng thái của khối dùng chung: `ProfileBlockTag(label, tone: ProfileBlockTone {success, warning, danger, info})` trong `core/widgets/profile_block/` (← `.wd-tag`) | `detail-web.js:32`, README 35 |
+| Q20 | **Cách làm toast (Q5):** trang hồ sơ bọc `Scaffold` bằng `ScaffoldMessenger(key: _messengerKey)` riêng ⇒ SnackBar nổi của trang hiện trong `Scaffold` hồ sơ, tự nằm trên `bottomNavigationBar` (hàng nút đáy) thay vì ở `ErpTabScaffold`. Hàm mới `showPartnerToast(BuildContext context, {required String title, required String message, required VToastType type, ScaffoldMessengerState? messenger, GlobalKey? areaKey})` ở `partner/presentation/shared/partner_toast.dart`: `SnackBar(content: VToast(...), behavior: floating, backgroundColor: transparent, elevation: 0, padding: zero)`; hẹp: `margin` mặc định; rộng: `margin: EdgeInsets.only(left: max(24, w - 360 - 24), right: 24, bottom: 24)` với `w` = bề rộng `areaKey` (Scaffold hồ sơ), không đo được → `MediaQuery.sizeOf(context).width`. Sửa các hàm toast trong `partner_create_success_toast.dart`, `partner_transform_success_toast.dart`, `VToast.show` trong `partner_detail_page.dart`, `partner_detail_soft_delete_flow.dart`, `partner_detail_add_contact_flow.dart` gọi `showPartnerToast` (nhận thêm `messenger` / `areaKey` tuỳ chọn; `partner_contacts_page.dart` giữ `VToast.show`). **Chọn messenger:** `BlocListener` của `PartnerStatusCubit` nằm **trên** messenger riêng ⇒ toast ngừng / kích hoạt / lỗi phải truyền `messenger: _messengerKey.currentState`; toast **xoá thành công** truyền `ScaffoldMessenger.of(context)` (messenger ngoài) vì trang đóng ngay sau đó (Review Focus 3). Chưa chạy thử — Task 3 có test kiểm vị trí | README 36 |
 
 ## Ảnh
 
@@ -974,41 +981,45 @@ export function historyPageWeb(kind) {
 
 | Prototype | Flutter |
 |---|---|
+| `.wd-wrap` | `Scaffold` (Q19) không `appBar`, thân `SingleChildScrollView` đệm 32 ngang, **không** giới hạn 720 |
 | `.wd-head` | `PartnerDetailWideHeader`: `PartnerWebCrumbHeader(crumb: 'KH & NCC', current: 'Hồ sơ KH & NCC', leading: avatar, title: …, trailing: nút)` (10-8m), hàng avatar 56 (`PartnerInitialsAvatar`) + tên `fontSize 22 w700` + dòng phụ + `PartnerStatusDot`; dòng nhanh icon 16 + chữ, vạch ngăn 1 × 14 `borderDefault` |
-| `.wd-card` | `ProfileBlock(layout: wide)`: `surface` viền `borderStrong` bo `card` đệm 20, đầu icon 18 + tiêu đề `bodyDefault` w700, `trailing` phải, khe đầu → thân 12 |
-| `.wd-kv` | `ProfileKeyValueGrid(rows, columns: 2)`: nhãn `bodySmall` `textSecondary`, giá trị `bodyDefault` w600, "—" `textMuted`; mono → `fontFamily` mono |
-| `.wd-tag` | `PartnerStatusPill` (10-8l) tone danger / warning |
-| `.wd-link` | `ProfileBlockLink(label, icon)`: `bodySmall` w600 `textBrand` + icon 16 |
+| `.wd-card` | `ProfileBlock(layout: wide)`: `surface` viền `borderStrong` bo `card` đệm 20, đầu icon 18 (`VIcons`) + tiêu đề `bodyDefault` w700, `trailing` phải, khe đầu → thân 12; lề trên = khe giữa khối (Q15), `first: true` tắt |
+| `.wd-kv` | `ProfileKeyValueList(rows, layout: wide)`: lưới 2 cột, nhãn `bodySmall` `textSecondary`, giá trị `bodyDefault` w600, "—" `textMuted`; mono → `fontFamily` mono |
+| `.wd-tag` | `ProfileBlockTag(label, tone)` (core, Q19): `ProfileBlockTone.success / warning / danger / info` ↔ `wd-tag--*` (nền `successBg` / `warningBg` / `dangerBg` / `infoBg`, chữ `success` / `warning` / `danger` / `info`, caption w600, bo pill) |
+| `.wd-link` | `ProfileBlockLink(label, icon)`: `bodySmall` w600 `textBrand` + `VIcon` 16 |
 | `.mdd-hero`, `.mdd-quick` | `PartnerDetailHero` (avatar 56, tên `headingH3` 20 w700, dòng phụ, chấm trạng thái), `PartnerQuickLine` (Wrap khe 6 / 16, icon 16 `textSecondary`) |
-| `.mdd-sec` / `.mdd-sh` / `.mdd-card` / `.mdd-kv` | `ProfileBlock(layout: narrow)`: tiêu đề nhóm `bodyDefault` w700 ngoài thẻ + `trailing`; thẻ `surface` viền `borderStrong` bo `card`; dòng nhãn 120 \| giá trị, gạch mảnh |
-| `.mdd-recv` | `ReceivableSummaryRow` (feature receivable, dùng `ProfileBlock` không tiêu đề) |
+| `.mdd-sec` / `.mdd-sh` / `.mdd-card` / `.mdd-kv` | `ProfileBlock(layout: narrow)`: tiêu đề nhóm `bodyDefault` w700 ngoài thẻ + `trailing`; thẻ `surface` viền `borderStrong` bo `card`; `ProfileKeyValueList(layout: narrow)` dòng nhãn 120 \| giá trị, gạch mảnh |
+| `.mdd-recv` | `CustomerReceivableSummaryCard(layout: narrow)` (feature receivable, `ProfileBlock` không tiêu đề; giữ `Key('wgt_pt07_receivable_card')`) |
 | `.mdd-erow` | `PartnerMissingRow(title, subtitle, canEdit, onTap)` |
 | `.mdd-warn` | `PartnerMissingBanner(desc, onFill)` |
-| `.mdd-foot` | `PartnerDetailFooter` (hai nút đầy ngang, khe 12, `SafeArea`) |
-| `.mda-*` | `PartnerActionsSheet` (thay `PartnerDetailActionSheet`) |
-| `.mdc-*` | `PartnerStatusConfirmSheet(kind: deactivate / reactivate, primaryOf)` (thay sheet ngừng + kích hoạt cũ) |
-| `.wdc-*` | `showPartnerConsequenceDialog({title, items, Widget? warn, confirmLabel, PartnerTone tone, bool reason = true}) → Future<PartnerConsequenceResult?>` (`confirmed`, `reason`) — 10-8o dùng cho "Gỡ người liên hệ?" |
-| `.wh-*`, `.mh-*` | `PartnerHistoryTimeline(entries, layout)`: nhóm tháng (`SliverPersistentHeader` dính ở iPhone), đường dọc 2 `borderDefault`, chấm 28 tròn (`VColors.neutral150` / `warningBg`), thẻ `surface` viền |
+| `.mdd-foot` | `PartnerDetailFooter` (hai nút đầy ngang, khe 12, `SafeArea`) đặt ở `Scaffold.bottomNavigationBar` (Q19, Q20) |
+| `.mda-*` | `PartnerActionsSheet` (thay `PartnerDetailActionSheet`; giữ `Key` ở Global Constraints) |
+| `.mdc-*` | `PartnerStatusConfirmSheet(kind: deactivate / reactivate, primaryOf)` (thay sheet ngừng + kích hoạt cũ; giữ `Key`) |
+| `.wdc-*` | `showPartnerConsequenceDialog({title, items, Widget? warn, confirmLabel, PartnerTone tone, bool reason = true}) → Future<PartnerConsequenceResult?>` (`reason`) — 10-8o dùng cho "Gỡ người liên hệ?" |
+| `.wrc-*` | `showPartnerAlertDialog` (10-8m) |
+| `.wh-*`, `.mh-*` | `PartnerHistoryTimeline(entries, layout)`: nhóm tháng (`SliverPersistentHeader` dính ở iPhone), đường dọc 2 `borderDefault`, chấm 28 tròn (`VColors.neutral150` / `warningBg`) + `VIcon(partnerHistoryIcon(type))`, thẻ `surface` viền |
 
 ## Bảng "Đang làm gì"
 
 | Thứ bị thay | Đang làm gì | Sau khi sửa | Test giữ hành vi |
 |---|---|---|---|
 | Thẻ đóng / mở | Bấm mở từng thẻ | Mở sẵn (**đổi có chủ đích**) | `partner_detail_e2e_test` ca mở thẻ viết lại |
-| Hàng nút đáy | Chỉnh sửa \| Thao tác (sheet) | iPhone giữ; web nút đầu trang + menu | có sẵn `partner_detail_action_sheet_test` (đổi tên), `partner_status_lifecycle_e2e_test` |
-| Ngừng / kích hoạt / xoá | Sheet → `PartnerStatusCubit` → toast, `onMutated`; xoá xong về danh sách | Nguyên; web hộp thoại | có sẵn `partner_status_lifecycle_e2e_test`, `partner_deactivate_confirmation_sheet_test` |
-| Chặn xoá / chặn chuyển (liên hệ chính) | Sheet → "Xem tổ chức" mở hồ sơ tổ chức | Nguyên; web hộp cảnh báo; web `go`, hẹp `push` | có sẵn W7 |
-| Thêm người liên hệ | Sheet 2 lựa chọn → form / chọn từ cá nhân; xong tải lại | Nguyên; web menu | có sẵn `R1-2` |
-| Khối Theme 6 / 7 | Công nợ ẩn khi tải / lỗi; chương trình thử lại; phiếu nhập mở chi tiết | Nguyên + lỗi phiếu nhập có "Thử lại" | `partner_detail_customer_section_test`, test khối ở `test/features/receivable`, `test/features/inventory` (grep tên widget) |
+| Hàng nút đáy | Chỉnh sửa \| Thao tác (sheet) | iPhone giữ (chuyển vào `bottomNavigationBar`); web nút đầu trang + menu | `partner_detail_action_sheet_test` (đổi tên `partner_actions_sheet_test`), `partner_status_lifecycle_e2e_test` |
+| Ngừng / kích hoạt / xoá | Sheet → `PartnerStatusCubit` → toast, `onMutated`; xoá xong về danh sách | Nguyên; web hộp thoại | `partner_status_lifecycle_e2e_test`, `partner_deactivate_confirmation_sheet_test` + `partner_reactivate_confirmation_sheet_test` (gộp thành `partner_status_confirm_sheet_test`), `partner_soft_delete_confirmation_sheet_test` |
+| Chặn xoá / chặn chuyển (liên hệ chính) | Sheet → "Xem tổ chức" mở hồ sơ tổ chức | Nguyên; web hộp cảnh báo; web `go`, hẹp `push` | `partner_4w_behavior_preservation_test.dart` nhóm "W7: sheet chặn → Xem tổ chức" (dòng 158); `partner_primary_contact_blocked_sheets_test` |
+| Thêm người liên hệ | Sheet 2 lựa chọn → form / chọn từ cá nhân; xong tải lại | Nguyên; web menu chọn trước, flow bỏ qua sheet | `partner_4w_behavior_preservation_test.dart` nhóm "R1-2 — thao tác người liên hệ làm mới danh sách" (dòng 283) |
+| Khối Theme 6 / 7 | Công nợ ẩn khi tải / lỗi; chương trình thử lại; phiếu nhập mở chi tiết | Nguyên (web Công nợ có xương khi tải) + lỗi phiếu nhập có "Thử lại" | `partner_detail_customer_section_test`, test khối ở `test/features/receivable`, `test/features/inventory` (grep tên widget) |
+| Toast | `VToast.show` → SnackBar ở `ErpTabScaffold`, che hàng nút | Messenger riêng của hồ sơ, nổi trên hàng nút; web góc phải (**sửa README 36**) | ca toast ở Task 3; Task 0 "T0: edit success…" |
 | Lịch sử thao tác | Trang đầu 20 dòng, thử lại | Nguyên | `partner_change_history_cubit_test`, `partner_change_history_widgets_test` |
 
 ## Review Focus
 
 1. **Web, hồ sơ đối tác hệ thống có vai trò NCC:** không có "Thao tác", "Chỉnh sửa", "Thêm người liên hệ"; vẫn có "Lịch sử thao tác"; không có khối NCC (giữ `!d.system`). Test ở Task 3.
 2. **Ngừng hoạt động trên web, gõ lý do 200 ký tự rồi xác nhận:** `deactivate(reason: …)` nhận đúng chuỗi; đóng hộp bằng Esc không gọi RPC. Test ở Task 4.
-3. **Xoá hồ sơ mở bằng `go` trên web:** xong về `/partner`, toast hiện ở danh sách, danh sách tải lại một lần. Test ở Task 4.
-4. **Khối Công nợ tải lỗi:** không để lại khe trống hai lần ở cột phải / dòng iPhone (README 42). Test ở Task 2.
+3. **Xoá hồ sơ mở bằng `go` trên web:** xong về `/partner`, toast hiện ở danh sách (messenger ngoài, Q20), danh sách tải lại một lần. Test ở Task 4.
+4. **Khối Công nợ tải lỗi:** không để lại khe trống hai lần ở cột phải / dòng iPhone (README 42; khe nằm trong `ProfileBlock`, Q15). Test **mức trang** ở Task 3.
 5. **iPhone chữ to 2.0 ở 320:** hero, dòng nhãn | giá trị, hàng nút đáy không tràn. Test ở Task 3.
+6. **Toast ngừng hoạt động (iPhone 390):** hiện **trên** hàng nút đáy, không ở `ErpTabScaffold`; web 1280 nằm góc dưới phải, rộng 360. Test ở Task 3.
 
 ---
 
@@ -1034,13 +1045,13 @@ testWidgets('T0: system partner has no action bar', …)
 **Files:**
 - Modify: `specs/themes/theme-03/03.design/prototype/html/app/{main.js,detail.js,cases.js}`, `styles/{detail-mobile.css,detail-web.css}`, `README.md`
 
-- [ ] **Step 1:** iPhone: toast đặt trên hàng nút đáy (`bottom: <cao hàng nút> + 8`); web: toast góc dưới phải vùng nội dung, rộng 360. Sửa mô tả 5 ca `detail__toast-*`; README điểm 35, 36, 38, 41, 43, 44, 48, 49, 76: "sửa ở 10-8n".
+- [ ] **Step 1:** iPhone: toast đặt trên hàng nút đáy (`bottom: <cao hàng nút> + 8`); web: toast góc dưới phải vùng nội dung, rộng 360, cách mép 24. Sửa mô tả 5 ca `detail__toast-*`; README điểm 35, 36, 38, 41, 42, 43, 44, 48, 49, 76: "sửa ở 10-8n".
 - [ ] **Step 2:** `node --test` PASS; `node tools/capture.mjs detail__toast`; chép lại `proto-detail__toast-*` vào `img/10-8n/`.
 
 ### Task 2: Khung khối dùng chung + khối Theme 6 / 7
 
 **Files:**
-- Create: `apps/erp/lib/core/widgets/profile_block/{profile_block,profile_key_value}.dart`
+- Create: `apps/erp/lib/core/widgets/profile_block/{profile_block,profile_key_value,profile_block_tag}.dart`
 - Modify: `apps/erp/lib/features/receivable/presentation/widgets/customer_receivable_summary_card.dart`, `apps/erp/lib/features/inventory/presentation/supplier_program/supplier_programs_section.dart`, `apps/erp/lib/features/inventory/presentation/goods_receipt/receipt_history_section.dart`
 - Test: Create `apps/erp/test/core/widgets/profile_block_test.dart`; Modify test hiện có của ba widget (grep `CustomerReceivableSummaryCard|SupplierProgramsSection|ReceiptHistorySection` trong `test/`)
 
@@ -1050,41 +1061,51 @@ testWidgets('T0: system partner has no action bar', …)
 ```dart
 enum ProfileBlockLayout { narrow, wide }
 class ProfileBlock extends StatelessWidget {
-  const ProfileBlock({super.key, required ProfileBlockLayout layout, String? title, IconData? icon, Widget? trailing, required Widget child, EdgeInsets? padding});
-} // narrow: tiêu đề ngoài thẻ; wide: tiêu đề trong thẻ có icon; title null → chỉ thẻ
-class ProfileBlockLink extends StatelessWidget { const ProfileBlockLink({super.key, required String label, IconData icon = VIcons.chevronRight, required VoidCallback onTap, bool leadingIcon = false}); }
+  const ProfileBlock({super.key, required ProfileBlockLayout layout, String? title, VIcons? icon, Widget? trailing, required Widget child, EdgeInsets? padding, bool first = false});
+} // narrow: tiêu đề ngoài thẻ; wide: tiêu đề trong thẻ có icon; title null → chỉ thẻ; lề trên = khe giữa khối, first → 0 (Q15)
+class ProfileBlockLink extends StatelessWidget { const ProfileBlockLink({super.key, required String label, VIcons icon = VIcons.chevronRight, required VoidCallback onTap, bool leadingIcon = false}); }
+enum ProfileBlockTone { success, warning, danger, info }
+class ProfileBlockTag extends StatelessWidget { const ProfileBlockTag({super.key, required String label, ProfileBlockTone tone = ProfileBlockTone.info}); }
 class ProfileKeyValueRow { const ProfileKeyValueRow(this.label, this.value, {this.mono = false}); }
 class ProfileKeyValueList extends StatelessWidget { const ProfileKeyValueList({super.key, required List<ProfileKeyValueRow> rows, required ProfileBlockLayout layout, bool hideEmpty = false}); } // wide: lưới 2 cột; narrow: dòng nhãn | giá trị kẻ mảnh
-class ProfileBlockGroup extends StatelessWidget { const ProfileBlockGroup({super.key, required List<Widget> blocks}); }
-// CustomerReceivableSummaryCard({..., ProfileBlockLayout layout = ProfileBlockLayout.narrow, VoidCallback? onOpen})
+// CustomerReceivableSummaryCard({..., ProfileBlockLayout layout = ProfileBlockLayout.narrow, bool first = false}) — bấm vẫn openCustomerReceivable (không thêm onOpen)
 // SupplierProgramsSection({..., ProfileBlockLayout layout = ProfileBlockLayout.narrow})
 // ReceiptHistorySection({..., ProfileBlockLayout layout = ProfileBlockLayout.narrow})
+// inventory dùng ProfileBlockTag / MoneyFormatter (core), KHÔNG import partner/ hay receivable/
 ```
 
 - [ ] **Step 1: Viết test**
 
 ```dart
 testWidgets('profile block wide has icon title inside the card; narrow title outside', …)
+testWidgets('profile block adds the inter-block gap on top unless first', …)
 testWidgets('key value list hides empty rows when asked and shows — otherwise', …)
-testWidgets('receivable: loading and error render nothing (no gap)', …)         // SizedBox.shrink
+testWidgets('block tag renders the four tones', …)
+testWidgets('receivable narrow: loading and error render SizedBox.shrink', …)
+testWidgets('receivable wide: loading shows a skeleton block; error renders SizedBox.shrink', …)
 testWidgets('receivable wide: amount, orders, overdue', …)                      // '18.000.000 ₫', 'Còn nợ · 3 đơn', 'Quá hạn 8 ngày'
+testWidgets('receivable keeps wgt_pt07_receivable_card and opens the receivable on tap', …)
 testWidgets('programs: error shows Thử lại and retries', …)
-testWidgets('receipts: date dd/MM/yyyy and money with ₫', …)                  // '18/11/2026 · 3 dòng (4 lô)'
+testWidgets('programs: status tag uses the info tone for Đang chạy', …)
+testWidgets('receipts: date dd/MM/yyyy and money with ₫', …)                  // '18/11/2026 · 3 dòng (4 lô)', '12.500.000 ₫'
+testWidgets('receipts: empty businessDate drops the date part; bad date shows raw', …)
 testWidgets('receipts: load error shows Thử lại, not the empty text', …)       // Q14 sửa kèm
 testWidgets('receipts narrow empty is a plain line without a card', …)
 ```
 
 - [ ] **Step 2: Chạy → FAIL** — `flutter test test/core/widgets/profile_block_test.dart` và test ba widget (đường dẫn grep được)
-- [ ] **Step 3: Cài đặt** Q13, Q14.
+- [ ] **Step 3: Cài đặt** Q13, Q14, phần `ProfileBlock` / `ProfileBlockTag` của Q15, Q19.
 - [ ] **Step 4: Chạy → PASS** (lệnh Step 2); `dart run tool/check_feature_imports.dart` không vi phạm mới
 
 ### Task 3: Trang hồ sơ hai khung (PT-07)
 
 **Files:**
-- Create: `presentation/widgets/detail/{partner_detail_narrow,partner_detail_wide,partner_detail_hero,partner_missing,partner_detail_footer,partner_detail_skeleton}.dart`
-- Modify: `pages/partner_detail_page.dart`, `apps/erp/lib/core/router/app_router.dart:600-640` (slot Q15)
-- Delete (Q18): `widgets/{partner_detail_expandable_card,partner_detail_header,partner_detail_status_banners,partner_detail_main_info_card,partner_detail_invoice_card,partner_detail_delivery_card,partner_detail_note_card,partner_detail_system_card,partner_detail_loading_skeleton}.dart` + test riêng (đổi sang test narrow / wide)
-- Test: `test/features/partner/presentation/pages/partner_detail_e2e_test.dart`, `partner_detail_system_test.dart`, `partner_detail_customer_section_test.dart`, `presentation_module/widgets/partner_detail_invoice_card_test.dart` (→ narrow / wide), `partner_wide_layout_test.dart` (10-8l)
+- Create: `presentation/widgets/detail/{partner_detail_narrow,partner_detail_wide,partner_detail_hero,partner_missing,partner_detail_footer,partner_detail_skeleton}.dart`; `presentation/shared/partner_toast.dart` (Q20)
+- Modify: `pages/partner_detail_page.dart` (Q19 bỏ `VPageScaffold`, Q20 messenger riêng), `widgets/partner_detail_contacts_card.dart` (bỏ `PartnerDetailExpandableCard`; `layout`; Q12 ẩn nút thêm khi `dto.isSystem`; `onAdd(AddContactMethod?)` — web menu ở Task 4), `widgets/{partner_create_success_toast,partner_transform_success_toast}.dart` (gọi `showPartnerToast`), `widgets/partner_detail_formatters.dart` (`partnerInvoiceBadgeLabel`), `logic/partner_rules.dart` (`partnerMissingDescription`), `lib/features/partner/presentation.dart` (gỡ export file xoá, thêm export file mới), `apps/erp/lib/core/router/app_router.dart:600-640` (slot Q15)
+- Delete (Q18): `widgets/{partner_detail_expandable_card,partner_detail_header,partner_detail_status_banners,partner_detail_main_info_card,partner_detail_invoice_card,partner_detail_delivery_card,partner_detail_note_card,partner_detail_system_card,partner_detail_loading_skeleton}.dart`
+- Test:
+  - Modify: `test/features/partner/presentation/pages/partner_detail_e2e_test.dart`, `presentation/partner_detail_system_test.dart`, `presentation/partner_detail_customer_section_test.dart` (slot mới), `presentation/pages/partner_status_lifecycle_e2e_test.dart` (vẫn tìm `wgt_e02_u01_fr02_01`), `presentation/partner_wide_layout_test.dart` (10-8l), `test/features/partner/logic/partner_rules_test.dart`
+  - Delete (thay bằng ca narrow / wide ở `partner_detail_e2e_test`): `presentation_module/widgets/{partner_detail_header_test,partner_detail_inactive_banner_test,partner_detail_main_info_card_test,partner_detail_invoice_card_test}.dart` — chép các ý kiểm còn đúng sang ca mới trước khi xoá
 
 **Interfaces:**
 - Consumes: Task 2; 10-8l, 10-8m shared.
@@ -1095,54 +1116,75 @@ class PartnerDetailPage extends StatefulWidget {
   const PartnerDetailPage({super.key, required String partnerId, required PartnerRepository repository, bool showCreateSuccessToast = false, bool showTransformSuccessToast = false, VoidCallback? onMutated,
     Widget Function(BuildContext, PartnerDetailDto, ProfileBlockLayout)? customerSection, List<Widget> Function(BuildContext, PartnerDetailDto, ProfileBlockLayout)? supplierSections});
 }
-String partnerMissingDescription(PartnerDetailDto d); // đã trim (Q3)
+String? partnerMissingDescription(PartnerDetailDto d); // logic/partner_rules.dart; null khi đủ; đã bỏ dấu cách cuối (Q3)
+String? partnerInvoiceBadgeLabel(PartnerDetailDto d);  // widgets/partner_detail_formatters.dart, chuyển từ _invoiceBadgeLabel, giữ chữ
+bool partnerDetailHasSideColumn(PartnerDetailDto d, {required bool hasCustomerSection, required bool hasSupplierSections}); // Q2, quyết định tĩnh
+void showPartnerToast(BuildContext context, {required String title, required String message, required VToastType type, ScaffoldMessengerState? messenger, GlobalKey? areaKey}); // Q20
 ```
 
 - [ ] **Step 1: Viết test**
 
 ```dart
+test('missing description has no trailing space; null when complete', …)               // partner_rules_test
+test('side column is decided by type and roles, not by loading', …)                    // partner_rules_test
+testWidgets('invoice badge label keeps the old wording', …)                           // chuyển từ partner_detail_invoice_card_test
 testWidgets('390: everything open; empty info rows hidden; empty sections grouped as Chưa có thông tin', …)
 testWidgets('390: Chưa có thông tin + Thêm opens edit', …)
 testWidgets('390: missing banner Bổ sung opens edit', …)
 testWidgets('390: receivable row sits right after the banners', …)
-testWidgets('1280: crumb, header actions, two columns, no bottom bar', …)
+testWidgets('390: receivable error leaves a single gap between neighbours', …)         // Review Focus 4, đo getTopLeft / getBottomLeft hai khối kề
+testWidgets('1280: receivable error leaves no double gap in the side column', …)
+testWidgets('1280: crumb, header actions, two columns, no bottom bar, no app bar', …)
+testWidgets('1280: content is wider than 720', …)                                       // Q19
+testWidgets('1280: person customer with only receivable keeps two columns after receivable error', …)
 testWidgets('1280: system partner shows only Lịch sử thao tác and no add contact', …)
+testWidgets('390: system organization contacts card has no Thêm người liên hệ', …)     // Q12
+testWidgets('1280: Chỉnh sửa disabled without update permission; Thao tác hidden with no actions', …)
 testWidgets('1280: crumb goes to /partner', …)
-testWidgets('1280: inactive shows warning banner and Kích hoạt lại in the menu', …)
-testWidgets('toast does not cover the action bar (390) / sits bottom-right (1280)', …)
-testWidgets('missing description has no trailing space', …)
+testWidgets('1280: inactive shows warning banner (wgt_e02_u01_fr02_01) and Kích hoạt lại in the menu', …)
+testWidgets('390: toast sits above the action bar, not over it', …)                    // getRect(VToast).bottom <= getRect(footer).top - 8
+testWidgets('1280: toast sits bottom-right, 360 wide', …)
+testWidgets('delete success toast still shows after the page is gone', …)              // messenger ngoài
 testWidgets('320 at text scale 2.0 does not overflow', …)
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation/pages/partner_detail_e2e_test.dart test/features/partner/presentation/partner_detail_system_test.dart test/features/partner/presentation/partner_detail_customer_section_test.dart`
-- [ ] **Step 3: Cài đặt** Q1–Q5, Q12, Q15, Q16, Q18. Router: `customerSection: (ctx, dto, layout) => CustomerReceivableSummaryCard(customerId: dto.partnerId, layout: layout, onOpen: …)`; `supplierSections: (ctx, dto, layout) => [SupplierProgramsSection(partnerId: dto.partnerId, layout: layout), ReceiptHistorySection(…, layout: layout)]`.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation/partner_wide_layout_test.dart`
+- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation/pages/partner_detail_e2e_test.dart test/features/partner/presentation/partner_detail_system_test.dart test/features/partner/presentation/partner_detail_customer_section_test.dart test/features/partner/logic/partner_rules_test.dart`
+- [ ] **Step 3: Cài đặt** Q1–Q5, Q12, Q15, Q16, Q18 (phần Task 3), Q19, Q20. Router: `customerSection: (ctx, dto, layout) => CustomerReceivableSummaryCard(customerId: dto.partnerId, layout: layout)`; `supplierSections: (ctx, dto, layout) => [SupplierProgramsSection(partnerId: dto.partnerId, layout: layout), ReceiptHistorySection(supplierId: dto.partnerId, repository: getIt<GoodsReceiptRepository>(), onViewAll: …, onOpenReceipt: …, layout: layout)]` (bỏ `Column` + `SizedBox(height: space4)` đang bọc).
+- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation/partner_wide_layout_test.dart test/features/partner/presentation/pages/partner_status_lifecycle_e2e_test.dart`
 
 ### Task 4: Thao tác hồ sơ — menu, sheet, hộp xác nhận (Q6–Q11)
 
 **Files:**
 - Create: `apps/erp/lib/features/partner/presentation/shared/partner_consequence_dialog.dart`; `widgets/detail/{partner_actions_sheet,partner_status_confirm_sheet,partner_detail_actions}.dart`
-- Modify: `pages/partner_detail_page.dart` (`_showActionSheet`, `_handleAction`, `_handleTransform`, `_handlePrimaryContactDeleteBlock`, `_showAddMethodSheet`, `_openOrganization` → `isWideLayout`), `widgets/{partner_soft_delete_confirmation_sheet,partner_delete_blocked_sheet,partner_delete_primary_contact_blocked_sheet,partner_transform_primary_contact_blocked_sheet}.dart` (Q10)
+- Modify: `pages/partner_detail_page.dart` (`_showActionSheet`, `_handleAction`, `_handleTransform`, `_handlePrimaryContactDeleteBlock`, `_showAddMethodSheet`, `_openOrganization` → `isWideLayout`), `widgets/partner_detail_soft_delete_flow.dart` (Q9: rẽ sheet / hộp thoại), `widgets/partner_detail_add_contact_flow.dart` (Q11: tham số `AddContactMethod? method`), `widgets/partner_detail_contacts_card.dart` (Q11 menu web), `logic/partner_rules.dart` (`PartnerDetailAction` chuyển sang + `partnerDetailActionsFor`), `widgets/{partner_soft_delete_confirmation_sheet,partner_delete_blocked_sheet,partner_delete_primary_contact_blocked_sheet,partner_transform_primary_contact_blocked_sheet}.dart` (Q10), `lib/features/partner/presentation.dart` (export)
 - Delete: `widgets/{partner_detail_action_sheet,partner_deactivate_confirmation_sheet,partner_reactivate_confirmation_sheet}.dart`
-- Test: `presentation_module/widgets/{partner_detail_action_sheet_test,partner_deactivate_confirmation_sheet_test}.dart` (→ tên mới), `presentation/pages/partner_status_lifecycle_e2e_test.dart`
+- Test:
+  - Rename + sửa: `presentation_module/widgets/partner_detail_action_sheet_test.dart` → `partner_actions_sheet_test.dart`; `partner_deactivate_confirmation_sheet_test.dart` + `partner_reactivate_confirmation_sheet_test.dart` → gộp `partner_status_confirm_sheet_test.dart` (giữ `Key` cũ)
+  - Modify: `presentation_module/widgets/partner_soft_delete_confirmation_sheet_test.dart` (bỏ `soft_delete_close`), `partner_delete_blocked_sheet_test.dart`, `partner_primary_contact_blocked_sheets_test.dart`, `presentation/pages/partner_status_lifecycle_e2e_test.dart`, `test/features/partner/logic/partner_rules_test.dart`
 
 **Interfaces:**
 - Produces:
 
 ```dart
-class PartnerConsequence { const PartnerConsequence(this.kind, this.icon, this.text); final PartnerConsequenceKind kind; } // kind: off (vàng), keep (xanh), del (đỏ)
-enum PartnerConsequenceKind { off, keep, del }
+// logic/partner_rules.dart
+enum PartnerDetailAction { transform, toggleStatus, delete } // giữ nguyên, chỉ chuyển file
+List<PartnerDetailAction> partnerDetailActionsFor(PartnerDetailDto dto); // điều kiện như PartnerDetailActionSheet hiện tại
+// presentation
+enum PartnerConsequenceKind { off, keep, del } // off vàng, keep xanh, del đỏ
+class PartnerConsequence { const PartnerConsequence(this.kind, this.icon, this.text); final PartnerConsequenceKind kind; final VIcons icon; final String text; }
 class PartnerConsequenceResult { const PartnerConsequenceResult({this.reason}); final String? reason; }
 Future<PartnerConsequenceResult?> showPartnerConsequenceDialog({required BuildContext context, required String title, required List<PartnerConsequence> items, Widget? warn,
   required String confirmLabel, required PartnerTone tone, bool reason = true, String cancelLabel = 'Hủy'});
-enum PartnerDetailAction { transform, deactivate, reactivate, delete } // giữ tên enum cũ nếu đã có (grep)
 Future<PartnerDetailAction?> showPartnerActionsSheet(BuildContext context, PartnerDetailDto dto);
-Future<String?> showPartnerStatusConfirmSheet(BuildContext context, {required PartnerStatusConfirmKind kind, String? primaryOf}); // trả reason ('' khi không nhập); null = huỷ
+enum PartnerStatusConfirmKind { deactivate, reactivate }
+Future<String?> showPartnerStatusConfirmSheet(BuildContext context, {required PartnerStatusConfirmKind kind, String? primaryOf}); // trả reason ('' khi không nhập; reactivate luôn ''); null = huỷ
+Future<void> runPartnerDetailAddContactFlow({required BuildContext context, required String partnerId, required PartnerRepository repository, required Future<void> Function() onReload, List<String> excludePersonPartnerIds = const [], AddContactMethod? method});
 ```
 
 - [ ] **Step 1: Viết test**
 
 ```dart
+test('actions for person / organization / inactive / no permission', …)          // partner_rules_test
 testWidgets('1280: Thao tác menu lists actions with descriptions; delete is red after a divider', …)
 testWidgets('1280: deactivate dialog has two consequences, reason collapsed, warning confirm', …)
 testWidgets('1280: Thêm lý do opens the field and passes the reason', …)
@@ -1151,21 +1193,23 @@ testWidgets('1280: primary contact warning sits on the icon row', …)
 testWidgets('1280: delete dialog confirm is danger and returns to /partner', …)
 testWidgets('1280: delete blocked alert offers Ngừng hoạt động only when active', …)
 testWidgets('1280: Xem tổ chức goes to the organization', …)
-testWidgets('1280: add contact menu opens create / select', …)
-testWidgets('390: actions sheet has a close button, no Hủy, delete in its own block', …)
-testWidgets('390: deactivate sheet reason counter and primary warning on the icon row', …)
+testWidgets('1280: add contact menu opens create / select without the method sheet', …)
+testWidgets('390: actions sheet has a close button, no Hủy, delete in its own block; keeps action_* keys', …)
+testWidgets('390: deactivate sheet reason counter and primary warning on the icon row; keeps deactivate_* keys', …)
+testWidgets('390: reactivate sheet keeps reactivate_* keys and returns empty reason', …)
 testWidgets('390: blocked sheets have a single drag handle', …)          // đếm hộp 40 × 4 (`find.byWidgetPredicate` + `tester.getSize`) == 1 (tay kéo của `VBottomSheet`)
+testWidgets('390: soft delete and delete blocked sheets have no extra close button', …)
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets test/features/partner/presentation/pages/partner_status_lifecycle_e2e_test.dart`
-- [ ] **Step 3: Cài đặt** Q6–Q11.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2)
+- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets test/features/partner/presentation/pages/partner_status_lifecycle_e2e_test.dart test/features/partner/logic/partner_rules_test.dart`
+- [ ] **Step 3: Cài đặt** Q6–Q11, Q18 (phần Task 4).
+- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation/partner_4w_behavior_preservation_test.dart` (W7, R1-2)
 
 ### Task 5: Lịch sử thao tác (PT-12)
 
 **Files:**
 - Create: `widgets/history/{partner_history_timeline,partner_history_narrow,partner_history_wide}.dart`
-- Modify: `pages/partner_change_history_page.dart`, `widgets/partner_change_history_body.dart`
+- Modify: `pages/partner_change_history_page.dart` (Q19 `Scaffold`, giữ `Key('partner_change_history_page')`), `widgets/partner_change_history_body.dart`, `lib/features/partner/presentation.dart` (export)
 - Delete: `widgets/partner_change_history_card.dart`
 - Test: `presentation/widgets/partner_change_history_widgets_test.dart`, `logic/partner_change_history_cubit_test.dart` (không đổi)
 
@@ -1173,20 +1217,22 @@ testWidgets('390: blocked sheets have a single drag handle', …)          // đ
 - Produces:
 
 ```dart
-String partnerHistoryMonth(DateTime at);      // 'Tháng 11/2026' (giờ máy)
-String partnerHistoryShortAt(DateTime at);    // '21/11 · 16:40'
-String partnerHistoryLongAt(DateTime at);     // '2026-11-21 16:40' (giữ chữ hiện tại)
-IconData partnerHistoryIcon(PartnerActionType t); // create plusCircle, update edit3, addContact userPlus, removeContact userX, transform building2, deactivate pause, reactivate power, delete trash2
+String partnerHistoryMonth(DateTime at);      // 'Tháng 11/2026' (theo VDateTime.toIct)
+String partnerHistoryShortAt(DateTime at);    // '21/11 · 16:40' (ICT)
+String partnerHistoryLongAt(DateTime at);     // '2026-11-21 16:40' (ICT, giữ chữ hiện tại)
+VIcons partnerHistoryIcon(PartnerActionType t); // create addCircle, update edit, addContact personAdd, removeContact personRemove, transform apartment, deactivate pause, reactivate power, delete delete
 ```
 
 - [ ] **Step 1: Viết test**
 
 ```dart
-test('month and time labels', …)
+test('month and time labels use ICT', …)                     // 2026-11-30T17:30:00Z → 'Tháng 12/2026', '01/12 · 00:30'
 testWidgets('groups entries by month with one header each', …)
 testWidgets('change row shows before struck through and after bold; added / removed tags', …)
 testWidgets('deactivate dot uses warning colors', …)
+testWidgets('keeps partner_change_history_entry_<id> and partner_change_<id>_<i> keys', …)
 testWidgets('1280: crumb back pops to the profile', …)
+testWidgets('1280: opened by URL, crumb goes to /partner/<id>', …)
 testWidgets('error retries; empty shows the empty text', …)
 ```
 
@@ -1199,7 +1245,7 @@ testWidgets('error retries; empty shows the empty text', …)
 **Files:**
 - Create: `apps/erp/test/features/partner/presentation/partner_detail_golden_test.dart`
 
-- [ ] **Step 1: Golden** theo khuôn 10-8l Task 5; dữ liệu `detail.js` (`DETAILS` p1, p2, p5, p7, hệ thống), `history.js` (`ENTRIES`); khối Theme 6 / 7 dùng repository giả trả đúng số liệu prototype. Mọi ca ở mục Ảnh × 390 / 1280 → `img/10-8n/flutter-<ca>-<rộng>.png`; ca `*-end` cuộn tới cuối.
+- [ ] **Step 1: Golden** theo khuôn 10-8l Task 5; dữ liệu `detail.js` (`DETAILS` p1, p2, p5, p7, hệ thống), `history.js` (`ENTRIES`); khối Theme 6 / 7: `CustomerReceivableSummaryCard` nhận `repository` giả qua tham số; `SupplierProgramsSection` lấy `getIt<SupplierProgramRepository>()` → đăng ký bản giả trong `setUp` (`getIt.registerSingleton`, `tearDown` gỡ); `ReceiptHistorySection` nhận `repository` giả. Số liệu đúng prototype. Mọi ca ở mục Ảnh × 390 / 1280 → `img/10-8n/flutter-<ca>-<rộng>.png`; ca `*-end` cuộn tới cuối.
 - [ ] **Step 2: Chạy** — `flutter test test/features/partner/presentation/partner_detail_golden_test.dart --update-goldens`
 - [ ] **Step 3: So từng cặp**, sửa lệch > 2 px; ghi lệch chấp nhận ở mục Kết quả.
 - [ ] **Step 4: Kiểm toàn phạm vi**
@@ -1209,8 +1255,8 @@ Expected: PASS; không info / warning mới ở `features/partner`, `features/re
 
 ## Kiểm tay (người dùng)
 
-- [ ] iPhone: hồ sơ KH, NCC, KH & NCC, ngừng hoạt động, đối tác hệ thống; "Bổ sung", "+ Thêm"; Thao tác (chuyển, ngừng có lý do, kích hoạt, xoá, chặn xoá, chặn chuyển → Xem tổ chức); thêm người liên hệ; toast không che nút.
-- [ ] Web 1280 và 900: đường dẫn, menu Thao tác (Esc, phím mũi tên), hộp ngừng có / không lý do, xoá về danh sách, Công nợ "Xem", Chương trình "Xem tất cả", phiếu nhập mở chi tiết; Lịch sử thao tác ‹.
+- [ ] iPhone: hồ sơ KH, NCC, KH & NCC, ngừng hoạt động, đối tác hệ thống; "Bổ sung", "+ Thêm"; Thao tác (chuyển, ngừng có lý do, kích hoạt, xoá, chặn xoá, chặn chuyển → Xem tổ chức); thêm người liên hệ; toast nổi trên hàng nút, không che.
+- [ ] Web 1280 và 900: đường dẫn, menu Thao tác (Esc, phím mũi tên), hộp ngừng có / không lý do, xoá về danh sách (toast ở danh sách), Công nợ "Xem", Chương trình "Xem tất cả", phiếu nhập mở chi tiết; toast góc dưới phải; Lịch sử thao tác ‹ (cả khi mở thẳng URL).
 - [ ] CHECKLIST PT-07, PT-12 cột "Mới".
 
 ## Kết quả

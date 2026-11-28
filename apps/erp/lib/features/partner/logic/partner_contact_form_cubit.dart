@@ -27,15 +27,19 @@ final class PartnerContactFormCubit extends Cubit<PartnerContactFormState> {
     emit(state.copyWith(status: PartnerContactFormStatus.loadingPersonDetail));
     try {
       final result = await _repository.getDetail(personPartnerId);
-      emit(state.copyWith(
-        status: PartnerContactFormStatus.initial,
-        personDetail: result,
-      ));
+      emit(
+        state.copyWith(
+          status: PartnerContactFormStatus.initial,
+          personDetail: result,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: PartnerContactFormStatus.error,
-        errorMessage: partnerErrorMessage(e, fallback: _loadFallback),
-      ));
+      emit(
+        state.copyWith(
+          status: PartnerContactFormStatus.error,
+          errorMessage: partnerErrorMessage(e, fallback: _loadFallback),
+        ),
+      );
     }
   }
 
@@ -49,10 +53,12 @@ final class PartnerContactFormCubit extends Cubit<PartnerContactFormState> {
     String? note,
     bool ignoreDuplicate = false,
   }) async {
-    emit(state.copyWith(
-      status: PartnerContactFormStatus.submitting,
-      clearDuplicate: true,
-    ));
+    emit(
+      state.copyWith(
+        status: PartnerContactFormStatus.submitting,
+        clearDuplicate: true,
+      ),
+    );
     try {
       if (!ignoreDuplicate) {
         final matches = await _repository.checkDuplicates(
@@ -61,16 +67,19 @@ final class PartnerContactFormCubit extends Cubit<PartnerContactFormState> {
           name: fullName.trim().isNotEmpty ? fullName.trim() : null,
         );
         if (matches.isNotEmpty) {
-          final level = matches.any(
-            (match) => match.matchLevel == PartnerDuplicateMatchLevel.exact,
-          )
+          final level =
+              matches.any(
+                (match) => match.matchLevel == PartnerDuplicateMatchLevel.exact,
+              )
               ? PartnerDuplicateMatchLevel.exact
               : PartnerDuplicateMatchLevel.possible;
-          emit(state.copyWith(
-            status: PartnerContactFormStatus.duplicate,
-            duplicateMatches: matches,
-            duplicateLevel: level,
-          ));
+          emit(
+            state.copyWith(
+              status: PartnerContactFormStatus.duplicate,
+              duplicateMatches: matches,
+              duplicateLevel: level,
+            ),
+          );
           return;
         }
       }
@@ -93,10 +102,12 @@ final class PartnerContactFormCubit extends Cubit<PartnerContactFormState> {
 
       emit(state.copyWith(status: PartnerContactFormStatus.success));
     } catch (e) {
-      emit(state.copyWith(
-        status: PartnerContactFormStatus.error,
-        errorMessage: _saveError(e),
-      ));
+      emit(
+        state.copyWith(
+          status: PartnerContactFormStatus.error,
+          errorMessage: _saveError(e),
+        ),
+      );
     }
   }
 
@@ -133,10 +144,12 @@ final class PartnerContactFormCubit extends Cubit<PartnerContactFormState> {
 
       emit(state.copyWith(status: PartnerContactFormStatus.success));
     } catch (e) {
-      emit(state.copyWith(
-        status: PartnerContactFormStatus.error,
-        errorMessage: _saveError(e),
-      ));
+      emit(
+        state.copyWith(
+          status: PartnerContactFormStatus.error,
+          errorMessage: _saveError(e),
+        ),
+      );
     }
   }
 
@@ -159,19 +172,23 @@ final class PartnerContactFormCubit extends Cubit<PartnerContactFormState> {
 
       emit(state.copyWith(status: PartnerContactFormStatus.success));
     } catch (e) {
-      emit(state.copyWith(
-        status: PartnerContactFormStatus.error,
-        errorMessage: _saveError(e),
-      ));
+      emit(
+        state.copyWith(
+          status: PartnerContactFormStatus.error,
+          errorMessage: _saveError(e),
+        ),
+      );
     }
   }
 
   void dismissDuplicate() {
     if (state.status == PartnerContactFormStatus.duplicate) {
-      emit(state.copyWith(
-        status: PartnerContactFormStatus.initial,
-        clearDuplicate: true,
-      ));
+      emit(
+        state.copyWith(
+          status: PartnerContactFormStatus.initial,
+          clearDuplicate: true,
+        ),
+      );
     }
   }
 }

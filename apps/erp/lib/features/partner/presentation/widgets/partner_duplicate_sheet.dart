@@ -139,9 +139,7 @@ class _DuplicateMatchCard extends StatelessWidget {
       child: Row(
         children: [
           VIconBox(
-            icon: match.partnerType == PartnerType.person
-                ? VIcons.person
-                : VIcons.apartment,
+            icon: match.partnerType == PartnerType.person ? VIcons.person : VIcons.apartment,
             size: 40,
             backgroundColor: colors.surfaceBrand,
             iconColor: colors.primary,

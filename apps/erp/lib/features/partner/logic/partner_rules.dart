@@ -28,7 +28,8 @@ abstract final class PartnerRules {
   }) {
     final hasPerson = person != null;
     final hasOrganization = organization != null;
-    final broken = (hasPerson && hasOrganization) ||
+    final broken =
+        (hasPerson && hasOrganization) ||
         switch (type) {
           PartnerType.person => !hasPerson || hasOrganization,
           PartnerType.organization => !hasOrganization || hasPerson,

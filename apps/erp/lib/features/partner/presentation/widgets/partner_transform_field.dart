@@ -37,12 +37,10 @@ class PartnerTransformLabeledTextField extends StatefulWidget {
   final String? errorText;
 
   @override
-  State<PartnerTransformLabeledTextField> createState() =>
-      _PartnerTransformLabeledTextFieldState();
+  State<PartnerTransformLabeledTextField> createState() => _PartnerTransformLabeledTextFieldState();
 }
 
-class _PartnerTransformLabeledTextFieldState
-    extends State<PartnerTransformLabeledTextField> {
+class _PartnerTransformLabeledTextFieldState extends State<PartnerTransformLabeledTextField> {
   late final TextEditingController _controller;
 
   @override
@@ -54,8 +52,7 @@ class _PartnerTransformLabeledTextFieldState
   @override
   void didUpdateWidget(covariant PartnerTransformLabeledTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialValue != widget.initialValue &&
-        _controller.text != widget.initialValue) {
+    if (oldWidget.initialValue != widget.initialValue && _controller.text != widget.initialValue) {
       _controller.value = TextEditingValue(
         text: widget.initialValue,
         selection: TextSelection.collapsed(offset: widget.initialValue.length),
@@ -119,7 +116,8 @@ class _PartnerTransformLabeledTextFieldState
               keyboardType: widget.keyboardType,
               hintText: widget.hintText,
               onChanged: widget.onChanged,
-              inputFormatters: widget.inputFormatters ??
+              inputFormatters:
+                  widget.inputFormatters ??
                   (widget.digitsOnly ? [FilteringTextInputFormatter.digitsOnly] : null),
             ),
           if (hasError) VFieldError(widget.errorText!),

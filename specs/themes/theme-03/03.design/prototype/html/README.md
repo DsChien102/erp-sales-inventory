@@ -72,7 +72,7 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 2. App bar ghi **"0 đối tác"** khi đang tải lần đầu và khi lỗi tải lần đầu (`_lastTotal ?? 0`).
 3. **Không thấy bộ lọc đang áp.** `PartnerActiveFilters` (chip + "Xóa lọc") có code nhưng không trang nào dùng. Lọc trong sheet xong chỉ còn số trên nút lọc. Muốn bỏ lọc phải mở sheet và bấm "Đặt lại".
 4. Vai trò có ở hai chỗ (chip nhanh và sheet), và chip nhanh cũng **đếm vào số trên nút lọc**: chọn "Khách hàng" là nút lọc hiện "1" và viền xanh, dù chưa mở bộ lọc.
-5. *(Đã sửa 10-8l: "Không tìm thấy kết quả" + "Xóa lọc".)* **Lọc ra rỗng mà không có từ khoá** → hiện "Chưa có KH & NCC / Thêm đối tác để bắt đầu bán hàng…" như cửa hàng chưa có đối tác nào. Đầu danh sách lại ghi "0 kết quả phù hợp". Không có lối xoá lọc.
+5. *(Đã sửa 10-8l.)* **Lọc ra rỗng mà không có từ khoá** → hiện "Chưa có KH & NCC / Thêm đối tác để bắt đầu bán hàng…" như cửa hàng chưa có đối tác nào. Đầu danh sách lại ghi "0 kết quả phù hợp". Không có lối xoá lọc.
 6. Hai kiểu trạng thái trống trong cùng màn. Trống / không kết quả: hộp trắng nằm ở đầu vùng danh sách, nút chữ. Lỗi tải: không nền, canh giữa vùng còn lại, nút chính, tiêu đề chữ đỏ.
 7. Nhãn trạng thái **hai cỡ**: "Đang hoạt động" cỡ thường (xanh), "Ngừng hoạt động" cỡ nhỏ (vàng). Nhãn chiếm ~120 px bên phải thẻ nên tên dài xuống dòng. Web (cột 360): "Tổ chức · KH & NCC", "MST 0312345678", "Cập nhật 21/11/2026" đều gãy hai dòng.
 8. **"Mua lẻ / khác"** (đối tác hệ thống của Kho, G5-2b) nằm lẫn trong danh sách như mọi đối tác: avatar "MK", không SĐT. Theo SQL đọc được, `search_partners` không lọc `is_system`.
@@ -82,7 +82,7 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 **Bộ lọc / Sắp xếp / Thêm mới (PT-02, PT-03)**
 
 11. **iPhone: sheet mở từ danh sách chỉ phủ vùng tab.** `showModalBottomSheet` (useRootNavigator false) đẩy route vào navigator lồng của ShellRoute, nên thanh dưới vẫn hiện, không bị phủ tối. Sheet mở từ form (ngoài khung) thì phủ cả màn.
-12. *(10-8l: bỏ chip "Tùy chọn" — RPC chỉ nhận số ngày.)* Hàng "Thời gian cập nhật" gồm 3 chip chia đều. Trên iPhone chữ bị cắt ("7 ngày gần …", "30 ngày gầ…") và canh trái trong chip. Chip **"Tùy chọn" bấm không làm gì** (`onTap: () {}`).
+12. *(Đã sửa 10-8l.)* Hàng "Thời gian cập nhật" gồm 3 chip chia đều. Trên iPhone chữ bị cắt ("7 ngày gần …", "30 ngày gầ…") và canh trái trong chip. Chip **"Tùy chọn" bấm không làm gì** (`onTap: () {}`).
 13. "Vai trò giao dịch" không có chip "Tất cả", bấm lại để bỏ chọn. "Trạng thái" có "Tất cả", bấm lại không bỏ được. Hai cách chọn khác nhau trong một sheet.
 14. Ba kiểu đầu sheet. Bộ lọc: không tiêu đề sheet, chữ "Bộ lọc KH & NCC" là H4 trong nội dung. Sắp xếp: nhãn ô "Sắp xếp danh sách". Thêm mới: tiêu đề sheet H3 + gạch. Web: sheet không tiêu đề cộng hai lớp đệm (hộp thoại 16 / 24 + nội dung 16), nên chữ cách mép 32.
 15. Sắp xếp: mỗi lựa chọn cao 64 + khe 12, nên 4 lựa chọn chiếm ~300 px.

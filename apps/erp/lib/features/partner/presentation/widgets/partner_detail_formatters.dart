@@ -68,10 +68,12 @@ abstract final class PartnerDetailFormatters {
     if (value == null) return null;
     if (dateOnly) return VDateTime.date(value);
     final ict = VDateTime.toIct(value);
-    final date = '${ict.day.toString().padLeft(2, '0')}/'
+    final date =
+        '${ict.day.toString().padLeft(2, '0')}/'
         '${ict.month.toString().padLeft(2, '0')}/'
         '${ict.year}';
-    final time = '${ict.hour.toString().padLeft(2, '0')}:'
+    final time =
+        '${ict.hour.toString().padLeft(2, '0')}:'
         '${ict.minute.toString().padLeft(2, '0')}';
     return '$date $time';
   }

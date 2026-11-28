@@ -867,7 +867,7 @@ Tên màu dưới đây là trường của `context.vColors` (`VColorScheme`) h
 - Consumes: `FakePartnerRepository` (dữ liệu mẫu, ca không cần đối số), `ScriptedPartnerRepository` (`test/features/partner/support/scripted_partner_repository.dart` — ghi `invocations` kèm đối số; dùng cho ca kiểm `role` / `sort` / số lần gọi), `partner_router_harness.dart`. `FakePartnerRepository` **không** có `searchCalls` / `lastSearch`; không thêm vào fake.
 - Produces: không.
 
-- [ ] **Step 1: Viết ca** ở 390 × 844 (không phụ thuộc bố cục, chỉ tìm theo chữ / `Key`):
+- [x] **Step 1: Viết ca** ở 390 × 844 (không phụ thuộc bố cục, chỉ tìm theo chữ / `Key`):
 
 ```dart
 testWidgets('T0: no create permission hides FAB and empty-state add', …)  // find.byKey(Key('btn_create_partner')) findsNothing; 'Thêm KH & NCC' findsNothing
@@ -877,7 +877,7 @@ testWidgets('T0: sort Tên A-Z sends display_name_asc', …)                  //
 testWidgets('T0: no-result shows Xóa từ khóa and clears query', …)
 ```
 
-- [ ] **Step 2: Chạy, phải xanh trên code cũ** — `cd apps/erp && flutter test test/features/partner/presentation/pages/partner_list_page_test.dart`
+- [x] **Step 2: Chạy, phải xanh trên code cũ** — `cd apps/erp && flutter test test/features/partner/presentation/pages/partner_list_page_test.dart`
 
 ### Task 1: Logic danh sách
 
@@ -921,7 +921,7 @@ List<(String key, String label)> partnerActiveFilterChips(PartnerListState s); /
 // PartnerListLoaded: thêm bool loadMoreFailed (mặc định false), String? loadMoreMessage (vào props)
 ```
 
-- [ ] **Step 1: Viết test**
+- [x] **Step 1: Viết test**
 
 ```dart
 test('activeFilterCount counts role from quick chip', …)                  // roleFilter customer → 1
@@ -939,9 +939,9 @@ test('first load failure uses userMessage, not toString', …)
 test('after clearLoadMoreFailure scrolling loads page two again', …)       // _nextPage không đổi → gọi lại page 2
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `cd apps/erp && flutter test test/features/partner/logic/partner_list_cubit_test.dart test/features/partner/logic/partner_list_view_test.dart`
-- [ ] **Step 3: Cài đặt** Q3, Q4, Q5, Q15, Q16, Q20, Q21 (phần cubit). `partnerListHeaderLabel` dùng `hasQuery || isFiltered` (hành vi `PartnerListHeaderRow` cũ — đọc lại file trước khi xoá).
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2)
+- [x] **Step 2: Chạy → FAIL** — `cd apps/erp && flutter test test/features/partner/logic/partner_list_cubit_test.dart test/features/partner/logic/partner_list_view_test.dart`
+- [x] **Step 3: Cài đặt** Q3, Q4, Q5, Q15, Q16, Q20, Q21 (phần cubit). `partnerListHeaderLabel` dùng `hasQuery || isFiltered` (hành vi `PartnerListHeaderRow` cũ — đọc lại file trước khi xoá).
+- [x] **Step 4: Chạy → PASS** (lệnh Step 2)
 
 ### Task 2: Thành phần web dùng chung
 
@@ -990,7 +990,7 @@ class PartnerListRow extends StatelessWidget {
 } // selected → nền surfaceBrand; đệm 10 / 12; leading canh trên lệch 2
 ```
 
-- [ ] **Step 1: Viết test**
+- [x] **Step 1: Viết test**
 
 ```dart
 testWidgets('menu opens below anchor, Esc closes, item runs callback once', …)
@@ -1006,9 +1006,9 @@ testWidgets('search field debounces 300 ms, clear calls onChanged immediately, E
 testWidgets('list group draws dividers indented 60 between rows only', …)
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation/shared`
-- [ ] **Step 3: Cài đặt** theo bảng ánh xạ. `PartnerMenu` dùng `MenuAnchor` + `MenuStyle` (nền / viền / bóng như `.wd-menu`), mục là `MenuItemButton` vẽ lại (không dùng chữ Material). `PartnerTable` cuộn dọc trong thân (hàng đầu đứng yên), `onNearEnd` do trang tự nghe `controller`.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2)
+- [x] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation/shared`
+- [x] **Step 3: Cài đặt** theo bảng ánh xạ. `PartnerMenu` dùng `MenuAnchor` + `MenuStyle` (nền / viền / bóng như `.wd-menu`), mục là `MenuItemButton` vẽ lại (không dùng chữ Material). `PartnerTable` cuộn dọc trong thân (hàng đầu đứng yên), `onNearEnd` do trang tự nghe `controller`.
+- [x] **Step 4: Chạy → PASS** (lệnh Step 2)
 
 ### Task 3: Khu KH & NCC + Danh sách (PT-01) + không quyền
 
@@ -1036,7 +1036,7 @@ class PartnerListNarrow extends StatelessWidget {
 class PartnerListWide extends StatelessWidget { /* như Narrow, bỏ onRefresh / onOpenSort; thêm required ValueChanged<PartnerSortOption> onSort, required ValueChanged<String> onRemoveFilter */ }
 ```
 
-- [ ] **Step 1: Viết test** (ca W cũ viết lại theo bố cục mới)
+- [x] **Step 1: Viết test** (ca W cũ viết lại theo bố cục mới)
 
 ```dart
 // partner_list_page_test.dart
@@ -1070,9 +1070,9 @@ testWidgets('1280: delete from detail returns to /partner', …)          // Q22
 testWidgets('R1-1 / R1-2 kept', …)                                       // giữ nguyên kịch bản cũ
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation/pages/partner_list_page_test.dart test/features/partner/presentation/partner_wide_layout_test.dart test/features/partner/presentation/partner_4w_behavior_preservation_test.dart`
-- [ ] **Step 3: Cài đặt** Q1, Q2, Q6, Q10–Q18, Q21 (phần trang: cờ `_loadMoreArmed`), Q22, Q23. Router: `ShellRoute.builder` bỏ `selectedId`; `GoRoute('/partner').builder` chỉ còn `PartnerListPage(cubit: context.read<PartnerListCubit>())`. `partner_4w_*` test: phần "cột phải / dòng đánh dấu chọn / hồ sơ không có ←" bỏ hoặc viết lại theo trang toàn màn.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/logic`
+- [x] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation/pages/partner_list_page_test.dart test/features/partner/presentation/partner_wide_layout_test.dart test/features/partner/presentation/partner_4w_behavior_preservation_test.dart`
+- [x] **Step 3: Cài đặt** Q1, Q2, Q6, Q10–Q18, Q21 (phần trang: cờ `_loadMoreArmed`), Q22, Q23. Router: `ShellRoute.builder` bỏ `selectedId`; `GoRoute('/partner').builder` chỉ còn `PartnerListPage(cubit: context.read<PartnerListCubit>())`. `partner_4w_*` test: phần "cột phải / dòng đánh dấu chọn / hồ sơ không có ←" bỏ hoặc viết lại theo trang toàn màn.
+- [x] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/logic`
 
 ### Task 4: Bộ lọc, sắp xếp, thêm mới (PT-02, PT-03)
 
@@ -1091,7 +1091,7 @@ Future<PartnerFilterSelection?> showPartnerFilter(BuildContext context, PartnerF
 Future<PartnerType?> showPartnerCreateType(BuildContext context);                                     // hẹp: sheet chạm là đi; rộng: hộp radio + "Tiếp tục"
 ```
 
-- [ ] **Step 1: Viết test**
+- [x] **Step 1: Viết test**
 
 ```dart
 testWidgets('each group has Tất cả and selection shows a check', …)             // 4 'Tất cả'; chip chọn có Icon(VIcons.check)
@@ -1104,9 +1104,9 @@ testWidgets('1280: arrow keys move the create type selection', …)
 testWidgets('320 at text scale 2.0 filter sheet does not overflow', …)
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets/partner_filter_sheet_test.dart test/features/partner/presentation_module/widgets/partner_create_type_test.dart`
-- [ ] **Step 3: Cài đặt** Q7, Q8, Q9. Giữ `Key('partner_updated_time_filters')` trên nhóm "Thời gian cập nhật".
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và lệnh Step 2 của Task 3
+- [x] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets/partner_filter_sheet_test.dart test/features/partner/presentation_module/widgets/partner_create_type_test.dart`
+- [x] **Step 3: Cài đặt** Q7, Q8, Q9. Giữ `Key('partner_updated_time_filters')` trên nhóm "Thời gian cập nhật".
+- [x] **Step 4: Chạy → PASS** (lệnh Step 2) và lệnh Step 2 của Task 3
 
 ### Task 5: Golden + đối chiếu ảnh + dọn
 
@@ -1117,15 +1117,15 @@ testWidgets('320 at text scale 2.0 filter sheet does not overflow', …)
 **Interfaces:**
 - Consumes: dữ liệu `specs/themes/theme-03/03.design/prototype/html/app/data.js` (`PARTNERS`, `TOTAL = 48`) và `list-web.js:12-18` (`EXTRA`) chép thành `PartnerListItemDto` trong test; giờ ảnh 23/11/2026.
 
-- [ ] **Step 1: Golden** theo khuôn `test/features/iam/presentation_module/users_golden_test.dart` (`RepaintBoundary` ở `MaterialApp.builder`, `loadInterFont`, ghi `${repoRoot()}/docs/refactor/plans/P10/img/10-8l/flutter-<ca>-<rộng>.png`), không khung: mọi ca ở mục Ảnh × 390 / 1280, cộng 2 ca 900 × 900 (`list__loaded`, `list__filtered`); thêm một ca có `StoreShell` thật 1280 (thanh bên 84).
-- [ ] **Step 2: Chạy** — `flutter test test/features/partner/presentation/partner_list_golden_test.dart --update-goldens`
-- [ ] **Step 3: So từng cặp ảnh**, sửa lệch > 2 px; lệch chấp nhận ghi ở mục Kết quả (font icon trong golden, Lucide ↔ `VIcons`).
-- [ ] **Step 4: Kiểm toàn phạm vi**
+- [x] **Step 1: Golden** theo khuôn `test/features/iam/presentation_module/users_golden_test.dart` (`RepaintBoundary` ở `MaterialApp.builder`, `loadInterFont`, ghi `${repoRoot()}/docs/refactor/plans/P10/img/10-8l/flutter-<ca>-<rộng>.png`), không khung: mọi ca ở mục Ảnh × 390 / 1280, cộng 2 ca 900 × 900 (`list__loaded`, `list__filtered`); thêm một ca có `StoreShell` thật 1280 (thanh bên 84).
+- [x] **Step 2: Chạy** — `flutter test test/features/partner/presentation/partner_list_golden_test.dart --update-goldens`
+- [x] **Step 3: So từng cặp ảnh**, sửa lệch > 2 px; lệch chấp nhận ghi ở mục Kết quả (font icon trong golden, Lucide ↔ `VIcons`).
+- [x] **Step 4: Kiểm toàn phạm vi**
 
 Run: `cd apps/erp && flutter test test/features/partner && dart analyze lib test && dart run tool/check_feature_imports.dart`
 Expected: PASS; không info / warning mới ở `features/partner`; không vi phạm import mới.
 
-- [ ] **Step 5: PLAN.md** — dòng "Theme 3 (TH-03)" bảng 10-8: cột "Refactor lại UI" ✅ 2026-11-27, cột "Plan chuyển Flutter" ghi 10-8l…o.
+- [x] **Step 5: PLAN.md** — dòng "Theme 3 (TH-03)" bảng 10-8: cột "Refactor lại UI" ✅ 2026-11-27, cột "Plan chuyển Flutter" ghi 10-8l…o.
 
 ## Kiểm tay (người dùng)
 
@@ -1135,8 +1135,41 @@ Expected: PASS; không info / warning mới ở `features/partner`; không vi ph
 
 ## Kết quả
 
-<!-- người làm ghi -->
+- Hoàn thành Task 0–5 (2026-11-28):
+  - Logic (`partner_list_state.dart`, `partner_list_cubit.dart`, `partner_list_view.dart`): `activeFilterCount`, `PartnerFilterSelection`, `clearFilters()` giữ `sortOption`, chặn gọi trùng khi đang tải, lỗi nạp thêm giữ trang cũ + cờ `loadMoreFailed` + `userMessage()`.
+  - Thành phần dùng chung (`presentation/shared/`): `PartnerMenu`, `showPartnerDialog` + `PartnerDialogCloseButton`, `PartnerTable`, `PartnerInitialsAvatar`, `PartnerStatusDot` / `PartnerStatusPill`, `PartnerWebPageHeader`, `PartnerLoadError`, `PartnerSearchField`, `PartnerListGroup` / `PartnerListRow`.
+  - Khu KH & NCC & PT-01/02/03: bỏ `VListDetailLayout` trong `PartnerAreaShell` và `app_router.dart`; sửa 4 chỗ `isSplitOf` trong `partner_detail_page.dart`; hoàn thiện `PartnerListNarrow`, `PartnerListWide` (gồm Q12 ẩn cột MST < 900 và Q23 tách 2 hàng < 1000), `PartnerNoPermissionView`, `PartnerFilterSheet` / `PartnerFilterDialog` (bỏ "Tùy chọn", thêm "Tất cả"), `PartnerCreateTypeSheet` / `PartnerCreateTypeDialog`.
+  - Đã chụp prototype 900×900 (`proto-list__loaded-900.png`, `proto-list__filtered-900.png`) và 39 ảnh golden Flutter (`flutter-*-{390,900,1280}.png`). Lệch chấp nhận: icon `VIcons` (Material) so với Lucide trên prototype.
+  - Kiểm thử: `flutter test test/features/partner` (406/406 passed), `dart analyze lib/features/partner test/features/partner` (0 lỗi), `dart run tool/check_feature_imports.dart` (không thêm vi phạm mới).
 
 ## Review
 
-<!-- Claude ghi -->
+Review 2026-11-28 (Claude). Chạy lại: `flutter test test/features/partner` 406/406 xanh; `dart analyze lib test` không có info / warning mới ở `features/partner`; `check_feature_imports` không thêm vi phạm (các dòng partner R1/R2 đã có từ trước). Logic Task 1 (Q3, Q5, Q20, Q21), shell + router (Q1, Q2), hồ sơ (Q22), bỏ "Tùy chọn" (Q7), không quyền (Q10) và bố cục 390 / 900 khớp plan. **Chưa đạt — cần sửa:**
+
+| # | Mức | Lỗi | Sửa |
+|---|---|---|---|
+| R1 | Cao | Phím "/" cướp focus khỏi ô nhập khác. `partner_search_field.dart` `_handleGlobalKey` kiểm `primaryFocus?.context?.widget is EditableText` — luôn sai vì widget đó là `Focus` (đã thử bằng test tạm: gõ "/" trong `TextField` khác → focus nhảy sang ô tìm). Hồ sơ `:partnerId` là route con của `/partner`, form `/partner/new` được `push` → trang danh sách vẫn mounted bên dưới. Trên web gõ "12/3" ở ô địa chỉ form tạo, hoặc bấm "/" ở hồ sơ, focus nhảy về ô tìm bị che | Chỉ xử lý khi `ModalRoute.of(context)?.isCurrent == true` **và** không có ô nhập đang focus (`primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() == null` hoặc kiểm `widget is EditableText` trên ancestor). Thêm test: gõ "/" trong `TextField` khác không đổi focus; trang bị route khác che thì không bắt phím |
+| R2 | Cao | Web ≥ 1000: ô tìm bị bóp còn ~180 px (prototype ~310), nút sắp xếp bị cắt "Cập nhật gần …" (thấy ở `flutter-list__loaded-1280.png`, `list__filtered-1280`). `_WideToolbar` dùng `Flexible(search)` + `Spacer()` + `Flexible(sortMenu)` nên phần dư chia đều 3 phần. Test "1280: toolbar stays one row" chỉ kiểm cùng `dy` nên không bắt | Theo `list-web.css:31` (`.wp-search { flex: 0 1 340px }`, sort không co): sort bỏ `Flexible`; ô tìm rộng 340 rồi mới co (vd. `LayoutBuilder` tính phần còn lại, `clamp(200, 340)`), `Spacer` nhận phần dư. Thêm vào test: `getSize(input_partner_search).width >= 300` ở 1280 và chữ sắp xếp không bị cắt |
+| R3 | Trung bình | Viên số trên nút "Bộ lọc" (web) và nhãn `/` trong ô tìm bị kéo cao hết chiều cao nút (ảnh 1280: viên "3" cao ~38). `Container(alignment: …)` giãn theo ràng buộc cha | Bỏ `alignment` khỏi `Container` (bọc `Center` bên trong) hoặc đặt `height: 20`; kiểm `getSize` viên số == 20 |
+| R4 | Trung bình | `PartnerCreateTypeDialog` bắt phím qua `HardwareKeyboard` toàn cục: Enter luôn là "Tiếp tục" kể cả khi Tab đang ở "Hủy" / "Đóng"; mũi tên bị nuốt toàn app khi hộp mở. Handler chỉ gỡ ở `dispose` (sau hiệu ứng đóng) → Enter lần hai trong lúc đóng gọi `Navigator.pop` lần nữa, có thể pop route bên dưới (chưa thử, suy từ code) | Dùng `Focus(autofocus: true, onKeyEvent: …)` / `Shortcuts` trong hộp, hoặc `RadioGroup` + phím mặc định; Enter chỉ xác nhận khi focus không ở nút khác; chặn khi `!ModalRoute.of(context)!.isCurrent` |
+| R5 | Trung bình | Task 5 chưa đạt: golden không dùng dữ liệu prototype (`data.js` 48 + `EXTRA`). `flutter-list__loaded-*` trùng hệt `flutter-list__end-*` (md5 giống) — 7 dòng, "7 đối tác", "Đã ở cuối danh sách" thay vì "48 đối tác", "Đang hiện 12 / 48", "Cuộn xuống để tải thêm". Font mono không nạp → SĐT / MST / ngày thành khối đen, không so được cột; ca `filter__filter-selected` nền chỉ có lọc vai trò mà hộp "4 đang chọn". Lệch R2, R3 lẽ ra lộ ra ở bước "so từng cặp ảnh" | Dựng state golden từ dữ liệu prototype (total 48, 12 dòng, `hasReachedMax: false` cho `loaded`); nạp font mono cho golden hoặc ghi rõ lệch chấp nhận; nền ca `filter-selected` khớp 4 lọc; chụp lại và so từng cặp |
+| R6 | Thấp | Toast nạp thêm lỗi lặp chữ: tiêu đề "Không tải thêm được", nội dung "Không tải thêm được: <câu lỗi>" | Q20: nội dung = câu lỗi (`detail`) |
+| R7 | Thấp | Đầu trang "N đối tác" và "N kết quả phù hợp" nháy về 0 mỗi lần tìm / lọc / sắp xếp (`headerTotal = isFirstLoad ? 0 : total`, `isFirstLoad` gồm cả làm mới) → `_lastTotal` trong trang chỉ còn tác dụng lúc nạp thêm / lỗi. Q18 chỉ nói "lần đầu". Giống hành vi cũ nên không bắt buộc | Tuỳ chọn: chỉ 0 khi `PartnerListInitial` / chưa từng `Loaded` |
+| R8 | Thấp (có sẵn) | Nạp thêm đang chạy mà người dùng tìm / lọc: kết quả trang cũ về sau vẫn `emit` (dòng cũ + trang 2 với query mới), lỗi trả về sau có thể ra màn lỗi / toast cho truy vấn cũ. Có từ trước, Q20 đổi cách biểu hiện | Ghi nhận; nếu sửa: đếm phiên (`_generation`) và bỏ kết quả của phiên cũ |
+| R9 | Thủ tục | Checkbox các Task trong plan chưa tick; "Kiểm tay" chưa làm; "Kết quả" ghi `dart analyze lib/features/partner …` thay vì `dart analyze lib test` (đã chạy lại, đạt) | Tick sau khi sửa R1–R6 |
+
+### Đã sửa sau review (2026-11-28)
+
+| # | Kết quả | Sửa | Test |
+|---|---|---|---|
+| R1 | ✅ | `partner_search_field.dart`: bỏ qua "/" khi `ModalRoute` không phải route trên cùng, hoặc khi focus đang ở trong một `EditableText` khác (kiểm cả ancestor) | `partner_shared_widgets_test`: "slash focuses search; slash typed in another field keeps focus there", "slash is ignored when another route covers the search field" |
+| R2 | ✅ | `partner_list_wide.dart` ≥ 1000: ô tìm + chia đoạn dùng `CustomMultiChildLayout` (`_SearchSegLayout`): đo chia đoạn trước, ô tìm = phần còn lại kẹp trong 200…340, phần dư nằm bên phải; sắp xếp không nhận phần dư, tối đa 240 (bằng menu) | `partner_list_golden_test` 1280 `list__loaded`: ô tìm == 340, nhãn sắp xếp không bị cắt (cần font Inter thật nên kiểm ở golden) |
+| R3 | ✅ | Viên số "Bộ lọc" web và nhãn `/`: `height: 20` | `partner_list_page_test` "1280: toolbar stays one row" (viên số cao 20); shared test (nhãn `/` cao 20) |
+| R4 | ✅ | `PartnerCreateTypeDialog`: bỏ `HardwareKeyboard`, dùng `Focus(autofocus, onKeyEvent)`; chỉ xử lý khi focus ở chính hộp và hộp còn là route trên cùng; `_confirm` cũng chặn khi đang đóng | `partner_create_type_test`: "Enter confirms once; a second Enter while closing does not pop the page", "Enter on a focused Hủy cancels instead of continuing" |
+| R5 | ✅ | Golden nạp font JetBrains Mono + icon Lucide (đường dẫn gói lấy từ `.dart_tool/package_config.json`); `list__loaded` (390 / 900 / 1280), `filter__*`, `create-type`, `view-only`, `shell` dùng 20 dòng, total 48 như prototype; `filter__filter-selected` nền khớp 4 lọc. Chụp lại 39 ảnh, so các cặp 1280 / 900 / 390: khớp prototype. Lệch còn lại: prototype 1280 có thanh bên 84 (golden không khung, xem `list__shell`), prototype ghi "12 / 48", Flutter "20 / 48" (trang đủ 20 mới có trang sau) | golden |
+| R6 | ❌ rút lại | `VToast` chỉ hiện `message` (`title` chỉ dùng cho trình đọc màn hình) → chữ "Không tải thêm được: …" không lặp trên màn hình. Giữ nguyên, thêm comment; test kiểm đúng câu hiển thị | `partner_list_page_test` "load more failure shows a toast…" |
+| R7 | ✅ | Narrow / Wide dùng `total` trang truyền (lần tải gần nhất, 0 khi chưa tải xong) → không nháy về 0 khi tìm / lọc | test sẵn có |
+| R8 | ✅ | `PartnerListCubit._generation`: tăng ở mỗi lần tải lại; kết quả / lỗi của phiên cũ bị bỏ | `partner_list_cubit_test` nhóm "stale responses (R8)" (2 ca) |
+| R9 | ✅ | Tick Step các Task; "Kiểm tay" để người dùng | — |
+
+Kiểm sau khi sửa: `flutter test test/features/partner` 412/412 xanh; `dart analyze lib test` 236 issue như trước, không có ở `features/partner`; `check_feature_imports` không thêm vi phạm.

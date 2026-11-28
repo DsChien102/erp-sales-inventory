@@ -22,10 +22,12 @@ final class PartnerContactsCubit extends Cubit<PartnerContactsState> {
       final result = await _repository.getDetail(organizationPartnerId);
       emit(PartnerContactsLoaded(organization: result));
     } catch (e) {
-      emit(PartnerContactsError(
-        partnerErrorMessage(e, fallback: _loadFallback),
-        isNoPermission: e is AppException && e.code == PartnerErrorCodes.noPermission,
-      ));
+      emit(
+        PartnerContactsError(
+          partnerErrorMessage(e, fallback: _loadFallback),
+          isNoPermission: e is AppException && e.code == PartnerErrorCodes.noPermission,
+        ),
+      );
     }
   }
 
@@ -51,10 +53,12 @@ final class PartnerContactsCubit extends Cubit<PartnerContactsState> {
       // Reload contacts list
       await loadContacts(currentState.organization.partnerId);
     } catch (e) {
-      emit(currentState.copyWith(
-        isActionLoading: false,
-        actionError: partnerErrorMessage(e, fallback: _actionFallback),
-      ));
+      emit(
+        currentState.copyWith(
+          isActionLoading: false,
+          actionError: partnerErrorMessage(e, fallback: _actionFallback),
+        ),
+      );
     }
   }
 
@@ -72,10 +76,12 @@ final class PartnerContactsCubit extends Cubit<PartnerContactsState> {
       // Reload contacts list
       await loadContacts(currentState.organization.partnerId);
     } catch (e) {
-      emit(currentState.copyWith(
-        isActionLoading: false,
-        actionError: partnerErrorMessage(e, fallback: _actionFallback),
-      ));
+      emit(
+        currentState.copyWith(
+          isActionLoading: false,
+          actionError: partnerErrorMessage(e, fallback: _actionFallback),
+        ),
+      );
     }
   }
 
@@ -94,10 +100,12 @@ final class PartnerContactsCubit extends Cubit<PartnerContactsState> {
 
       await loadContacts(currentState.organization.partnerId);
     } catch (e) {
-      emit(currentState.copyWith(
-        isActionLoading: false,
-        actionError: partnerErrorMessage(e, fallback: _actionFallback),
-      ));
+      emit(
+        currentState.copyWith(
+          isActionLoading: false,
+          actionError: partnerErrorMessage(e, fallback: _actionFallback),
+        ),
+      );
     }
   }
 }

@@ -202,9 +202,7 @@ final class PartnerCreateState extends Equatable {
       partnerId: partnerId ?? this.partnerId,
       expectedVersion: expectedVersion ?? this.expectedVersion,
       roles: roles ?? this.roles,
-      activeSection: clearActiveSection
-          ? null
-          : (activeSection ?? this.activeSection),
+      activeSection: clearActiveSection ? null : (activeSection ?? this.activeSection),
       completedSections: completedSections ?? this.completedSections,
       isDirty: isDirty ?? this.isDirty,
       status: status ?? this.status,
@@ -219,8 +217,7 @@ final class PartnerCreateState extends Equatable {
       phone: phone ?? this.phone,
       secondaryPhone: secondaryPhone ?? this.secondaryPhone,
       email: email ?? this.email,
-      organizationTypeLabel:
-          organizationTypeLabel ?? this.organizationTypeLabel,
+      organizationTypeLabel: organizationTypeLabel ?? this.organizationTypeLabel,
       organizationName: organizationName ?? this.organizationName,
       shortName: shortName ?? this.shortName,
       internationalName: internationalName ?? this.internationalName,
@@ -284,4 +281,3 @@ final class PartnerCreateState extends Equatable {
     note,
   ];
 }
-
