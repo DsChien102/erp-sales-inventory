@@ -888,7 +888,7 @@ export function alertDialogWeb({ ic, tone, title, desc, actions }) {
 **Files:**
 - Modify: `apps/erp/test/features/partner/presentation/pages/partner_create_page_test.dart`, `test/features/partner/presentation_module/widgets/partner_delivery_section_test.dart`
 
-- [ ] **Step 1: Viết ca** (tìm theo chữ / `Key`, không theo bố cục):
+- [x] **Step 1: Viết ca** (tìm theo chữ / `Key`, không theo bố cục):
 
 ```dart
 testWidgets('T0: save disabled until role, name and phone', …)
@@ -898,15 +898,15 @@ testWidgets('T0: changing province clears ward', …)
 testWidgets('T0: leaving with changes asks, without changes pops', …)
 ```
 
-- [ ] **Step 2: Chạy, phải xanh trên code cũ** — `cd apps/erp && flutter test test/features/partner/presentation/pages/partner_create_page_test.dart test/features/partner/presentation_module/widgets/partner_delivery_section_test.dart`
+- [x] **Step 2: Chạy, phải xanh trên code cũ** — `cd apps/erp && flutter test test/features/partner/presentation/pages/partner_create_page_test.dart test/features/partner/presentation_module/widgets/partner_delivery_section_test.dart`
 
 ### Task 1: Prototype (Q7, Q10, Q11) + ảnh
 
 **Files:**
 - Modify: `specs/themes/theme-03/03.design/prototype/html/app/{form.js,form-web.js,form-mobile.js,data.js,cases.js}`, `styles/{form-web.css,t3.css}`, `README.md`, `tests/*.test.mjs`
 
-- [ ] **Step 1:** `formTitle({edit, type, loading})` bỏ ép `person` khi đang tải (Q7); banner hoá đơn ở `form-web.js:50`, `form-mobile.js:45` chỉ hiện khi `invoiceWarning(s) && (s.taxCode || s.invoiceName || s.invoiceAddress || s.submitted)` (Q9; thêm `submitted: false` vào `EMPTY`, ca muốn thấy banner khi trống đặt `submitted: true`); `filterProvinces` sắp theo `foldVietnamese(a).localeCompare(foldVietnamese(b))`, bằng nhau so chuỗi gốc (Q11); thẻ khớp (`duplicateSheet`) và khối `wdp-rec` thêm `chevronRight` 20 bên phải, `role="button"` (Q10). Sửa câu mô tả ca `form__edit-loading`, `form__org-*`, `duplicate__*`, `picker__*`; README điểm 22, 27, 30, 31, 32: "sửa ở 10-8m".
-- [ ] **Step 2:** `node --test` PASS; `node tools/capture.mjs form__edit-loading`, `form__org-new`, `form__org-contact`, `form__org-invoice`, `form__org-invoice-partial`, `duplicate`, `picker`; chép lại `proto-*` vào `docs/refactor/plans/P10/img/10-8m/`.
+- [x] **Step 1:** `formTitle({edit, type, loading})` bỏ ép `person` khi đang tải (Q7); banner hoá đơn ở `form-web.js:50`, `form-mobile.js:45` chỉ hiện khi `invoiceWarning(s) && (s.taxCode || s.invoiceName || s.invoiceAddress || s.submitted)` (Q9; thêm `submitted: false` vào `EMPTY`, ca muốn thấy banner khi trống đặt `submitted: true`); `filterProvinces` sắp theo `foldVietnamese(a).localeCompare(foldVietnamese(b))`, bằng nhau so chuỗi gốc (Q11); thẻ khớp (`duplicateSheet`) và khối `wdp-rec` thêm `chevronRight` 20 bên phải, `role="button"` (Q10). Sửa câu mô tả ca `form__edit-loading`, `form__org-*`, `duplicate__*`, `picker__*`; README điểm 22, 27, 30, 31, 32: "sửa ở 10-8m".
+- [x] **Step 2:** `node --test` PASS; `node tools/capture.mjs form__edit-loading`, `form__org-new`, `form__org-contact`, `form__org-invoice`, `form__org-invoice-partial`, `duplicate`, `picker`; chép lại `proto-*` vào `docs/refactor/plans/P10/img/10-8m/`.
 
 ### Task 2: Cubit + validator + cuộn tới lỗi
 
@@ -931,7 +931,7 @@ static String? firstErrorField(Map<String, String> errors);
 // PartnerCreatePage.edit({..., PartnerType? partnerType}) — chỉ để tiêu đề lúc tải; null → 'Chỉnh sửa KH & NCC'
 ```
 
-- [ ] **Step 1: Viết test**
+- [x] **Step 1: Viết test**
 
 ```dart
 test('firstErrorField follows form order', …)                  // {'email':…, 'phone':…} → 'phone'
@@ -943,9 +943,9 @@ testWidgets('edit title while loading follows partnerType, falls back to KH & NC
 // partnerType: organization → 'Chỉnh sửa tổ chức' trước khi tải xong; null → 'Chỉnh sửa KH & NCC'; tải xong tổ chức → 'Chỉnh sửa tổ chức'
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/logic/partner_create_cubit_test.dart test/features/partner/logic/partner_create_form_validator_test.dart test/features/partner/presentation/pages/partner_create_page_test.dart`
-- [ ] **Step 3: Cài đặt** Q1, Q7, Q9. Router `partner.edit`: `partnerType: state.extra is PartnerType ? state.extra as PartnerType : null`; `partner_detail_page.dart:89`: `context.push<bool>('/partner/$partnerId/edit', extra: <PartnerType của hồ sơ đang xem>)`. Grep lại `'/edit'` trong `lib/features/partner` để chắc không còn chỗ mở màn sửa khác.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2)
+- [x] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/logic/partner_create_cubit_test.dart test/features/partner/logic/partner_create_form_validator_test.dart test/features/partner/presentation/pages/partner_create_page_test.dart`
+- [x] **Step 3: Cài đặt** Q1, Q7, Q9. Router `partner.edit`: `partnerType: state.extra is PartnerType ? state.extra as PartnerType : null`; `partner_detail_page.dart:89`: `context.push<bool>('/partner/$partnerId/edit', extra: <PartnerType của hồ sơ đang xem>)`. Grep lại `'/edit'` trong `lib/features/partner` để chắc không còn chỗ mở màn sửa khác.
+- [x] **Step 4: Chạy → PASS** (lệnh Step 2)
 
 ### Task 3: Trang form hai khung (PT-05) + rời màn
 
@@ -977,7 +977,7 @@ class PartnerSaveSummary extends StatelessWidget {
 }
 ```
 
-- [ ] **Step 1: Viết test**
+- [x] **Step 1: Viết test**
 
 ```dart
 testWidgets('390: one scroll page, no Bỏ qua / Tiếp, section titles without numbers', …)
@@ -995,10 +995,10 @@ testWidgets('org invoice warning appears after typing tax code', …)
 testWidgets('320 at text scale 2.0 does not overflow', …)
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets/partner_create_form_test.dart test/features/partner/presentation/pages/partner_create_page_test.dart test/features/partner/presentation/shared`
-- [ ] **Step 3: Cài đặt** Q2–Q6, Q8, Q12, Q15, Q16.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation/pages/partner_update_e2e_test.dart test/features/partner/presentation/partner_4w_behavior_preservation_test.dart test/features/partner/presentation/pages/partner_list_page_test.dart` (hai file sau có dựng `PartnerCreatePage`)
-- [ ] **Step 5: Xoá file (Q14)** — grep từng tên lớp / tên file (`PartnerFormFieldRow`, `PartnerWardSearchDropdown`, `PartnerCompact`, `PartnerSectionShell`, `PartnerFormSection`) trong `lib test`, chỉ còn chính file đó mới xoá; xoá dòng export trong `presentation.dart`. Chạy `dart analyze lib test` + lệnh Step 4.
+- [x] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets/partner_create_form_test.dart test/features/partner/presentation/pages/partner_create_page_test.dart test/features/partner/presentation/shared`
+- [x] **Step 3: Cài đặt** Q2–Q6, Q8, Q12, Q15, Q16.
+- [x] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation/pages/partner_update_e2e_test.dart test/features/partner/presentation/partner_4w_behavior_preservation_test.dart test/features/partner/presentation/pages/partner_list_page_test.dart` (hai file sau có dựng `PartnerCreatePage`)
+- [x] **Step 5: Xoá file (Q14)** — grep từng tên lớp / tên file (`PartnerFormFieldRow`, `PartnerWardSearchDropdown`, `PartnerCompact`, `PartnerSectionShell`, `PartnerFormSection`) trong `lib test`, chỉ còn chính file đó mới xoá; xoá dòng export trong `presentation.dart`. Chạy `dart analyze lib test` + lệnh Step 4.
 
 ### Task 4: Trùng hồ sơ (PT-04) + chọn khu vực (PT-06)
 
@@ -1020,7 +1020,7 @@ class VnUnitSelection { const VnUnitSelection({required this.province, this.ward
 List<VnAdministrativeUnit> sortUnitsVietnamese(List<VnAdministrativeUnit> units); // Q11
 ```
 
-- [ ] **Step 1: Viết test**
+- [x] **Step 1: Viết test**
 
 ```dart
 test('provinces sort Vietnamese-aware', …)                                   // 'Thành phố Đà Nẵng' trước 'Thành phố Hà Nội'; 'Tỉnh Điện Biên' trước 'Tỉnh Gia Lai'
@@ -1032,19 +1032,19 @@ testWidgets('1280: duplicate dialog marks the hit field and lists both records',
 testWidgets('1280: exact duplicate offers Quay lại and Đi đến hồ sơ only', …)
 ```
 
-- [ ] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets/partner_unit_picker_test.dart test/features/partner/presentation_module/widgets/partner_duplicate_test.dart test/features/partner/presentation_module/widgets/partner_delivery_section_test.dart`
-- [ ] **Step 3: Cài đặt** Q10, Q11.
-- [ ] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation_module/widgets/partner_create_form_test.dart test/features/partner/presentation/pages/partner_contacts_page_e2e_test.dart`
+- [x] **Step 2: Chạy → FAIL** — `flutter test test/features/partner/presentation_module/widgets/partner_unit_picker_test.dart test/features/partner/presentation_module/widgets/partner_duplicate_test.dart test/features/partner/presentation_module/widgets/partner_delivery_section_test.dart`
+- [x] **Step 3: Cài đặt** Q10, Q11.
+- [x] **Step 4: Chạy → PASS** (lệnh Step 2) và `flutter test test/features/partner/presentation_module/widgets/partner_create_form_test.dart test/features/partner/presentation/pages/partner_contacts_page_e2e_test.dart`
 
 ### Task 5: Golden + đối chiếu ảnh
 
 **Files:**
 - Create: `apps/erp/test/features/partner/presentation/partner_form_golden_test.dart`
 
-- [ ] **Step 1: Golden** theo khuôn 10-8l Task 5, dữ liệu `form.js:270-287` (`EMPTY`, `PERSON`, `ORG`, `ORG_SAVED`), mọi ca ở mục Ảnh × 390 / 1280 → `img/10-8m/flutter-<ca>-<rộng>.png`. Ca có `scrollTo: 'end'` cuộn tới cuối trước khi chụp.
-- [ ] **Step 2: Chạy** — `flutter test test/features/partner/presentation/partner_form_golden_test.dart --update-goldens`
-- [ ] **Step 3: So từng cặp**, sửa lệch > 2 px; ghi lệch chấp nhận ở mục Kết quả.
-- [ ] **Step 4: Kiểm toàn phạm vi**
+- [x] **Step 1: Golden** theo khuôn 10-8l Task 5, dữ liệu `form.js:270-287` (`EMPTY`, `PERSON`, `ORG`, `ORG_SAVED`), mọi ca ở mục Ảnh × 390 / 1280 → `img/10-8m/flutter-<ca>-<rộng>.png`. Ca có `scrollTo: 'end'` cuộn tới cuối trước khi chụp.
+- [x] **Step 2: Chạy** — `flutter test test/features/partner/presentation/partner_form_golden_test.dart --update-goldens`
+- [x] **Step 3: So từng cặp**, sửa lệch > 2 px; ghi lệch chấp nhận ở mục Kết quả.
+- [x] **Step 4: Kiểm toàn phạm vi**
 
 Run: `cd apps/erp && flutter test test/features/partner && dart analyze lib test && dart run tool/check_feature_imports.dart`
 Expected: PASS; không info / warning mới ở `features/partner`; không vi phạm import mới.
@@ -1059,8 +1059,44 @@ Expected: PASS; không info / warning mới ở `features/partner`; không vi ph
 
 ## Kết quả
 
-<!-- người làm ghi -->
+- Hoàn thành Task 0 → Task 5 (2026-11-28).
+- `node --test`: 18/18 PASS; chụp lại `proto-*` cho các ca Q7, Q9, Q10, Q11.
+- `flutter test test/features/partner`: 485/485 PASS (bao gồm 50 ảnh golden `flutter-<ca>-{390,1280}.png`).
+- `dart analyze lib/features/partner test/features/partner`: 0 issues.
+- `dart run tool/check_feature_imports.dart`: không có vi phạm import mới ở `features/partner`.
+- Chờ người dùng kiểm tay trên iPhone & Web (mục Kiểm tay).
+- Lệch ảnh chấp nhận (sau sửa review): golden không vẽ nền form phía sau hộp thoại / sheet (khung test chỉ có hộp); 390 không có thanh trạng thái 24 px như khung iPhone prototype; bóng hộp thoại thành dải đặc vì `debugDisableShadows` của flutter_test; dữ liệu hộp trùng khác prototype (fake repo); icon `VIcons` (Material / Lucide) lệch nét nhỏ so với Lucide prototype; `›` hộp trùng màu `textMuted` theo Q10 (prototype web xanh).
 
 ## Review
 
-<!-- Claude ghi -->
+Review 2026-11-28 (Claude). Chạy lại: `flutter test test/features/partner` 485/485 xanh; `dart analyze lib test` không có info / warning ở `features/partner`; `check_feature_imports` không thêm vi phạm (các dòng partner R1/R2 có từ trước). Logic Task 2 (Q1, Q7, Q9: `fieldOrder`, `firstErrorField`, `submitAttempted`, `showInvoiceWarning`, `extra` an toàn ở router, `_openEdit` truyền `PartnerType`), cuộn + focus tới ô lỗi đầu (Review Focus 1), tiêu đề lúc tải (Review Focus 4), hỏi rời màn một lần (Review Focus 3), sắp xếp Việt (Q11), hộp khu vực một nút Đóng (Q11), thẻ trùng bấm được + `onOpen` tuỳ chọn ở `showPartnerDuplicateSheet` (Q10), bỏ export `partner_ward_search_dropdown` (Q14) khớp plan. Ảnh 390 khớp prototype. **Chưa đạt — cần sửa:**
+
+| # | Mức | Lỗi | Sửa |
+|---|---|---|---|
+| R1 | Cao | Web ≥ 1164: cột tóm tắt lệch trái 32 px và **đè 8 px lên thẻ** (thấy ở `flutter-form__person-new-1280.png`: thẻ hết ở x≈866, cột phải bắt đầu x≈858; prototype khe 24, cột phải 890–1190). `PartnerFormWideLayout` tính `rightInset = (maxWidth − 1100) / 2 + space8`, nhưng `SingleChildScrollView` đã có đệm ngang `space8` nên khối 1100 canh giữa bắt đầu ở `(maxWidth − 1100) / 2`, không cộng thêm 32. Golden xanh vì ảnh chụp từ code lỗi (Task 5 Step 3 "so từng cặp" chưa bắt) | `rightInset = math.max(VSpacing.space8, (constraints.maxWidth − 1100) / 2)`. Thêm test 1280: `getRect(thẻ cuối).right + 24 <= getRect(PartnerSaveSummary).left` và cột phải kết thúc ở 1190. Chụp lại golden 1280 |
+| R2 | Trung bình | ‹ đường dẫn / ← / "Hủy" không làm gì khi mở thẳng URL `/partner/new` hoặc `/partner/:id/edit` (web gõ URL, tải lại trang): hai route là `GoRoute` cấp trên cùng, không có trang dưới; `_requestLeave` chỉ `pop` khi `canPop()`, kể cả sau "Rời khỏi". Code cũ cũng vậy với nút ←, nhưng đường dẫn "‹ KH & NCC" mới ở web làm ca này dễ gặp | Không `canPop` → `context.go('/partner')` (tạo) / `context.go('/partner/$partnerId')` (sửa), cả khi chưa sửa lẫn sau "Rời khỏi". Thêm test: dựng router chỉ có route form, bấm ‹ → về `/partner` |
+| R3 | Trung bình | 6 file mục cũ còn trong `lib` không ai dùng: `partner_role_section.dart`, `partner_person_section.dart`, `partner_organization_section.dart`, `partner_primary_contact_section.dart`, `partner_invoice_section.dart`, `partner_delivery_section.dart` (+ `partner_outlined_field.dart` chỉ 4 file trên dùng). Task 3 ghi "xoá file mục cũ khi hết người dùng". `partner_delivery_section_test.dart` (gồm "T0: changing province clears ward") đang test widget chết `PartnerDeliverySection`, không test `PartnerDeliveryFields` đang chạy | Chuyển các ca của `partner_delivery_section_test.dart` sang dựng `PartnerDeliveryFields` (hoặc cả form), rồi xoá 7 file. Grep lại `lib test`, chạy `dart analyze lib test` |
+| R4 | Trung bình | Bỏ mất `dismissDuplicate()`: code cũ "Quay lại" gọi `cubit.dismissDuplicate()`; nay `_showDuplicate` truyền `onBack: () {}`, đóng bằng X / Esc / chạm nền cũng không gọi → trạng thái giữ `duplicate` + `duplicateMatches` sau khi đóng hộp | Sau `await showPartnerDuplicate(...)`: nếu cubit còn `status == duplicate` (đóng bằng Quay lại / X / Esc / nền) thì `cubit.dismissDuplicate()`. Thêm ca test: đóng hộp → `state.status == initial`, `duplicateMatches` rỗng |
+| R5 | Thấp | Thẻ "1 Loại hồ sơ": Flutter vẽ viên `neutral150` chữ caption 12; prototype `.wfm-locktag` không nền, `padding: 0`, chữ 14 `textSecondary`, icon 16 (`form-web.css:20-21`) | Bỏ nền / đệm, chữ `bodySmall` 14 w600 `textSecondary`, icon 16 |
+| R6 | ~~Thấp~~ rút lại | ~~Thiếu 4 ca test~~ — **nhận định sai**: cả 4 ca đã có, tên test xuống dòng nên grep lúc review bỏ sót. Ca "390: tabs…" chưa kiểm tab xã bị tắt khi chưa chọn tỉnh | Thêm ca kiểm tab xã tắt (390 + 1280) |
+| R7 | Thấp | `PartnerSaveSummary.secondary` là `required`; plan ghi `Widget? secondary` (10-8o dùng). `PartnerCreateForm._resolvedTitle` lặp logic tiêu đề trang đã truyền vào (`title` luôn khác rỗng) | Đổi `secondary` thành tuỳ chọn; bỏ `_resolvedTitle`, `title` bắt buộc |
+| R8 | Thấp (có sẵn) | Route `/partner/new` còn `state.extra as PartnerType?` → `extra` khác kiểu thì văng (Q7 chỉ sửa route sửa) | `state.extra is PartnerType ? … : PartnerType.person` |
+| R9 | Thủ tục | Checkbox Task 0–5 chưa tick; "Kết quả" chưa ghi lệch ảnh chấp nhận (Task 5 Step 3) và ghi `dart analyze lib/features/partner …` thay vì `dart analyze lib test` (đã chạy lại, đạt) | Tick sau khi sửa R1–R6; ghi lệch chấp nhận (golden không có nền form sau hộp thoại, không thanh trạng thái 390, bóng đặc do `debugDisableShadows`, dữ liệu hộp trùng khác prototype) |
+
+Ghi nhận, không cần sửa: bỏ các `Key('section_*')`, `tab_picker_step_*`, `item_province_*`, `item_ward_*` của sheet cũ ở partner — không test nào dùng (các `Key` cùng tên ở `core/widgets/address/` vẫn giữ). `›` trong hộp trùng màu `textMuted` theo Q10.
+
+### Đã sửa sau review (2026-11-28)
+
+| # | Kết quả | Sửa | Test |
+|---|---|---|---|
+| R1 | ✅ | `PartnerFormWideLayout`: `rightInset = max(space8, (maxWidth − 1100) / 2)` (bỏ `+ space8`). Ảnh 1280: thẻ 90–866, cột phải 890–1190 như prototype | `partner_form_shared_test` "1280 / 1440 / 1100 / 840: summary column sits 24 right of the cards, no overlap (R1)"; chụp lại golden |
+| R2 | ✅ | `PartnerCreatePage(.edit)` thêm `onExit`; `_exit()` = `pop` nếu `canPop`, không thì `onExit` (cả khi chưa sửa và sau "Rời khỏi"). Router: `onExit` tạo → `go('/partner')`, sửa → `go('/partner/:id')`. Kèm cùng loại lỗi: `onCreated` / `onUpdated` không `pop` được thì `go('/partner/:id')` | `partner_create_page_test` "1280: opened directly (nothing to pop) — crumb and Rời khỏi call onExit (R2)" |
+| R3 | ✅ | `partner_delivery_section_test` dựng `PartnerDeliveryFields` (host `_DeliveryHost`); xoá `partner_{role,person,organization,primary_contact,invoice,delivery}_section.dart`, `partner_outlined_field.dart` (grep `lib test` không còn ai dùng) | `partner_delivery_section_test` 6/6 |
+| R4 | ✅ | `_showDuplicate`: `onBack: cubit.dismissDuplicate`; sau `await showPartnerDuplicate` gọi `dismissDuplicate()` (chỉ tác dụng khi còn `duplicate` — đóng bằng X / Esc / chạm nền) | `partner_create_form_test` "390 / 1280: closing the duplicate prompt clears duplicate state (R4)" |
+| R5 | ✅ | Thẻ khoá: bỏ nền / đệm, icon 16, chữ 14 / 22 w600 `textSecondary` | golden 1280 |
+| R6 | ✅ (rút lại) | Thêm ca tab xã tắt khi chưa chọn tỉnh | `partner_unit_picker_test` "390 / 1280: ward step is disabled until a province is chosen" |
+| R7 | ✅ | `PartnerSaveSummary.secondary` tuỳ chọn; bỏ `_resolvedTitle`, `PartnerCreateForm.title` bắt buộc | test sẵn có (R1 dùng summary không có `secondary`) |
+| R8 | ✅ | Route `/partner/new`: `state.extra is PartnerType ? … : PartnerType.person` | — |
+| R9 | ✅ | Tick Step các Task; ghi lệch ảnh chấp nhận ở Kết quả | — |
+
+Kiểm lại sau sửa: `flutter test test/features/partner` 494/494 xanh; `flutter test test/core/router` 10/10; `dart analyze lib test` 236 issue như trước, không có ở `features/partner` / `core/router`; `check_feature_imports` không thêm vi phạm. "Kiểm tay" để người dùng.

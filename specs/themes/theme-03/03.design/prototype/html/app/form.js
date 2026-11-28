@@ -39,11 +39,10 @@ export function sectionTitle(sec, type, edit) {
   }[sec];
 }
 
-/** _PartnerFormViewState.build: tiêu đề. Lúc đang tải bản sửa, loại = fallbackPartnerType (luôn person ở PartnerCreatePage.edit). */
-export function formTitle({ edit, type, loading }) {
-  const t = loading ? 'person' : type;
-  if (edit) return t === 'person' ? 'Chỉnh sửa cá nhân' : 'Chỉnh sửa tổ chức';
-  return t === 'person' ? 'Tạo cá nhân' : 'Tạo tổ chức';
+/** _PartnerFormViewState.build: tiêu đề. */
+export function formTitle({ edit, type }) {
+  if (edit) return type === 'person' ? 'Chỉnh sửa cá nhân' : 'Chỉnh sửa tổ chức';
+  return type === 'person' ? 'Tạo cá nhân' : 'Tạo tổ chức';
 }
 
 /** PartnerCreateState.canSubmit */
@@ -87,9 +86,9 @@ export function sectionSummary(sec, s) {
   }
 }
 
-/** Sheet khu vực: danh sách tỉnh sắp theo String.compareTo (đơn vị mã UTF-16) rồi lọc theo chữ đã bỏ dấu. */
+/** Sheet khu vực: danh sách tỉnh sắp theo tiếng Việt (bỏ dấu), bằng nhau so chuỗi gốc rồi lọc theo chữ đã bỏ dấu. */
 export function filterProvinces(query = '') {
-  const sorted = [...UNITS].sort((a, b) => dartCompare(a[0], b[0]));
+  const sorted = [...UNITS].sort((a, b) => foldVietnamese(a[0]).localeCompare(foldVietnamese(b[0])) || dartCompare(a[0], b[0]));
   if (!query) return sorted;
   const q = foldVietnamese(query);
   return sorted.filter(([n]) => foldVietnamese(n).includes(q));
@@ -222,7 +221,7 @@ export function formPage(s, v) {
 /** PartnerDuplicateSheet (showVAdaptiveSheet không tiêu đề): đệm 16, cột canh giữa. */
 export function duplicateSheet(level, matches) {
   const exact = level === 'exact';
-  const matchCard = (m) => card(`<div class="t3-dupmatch">${iconBox({ ic: m.type === 'person' ? 'user' : 'building', size: 40, cls: 't3-ibox--brand' })}<div><b>${esc(m.name)}</b>${m.value ? `${gap(4)}<span>${esc(m.value)}</span>` : ''}</div></div>`, { pad: false, cls: 't3-card--p12' });
+  const matchCard = (m) => card(`<div class="t3-dupmatch" role="button">${iconBox({ ic: m.type === 'person' ? 'user' : 'building', size: 40, cls: 't3-ibox--brand' })}<div><b>${esc(m.name)}</b>${m.value ? `${gap(4)}<span>${esc(m.value)}</span>` : ''}</div><i class="t3-dupmatch__chev" aria-hidden="true">${icon('chevronRight')}</i></div>`, { pad: false, cls: 't3-card--p12' });
   const btns = exact
     ? `${button('Đi đến hồ sơ', { full: true })}${gap(8)}${button('Quay lại', { variant: 'secondary', full: true })}`
     : `${button('Tiếp tục tạo mới', { full: true })}${gap(8)}${button('Xem chi tiết', { variant: 'secondary', full: true })}`;
@@ -268,7 +267,7 @@ export function pickerSheet(p, screenHeight) {
 // ---------------------------------------------------------------- ca → trạng thái
 
 const EMPTY = {
-  type: 'person', edit: false, loading: false, blocked: false, submitting: false, dirty: false, active: 'role', completed: [], roles: [], errors: {}, generalError: null,
+  type: 'person', edit: false, loading: false, blocked: false, submitting: false, submitted: false, dirty: false, active: 'role', completed: [], roles: [], errors: {}, generalError: null,
   personTitle: '', fullName: '', nickname: '', phone: '', secondaryPhone: '', email: '',
   organizationTypeLabel: '', organizationName: '', shortName: '', internationalName: '',
   primaryContactEnabled: false, primaryContactTitle: '', primaryContactName: '', primaryContactPhone: '', primaryContactEmail: '',
@@ -299,7 +298,7 @@ export function formState(state) {
     case 'org-main': return { ...ORG, active: 'main', completed: ['role'] };
     case 'org-contact-off': return { ...ORG, active: 'primaryContact' };
     case 'org-contact': return { ...ORG, active: 'primaryContact', primaryContactEnabled: true, primaryContactTitle: 'Chị', primaryContactName: 'Phạm Thu Hà', primaryContactPhone: '0905 667 788' };
-    case 'org-invoice': return { ...ORG, active: 'invoice', completed: ['role', 'main', 'primaryContact'], scrollTo: 'end' };
+    case 'org-invoice': return { ...ORG, active: 'invoice', completed: ['role', 'main', 'primaryContact'], submitted: true, scrollTo: 'end' };
     case 'org-invoice-partial': return { ...ORG, active: 'invoice', completed: ['role', 'main', 'primaryContact'], taxCode: '0312345678', errors: {}, scrollTo: 'end' };
     case 'delivery-empty': return { ...ORG, active: 'delivery', completed: ['role', 'main', 'primaryContact', 'invoice'] };
     case 'delivery': return { ...ORG, active: 'delivery', completed: ['role', 'main', 'primaryContact', 'invoice'], deliveryProvince: 'Thành phố Cần Thơ', deliveryCommune: 'Phường An Bình', deliveryAddress: '12 Nguyễn Văn Cừ' };

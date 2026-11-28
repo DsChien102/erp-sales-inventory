@@ -199,14 +199,19 @@ final appRouter = GoRouter(
       path: '/partner/new',
       name: 'partner.new',
       builder: (context, state) {
-        final partnerType = state.extra as PartnerType? ?? PartnerType.person;
+        final partnerType =
+            state.extra is PartnerType ? state.extra as PartnerType : PartnerType.person;
         return PartnerCreatePage(
           partnerType: partnerType,
           repository: getIt<PartnerRepository>(),
           onCreated: (partnerId) {
-            if (context.mounted) {
+            if (!context.mounted) return;
+            if (context.canPop()) {
               // Return id to PartnerListPage so it can refresh before handoff.
               context.pop(partnerId);
+            } else {
+              // Mở thẳng URL (web): không có danh sách bên dưới → mở hồ sơ vừa tạo.
+              context.go('/partner/$partnerId');
             }
           },
           onOpenExisting: (partnerId) {
@@ -214,6 +219,7 @@ final appRouter = GoRouter(
               context.pushReplacement('/partner/$partnerId');
             }
           },
+          onExit: () => context.go('/partner'),
         );
       },
     ),
@@ -224,10 +230,14 @@ final appRouter = GoRouter(
         final partnerId = state.pathParameters['partnerId']!;
         return PartnerCreatePage.edit(
           partnerId: partnerId,
+          partnerType: state.extra is PartnerType ? state.extra as PartnerType : null,
           repository: getIt<PartnerRepository>(),
           onUpdated: (id) {
-            if (context.mounted) {
+            if (!context.mounted) return;
+            if (context.canPop()) {
               context.pop(true);
+            } else {
+              context.go('/partner/$id');
             }
           },
           onOpenExisting: (existingId) {
@@ -235,6 +245,7 @@ final appRouter = GoRouter(
               context.pushReplacement('/partner/$existingId');
             }
           },
+          onExit: () => context.go('/partner/$partnerId'),
         );
       },
     ),

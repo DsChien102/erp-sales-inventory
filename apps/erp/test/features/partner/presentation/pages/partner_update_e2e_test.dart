@@ -113,7 +113,7 @@ void main() {
         isNull,
       );
 
-      await tester.tap(find.text('3. Thông tin cá nhân'));
+      await tester.ensureVisible(find.byKey(const Key('input_full_name')));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('input_full_name')),
@@ -161,7 +161,7 @@ void main() {
       expect(find.text('Lưu thay đổi'), findsOneWidget);
       expect(find.textContaining('Người liên hệ chính'), findsNothing);
 
-      await tester.tap(find.text('3. Thông tin tổ chức'));
+      await tester.ensureVisible(find.byKey(const Key('input_organization_name')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('input_organization_name')), findsOneWidget);
     },

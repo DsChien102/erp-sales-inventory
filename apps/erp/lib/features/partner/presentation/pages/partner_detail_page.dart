@@ -87,7 +87,13 @@ class _PartnerDetailPageState extends State<PartnerDetailPage> {
   }
 
   Future<void> _openEdit(String partnerId) async {
-    final updated = await context.push<bool>('/partner/$partnerId/edit');
+    final detailState = _cubit.state;
+    final partnerType =
+        detailState is PartnerDetailLoaded ? detailState.dto.partnerType : null;
+    final updated = await context.push<bool>(
+      '/partner/$partnerId/edit',
+      extra: partnerType,
+    );
     if (updated != true || !mounted) return;
     widget.onMutated?.call();
     await _cubit.loadDetail(widget.partnerId);

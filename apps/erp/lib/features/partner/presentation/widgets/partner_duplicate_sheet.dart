@@ -9,6 +9,7 @@ Future<void> showPartnerDuplicateSheet({
   required VoidCallback onBack,
   required VoidCallback onOpenExisting,
   VoidCallback? onContinue,
+  ValueChanged<String>? onOpen,
 }) {
   return showVAdaptiveSheet<void>(
     context: context,
@@ -18,6 +19,7 @@ Future<void> showPartnerDuplicateSheet({
       onBack: onBack,
       onOpenExisting: onOpenExisting,
       onContinue: onContinue,
+      onOpen: onOpen,
     ),
   );
 }
@@ -30,6 +32,7 @@ class PartnerDuplicateSheet extends StatelessWidget {
     required this.onBack,
     required this.onOpenExisting,
     this.onContinue,
+    this.onOpen,
   });
 
   final PartnerDuplicateMatchLevel level;
@@ -37,6 +40,7 @@ class PartnerDuplicateSheet extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onOpenExisting;
   final VoidCallback? onContinue;
+  final ValueChanged<String>? onOpen;
 
   bool get _isExact => level == PartnerDuplicateMatchLevel.exact;
 
@@ -77,7 +81,10 @@ class PartnerDuplicateSheet extends StatelessWidget {
           ...matches.map(
             (match) => Padding(
               padding: const EdgeInsets.only(bottom: VSpacing.space2),
-              child: _DuplicateMatchCard(match: match),
+              child: _DuplicateMatchCard(
+                match: match,
+                onTap: onOpen == null ? null : () => onOpen!(match.partnerId),
+              ),
             ),
           ),
           const SizedBox(height: VSpacing.space2),
@@ -119,9 +126,10 @@ class PartnerDuplicateSheet extends StatelessWidget {
 }
 
 class _DuplicateMatchCard extends StatelessWidget {
-  const _DuplicateMatchCard({required this.match});
+  const _DuplicateMatchCard({required this.match, this.onTap});
 
   final PartnerDuplicateMatchDto match;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -132,41 +140,58 @@ class _DuplicateMatchCard extends StatelessWidget {
     );
 
     return VCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: VSpacing.space3,
-        vertical: VSpacing.space3,
-      ),
-      child: Row(
-        children: [
-          VIconBox(
-            icon: match.partnerType == PartnerType.person ? VIcons.person : VIcons.apartment,
-            size: 40,
-            backgroundColor: colors.surfaceBrand,
-            iconColor: colors.primary,
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(VRadius.card),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: VSpacing.space3,
+            vertical: VSpacing.space3,
           ),
-          const SizedBox(width: VSpacing.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                VText(
-                  match.displayName,
-                  variant: VTextVariant.bodyDefault,
-                  color: colors.textPrimary,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+          child: Row(
+            children: [
+              VIconBox(
+                icon: match.partnerType == PartnerType.person
+                    ? VIcons.person
+                    : VIcons.apartment,
+                size: 40,
+                backgroundColor: colors.surfaceBrand,
+                iconColor: colors.primary,
+              ),
+              const SizedBox(width: VSpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    VText(
+                      match.displayName,
+                      variant: VTextVariant.bodyDefault,
+                      color: colors.textPrimary,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: VSpacing.space1),
+                      VText(
+                        subtitle,
+                        variant: VTextVariant.bodySmall,
+                        color: colors.textSecondary,
+                      ),
+                    ],
+                  ],
                 ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: VSpacing.space1),
-                  VText(
-                    subtitle,
-                    variant: VTextVariant.bodySmall,
-                    color: colors.textSecondary,
-                  ),
-                ],
+              ),
+              if (onTap != null) ...[
+                const SizedBox(width: VSpacing.space2),
+                VIcon(
+                  icon: VIcons.chevronRight,
+                  size: 20,
+                  color: colors.textMuted,
+                ),
               ],
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

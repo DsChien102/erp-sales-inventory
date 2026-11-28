@@ -29,7 +29,6 @@ final class PartnerCreateCubit extends Cubit<PartnerCreateState> {
            mode: PartnerFormMode.edit,
            partnerId: partnerId,
            status: PartnerCreateStatus.loading,
-           activeSection: null,
          ),
        );
 
@@ -64,8 +63,6 @@ final class PartnerCreateCubit extends Cubit<PartnerCreateState> {
       partnerId: detail.partnerId,
       expectedVersion: detail.expectedVersion,
       roles: List.unmodifiable(detail.roles),
-      activeSection: PartnerCreateSection.role,
-      completedSections: const {},
       isDirty: false,
       status: PartnerCreateStatus.initial,
       personTitle: person?.title?.value ?? '',
@@ -88,49 +85,6 @@ final class PartnerCreateCubit extends Cubit<PartnerCreateState> {
       deliveryCommune: delivery?.commune ?? '',
       deliveryAddress: delivery?.address ?? '',
       note: person?.note ?? org?.note ?? '',
-    );
-  }
-
-  void setActiveSection(PartnerCreateSection section) {
-    if (!state.sections.contains(section)) return;
-    if (state.activeSection == section) {
-      emit(state.copyWith(clearActiveSection: true));
-      return;
-    }
-    emit(state.copyWith(activeSection: section));
-  }
-
-  void skipActiveSection() => _advance(markCompleted: false);
-
-  void continueActiveSection() {
-    final section = state.activeSection;
-    if (section == null) return;
-    final errors = PartnerCreateFormValidator.validateSection(state, section);
-    if (errors.isNotEmpty) {
-      emit(
-        state.copyWith(
-          errors: {...state.errors, ...errors},
-          status: PartnerCreateStatus.failure,
-        ),
-      );
-      return;
-    }
-    _advance(markCompleted: true);
-  }
-
-  void _advance({required bool markCompleted}) {
-    final sections = state.sections;
-    final currentSection = state.activeSection ?? sections.first;
-    final currentIndex = sections.indexOf(currentSection);
-    final completed = {...state.completedSections};
-    if (markCompleted) completed.add(currentSection);
-    final nextIndex = currentIndex < sections.length - 1 ? currentIndex + 1 : currentIndex;
-    emit(
-      state.copyWith(
-        activeSection: sections[nextIndex],
-        completedSections: completed,
-        status: PartnerCreateStatus.initial,
-      ),
     );
   }
 
@@ -224,10 +178,7 @@ final class PartnerCreateCubit extends Cubit<PartnerCreateState> {
       emit(
         state.copyWith(
           errors: errors,
-          activeSection: PartnerCreateFormValidator.firstErrorSection(
-            state,
-            errors,
-          ),
+          submitAttempted: true,
           status: PartnerCreateStatus.failure,
         ),
       );
@@ -237,6 +188,7 @@ final class PartnerCreateCubit extends Cubit<PartnerCreateState> {
     emit(
       state.copyWith(
         status: PartnerCreateStatus.submitting,
+        submitAttempted: true,
         errors: const {},
         clearGeneralError: true,
         clearDuplicate: true,

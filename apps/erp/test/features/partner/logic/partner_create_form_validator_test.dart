@@ -1,4 +1,6 @@
+import 'package:erp/features/partner/data/models/partner_models.dart';
 import 'package:erp/features/partner/logic/partner_create_form_validator.dart';
+import 'package:erp/features/partner/logic/partner_create_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -49,6 +51,59 @@ void main() {
         PartnerCreateFormValidator.normalizeTaxCode('0101 234 567'),
         '0101234567',
       );
+    });
+  });
+
+  group('PartnerCreateFormValidator.firstErrorField', () {
+    test('firstErrorField follows form order', () {
+      expect(
+        PartnerCreateFormValidator.firstErrorField(const {
+          'email': 'Email không hợp lệ',
+          'phone': 'Vui lòng nhập số điện thoại',
+        }),
+        'phone',
+      );
+      expect(PartnerCreateFormValidator.firstErrorField(const {}), isNull);
+    });
+
+    test('fieldOrder covers every key validateAll can emit', () {
+      const personInvalid = PartnerCreateState(
+        partnerType: PartnerType.person,
+        roles: [],
+        fullName: '',
+        phone: 'abc',
+        secondaryPhone: 'abc',
+        email: 'bad',
+        taxCode: '123',
+        invoiceEmail: 'bad',
+      );
+      const orgInvalid = PartnerCreateState(
+        partnerType: PartnerType.organization,
+        roles: [],
+        organizationName: '',
+        phone: '',
+        email: 'bad',
+        primaryContactEnabled: true,
+        primaryContactName: '',
+        primaryContactPhone: '',
+        primaryContactSecondaryPhone: 'abc',
+        primaryContactEmail: 'bad',
+        taxCode: '123',
+        invoiceEmail: 'bad',
+      );
+
+      final allKeys = <String>{
+        ...PartnerCreateFormValidator.validateAll(personInvalid).keys,
+        ...PartnerCreateFormValidator.validateAll(orgInvalid).keys,
+      };
+      expect(allKeys, isNotEmpty);
+      for (final key in allKeys) {
+        expect(
+          PartnerCreateFormValidator.fieldOrder,
+          contains(key),
+          reason: 'fieldOrder missing $key',
+        );
+      }
     });
   });
 }

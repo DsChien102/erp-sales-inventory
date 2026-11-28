@@ -51,7 +51,7 @@ export const SCREENS = [
       ['org-main', 'Thông tin tổ chức', 'Ô chọn "Loại tổ chức" (VSelect, mũi tên xám) + 5 ô cách nhau 8 (cá nhân cách 16).'],
       ['org-contact-off', 'Người liên hệ chính · tắt', 'Mục mở có chữ phụ "Tùy chọn"; chỉ một ô tick "Thêm người liên hệ chính".'],
       ['org-contact', 'Người liên hệ chính · bật', 'Tick bật → 5 ô (khe 16).'],
-      ['org-invoice', 'Hóa đơn / thuế (tổ chức) · trống', 'MST, tên HĐ, địa chỉ HĐ có dấu * nhưng không chặn lưu; banner vàng "Thiếu MST, tên xuất hóa đơn và địa chỉ hóa đơn. Vui lòng kiểm tra lại trước khi lưu." hiện ngay khi mở mục.'],
+      ['org-invoice', 'Hóa đơn / thuế (tổ chức) · đã bấm lưu', 'MST, tên HĐ, địa chỉ HĐ có dấu * nhưng không chặn lưu; banner vàng "Thiếu MST, tên xuất hóa đơn và địa chỉ hóa đơn. Vui lòng kiểm tra lại trước khi lưu." chỉ hiện khi đã nhập 1 trong 3 ô hoặc đã bấm lưu (sửa ở 10-8m).'],
       ['org-invoice-partial', 'Hóa đơn / thuế · thiếu 2', 'Banner "Thiếu tên xuất hóa đơn và địa chỉ hóa đơn…".'],
       ['delivery-empty', 'Địa chỉ giao hàng · trống', 'Nhãn kiểu khác (bodySmall đậm 13) so với nhãn ô khác (H4 14); ô tỉnh viền borderStrong (ô nhập khác borderInput đậm hơn); ô xã tắt "Chọn tỉnh / thành phố trước".'],
       ['delivery', 'Địa chỉ giao hàng · đã chọn', 'Tên tỉnh / xã chữ đậm + nút × thay mũi tên.'],
@@ -59,7 +59,7 @@ export const SCREENS = [
       ['submitting', 'Đang lưu', '"Lưu & Xem" có vòng xoay, "Hủy" mờ.'],
       ['general-error', 'Lỗi lưu', 'Banner đỏ chỉ có tiêu đề ngay dưới mục 1.'],
       ['blocked', 'Không có quyền tạo', 'Banner đỏ "Bạn chưa có quyền tạo KH & NCC."; form vẫn sửa được nhưng "Lưu & Xem" tắt.'],
-      ['edit-loading', 'Sửa · đang tải', 'Mở sửa một tổ chức: tiêu đề tạm ghi "Chỉnh sửa cá nhân" (loại mặc định); vòng xoay Material (không phải VLoading).'],
+      ['edit-loading', 'Sửa · đang tải', 'Mở sửa một tổ chức: tiêu đề ghi "Chỉnh sửa tổ chức" (hoặc "Chỉnh sửa KH & NCC" nếu mở thẳng URL không có extra, sửa ở 10-8m); vòng xoay VLoading.'],
       ['edit', 'Sửa tổ chức', '"Chỉnh sửa tổ chức"; 6 mục (không có người liên hệ chính) nên số mục 4 / 5 / 6; "Lưu thay đổi" tắt tới khi sửa gì đó; mục đóng không có ✓ dù đã có dữ liệu.'],
       ['edit-dirty', 'Sửa · đã đổi', 'Đổi SĐT → "Lưu thay đổi" bật.'],
       ['edit-conflict', 'Sửa · xung đột phiên bản', 'Banner đỏ "Hồ sơ đã được cập nhật bởi người khác. Vui lòng tải lại rồi thử lại." — không có nút tải lại.'],
@@ -69,12 +69,12 @@ export const SCREENS = [
   {
     id: 'duplicate', group: 'list', code: 'PT-04', title: 'Trùng hồ sơ', route: '/partner/new', states: [
       ['exact', 'Trùng khớp hoàn toàn', 'Vòng đỏ 48 + "Trùng khớp hoàn toàn" (H3 w600) + câu + thẻ hồ sơ "SĐT: …" + "Đi đến hồ sơ" | "Quay lại". Web (thiết kế lại, duplicateDialogWeb): hộp 600 so sánh "Bạn đang nhập" | "Hồ sơ đã có", trường trùng tô đỏ + nhãn "Trùng", nút canh phải.'],
-      ['possible', 'Có thể trùng', 'Vòng vàng; 2 thẻ; "Tiếp tục tạo mới" | "Xem chi tiết" — "Xem chi tiết" luôn mở hồ sơ đầu tiên; không có nút quay lại (chỉ vuốt / Đóng).'],
+      ['possible', 'Có thể trùng', 'Vòng vàng; 2 thẻ; "Tiếp tục tạo mới" | "Xem chi tiết" — mỗi thẻ / khối hồ sơ bấm được để mở đúng hồ sơ đó (có ›, sửa ở 10-8m); "Xem chi tiết" mở hồ sơ đầu tiên.'],
     ],
   },
   {
     id: 'picker', group: 'list', code: 'PT-06', title: 'Chọn khu vực hành chính', route: '/partner/new', states: [
-      ['province', 'Chọn tỉnh', 'Cao 75% màn; tiêu đề + nút Đóng; ô tìm; 2 bước (số 1 nền xanh, số 2 xám mờ); danh sách 34 tỉnh sắp theo mã ký tự: "Thành phố …" trước "Tỉnh …", tên bắt đầu bằng "Đ" xuống cuối nhóm; mỗi dòng có "N xã/phường". Web (thiết kế lại, pickerDialogWeb): hộp 640 × 600, một nút Đóng, ô tìm + hai bước trên cùng, tỉnh / xã xếp lưới 2 cột. iPhone (thiết kế lại, pickerSheetMobile): tiêu đề 18 + X; hai tab gạch chân thay hai bước (tab đã chọn hiện tên); danh sách dòng 52 không icon, "N xã/phường" canh phải; dòng chọn nền brand + ✓.'],
+      ['province', 'Chọn tỉnh', 'Cao 75% màn; tiêu đề + nút Đóng; ô tìm; 2 bước; danh sách 34 tỉnh sắp theo tiếng Việt (bỏ dấu, sửa ở 10-8m); mỗi dòng có "N xã/phường". Web (thiết kế lại, pickerDialogWeb): hộp 640 × 600, một nút Đóng, ô tìm + hai bước trên cùng, tỉnh / xã xếp lưới 2 cột. iPhone (thiết kế lại, pickerSheetMobile): tiêu đề 18 + X; hai tab gạch chân thay hai bước (tab đã chọn hiện tên); danh sách dòng 52 không icon, "N xã/phường" canh phải; dòng chọn nền brand + ✓.'],
       ['province-selected', 'Tỉnh đã chọn', 'Mở lại khi đã có tỉnh: dòng "Thành phố Cần Thơ" nền xanh nhạt + ✓; bước 1 hiện tên tỉnh dưới nhãn.'],
       ['province-empty', 'Tìm không thấy', '"Không tìm thấy tỉnh / thành phố" + câu có từ khoá.'],
       ['ward', 'Chọn xã', 'Bước 1 dấu ✓ + tên tỉnh, bước 2 đang chọn; ô tìm "Tìm kiếm xã, phường tại Thành phố Cần Thơ..."; dòng xã không có số đếm.'],

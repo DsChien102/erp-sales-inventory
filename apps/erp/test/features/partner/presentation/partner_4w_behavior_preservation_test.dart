@@ -79,7 +79,6 @@ void main() {
       await tester.tap(find.byKey(const Key('partner_create_person')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('role_customer')));
-      await tester.tap(find.byKey(const Key('btn_next')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('input_full_name')), 'Nguyễn Văn Minh');
       await tester.enterText(find.byKey(const Key('input_phone')), '0901234567');
@@ -119,7 +118,7 @@ void main() {
 
       await tester.tap(find.text('Chỉnh sửa'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('3. Thông tin cá nhân'));
+      await tester.ensureVisible(find.byKey(const Key('input_full_name')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('input_full_name')), 'Trần Thị Hoa');
       await tester.pumpAndSettle();

@@ -29,9 +29,8 @@ final class PartnerCreateState extends Equatable {
     this.partnerId,
     this.expectedVersion,
     this.roles = const [],
-    this.activeSection = PartnerCreateSection.role,
-    this.completedSections = const {},
     this.isDirty = false,
+    this.submitAttempted = false,
     this.status = PartnerCreateStatus.initial,
     this.errors = const {},
     this.generalError,
@@ -69,9 +68,8 @@ final class PartnerCreateState extends Equatable {
   final String? partnerId;
   final int? expectedVersion;
   final List<PartnerRoleType> roles;
-  final PartnerCreateSection? activeSection;
-  final Set<PartnerCreateSection> completedSections;
   final bool isDirty;
+  final bool submitAttempted;
   final PartnerCreateStatus status;
   final Map<String, String> errors;
   final String? generalError;
@@ -112,6 +110,14 @@ final class PartnerCreateState extends Equatable {
   bool get isReadOnly => status == PartnerCreateStatus.blocked;
   bool get isSubmitting => status == PartnerCreateStatus.submitting;
   bool get isLoading => status == PartnerCreateStatus.loading;
+
+  /// Banner thiếu hoá đơn (tổ chức) chỉ hiện khi đã nhập ít nhất 1 trong 3 ô hoặc đã bấm lưu (Q9).
+  bool get showInvoiceWarning =>
+      partnerType == PartnerType.organization &&
+      (taxCode.trim().isNotEmpty ||
+          invoiceName.trim().isNotEmpty ||
+          invoiceAddress.trim().isNotEmpty ||
+          submitAttempted);
 
   bool get canSubmit {
     if (isReadOnly || isLoading || roles.isEmpty) return false;
@@ -158,10 +164,8 @@ final class PartnerCreateState extends Equatable {
     String? partnerId,
     int? expectedVersion,
     List<PartnerRoleType>? roles,
-    PartnerCreateSection? activeSection,
-    bool clearActiveSection = false,
-    Set<PartnerCreateSection>? completedSections,
     bool? isDirty,
+    bool? submitAttempted,
     PartnerCreateStatus? status,
     Map<String, String>? errors,
     String? generalError,
@@ -202,9 +206,8 @@ final class PartnerCreateState extends Equatable {
       partnerId: partnerId ?? this.partnerId,
       expectedVersion: expectedVersion ?? this.expectedVersion,
       roles: roles ?? this.roles,
-      activeSection: clearActiveSection ? null : (activeSection ?? this.activeSection),
-      completedSections: completedSections ?? this.completedSections,
       isDirty: isDirty ?? this.isDirty,
+      submitAttempted: submitAttempted ?? this.submitAttempted,
       status: status ?? this.status,
       errors: errors ?? this.errors,
       generalError: clearGeneralError ? null : (generalError ?? this.generalError),
@@ -246,9 +249,8 @@ final class PartnerCreateState extends Equatable {
     partnerId,
     expectedVersion,
     roles,
-    activeSection,
-    completedSections,
     isDirty,
+    submitAttempted,
     status,
     errors,
     generalError,

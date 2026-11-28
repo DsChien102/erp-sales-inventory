@@ -65,47 +65,36 @@ extension on RepoCall {
 }
 
 void main() {
-  test('empty person submit exposes required errors and opens role section', () async {
+  test('submit with errors sets errors and submitAttempted, no section state', () async {
     final cubit = PartnerCreateCubit(
       partnerType: PartnerType.person,
       repository: _RecordingPartnerModule().repository,
     );
 
+    expect(cubit.state.submitAttempted, isFalse);
     await cubit.submit();
 
     expect(cubit.state.status, PartnerCreateStatus.failure);
+    expect(cubit.state.submitAttempted, isTrue);
     expect(cubit.state.errors.keys, containsAll(['roles', 'fullName', 'phone']));
-    expect(cubit.state.activeSection, PartnerCreateSection.role);
   });
 
-  test('setActiveSection toggles collapse when tapping expanded section', () {
+  test('invoice warning hidden until an invoice field or submit', () async {
     final cubit = PartnerCreateCubit(
-      partnerType: PartnerType.person,
+      partnerType: PartnerType.organization,
       repository: _RecordingPartnerModule().repository,
     );
 
-    expect(cubit.state.activeSection, PartnerCreateSection.role);
-    cubit.setActiveSection(PartnerCreateSection.role);
-    expect(cubit.state.activeSection, isNull);
-    cubit.setActiveSection(PartnerCreateSection.main);
-    expect(cubit.state.activeSection, PartnerCreateSection.main);
-  });
+    expect(cubit.state.showInvoiceWarning, isFalse);
 
-  test('skip advances without completing while continue completes valid section', () {
-    final cubit = PartnerCreateCubit(
-      partnerType: PartnerType.person,
-      repository: _RecordingPartnerModule().repository,
-    );
+    cubit.updateTaxCode('0312345678');
+    expect(cubit.state.showInvoiceWarning, isTrue);
 
-    cubit.skipActiveSection();
-    expect(cubit.state.activeSection, PartnerCreateSection.main);
-    expect(cubit.state.completedSections, isEmpty);
+    cubit.updateTaxCode('');
+    expect(cubit.state.showInvoiceWarning, isFalse);
 
-    cubit.updateFullName('Nguyễn Văn Minh');
-    cubit.updatePhone('0901234567');
-    cubit.continueActiveSection();
-    expect(cubit.state.completedSections, contains(PartnerCreateSection.main));
-    expect(cubit.state.activeSection, PartnerCreateSection.invoice);
+    await cubit.submit();
+    expect(cubit.state.showInvoiceWarning, isTrue);
   });
 
   test('person submit maps normalized draft to CreatePartnerCommand', () async {

@@ -18,7 +18,6 @@ export 'presentation/widgets/partner_create_success_toast.dart';
 export 'presentation/widgets/partner_duplicate_sheet.dart';
 export 'presentation/widgets/partner_detail_header.dart';
 export 'presentation/widgets/partner_leave_form_dialog.dart';
-export 'presentation/widgets/partner_ward_search_dropdown.dart';
 export 'presentation/widgets/partner_sort_bottom_sheet.dart';
 export 'presentation/widgets/partner_detail_action_sheet.dart';
 export 'presentation/widgets/partner_deactivate_confirmation_sheet.dart';

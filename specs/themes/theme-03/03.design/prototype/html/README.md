@@ -95,23 +95,23 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 19. **"Lưu & Xem" tắt mà không nói thiếu gì** (cần vai trò + tên + SĐT). Lỗi chỉ hiện trong mục đang mở. Lưu lỗi sẽ mở mục lỗi đầu tiên, lỗi ở mục khác không thấy.
 20. Viền mục là `borderDefault` (#E5E8EB), nhạt hơn `VCard` (`borderStrong`) ở danh sách và sheet.
 21. **Khe giữa các ô không đều**: cá nhân 8 rồi 16; tổ chức toàn 8; hoá đơn 8 / 16 / 8; người liên hệ chính toàn 16.
-22. Tổ chức: MST, tên HĐ, địa chỉ HĐ có dấu * nhưng **không chặn lưu**. Banner vàng "Thiếu MST, tên xuất hóa đơn và địa chỉ hóa đơn…" hiện ngay khi vừa mở mục, trước khi người dùng nhập gì.
+22. Tổ chức: MST, tên HĐ, địa chỉ HĐ có dấu * nhưng **không chặn lưu**. Banner vàng "Thiếu MST, tên xuất hóa đơn và địa chỉ hóa đơn…" (sửa ở 10-8m: chỉ hiện khi đã nhập 1 trong 3 ô hoặc đã bấm lưu).
 23. Địa chỉ giao hàng: nhãn bodySmall w700 13 khác nhãn ô khác (14 w600). Ô tỉnh / xã viền `borderStrong`, nhạt hơn ô nhập (`borderInput`). Ô xã khi tắt mờ 50% (kiểu riêng, không phải mờ 0.4 của DS).
 24. Ô nhiều dòng (`VTextArea`) đệm ngang 8, ô một dòng đệm 12, nên chữ lệch nhau 4 px. Ô ghi chú dày đặc, đệm 4.
 25. Chữ phụ khi mục đóng không thống nhất. Vai trò / Thông tin / Hoá đơn để trống khi chưa nhập, còn Địa chỉ / Ghi chú ghi "Tùy chọn". Chế độ sửa: mọi mục đã có dữ liệu nhưng không có ✓.
 26. Hàng "Bỏ qua | Tiếp": "Tiếp" là nút nhỏ 36 rộng 112, nhỏ hơn mọi nút khác. Chữ "Bỏ qua" (tertiary) lùi vào 32 so với mép ô 16.
-27. Sửa tổ chức: lúc đang tải tiêu đề ghi **"Chỉnh sửa cá nhân"** (loại mặc định của `PartnerCreatePage.edit`). Vòng tải là `CircularProgressIndicator` Material, không phải VLoading.
+27. Sửa tổ chức: lúc đang tải tiêu đề ghi **"Chỉnh sửa cá nhân"** (loại mặc định của `PartnerCreatePage.edit`). Vòng tải là `CircularProgressIndicator` Material, không phải VLoading. (sửa ở 10-8m: truyền `PartnerType` qua `extra`, fallback "Chỉnh sửa KH & NCC", dùng `VLoading`).
 28. Lỗi chung chỉ là banner một dòng tiêu đề. Xung đột phiên bản ("đã được cập nhật bởi người khác…") không có nút tải lại.
 29. Không có quyền tạo: form vẫn nhập được hết, chỉ nút lưu tắt.
 
 **Trùng hồ sơ (PT-04)**
 
-30. Tiêu đề H3 w600, còn tiêu đề sheet khác w700. "Có thể trùng" **không có nút Quay lại** (chỉ vuốt / Đóng). "Xem chi tiết" luôn mở hồ sơ **đầu tiên** dù có nhiều thẻ, và thẻ khớp không bấm được. Web: hộp thoại không tiêu đề, đệm đôi.
+30. Tiêu đề H3 w600, còn tiêu đề sheet khác w700. "Có thể trùng" **không có nút Quay lại** (chỉ vuốt / Đóng). (sửa ở 10-8m: mỗi thẻ/khối khớp bấm được, có `›`). Web: hộp thoại không tiêu đề, đệm đôi.
 
 **Chọn khu vực (PT-06)**
 
-31. Danh sách sắp theo mã ký tự (`compareTo`): "Thành phố Đà Nẵng", "Thành phố Đồng Nai" nằm sau "Hồ Chí Minh"; "Tỉnh Điện Biên", "Tỉnh Đắk Lắk", "Tỉnh Đồng Tháp" ở cuối (giống Theme 1 điểm 13).
-32. Web: **hai nút Đóng** chồng ở góc phải (của hộp thoại + của sheet). Sheet cao cố định 75% màn.
+31. Danh sách sắp theo mã ký tự (`compareTo`): "Thành phố Đà Nẵng", "Thành phố Đồng Nai" nằm sau "Hồ Chí Minh"; "Tỉnh Điện Biên", "Tỉnh Đắk Lắk", "Tỉnh Đồng Tháp" ở cuối (sửa ở 10-8m: sắp theo tiếng Việt bỏ dấu).
+32. Web: **hai nút Đóng** chồng ở góc phải (của hộp thoại + của sheet). Sheet cao cố định 75% màn. (sửa ở 10-8m: web chỉ còn một nút Đóng).
 33. Đây là **bản riêng của đối tác**, khác bản `core` ở Đăng ký (Theme 1): bước có số tròn, mỗi tỉnh có "N xã/phường". Cùng việc chọn khu vực nhưng có hai giao diện.
 
 **Mã chết (không vẽ)**

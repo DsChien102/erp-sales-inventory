@@ -48,7 +48,8 @@ const BODY = {
   invoice: (s) => {
     const org = s.type === 'organization';
     const warn = invoiceWarning(s);
-    return `${warn ? `<div class="wfm-warn">${banner('warning', warn)}</div>` : ''}${grid(
+    const showWarn = warn && (s.taxCode || s.invoiceName || s.invoiceAddress || s.submitted);
+    return `${showWarn ? `<div class="wfm-warn">${banner('warning', warn)}</div>` : ''}${grid(
       tf('Mã số thuế', s.taxCode, 'Nhập MST (10 số, 12 số hoặc 10-3 số)', { req: org, err: s.errors.taxCode }),
       tf('Tên xuất hóa đơn', s.invoiceName, 'Nhập tên xuất hóa đơn', { req: org }),
       wide(tf('Email nhận hóa đơn', s.invoiceEmail, 'Nhập email nhận hóa đơn', { err: s.errors.invoiceEmail })),
@@ -129,7 +130,7 @@ export function duplicateDialogWeb(level, matches, s) {
     const [f, ...rest] = m.value.split(': ');
     const key = HIT_KEY[f];
     const label = key === 'name' ? (m.type === 'person' ? 'Họ và tên' : 'Tên tổ chức') : key === 'phone' ? 'SĐT chính' : f;
-    return `<div class="wdp-rec"><b>${icon(m.type === 'person' ? 'user' : 'building')}${esc(m.name)}</b><dl>${kv(label, rest.join(': '), true, key === 'phone')}</dl></div>`;
+    return `<div class="wdp-rec" role="button"><b>${icon(m.type === 'person' ? 'user' : 'building')}<span>${esc(m.name)}</span><i class="wdp-rec__chev" aria-hidden="true">${icon('chevronRight')}</i></b><dl>${kv(label, rest.join(': '), true, key === 'phone')}</dl></div>`;
   }).join('');
   const btns = exact
     ? `${button('Quay lại', { variant: 'secondary' })}${button('Đi đến hồ sơ')}`

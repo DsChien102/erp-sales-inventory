@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
 import 'package:erp/features/partner/data/partner_repository.dart';
 import 'package:erp/features/partner/presentation.dart';
@@ -13,24 +12,30 @@ class PartnerCreatePage extends StatelessWidget {
     required this.repository,
     required this.onCreated,
     required this.onOpenExisting,
+    this.onExit,
   }) : partnerId = null,
        onUpdated = null;
 
   const PartnerCreatePage.edit({
     super.key,
     required this.partnerId,
+    this.partnerType,
     required this.repository,
     required this.onUpdated,
     required this.onOpenExisting,
-  }) : partnerType = PartnerType.person,
-       onCreated = null;
+    this.onExit,
+  }) : onCreated = null;
 
-  final PartnerType partnerType;
+  final PartnerType? partnerType;
   final String? partnerId;
   final PartnerRepository repository;
   final ValueChanged<String>? onCreated;
   final ValueChanged<String>? onUpdated;
   final ValueChanged<String> onOpenExisting;
+
+  /// Rời màn khi không còn trang nào bên dưới để `pop` (mở thẳng URL trên web):
+  /// router đưa về danh sách / hồ sơ (R2).
+  final VoidCallback? onExit;
 
   bool get _isEdit => partnerId != null;
 
@@ -45,7 +50,7 @@ class PartnerCreatePage extends StatelessWidget {
           )..loadForEdit();
         }
         return PartnerCreateCubit(
-          partnerType: partnerType,
+          partnerType: partnerType ?? PartnerType.person,
           repository: repository,
         );
       },
@@ -55,6 +60,7 @@ class PartnerCreatePage extends StatelessWidget {
         onCreated: onCreated,
         onUpdated: onUpdated,
         onOpenExisting: onOpenExisting,
+        onExit: onExit,
       ),
     );
   }
@@ -67,13 +73,15 @@ class _PartnerFormView extends StatefulWidget {
     required this.onCreated,
     required this.onUpdated,
     required this.onOpenExisting,
+    required this.onExit,
   });
 
   final bool isEdit;
-  final PartnerType fallbackPartnerType;
+  final PartnerType? fallbackPartnerType;
   final ValueChanged<String>? onCreated;
   final ValueChanged<String>? onUpdated;
   final ValueChanged<String> onOpenExisting;
+  final VoidCallback? onExit;
 
   @override
   State<_PartnerFormView> createState() => _PartnerFormViewState();
@@ -88,8 +96,12 @@ class _PartnerFormViewState extends State<_PartnerFormView> {
     final state = context.watch<PartnerCreateCubit>().state;
     final titleType = state.isLoading ? widget.fallbackPartnerType : state.partnerType;
     final title = widget.isEdit
-        ? (titleType == PartnerType.person ? 'Chỉnh sửa cá nhân' : 'Chỉnh sửa tổ chức')
-        : (titleType == PartnerType.person ? 'Tạo cá nhân' : 'Tạo tổ chức');
+        ? switch (titleType) {
+            PartnerType.person => 'Chỉnh sửa cá nhân',
+            PartnerType.organization => 'Chỉnh sửa tổ chức',
+            null => 'Chỉnh sửa KH & NCC',
+          }
+        : (titleType == PartnerType.organization ? 'Tạo tổ chức' : 'Tạo cá nhân');
 
     return BlocListener<PartnerCreateCubit, PartnerCreateState>(
       listenWhen: (previous, current) =>
@@ -109,19 +121,10 @@ class _PartnerFormViewState extends State<_PartnerFormView> {
           FocusManager.instance.primaryFocus?.unfocus();
           if (!didPop) _requestLeave();
         },
-        child: VPageScaffold(
+        child: Scaffold(
           key: Key(widget.isEdit ? 'wgt_e01_u03_fr01_01' : 'wgt_e01_u02_fr02_01'),
-          title: title,
-          showBackButton: false,
-          // No padding: the app bar's 56pt leading slot is the tap target.
-          leading: VIconBox(
-            icon: VIcons.arrowBack,
-            semanticLabel: 'Quay lại',
-            size: 40,
-            backgroundColor: Colors.transparent,
-            onTap: _requestLeave,
-          ),
           body: PartnerCreateForm(
+            title: title,
             onCancel: _requestLeave,
             onOpenExisting: widget.onOpenExisting,
           ),
@@ -133,7 +136,7 @@ class _PartnerFormViewState extends State<_PartnerFormView> {
   Future<void> _requestLeave() async {
     final state = context.read<PartnerCreateCubit>().state;
     if (!state.isDirty) {
-      if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+      _exit();
       return;
     }
     if (_leaveDialogOpen) return;
@@ -143,12 +146,19 @@ class _PartnerFormViewState extends State<_PartnerFormView> {
       onLeave: () {
         setState(() => _allowPop = true);
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          }
+          if (mounted) _exit();
         });
       },
     );
     if (mounted) _leaveDialogOpen = false;
+  }
+
+  void _exit() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      widget.onExit?.call();
+    }
   }
 }

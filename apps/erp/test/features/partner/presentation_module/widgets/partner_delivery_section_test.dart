@@ -6,7 +6,7 @@ import '../../support/fake_partner_repository.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
 import 'package:erp/features/partner/presentation.dart';
 import 'package:erp/features/partner/presentation/data/vn_administrative_units_loader.dart';
-import 'package:erp/features/partner/presentation/widgets/partner_delivery_section.dart';
+import 'package:erp/features/partner/presentation/widgets/form/partner_form_fields.dart';
 
 void main() {
   setUpAll(() async {
@@ -23,7 +23,7 @@ void main() {
         ),
         child: const Scaffold(
           body: SingleChildScrollView(
-            child: PartnerDeliverySection(),
+            child: _DeliveryHost(),
           ),
         ),
       ),
@@ -47,7 +47,7 @@ void main() {
     await tester.runAsync(VnAdministrativeUnitsLoader.load);
     await tester.pumpAndSettle();
 
-    final cubit = tester.element(find.byType(PartnerDeliverySection)).read<PartnerCreateCubit>();
+    final cubit = tester.element(find.byType(_DeliveryHost)).read<PartnerCreateCubit>();
     cubit.updateDeliveryProvince('Thành phố Hà Nội');
     await tester.pump();
     await tester.pump();
@@ -68,7 +68,7 @@ void main() {
           )..updateDeliveryProvince('Thành phố Hà Nội'),
           child: const Scaffold(
             body: SingleChildScrollView(
-              child: PartnerDeliverySection(),
+              child: _DeliveryHost(),
             ),
           ),
         ),
@@ -107,7 +107,7 @@ void main() {
                 ..updateDeliveryCommune('Xã Hát Môn'),
           child: const Scaffold(
             body: SingleChildScrollView(
-              child: PartnerDeliverySection(),
+              child: _DeliveryHost(),
             ),
           ),
         ),
@@ -139,4 +139,69 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('T0: changing province clears ward', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BlocProvider(
+          create: (_) =>
+              PartnerCreateCubit(
+                  partnerType: PartnerType.person,
+                  repository: FakePartnerRepository(),
+                )
+                ..updateDeliveryProvince('Thành phố Hà Nội')
+                ..updateDeliveryCommune('Xã Hát Môn'),
+          child: const Scaffold(
+            body: SingleChildScrollView(
+              child: _DeliveryHost(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(VnAdministrativeUnitsLoader.load);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Xã Hát Môn'), findsOneWidget);
+
+    final cubit = tester.element(find.byType(_DeliveryHost)).read<PartnerCreateCubit>();
+    cubit.updateDeliveryProvince('Thành phố Cần Thơ');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Thành phố Cần Thơ'), findsOneWidget);
+    expect(find.text('Xã Hát Môn'), findsNothing);
+    expect(find.text('Chọn xã / phường'), findsOneWidget);
+  });
+}
+
+/// Dựng mục giao hàng đang dùng trong form (`PartnerDeliveryFields`, khung hẹp).
+class _DeliveryHost extends StatefulWidget {
+  const _DeliveryHost();
+
+  @override
+  State<_DeliveryHost> createState() => _DeliveryHostState();
+}
+
+class _DeliveryHostState extends State<_DeliveryHost> {
+  late final PartnerFormControllers _controllers = PartnerFormControllers(
+    initial: context.read<PartnerCreateCubit>().state,
+  );
+
+  @override
+  void dispose() {
+    _controllers.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<PartnerCreateCubit, PartnerCreateState>(
+      builder: (context, state) => PartnerDeliveryFields(
+        state: state,
+        cubit: context.read<PartnerCreateCubit>(),
+        controllers: _controllers,
+        isWide: false,
+      ),
+    );
+  }
 }

@@ -1,10 +1,39 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/config/wide_layout.dart';
+import 'package:flutter/material.dart';
+
+import '../shared/partner_alert_dialog.dart';
 
 Future<void> showPartnerLeaveFormDialog({
   required BuildContext context,
   required VoidCallback onLeave,
 }) {
+  if (isWideLayout(context)) {
+    return showPartnerAlertDialog<void>(
+      context: context,
+      icon: VIcons.warning,
+      tone: PartnerTone.warning,
+      title: 'Rời khỏi màn hình?',
+      lines: const ['Những thay đổi chưa lưu sẽ bị mất.'],
+      actions: (dialogContext) => [
+        VButton(
+          label: 'Ở lại chỉnh sửa',
+          variant: VButtonVariant.secondary,
+          onPressed: () => Navigator.of(dialogContext).pop(),
+        ),
+        VButton(
+          label: 'Rời khỏi',
+          variant: VButtonVariant.primary,
+          tone: VComponentTone.danger,
+          onPressed: () {
+            Navigator.of(dialogContext).pop();
+            onLeave();
+          },
+        ),
+      ],
+    );
+  }
+
   return showVAdaptiveSheet<void>(
     context: context,
     title: 'Rời khỏi màn hình?',

@@ -47,8 +47,8 @@ test('PartnerCreateState.sections + số thứ tự mục', () => {
   assert.equal(sectionTitle('note', 'person', false), '6. Ghi chú');
 });
 
-test('Tiêu đề form (lúc tải bản sửa luôn "cá nhân")', () => {
-  assert.equal(formTitle({ edit: true, type: 'organization', loading: true }), 'Chỉnh sửa cá nhân');
+test('Tiêu đề form theo loại ngay cả khi đang tải', () => {
+  assert.equal(formTitle({ edit: true, type: 'organization', loading: true }), 'Chỉnh sửa tổ chức');
   assert.equal(formTitle({ edit: true, type: 'organization', loading: false }), 'Chỉnh sửa tổ chức');
   assert.equal(formTitle({ edit: false, type: 'organization', loading: false }), 'Tạo tổ chức');
 });
@@ -84,12 +84,12 @@ test('Chữ phụ khi mục đóng', () => {
   assert.equal(sectionSummary('role', { ...s, roles: ['customer', 'supplier'] }), 'KH & NCC');
 });
 
-test('Sheet khu vực: sắp theo mã ký tự, tìm bỏ dấu', () => {
+test('Sheet khu vực: sắp theo tiếng Việt, tìm bỏ dấu', () => {
   const names = filterProvinces().map(([n]) => n);
   assert.equal(names.length, 34);
   assert.equal(names[0], 'Thành phố Cần Thơ');
-  assert.ok(names.indexOf('Thành phố Đà Nẵng') > names.indexOf('Thành phố Hồ Chí Minh'));
-  assert.equal(names[names.length - 1], 'Tỉnh Đồng Tháp');
+  assert.ok(names.indexOf('Thành phố Đà Nẵng') < names.indexOf('Thành phố Hồ Chí Minh'));
+  assert.ok(names.indexOf('Tỉnh Điện Biên') < names.indexOf('Tỉnh Gia Lai'));
   assert.equal(foldVietnamese('Đà Nẵng'), 'da nang');
   assert.deepEqual(filterProvinces('can tho').map(([n]) => n), ['Thành phố Cần Thơ']);
 });

@@ -137,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tạo tổ chức'), findsWidgets);
-    expect(find.text('3. Thông tin tổ chức'), findsOneWidget);
+    expect(find.text('Thông tin tổ chức'), findsOneWidget);
   });
 
   group('Task 0 behavior preservation', () {

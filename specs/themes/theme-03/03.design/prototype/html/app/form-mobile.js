@@ -43,7 +43,8 @@ const BODY = {
   invoice: (s) => {
     const org = s.type === 'organization';
     const warn = invoiceWarning(s);
-    return `${warn ? banner('warning', warn) : ''}${[
+    const showWarn = warn && (s.taxCode || s.invoiceName || s.invoiceAddress || s.submitted);
+    return `${showWarn ? banner('warning', warn) : ''}${[
       tf('Mã số thuế', s.taxCode, 'Nhập MST (10 số, 12 số hoặc 10-3 số)', { req: org, err: s.errors.taxCode }),
       tf('Tên xuất hóa đơn', s.invoiceName, 'Nhập tên xuất hóa đơn', { req: org }),
       tf('Email nhận hóa đơn', s.invoiceEmail, 'Nhập email nhận hóa đơn', { err: s.errors.invoiceEmail }),

@@ -62,10 +62,11 @@
 .wdp-cmp h3 { margin: 0 0 10px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
 .wdp-cmp__have h3 { margin-bottom: -2px; }
 .wdp-cmp dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.wdp-rec { display: flex; flex-direction: column; gap: 6px; }
+.wdp-rec { display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
 .wdp-rec + .wdp-rec { padding-top: 12px; border-top: 1px solid var(--c45-v2-border-default); }
 .wdp-rec > b { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .wdp-rec > b .icon { color: var(--c45-v2-action-primary-default); }
+.wdp-rec > b .wdp-rec__chev { margin-left: auto; color: var(--c45-v2-text-muted); font-size: 20px; }
 .wdp-kv dt { font-size: 12px; line-height: 18px; color: var(--c45-v2-text-secondary); }
 .wdp-kv dd { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .wdp-kv.is-hit dd { color: var(--c45-v2-text-danger); }
