@@ -37,15 +37,18 @@ function stepOne(d, e, showBanner) {
 }
 
 /** Bước 2 — Trước → Sau nằm ngang + cột phải "Sẽ thay đổi" (chọn qua /impeccable live, 2026-11-27). */
-function stepTwo(d, error) {
+function stepTwo(d, error, submitting = false) {
   const pc = (name, sub, phone, cls = '') => `<div class="w2-pc ${cls}">${av(name, 48)}<span><b>${esc(name)}</b><small>${esc(sub)}</small><small class="wcn-mono">${esc(phone)}</small></span></div>`;
   const changes = [['Loại hồ sơ', 'Cá nhân', 'Tổ chức'], ['Tên', PERSON.name, d.name], ['SĐT chính', PERSON.phone, d.phone], ['Người liên hệ chính', '', PERSON.name]];
+  const acts = submitting
+    ? `${button('Đang chuyển…', { full: true, loading: true, cls: 'wtf-busy' })}${button('Quay lại', { variant: 'tertiary', full: true, disabled: true })}`
+    : `${button('Xác nhận', { full: true })}${button('Quay lại', { variant: 'tertiary', full: true })}`;
   return `<div class="wfm-cols"><div class="wfm-stack">${error ? banner('warning', error) : ''}<section class="wfm-card">
       <div class="w2-row"><div><p class="wtf-cap">Trước khi chuyển</p>${pc(PERSON.name, `Cá nhân  •  ${PERSON.roles}`, PERSON.phone)}</div><span class="w2-arrow">${icon('arrowRight')}</span><div><p class="wtf-cap">Sau khi chuyển</p>${pc(d.name, `Tổ chức  •  ${PERSON.roles}`, d.phone, 'is-new')}</div></div>
       <p class="wtf-cap w2-mt">Người liên hệ chính (từ hồ sơ cá nhân)</p>${pc(PERSON.name, 'Người liên hệ chính', PERSON.phone)}</section>
       ${banner('info', 'Lịch sử giao dịch và dữ liệu liên quan sẽ được giữ nguyên.')}</div>
     <aside class="wfm-side"><section class="wfm-sum"><h3>Sẽ thay đổi</h3><ul class="w2-list">${changes.map(([k, a, b]) => `<li><span>${esc(k)}</span><b>${a ? `<s>${esc(a)}</s> → ` : ''}${esc(b)}</b></li>`).join('')}</ul>
-      <div class="wfm-sum__acts">${button('Xác nhận', { full: true })}${button('Quay lại', { variant: 'tertiary', full: true })}</div></section></aside></div>`;
+      <div class="wfm-sum__acts">${acts}</div></section></aside></div>`;
 }
 
 export function transformPageWeb(state) {
@@ -53,12 +56,12 @@ export function transformPageWeb(state) {
   if (state === 'blocked-permission' || state === 'blocked-stale') {
     return `<div class="t3-page wcn">${head('Chuyển thành tổ chức')}<div class="t3-form">${blockedState(state === 'blocked-permission' ? 'no-permission' : 'stale')}</div></div>`;
   }
+  const submitting = state === 'submitting';
   let step = 1; let body;
   if (state === 'step1') body = stepOne(EMPTY, {}, false);
   else if (state === 'step1-errors') { const d = { ...EMPTY, phone: '0912 34' }; body = stepOne(d, stepOneErrors(d), true); }
   else if (state === 'step1-duplicate') body = stepOne(ORG_DRAFT, { phone: 'Số điện thoại đã tồn tại trên hồ sơ khác.' }, false);
   else if (state === 'step1-filled') body = stepOne(ORG_DRAFT, {}, false);
-  else { step = 2; body = stepTwo(ORG_DRAFT, state === 'step2-error' ? 'Không thể chuyển đổi hồ sơ. Vui lòng thử lại.' : null); }
-  const submit = state === 'submitting' ? `<div class="t3-tsubmit">${centerLoading({ material: true })}</div>` : '';
-  return `<div class="t3-page wcn wtf">${head(transformTitle({ blocked: null, step }))}${steps(step)}<div class="t3-body wfm t3-rel"><div class="wfm-scroll">${body}</div>${submit}</div></div>`;
+  else { step = 2; body = stepTwo(ORG_DRAFT, state === 'step2-error' ? 'Không thể chuyển đổi hồ sơ. Vui lòng thử lại.' : null, submitting); }
+  return `<div class="t3-page wcn wtf">${head(transformTitle({ blocked: null, step }))}${steps(step)}<div class="t3-body wfm"><div class="wfm-scroll${submitting ? ' wtf-dim' : ''}"${submitting ? ' aria-busy="true"' : ''}>${body}</div></div></div>`;
 }

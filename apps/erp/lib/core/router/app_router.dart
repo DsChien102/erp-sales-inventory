@@ -9,6 +9,8 @@ import 'package:erp/core/iam/iam_codes.dart';
 import '../../features/catalog/data/models.dart' hide ProductChangeHistoryPage;
 import 'package:erp/features/catalog/presentation.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
+import 'package:erp/features/partner/presentation/widgets/contacts/partner_contact_form_args.dart';
+import 'package:erp/features/partner/presentation/widgets/contacts/partner_contact_select_args.dart';
 import 'package:erp/features/pricing/data/models.dart';
 import '../../features/einvoice/data/einvoice_configuration_repository.dart';
 import '../../features/einvoice/logic/einvoice_permissions.dart';
@@ -295,10 +297,11 @@ final appRouter = GoRouter(
       name: 'partner.contacts.new',
       builder: (context, state) {
         final partnerId = state.pathParameters['partnerId']!;
-        final contact = state.extra as PartnerContactDto?;
+        final args = PartnerContactFormArgs.fromExtra(state.extra);
         return PartnerContactFormPage(
           partnerId: partnerId,
-          contact: contact,
+          contact: args.contact,
+          organizationName: args.organizationName,
           repository: getIt<PartnerRepository>(),
         );
       },
@@ -308,11 +311,17 @@ final appRouter = GoRouter(
       name: 'partner.contacts.select',
       builder: (context, state) {
         final partnerId = state.pathParameters['partnerId']!;
-        final excludeIds = state.extra as List<String>? ?? const [];
+        final extra = state.extra;
+        final args = switch (extra) {
+          PartnerContactSelectArgs a => a,
+          List<String> ids => PartnerContactSelectArgs(excludePersonPartnerIds: ids),
+          _ => const PartnerContactSelectArgs(),
+        };
         return PartnerContactSelectPage(
           partnerId: partnerId,
           repository: getIt<PartnerRepository>(),
-          excludePersonPartnerIds: excludeIds,
+          excludePersonPartnerIds: args.excludePersonPartnerIds,
+          organizationName: args.organizationName,
         );
       },
     ),
@@ -322,11 +331,12 @@ final appRouter = GoRouter(
       builder: (context, state) {
         final partnerId = state.pathParameters['partnerId']!;
         final contactId = state.pathParameters['contactId']!;
-        final contact = state.extra as PartnerContactDto?;
+        final args = PartnerContactFormArgs.fromExtra(state.extra);
         return PartnerContactFormPage(
           partnerId: partnerId,
           contactId: contactId,
-          contact: contact,
+          contact: args.contact,
+          organizationName: args.organizationName,
           repository: getIt<PartnerRepository>(),
         );
       },

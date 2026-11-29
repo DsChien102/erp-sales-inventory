@@ -8,12 +8,14 @@ class PartnerNarrowBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.subtitle,
     this.onBack,
+    this.backKey,
     this.actions = const [],
   });
 
   final String title;
   final String? subtitle;
   final VoidCallback? onBack;
+  final Key? backKey;
   final List<Widget> actions;
 
   @override
@@ -46,6 +48,7 @@ class PartnerNarrowBar extends StatelessWidget implements PreferredSizeWidget {
                   width: 44,
                   height: 44,
                   child: IconButton(
+                    key: backKey,
                     padding: EdgeInsets.zero,
                     tooltip: 'Quay lại',
                     onPressed: onBack,

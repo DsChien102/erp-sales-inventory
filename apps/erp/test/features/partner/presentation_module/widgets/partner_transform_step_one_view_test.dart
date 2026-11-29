@@ -42,15 +42,9 @@ void main() {
     await tester.pumpWidget(buildSubject());
 
     expect(find.text('Thông tin tổ chức (mới)'), findsOneWidget);
-    expect(find.text('Thông tin tổ chức'), findsOneWidget);
-    expect(find.text('Xem trước'), findsOneWidget);
-    expect(find.text('Xác nhận'), findsOneWidget);
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is RichText && widget.text.toPlainText() == 'Loại tổ chức *',
-      ),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Thông tin tổ chức'), findsWidgets);
+    expect(find.textContaining('Bước 1/3'), findsOneWidget);
+    expect(find.text('Loại tổ chức'), findsOneWidget);
     expect(find.text('Chọn loại tổ chức'), findsOneWidget);
     expect(find.text('Nguyễn Văn An'), findsOneWidget);
     expect(find.text('0901 234 567'), findsOneWidget);
@@ -227,16 +221,21 @@ void main() {
   testWidgets('stepper has connectors and actions follow the contact card', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
     await tester.pumpWidget(buildSubject());
 
-    expect(find.byKey(const Key('transform_step_connector_1')), findsOneWidget);
-    expect(find.byKey(const Key('transform_step_connector_2')), findsOneWidget);
+    expect(find.byKey(const Key('transform_step_bar_1')), findsOneWidget);
+    expect(find.byKey(const Key('transform_step_bar_2')), findsOneWidget);
+    expect(find.byKey(const Key('transform_step_bar_3')), findsOneWidget);
     expect(
       find.ancestor(
         of: find.byKey(const Key('transform_cancel')),
-        matching: find.byType(SingleChildScrollView),
+        matching: find.byType(SafeArea),
       ),
       findsOneWidget,
     );
@@ -247,11 +246,95 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.ensureVisible(find.byKey(const Key('transform_continue')));
-    await tester.pumpAndSettle();
     expect(find.text('Nguyễn Văn An'), findsOneWidget);
     expect(find.byKey(const Key('transform_cancel')), findsOneWidget);
     expect(find.byKey(const Key('transform_continue')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('390: three progress bars and Bước 1/3 label, no handle-like bar', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(buildSubject());
+
+    expect(find.byKey(const Key('transform_step_bar_1')), findsOneWidget);
+    expect(find.byKey(const Key('transform_step_bar_2')), findsOneWidget);
+    expect(find.byKey(const Key('transform_step_bar_3')), findsOneWidget);
+    expect(find.textContaining('Bước 1/3'), findsOneWidget);
+    final handleLike = find.byElementPredicate(
+      (el) => el.widget is Container && el.size == const Size(96, 4),
+    );
+    expect(handleLike, findsNothing);
+  });
+
+  testWidgets('1280: stepper keeps transform_step_connector_1/2', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(buildSubject());
+
+    expect(find.byKey(const Key('transform_step_connector_1')), findsOneWidget);
+    expect(find.byKey(const Key('transform_step_connector_2')), findsOneWidget);
+  });
+
+  testWidgets('390: fields use standard labels; footer lists missing items', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(buildSubject());
+
+    expect(
+      find.text('Cần có để tiếp tục: loại tổ chức, tên tổ chức, SĐT tổ chức'),
+      findsOneWidget,
+    );
+    expect(find.byType(VFieldLabel), findsWidgets);
+  });
+
+  testWidgets('1280: horizontal stepper, two-column grid, side summary with Tiếp', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(buildSubject());
+
+    expect(find.text('Cần có để tiếp tục'), findsOneWidget);
+    expect(find.text('Thông tin tổ chức'), findsOneWidget);
+    expect(find.text('Xem trước'), findsOneWidget);
+    expect(find.text('Xác nhận'), findsOneWidget);
+    expect(find.byKey(const Key('transform_continue')), findsOneWidget);
+  });
+
+  testWidgets('320 at text scale 2.0 does not overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(320, 640),
+          textScaler: TextScaler.linear(2.0),
+        ),
+        child: buildSubject(),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 

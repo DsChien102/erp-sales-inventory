@@ -128,7 +128,7 @@ void main() {
 
       expect(find.byKey(const Key('wgt_e01_u06_fr01_01')), findsOneWidget);
       expect(find.text('Thông tin tổ chức (mới)'), findsOneWidget);
-      expect(find.text('Nguyễn Văn A'), findsOneWidget);
+      expect(find.text('Nguyễn Văn A'), findsNWidgets(2));
       expect(find.text('0901234567'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('transform_organization_type')));

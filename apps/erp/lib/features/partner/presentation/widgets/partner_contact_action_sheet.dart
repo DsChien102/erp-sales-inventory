@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
+import 'package:erp/features/partner/logic/partner_rules.dart';
 
 enum PartnerContactAction { edit, setPrimary, remove }
 
@@ -61,7 +62,7 @@ class PartnerContactActionSheet extends StatelessWidget {
                 trailing: VIcon(icon: VIcons.chevronRight, color: colors.textMuted),
                 onTap: () => Navigator.of(context).pop(PartnerContactAction.edit),
               ),
-              if (!contact.isPrimary && contact.status == PartnerStatus.active)
+              if (PartnerRules.canSetPrimary(contact))
                 ListTile(
                   leading: VIcon(icon: VIcons.star, color: colors.textSecondary),
                   title: VText(

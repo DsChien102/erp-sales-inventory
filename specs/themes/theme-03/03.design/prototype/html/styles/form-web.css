@@ -139,7 +139,10 @@
 .wtf-pc span:last-child { display: flex; flex-direction: column; } .wtf-pc b { font-weight: 700; } .wtf-pc small { font-size: 12px; color: var(--c45-v2-text-secondary); }
 .wtf-arrow { display: block; margin: -6px 0 6px 24px; color: var(--c45-v2-action-primary-default); font-size: 18px; }
 .wtf .wfm-sum__acts .t3-btn .icon { width: 16px; height: 16px; }
-.wtf .t3-tsubmit { background: rgb(255 255 255 / .72); } /* web: lớp phủ đang chuyển trong suốt (bản cũ đặc gần đen) */
+.wtf-dim .wfm-card { opacity: 0.4; pointer-events: none; }
+.wtf-dim .wfm-stack > .t3-banner { opacity: 0.4; }
+.wtf-dim .w2-list { opacity: 0.4; }
+.t3-btn.wtf-busy:disabled { opacity: 1; cursor: progress; }
 
 /* PT-11 bước 2 — Trước → Sau nằm ngang + "Sẽ thay đổi" */
 .w2-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 12px; }

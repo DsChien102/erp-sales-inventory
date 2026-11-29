@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../data/models/partner_error_codes.dart';
 import '../data/models/partner_inputs.dart';
 import '../data/partner_repository.dart';
-import '../presentation/widgets/partner_transform_blocked_state.dart';
+import 'partner_transform_blocked_kind.dart';
 import 'partner_transform_submit_state.dart';
 
 final class PartnerTransformCubit extends Cubit<PartnerTransformSubmitState> {

@@ -157,7 +157,7 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 
 **Người liên hệ (PT-08)**
 
-56. Route ngoài khung: web mất thanh bên. Tiêu đề **canh giữa** (danh sách, hồ sơ canh trái). Nút "⋯" góc phải **bấm không làm gì** (`onPressed: () {}`).
+56. Route ngoài khung: web mất thanh bên. Tiêu đề **canh giữa** (danh sách, hồ sơ canh trái). Nút "⋯" góc phải **bấm không làm gì** (`onPressed: () {}`). *(sửa ở 10-8o)*
 57. Dòng người liên hệ là danh sách có gạch ngăn (danh sách đối tác dùng thẻ). Thẻ "Chính" caption 12 bo 4; trên hồ sơ (PT-07) cùng thẻ là 11 px.
 58. Trống: hình ghép 3 vòng người tự vẽ; nút viền "**Gợi ý** thêm người liên hệ" (chữ lạ, mở cùng sheet với nút +). Nút + vẫn hiện, nên có hai lối cùng việc.
 59. Lỗi: icon `error_outline` 48 + tiêu đề H3 w600. Đây là kiểu lỗi thứ ba trong theme (danh sách `VEmptyState`, hồ sơ `PartnerDetailErrorState`).
@@ -165,29 +165,29 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 
 **Sheet người liên hệ**
 
-61. **"Đổi người liên hệ chính?" tự bọc `VBottomSheet` bên trong `showVAdaptiveSheet`**: iPhone sheet lồng sheet, hai tay kéo; web hộp thoại có tay kéo và bo trên bên trong.
+61. **"Đổi người liên hệ chính?" tự bọc `VBottomSheet` bên trong `showVAdaptiveSheet`**: iPhone sheet lồng sheet, hai tay kéo; web hộp thoại có tay kéo và bo trên bên trong. *(sửa ở 10-8o)*
 62. Sheet thao tác người liên hệ (ListTile 56 + gạch, "Gỡ khỏi tổ chức" đỏ) khác hẳn sheet thao tác hồ sơ (thẻ có vòng icon).
 63. "Gỡ người liên hệ?" không có icon đầu, khe giữa hai nút 8 (các sheet khác 12).
 64. Sheet "Thêm người liên hệ": khe chữ → › thẻ 1 là 8, thẻ 2 là 16. Mở từ hồ sơ (trong vùng tab, iPhone) thì "Hủy" sát mép dưới sheet; mở từ PT-08 (ngoài khung) thì có khoảng an toàn đáy.
 
 **Thêm / sửa người liên hệ (PT-09)**
 
-65. "Hủy" / "Lưu" là **nút chữ trên app bar**; form hồ sơ (PT-05) dùng hàng nút đáy. Hàng nút đáy của `PartnerContactForm` có code nhưng không bao giờ hiện (trang luôn truyền `onFormCreated`).
-66. **Đang lưu không có vòng xoay**: các ô mờ đi nhưng "Lưu" trên app bar vẫn bấm được.
+65. "Hủy" / "Lưu" là **nút chữ trên app bar**; form hồ sơ (PT-05) dùng hàng nút đáy. Hàng nút đáy của `PartnerContactForm` có code nhưng không bao giờ hiện (trang luôn truyền `onFormCreated`). *(sửa ở 10-8o)*
+66. **Đang lưu không có vòng xoay**: các ô mờ đi nhưng "Lưu" trên app bar vẫn bấm được. *(sửa ở 10-8o)*
 67. Lỗi máy chủ là hộp đỏ nhạt tự vẽ, không phải VBanner. Câu lỗi "Vui lòng nhập họ tên" khác form hồ sơ ("Vui lòng nhập họ và tên").
 68. Thứ tự vai trò khác TH-03 US-04.2 (Kế toán trước Nhân viên mua hàng, Giao nhận trước Phụ trách công nợ). Công tắc ghi "Người liên hệ chính" + câu phụ; TH-03 ghi "Là người liên hệ chính cho tổ chức".
 
 **Chọn từ cá nhân (PT-10)**
 
-69. Chọn nhiều nhưng ô chọn là **vòng tròn 22** (trông như radio). Trống / lỗi chỉ là một dòng chữ giữa màn; lỗi không có nút thử lại.
+69. Chọn nhiều nhưng ô chọn là **vòng tròn 22** (trông như radio). Trống / lỗi chỉ là một dòng chữ giữa màn; lỗi không có nút thử lại. *(sửa ở 10-8o)*
 70. Hàng "Hủy | Chọn (n)" nằm trong thân, nên web hẹp theo cột 720.
 
 **Chuyển thành tổ chức (PT-11)**
 
-71. Đệm thân 12 (màn khác 16). Dưới thanh bước có **vạch 96 × 4 trông như tay kéo sheet**; bước 2 vạch rộng 44. Bước 3 "Xác nhận" trên thanh không bao giờ sáng, vì xác nhận là hộp thoại.
-72. Nhãn ô là chữ xám 13 (`PartnerTransformFieldLabel`), không phải `VFieldLabel` 14 đậm như form tạo tổ chức (PT-05), dù cùng là "Thông tin tổ chức". Ô cách 8. **Không điền sẵn** SĐT / email của cá nhân. Nút "Huỷ" viết "uỷ".
+71. Đệm thân 12 (màn khác 16). Dưới thanh bước có **vạch 96 × 4 trông như tay kéo sheet**; bước 2 vạch rộng 44. Bước 3 "Xác nhận" trên thanh không bao giờ sáng, vì xác nhận là hộp thoại. *(sửa ở 10-8o)*
+72. Nhãn ô là chữ xám 13 (`PartnerTransformFieldLabel`), không phải `VFieldLabel` 14 đậm như form tạo tổ chức (PT-05), dù cùng là "Thông tin tổ chức". *(nhãn sửa ở 10-8o)* Ô cách 8. **Không điền sẵn** SĐT / email của cá nhân. Nút "Huỷ" viết "uỷ".
 73. Xác nhận là `Dialog` Material (cả iPhone), không phải sheet như mọi xác nhận khác. Tiêu đề canh giữa nhưng 3 câu canh trái.
-74. **Đang chuyển: lớp phủ màu `textPrimary` (gần đen, đặc)** che toàn thân, kèm vòng xoay xanh.
+74. **Đang chuyển: lớp phủ màu `textPrimary` (gần đen, đặc)** che toàn thân, kèm vòng xoay xanh. *(sửa ở 10-8o)*
 75. Trùng SĐT từ máy chủ: quay về bước 1, lỗi dưới ô, không có banner, "Tiếp" vẫn bật. Lỗi ô thiếu: banner vàng + "Tiếp" mờ.
 76. Sheet "Không thể chuyển thành tổ chức" (mở từ PT-07) tự vẽ tay kéo 40 × 4 giống sheet chặn xoá, nên iPhone có hai tay kéo. *(sửa ở 10-8n: bỏ tay kéo tự vẽ)*
 77. Bước 2: hai khối "Trước / Sau khi chuyển" nền `surfaceAlt`, trùng màu nền trang (`background`), nên khối không thấy, chỉ còn tiêu đề trôi; thẻ "Người liên hệ chính" bên dưới không nằm trong khối nên lệch vào trái 12 px so với hai thẻ trên.

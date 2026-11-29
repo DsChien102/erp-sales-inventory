@@ -1,12 +1,44 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/config/wide_layout.dart';
+import 'package:flutter/material.dart';
 
-Future<bool?> showPartnerContactRemoveDialog(BuildContext context) {
+import '../shared/partner_alert_dialog.dart';
+import '../shared/partner_consequence_dialog.dart';
+
+/// Hộp / sheet xác nhận gỡ người liên hệ khỏi tổ chức (Q4).
+Future<bool?> showPartnerRemoveContact(BuildContext context) async {
+  if (isWideLayout(context)) {
+    final result = await showPartnerConsequenceDialog(
+      context: context,
+      title: 'Gỡ người liên hệ?',
+      items: const [
+        PartnerConsequence(
+          PartnerConsequenceKind.del,
+          VIcons.personRemove,
+          'Người này sẽ được gỡ khỏi danh sách liên hệ của tổ chức.',
+        ),
+        PartnerConsequence(
+          PartnerConsequenceKind.keep,
+          VIcons.check,
+          'Hồ sơ cá nhân không bị xóa khỏi hệ thống.',
+        ),
+      ],
+      confirmLabel: 'Gỡ liên hệ',
+      tone: PartnerTone.danger,
+      reason: false,
+      cancelLabel: 'Quay lại',
+    );
+    return result != null;
+  }
+
   return showVAdaptiveSheet<bool>(
     context: context,
     child: const PartnerContactRemoveDialog(),
   );
 }
+
+Future<bool?> showPartnerContactRemoveDialog(BuildContext context) =>
+    showPartnerRemoveContact(context);
 
 class PartnerContactRemoveDialog extends StatelessWidget {
   const PartnerContactRemoveDialog({super.key});

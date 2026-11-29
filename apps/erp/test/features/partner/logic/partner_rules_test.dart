@@ -98,6 +98,42 @@ void main() {
       expect(() => PartnerRules.checkPersonProfile(_newPerson(email: '')), returnsNormally);
     });
 
+    test('canSetPrimary: false when primary or inactive', () {
+      expect(
+        PartnerRules.canSetPrimary(
+          const PartnerContactDto(
+            personPartnerId: 'c1',
+            displayName: 'An',
+            isPrimary: false,
+            status: PartnerStatus.active,
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        PartnerRules.canSetPrimary(
+          const PartnerContactDto(
+            personPartnerId: 'c2',
+            displayName: 'Bình',
+            isPrimary: true,
+            status: PartnerStatus.active,
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        PartnerRules.canSetPrimary(
+          const PartnerContactDto(
+            personPartnerId: 'c3',
+            displayName: 'Chi',
+            isPrimary: false,
+            status: PartnerStatus.inactive,
+          ),
+        ),
+        isFalse,
+      );
+    });
+
     test('MST khác null mà chỉ khoảng trắng sai', () {
       expect(
         () => PartnerRules.checkPersonProfile(_newPerson(taxCode: '  ')),

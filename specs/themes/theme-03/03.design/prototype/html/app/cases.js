@@ -179,7 +179,7 @@ export const SCREENS = [
       ['step2', 'Bước 2 · xem trước', 'Web (thiết kế lại): Trước → Sau nằm ngang (thẻ Sau nền xanh nhạt), thẻ người liên hệ chính, banner giữ lịch sử; cột phải "Sẽ thay đổi" (cũ gạch → mới) + "Xác nhận" / "Quay lại". iPhone: "Xem trước chuyển đổi"; vạch dưới thanh bước rộng 44 (bước 1: 96). Hai khối "Trước / Sau khi chuyển" nền surfaceAlt trùng nền trang (không thấy khối) + mũi tên xanh; thẻ người liên hệ chính; banner info; "Quay lại" | "Xác nhận". Bước 3 "Xác nhận" trên thanh không bao giờ sáng.'],
       ['step2-error', 'Bước 2 · lỗi', 'Banner vàng "Không thể chuyển đổi hồ sơ. Vui lòng thử lại." dưới thanh bước.'],
       ['confirm', 'Hộp thoại xác nhận', 'Dialog Material (cả iPhone; các xác nhận khác là sheet): vòng vàng 58 viền 2; tiêu đề giữa nhưng 3 câu canh trái.'],
-      ['submitting', 'Đang chuyển', 'Lớp phủ màu textPrimary (gần đen, đặc) che toàn thân + vòng xoay xanh. iPhone (thiết kế lại): không phủ đen cả màn — nội dung mờ, "Quay lại" tắt, nút chính quay vòng "Đang chuyển…".'],
+      ['submitting', 'Đang chuyển', 'Không phủ đen cả màn — thân mờ 0.4, "Quay lại" tắt, nút chính quay vòng "Đang chuyển…".'],
       ['blocked-permission', 'Không có quyền', 'Khiên mờ + dấu +; "Không có quyền chuyển đổi"; nút viền đầy ngang (lỗi hồ sơ: rộng 220).'],
       ['blocked-stale', 'Dữ liệu đã đổi', 'Mây mờ + cảnh báo đỏ; "Dữ liệu đã thay đổi"; "Tải lại".'],
     ],

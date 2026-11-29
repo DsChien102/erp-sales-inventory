@@ -1,13 +1,16 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
 import 'package:erp/features/partner/data/partner_repository.dart';
 import 'package:erp/features/partner/presentation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
-import '../widgets/partner_contacts_error_body.dart';
-import '../widgets/partner_contacts_loaded_body.dart';
+import '../widgets/contacts/partner_contact_form_args.dart';
+import '../widgets/contacts/partner_contact_select_dialog.dart';
+import '../widgets/contacts/partner_contacts_narrow.dart';
+import '../widgets/contacts/partner_contacts_wide.dart';
 
 class PartnerContactsPage extends StatefulWidget {
   const PartnerContactsPage({
@@ -46,12 +49,23 @@ class _PartnerContactsPageState extends State<PartnerContactsPage> {
     return state is PartnerContactsLoaded && state.actionError != null;
   }
 
+  String? get _organizationName {
+    final state = _cubit.state;
+    return state is PartnerContactsLoaded ? state.organization.displayName : null;
+  }
+
   Future<void> _openContactForm({
     required String path,
-    Object? extra,
+    PartnerContactDto? contact,
     required bool isEdit,
   }) async {
-    final result = await context.push<Object?>(path, extra: extra);
+    final result = await context.push<Object?>(
+      path,
+      extra: PartnerContactFormArgs(
+        contact: contact,
+        organizationName: _organizationName,
+      ),
+    );
     if (!mounted) return;
     await _cubit.loadContacts(widget.partnerId);
     if (!mounted) return;
@@ -65,39 +79,43 @@ class _PartnerContactsPageState extends State<PartnerContactsPage> {
     }
   }
 
+  Future<void> _createNewContact() => _openContactForm(
+    path: '/partner/${widget.partnerId}/contacts/new',
+    isEdit: false,
+  );
+
+  Future<void> _selectExistingContacts() async {
+    final loaded = _cubit.state is PartnerContactsLoaded
+        ? (_cubit.state as PartnerContactsLoaded).organization
+        : null;
+    final excludeIds = loaded?.contacts.map((c) => c.personPartnerId).toList() ?? <String>[];
+    final ids = await showPartnerContactSelect(
+      context,
+      organizationId: widget.partnerId,
+      repository: widget.repository,
+      organizationName: loaded?.displayName,
+      excludePersonPartnerIds: excludeIds,
+    );
+    if (!mounted || ids == null || ids.isEmpty) return;
+    await _cubit.addExistingContacts(ids);
+    if (!mounted || _lastActionFailed) return;
+    VToast.show(
+      context,
+      title: 'Thành công',
+      message: 'Thêm người liên hệ thành công',
+      type: VToastType.success,
+    );
+  }
+
   Future<void> _showAddMethodSheet() async {
     final method = await showPartnerContactAddMethodSheet(context);
     if (!mounted || method == null) return;
 
     switch (method) {
       case AddContactMethod.createNew:
-        await _openContactForm(
-          path: '/partner/${widget.partnerId}/contacts/new',
-          isEdit: false,
-        );
+        await _createNewContact();
       case AddContactMethod.selectExisting:
-        final excludeIds = _cubit.state is PartnerContactsLoaded
-            ? (_cubit.state as PartnerContactsLoaded).organization.contacts
-                  .map((c) => c.personPartnerId)
-                  .toList()
-            : <String>[];
-        final result = await context.push<Object?>(
-          '/partner/${widget.partnerId}/contacts/select',
-          extra: excludeIds,
-        );
-        if (!mounted || result == null || result is! List) return;
-        final ids = result.map((e) {
-          final map = e as Map;
-          return map['personPartnerId'] as String;
-        }).toList();
-        await _cubit.addExistingContacts(ids);
-        if (!mounted || _lastActionFailed) return;
-        VToast.show(
-          context,
-          title: 'Thành công',
-          message: 'Thêm người liên hệ thành công',
-          type: VToastType.success,
-        );
+        await _selectExistingContacts();
     }
   }
 
@@ -110,17 +128,19 @@ class _PartnerContactsPageState extends State<PartnerContactsPage> {
 
     switch (action) {
       case PartnerContactAction.edit:
-        await _openContactForm(
-          path: '/partner/${widget.partnerId}/contacts/${contact.personPartnerId}/edit',
-          extra: contact,
-          isEdit: true,
-        );
+        await _editContact(contact);
       case PartnerContactAction.setPrimary:
         await _confirmChangePrimary(contact);
       case PartnerContactAction.remove:
         await _confirmRemove(contact);
     }
   }
+
+  Future<void> _editContact(PartnerContactDto contact) => _openContactForm(
+    path: '/partner/${widget.partnerId}/contacts/${contact.personPartnerId}/edit',
+    contact: contact,
+    isEdit: true,
+  );
 
   Future<void> _confirmChangePrimary(PartnerContactDto contact) async {
     final state = _cubit.state;
@@ -131,10 +151,10 @@ class _PartnerContactsPageState extends State<PartnerContactsPage> {
       orElse: () => contact,
     );
 
-    final confirmed = await showPartnerContactChangePrimaryDialog(
+    final confirmed = await showPartnerChangePrimary(
       context,
-      currentPrimaryName: currentPrimary.displayName,
-      newPrimaryName: contact.displayName,
+      from: currentPrimary.displayName,
+      to: contact.displayName,
     );
     if (confirmed != true || !mounted) return;
     await _cubit.setPrimaryContact(contact.personPartnerId);
@@ -148,7 +168,7 @@ class _PartnerContactsPageState extends State<PartnerContactsPage> {
   }
 
   Future<void> _confirmRemove(PartnerContactDto contact) async {
-    final confirmed = await showPartnerContactRemoveDialog(context);
+    final confirmed = await showPartnerRemoveContact(context);
     if (confirmed != true || !mounted) return;
     await _cubit.removeContact(contact.personPartnerId);
     if (!mounted || _lastActionFailed) return;
@@ -158,6 +178,14 @@ class _PartnerContactsPageState extends State<PartnerContactsPage> {
       message: 'Đã gỡ người liên hệ',
       type: VToastType.success,
     );
+  }
+
+  void _goBack() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/partner/${widget.partnerId}');
+    }
   }
 
   @override
@@ -177,53 +205,46 @@ class _PartnerContactsPageState extends State<PartnerContactsPage> {
             type: VToastType.danger,
           );
         },
-        child: VPageScaffold(
-          title: 'Người liên hệ',
-          centerTitle: true,
-          actions: [
-            IconButton(
-              icon: VIcon(icon: VIcons.moreHoriz, color: context.vColors.textPrimary),
-              onPressed: () {},
-            ),
-          ],
-          floatingActionButton: BlocBuilder<PartnerContactsCubit, PartnerContactsState>(
-            builder: (context, state) {
-              if (state is PartnerContactsLoaded) {
-                return VFloatingActionButton(
-                  key: const Key('btn_add_contact_fab'),
-                  onTap: _showAddMethodSheet,
-                  icon: VIcons.add,
-                );
-              }
-              return const SizedBox.shrink();
-            },
-          ),
-          body: BlocBuilder<PartnerContactsCubit, PartnerContactsState>(
-            builder: (context, state) {
-              if (state is PartnerContactsLoading || state is PartnerContactsInitial) {
-                return const Center(child: CircularProgressIndicator());
-              }
+        child: BlocBuilder<PartnerContactsCubit, PartnerContactsState>(
+          builder: (context, state) {
+            final isLoading =
+                state is PartnerContactsLoading || state is PartnerContactsInitial;
+            final isError = state is PartnerContactsError;
+            final loaded = state is PartnerContactsLoaded ? state : null;
 
-              if (state is PartnerContactsError) {
-                return PartnerContactsErrorBody(
-                  isNoPermission: state.isNoPermission,
-                  message: state.message,
-                );
-              }
+            if (isWideLayout(context)) {
+              return PartnerContactsWide(
+                organization: loaded?.organization,
+                isLoading: isLoading,
+                isNoPermission: isError && state.isNoPermission,
+                errorMessage: isError ? state.message : null,
+                allContacts: loaded?.organization.contacts ?? const [],
+                filteredContacts: loaded?.filteredContacts ?? const [],
+                searchQuery: loaded?.searchQuery ?? '',
+                onBack: _goBack,
+                onSearch: _cubit.searchContacts,
+                onCreateNew: _createNewContact,
+                onSelectExisting: _selectExistingContacts,
+                onEditContact: _editContact,
+                onSetPrimary: _confirmChangePrimary,
+                onRemoveContact: _confirmRemove,
+              );
+            }
 
-              if (state is PartnerContactsLoaded) {
-                return PartnerContactsLoadedBody(
-                  organization: state.organization,
-                  filteredContacts: state.filteredContacts,
-                  onSearch: _cubit.searchContacts,
-                  onAddContact: _showAddMethodSheet,
-                  onContactTap: _showActionSheet,
-                );
-              }
-
-              return const SizedBox();
-            },
-          ),
+            return PartnerContactsNarrow(
+              organizationName: loaded?.organization.displayName,
+              isLoading: isLoading,
+              isNoPermission: isError && state.isNoPermission,
+              errorMessage: isError ? state.message : null,
+              allContacts: loaded?.organization.contacts ?? const [],
+              filteredContacts: loaded?.filteredContacts ?? const [],
+              searchQuery: loaded?.searchQuery ?? '',
+              onBack: _goBack,
+              onSearch: _cubit.searchContacts,
+              onAddContact: _showAddMethodSheet,
+              onContactTap: _showActionSheet,
+            );
+          },
         ),
       ),
     );

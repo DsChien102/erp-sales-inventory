@@ -87,6 +87,10 @@ abstract final class PartnerRules {
 
   static Never _fail(String message) =>
       throw AppException(AppErrorCode.validation, serverMessage: message);
+
+  /// Chỉ được đặt làm chính khi chưa phải liên hệ chính và đang hoạt động (Q18).
+  static bool canSetPrimary(PartnerContactDto c) =>
+      !c.isPrimary && c.status == PartnerStatus.active;
 }
 
 /// Câu mô tả các thông tin hóa đơn còn thiếu của hồ sơ (không có dấu cách cuối).

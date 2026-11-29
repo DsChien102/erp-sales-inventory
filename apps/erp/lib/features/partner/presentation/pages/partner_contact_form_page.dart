@@ -1,10 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
 import 'package:erp/features/partner/data/partner_repository.dart';
 import 'package:erp/features/partner/presentation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../widgets/contacts/partner_contact_form_fields.dart';
+import '../widgets/contacts/partner_contact_form_narrow.dart';
+import '../widgets/contacts/partner_contact_form_wide.dart';
 
 class PartnerContactFormPage extends StatefulWidget {
   const PartnerContactFormPage({
@@ -12,12 +16,14 @@ class PartnerContactFormPage extends StatefulWidget {
     required this.partnerId,
     this.contactId,
     this.contact,
+    this.organizationName,
     required this.repository,
   });
 
   final String partnerId;
   final String? contactId;
   final PartnerContactDto? contact;
+  final String? organizationName;
   final PartnerRepository repository;
 
   @override
@@ -26,21 +32,13 @@ class PartnerContactFormPage extends StatefulWidget {
 
 class _PartnerContactFormPageState extends State<PartnerContactFormPage> {
   late final PartnerContactFormCubit _cubit;
-  VoidCallback? _submitForm;
-
-  String? _lastFullName;
-  String? _lastPhone;
-  String? _lastEmail;
-  String? _lastContactRole;
-  bool _lastIsPrimary = false;
-  String? _lastNote;
+  late final PartnerContactFormFields _fields;
 
   @override
   void initState() {
     super.initState();
-    _cubit = PartnerContactFormCubit(
-      repository: widget.repository,
-    );
+    _fields = PartnerContactFormFields(contact: widget.contact);
+    _cubit = PartnerContactFormCubit(repository: widget.repository);
 
     if (widget.contactId != null) {
       _cubit.loadPersonDetail(widget.contactId!);
@@ -49,8 +47,47 @@ class _PartnerContactFormPageState extends State<PartnerContactFormPage> {
 
   @override
   void dispose() {
+    _fields.dispose();
     _cubit.close();
     super.dispose();
+  }
+
+  void _submit() {
+    setState(() {});
+    if (!_fields.validateAndFocus()) {
+      setState(() {});
+      return;
+    }
+
+    final fullName = _fields.fullNameController.text;
+    final phone = _fields.phoneController.text;
+    final email = _fields.emailController.text;
+    final contactRole = _fields.selectedRole;
+    final isPrimary = _fields.isPrimary;
+    final note = _fields.noteController.text;
+
+    if (widget.contactId != null) {
+      _cubit.editContact(
+        organizationPartnerId: widget.partnerId,
+        personPartnerId: widget.contactId!,
+        fullName: fullName,
+        phone: phone,
+        email: email,
+        contactRole: contactRole,
+        isPrimary: isPrimary,
+        note: note,
+      );
+    } else {
+      _cubit.createContact(
+        organizationPartnerId: widget.partnerId,
+        fullName: fullName,
+        phone: phone,
+        email: email,
+        contactRole: contactRole,
+        isPrimary: isPrimary,
+        note: note,
+      );
+    }
   }
 
   Future<void> _showDuplicate(
@@ -78,12 +115,12 @@ class _PartnerContactFormPageState extends State<PartnerContactFormPage> {
               if (mounted) {
                 _cubit.createContact(
                   organizationPartnerId: widget.partnerId,
-                  fullName: _lastFullName ?? '',
-                  phone: _lastPhone ?? '',
-                  email: _lastEmail,
-                  contactRole: _lastContactRole,
-                  isPrimary: _lastIsPrimary,
-                  note: _lastNote,
+                  fullName: _fields.fullNameController.text,
+                  phone: _fields.phoneController.text,
+                  email: _fields.emailController.text,
+                  contactRole: _fields.selectedRole,
+                  isPrimary: _fields.isPrimary,
+                  note: _fields.noteController.text,
                   ignoreDuplicate: true,
                 );
               }
@@ -94,100 +131,66 @@ class _PartnerContactFormPageState extends State<PartnerContactFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.vColors;
     final isEdit = widget.contactId != null;
 
     return BlocProvider.value(
       value: _cubit,
-      child: VPageScaffold(
-        title: isEdit ? 'Chỉnh sửa liên hệ' : 'Thêm người liên hệ',
-        centerTitle: true,
-        leading: TextButton(
-          onPressed: () => context.pop(),
-          child: VText(
-            'Hủy',
-            variant: VTextVariant.bodyDefault,
-            color: colors.success,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: _submitForm,
-            child: VText(
-              'Lưu',
-              variant: VTextVariant.bodyDefault,
-              color: colors.success,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-        body: BlocConsumer<PartnerContactFormCubit, PartnerContactFormState>(
-          listener: (context, state) {
-            if (state.status == PartnerContactFormStatus.success) {
-              // Pop first — toast on this route is cleared when the page disposes.
+      child: BlocConsumer<PartnerContactFormCubit, PartnerContactFormState>(
+        listener: (context, state) {
+          if (state.status == PartnerContactFormStatus.initial &&
+              state.personDetail != null) {
+            setState(() {
+              _fields.applyContactIfEmpty(widget.contact, state.personDetail);
+            });
+          }
+          if (state.status == PartnerContactFormStatus.success) {
+            // Pop first — toast on this route is cleared when the page disposes.
+            if (context.canPop()) {
               context.pop(true);
+            } else {
+              context.go('/partner/${widget.partnerId}/contacts');
             }
-            if (state.status == PartnerContactFormStatus.duplicate) {
-              _showDuplicate(context, state);
-            }
-          },
-          builder: (context, state) {
-            if (state.status == PartnerContactFormStatus.loadingPersonDetail) {
-              return const Center(child: CircularProgressIndicator());
-            }
+          }
+          if (state.status == PartnerContactFormStatus.duplicate) {
+            _showDuplicate(context, state);
+          }
+        },
+        builder: (context, state) {
+          final isLoading = state.status == PartnerContactFormStatus.loadingPersonDetail;
+          final isSubmitting = state.status == PartnerContactFormStatus.submitting;
 
-            return PartnerContactForm(
+          if (isWideLayout(context)) {
+            return KeyedSubtree(
               key: const Key('wgt_contact_form'),
-              contact: widget.contact,
-              isSubmitting: state.status == PartnerContactFormStatus.submitting,
-              errorMessage: state.errorMessage,
-              onFormCreated: (submitFn) {
-                if (_submitForm == null) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) {
-                      setState(() {
-                        _submitForm = submitFn;
-                      });
-                    }
-                  });
-                }
-              },
-              onSubmit: (fullName, phone, email, contactRole, isPrimary, note) {
-                _lastFullName = fullName;
-                _lastPhone = phone;
-                _lastEmail = email;
-                _lastContactRole = contactRole;
-                _lastIsPrimary = isPrimary;
-                _lastNote = note;
-
-                if (isEdit) {
-                  _cubit.editContact(
-                    organizationPartnerId: widget.partnerId,
-                    personPartnerId: widget.contactId!,
-                    fullName: fullName,
-                    phone: phone,
-                    email: email,
-                    contactRole: contactRole,
-                    isPrimary: isPrimary,
-                    note: note,
-                  );
-                } else {
-                  _cubit.createContact(
-                    organizationPartnerId: widget.partnerId,
-                    fullName: fullName,
-                    phone: phone,
-                    email: email,
-                    contactRole: contactRole,
-                    isPrimary: isPrimary,
-                    note: note,
-                  );
-                }
-              },
-              onCancel: () => context.pop(),
+              child: PartnerContactFormWide(
+                isEdit: isEdit,
+                organizationName: widget.organizationName,
+                isLoading: isLoading,
+                isSubmitting: isSubmitting,
+                errorMessage: state.errorMessage,
+                fields: _fields,
+                onChanged: () => setState(() {}),
+                onSave: _submit,
+                onCancel: () => context.pop(),
+              ),
             );
-          },
-        ),
+          }
+
+          return KeyedSubtree(
+            key: const Key('wgt_contact_form'),
+            child: PartnerContactFormNarrow(
+              isEdit: isEdit,
+              organizationName: widget.organizationName,
+              isLoading: isLoading,
+              isSubmitting: isSubmitting,
+              errorMessage: state.errorMessage,
+              fields: _fields,
+              onChanged: () => setState(() {}),
+              onSave: _submit,
+              onCancel: () => context.pop(),
+            ),
+          );
+        },
       ),
     );
   }

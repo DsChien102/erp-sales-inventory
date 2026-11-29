@@ -157,6 +157,10 @@ class _PartnerDetailPageState extends State<PartnerDetailPage> {
       partnerId: widget.partnerId,
       repository: widget.repository,
       excludePersonPartnerIds: excludePersonPartnerIds,
+      organizationName: switch (_cubit.state) {
+        PartnerDetailLoaded(:final dto) => dto.displayName,
+        _ => null,
+      },
       method: method,
       messenger: _messengerKey.currentState,
       areaKey: _scaffoldKey,

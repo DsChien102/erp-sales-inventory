@@ -1,4 +1,4 @@
-import '../presentation/widgets/partner_transform_blocked_state.dart';
+import 'partner_transform_blocked_kind.dart';
 
 enum PartnerTransformSubmitStatus {
   idle,

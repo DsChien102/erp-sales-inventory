@@ -42,6 +42,7 @@ class PartnerTable extends StatelessWidget {
     this.trailingSkeletonRows = 0,
     this.controller,
     this.semanticLabel,
+    this.shrinkWrap = false,
   });
 
   final List<PartnerTableColumn> columns;
@@ -51,6 +52,9 @@ class PartnerTable extends StatelessWidget {
   final int trailingSkeletonRows;
   final ScrollController? controller;
   final String? semanticLabel;
+
+  /// `true`: bảng cao vừa đủ số dòng (tối đa chiều cao được cấp) thay vì lấp đầy.
+  final bool shrinkWrap;
 
   @override
   Widget build(BuildContext context) {
@@ -75,16 +79,19 @@ class PartnerTable extends StatelessWidget {
               ];
 
               return Column(
+                mainAxisSize: shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _TableHeader(
                     columns: [for (final i in visibleIndices) columns[i]],
                   ),
-                  Expanded(
+                  Flexible(
+                    fit: shrinkWrap ? FlexFit.loose : FlexFit.tight,
                     child: loadingRows > 0
                         ? VSkeletonScope(
                             child: ListView.builder(
                               controller: controller,
+                              shrinkWrap: shrinkWrap,
                               itemCount: loadingRows,
                               itemBuilder: (context, _) => _TableSkeletonRow(
                                 columns: [for (final i in visibleIndices) columns[i]],
@@ -93,6 +100,7 @@ class PartnerTable extends StatelessWidget {
                           )
                         : ListView.builder(
                             controller: controller,
+                            shrinkWrap: shrinkWrap,
                             itemCount: rows.length + trailingSkeletonRows,
                             itemBuilder: (context, index) {
                               if (index >= rows.length) {

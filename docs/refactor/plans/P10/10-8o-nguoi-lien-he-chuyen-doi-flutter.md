@@ -982,6 +982,12 @@ Expected: PASS; không info / warning mới ở `features/partner`; không vi ph
 
 <!-- người làm ghi -->
 
+- Task 0–5 làm xong; `PartnerContactForm` (widget cũ, cơ chế `onFormCreated`) **xoá** — `PartnerContactFormNarrow` / `Wide` tự dựng ô (Q17).
+- Q19: vòng `repository.addContact` trong `partner_detail_add_contact_flow.dart` vẫn gọi repository từ presentation — dọn ở việc sau.
+- Golden: 32 / 33 ca × 390 / 1280 (thiếu `contacts__toast-added`: toast hiện sau luồng thêm, chụp tay khi kiểm tay).
+- Lệch chấp nhận: thanh bước web nằm dưới đường kẻ của crumb header (prototype chung một khối đầu trang); iPhone không có thanh trạng thái giả `09:41`.
+- Kiểm: `flutter test test/features/partner` 691 xanh; `dart analyze` không có info / warning ở `features/partner`; `check_feature_imports` còn 1 vi phạm partner có sẵn (`data/partner_repository.dart` → `logic/partner_rules.dart`, từ trước plan).
+
 ## Review
 
 <!-- Claude ghi -->
@@ -996,3 +1002,18 @@ Expected: PASS; không info / warning mới ở `features/partner`; không vi ph
 - Form liên hệ: trạng thái ô kẹt trong `PartnerContactForm` + `onFormCreated` → đưa lên trang (Q17); thêm test cuộn tới ô lỗi.
 - `canSetPrimary` chưa có → `PartnerRules.canSetPrimary` (Q18). Luồng thêm từ hồ sơ ở `partner_detail_add_contact_flow.dart` (Q19).
 - Nhỏ: Q7 ghi đúng hiện trạng; Q13 web là lớp phủ trắng 72%, iPhone đã sửa; Q14 ghi rõ giữ "không điền sẵn"; ràng buộc rẽ nhánh theo `isWideLayout` (840–1023).
+
+**2026-11-29 — review code (đã sửa thẳng vào code):**
+
+- R1 🔴 Số điện thoại trên bảng người liên hệ và thẻ người chuyển đổi (web) dùng `fontFamily: 'JetBrains Mono'` — font gói phải là `VTypography.monoFontFamily` (`packages/c45_design_system/JetBrains Mono`), nên app rơi về font thường. Sửa `partner_contacts_wide.dart`, `partner_transform_wide.dart`.
+- R2 🔴 Form người liên hệ không bao giờ nhận tên tổ chức (route `contacts/new` / `edit` không truyền) → mất dòng phụ iPhone (Q5) và tên tổ chức ở cột tóm tắt / crumb web (Q6). Thêm `PartnerContactFormArgs` (route vẫn nhận `PartnerContactDto` cũ), trang người liên hệ và luồng thêm từ hồ sơ truyền tên.
+- R3 🟠 "Chọn từ cá nhân" mở từ hồ sơ không truyền `organizationName` → iPhone mất "Thêm vào <tổ chức>", hộp web mất dòng tên (Q9, Q10). Sửa `partner_detail_page.dart` + `partner_detail_add_contact_flow.dart`.
+- R4 🟠 Bảng người liên hệ web kéo trắng hết chiều cao màn (prototype cao vừa số dòng) và có tiêu đề cột "Thao tác" (prototype không có). Thêm `PartnerTable.shrinkWrap`, bỏ tiêu đề cột nút.
+- R5 🟠 Thanh 3 bước web trải hết bề ngang: `ConstrainedBox(maxWidth: 640)` nằm dưới ràng buộc chặt nên vô hiệu → bọc `Align` (form-web.css:125).
+- R6 🟡 Đang chuyển (iPhone) mờ 0.6, Q13 ghi `VOpacity.disabled` (0.4) như web → sửa.
+- R7 🟡 `PartnerContactSelectCubit.load` không chặn kết quả tìm cũ về muộn (gõ nhanh → danh sách của từ khoá trước đè lên) → thêm số thứ tự yêu cầu, bỏ kết quả cũ / khi cubit đã đóng.
+- R8 🟡 `PartnerContactForm` cũ còn nằm trong `presentation.dart` dù không ai dùng → xoá (Q17).
+- R9 🟡 Golden: harness thiếu `VTheme.lightTheme` (chữ avatar thành ô đen, font số sai) và còn băng DEBUG; chỉ có 11 / 33 ca → thêm `debugShowCheckedModeBanner: false`, theme, 21 ca còn thiếu; chụp lại toàn bộ.
+- R10 (có sẵn, sửa kèm) `logic/partner_transform_cubit.dart`, `partner_transform_submit_state.dart` import `presentation/widgets/partner_transform_blocked_state.dart` (vi phạm R2) → chuyển `PartnerTransformBlockedKind` sang `logic/partner_transform_blocked_kind.dart`, widget `export` lại.
+- Còn mở (ngoài phạm vi, không sửa): đổi người liên hệ chính khi tổ chức **chưa có** người chính → hộp ghi "<X> hiện đang là người liên hệ chính… <X> sẽ trở thành…" (`orElse: () => contact`, có từ trước); `data/partner_repository.dart` → `logic/partner_rules.dart` (R1 import, từ 10-8m); thân ô form liên hệ lặp giữa `_narrow` / `_wide`.
+

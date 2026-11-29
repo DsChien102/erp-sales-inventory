@@ -1,10 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
 import 'package:erp/features/partner/data/partner_repository.dart';
 import 'package:erp/features/partner/presentation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../shared/partner_narrow_bar.dart';
+import '../shared/partner_web_crumb_header.dart';
 
 class PartnerTransformPage extends StatelessWidget {
   const PartnerTransformPage({
@@ -58,16 +62,35 @@ class _PartnerTransformViewState extends State<_PartnerTransformView> {
     _blocked = widget.initialBlocked;
   }
 
+  String _rolesLabel(List<PartnerRoleType> roles) {
+    final isCustomer = roles.contains(PartnerRoleType.customer);
+    final isSupplier = roles.contains(PartnerRoleType.supplier);
+    if (isCustomer && isSupplier) return 'KH & NCC';
+    if (isSupplier) return 'Nhà cung cấp';
+    return 'Khách hàng';
+  }
+
   @override
   Widget build(BuildContext context) {
     final blocked = _blocked;
+    final colors = context.vColors;
+    final isWide = isWideLayout(context);
+    final title = blocked != null
+        ? 'Chuyển thành tổ chức'
+        : (_currentStep == 1 ? 'Chuyển thành tổ chức' : 'Xem trước chuyển đổi');
+    final isSubmitting = context.watch<PartnerTransformCubit>().state.isSubmitting;
+
     return MultiBlocListener(
       listeners: [
         BlocListener<PartnerTransformCubit, PartnerTransformSubmitState>(
           listenWhen: (previous, current) => previous.status != current.status,
           listener: (context, state) {
             if (state.status == PartnerTransformSubmitStatus.success) {
-              context.pop(true);
+              if (context.canPop()) {
+                context.pop(true);
+              } else {
+                context.go('/partner/${widget.partner.partnerId}');
+              }
               return;
             }
             if (state.status == PartnerTransformSubmitStatus.blocked && state.blocked != null) {
@@ -107,54 +130,58 @@ class _PartnerTransformViewState extends State<_PartnerTransformView> {
           if (didPop) return;
           _goToStepOne();
         },
-        child: VPageScaffold(
+        child: Scaffold(
           key: const Key('wgt_e01_u06_fr01_01'),
-          title: blocked != null
-              ? 'Chuyển thành tổ chức'
-              : (_currentStep == 1 ? 'Chuyển thành tổ chức' : 'Xem trước chuyển đổi'),
-          centerTitle: true,
-          leading: IconButton(
-            key: const Key('transform_app_bar_back'),
-            icon: VIcon(
-              icon: VIcons.arrowBack,
-              color: context.vColors.textPrimary,
-            ),
-            onPressed: _onAppBarBack,
-          ),
-          body: Stack(
+          backgroundColor: colors.background,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              blocked != null
-                  ? PartnerTransformBlockedState(
-                      kind: blocked,
-                      onActionPressed: () => _onBlockedAction(blocked),
-                    )
-                  : _currentStep == 1
-                  ? PartnerTransformStepOneView(
-                      partner: widget.partner,
-                      initialValue: _draft,
-                      serverFieldErrors: _serverFieldErrors,
-                      onCancel: () => context.pop(),
-                      onContinue: (value) {
-                        setState(() {
-                          _draft = value;
-                          _currentStep = 2;
-                          _previewError = null;
-                          _serverFieldErrors = const {};
-                        });
-                      },
-                    )
-                  : PartnerTransformPreviewView(
-                      partner: widget.partner,
-                      organization: _draft!,
-                      errorMessage: _previewError,
-                      onBack: _goToStepOne,
-                      onContinue: _showConfirmation,
-                    ),
-              if (context.watch<PartnerTransformCubit>().state.isSubmitting)
-                ColoredBox(
-                  color: context.vColors.textPrimary,
-                  child: const Center(child: CircularProgressIndicator()),
+              if (isWide)
+                PartnerWebCrumbHeader(
+                  crumb: 'Hồ sơ KH & NCC',
+                  onCrumb: isSubmitting ? () {} : _onAppBarBack,
+                  title: Text(title),
+                  subtitle: Text(
+                    '${widget.partner.displayName} · Cá nhân • ${_rolesLabel(widget.partner.roles)}',
+                  ),
+                )
+              else
+                PartnerNarrowBar(
+                  title: title,
+                  subtitle: widget.partner.displayName,
+                  onBack: isSubmitting ? null : _onAppBarBack,
+                  backKey: const Key('transform_app_bar_back'),
                 ),
+              Expanded(
+                child: blocked != null
+                    ? PartnerTransformBlockedState(
+                        kind: blocked,
+                        onActionPressed: () => _onBlockedAction(blocked),
+                      )
+                    : _currentStep == 1
+                    ? PartnerTransformStepOneView(
+                        partner: widget.partner,
+                        initialValue: _draft,
+                        serverFieldErrors: _serverFieldErrors,
+                        onCancel: () => context.pop(),
+                        onContinue: (value) {
+                          setState(() {
+                            _draft = value;
+                            _currentStep = 2;
+                            _previewError = null;
+                            _serverFieldErrors = const {};
+                          });
+                        },
+                      )
+                    : PartnerTransformPreviewView(
+                        partner: widget.partner,
+                        organization: _draft!,
+                        errorMessage: _previewError,
+                        isSubmitting: isSubmitting,
+                        onBack: _goToStepOne,
+                        onContinue: _showConfirmation,
+                      ),
+              ),
             ],
           ),
         ),

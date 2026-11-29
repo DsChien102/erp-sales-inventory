@@ -5,6 +5,9 @@ import 'package:erp/features/partner/data/partner_repository.dart';
 import 'package:erp/features/partner/logic/partner_error_messages.dart';
 import 'package:erp/features/partner/presentation.dart';
 
+import 'contacts/partner_contact_form_args.dart';
+import 'contacts/partner_contact_select_dialog.dart';
+
 /// Opens SG-04 add-contact entry from partner detail and reloads on success.
 Future<void> runPartnerDetailAddContactFlow({
   required BuildContext context,
@@ -12,6 +15,7 @@ Future<void> runPartnerDetailAddContactFlow({
   required PartnerRepository repository,
   required Future<void> Function() onReload,
   List<String> excludePersonPartnerIds = const [],
+  String? organizationName,
   AddContactMethod? method,
   ScaffoldMessengerState? messenger,
   GlobalKey? areaKey,
@@ -23,6 +27,7 @@ Future<void> runPartnerDetailAddContactFlow({
     case AddContactMethod.createNew:
       final result = await context.push<Object?>(
         '/partner/$partnerId/contacts/new',
+        extra: PartnerContactFormArgs(organizationName: organizationName),
       );
       if (!context.mounted) return;
       await onReload();
@@ -38,18 +43,14 @@ Future<void> runPartnerDetailAddContactFlow({
         );
       }
     case AddContactMethod.selectExisting:
-      final result = await context.push<Object?>(
-        '/partner/$partnerId/contacts/select',
-        extra: excludePersonPartnerIds,
+      final ids = await showPartnerContactSelect(
+        context,
+        organizationId: partnerId,
+        repository: repository,
+        organizationName: organizationName,
+        excludePersonPartnerIds: excludePersonPartnerIds,
       );
-      if (!context.mounted || result == null) return;
-      if (result is! List) return;
-
-      final ids = result.map((e) {
-        final map = e as Map;
-        return map['personPartnerId'] as String;
-      }).toList();
-      if (ids.isEmpty) return;
+      if (!context.mounted || ids == null || ids.isEmpty) return;
 
       try {
         for (final personPartnerId in ids) {

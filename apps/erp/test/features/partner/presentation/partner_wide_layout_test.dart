@@ -2,8 +2,8 @@ import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/router/app_router.dart';
 import 'package:erp/features/dashboard/presentation/widgets/erp_bottom_navigation.dart';
 import 'package:erp/features/partner/logic/partner_permissions.dart';
-import 'package:erp/features/partner/presentation/pages/partner_contact_select_page.dart';
 import 'package:erp/features/partner/presentation/pages/partner_contacts_page.dart';
+import 'package:erp/features/partner/presentation/widgets/contacts/partner_contact_select_dialog.dart';
 import 'package:erp/features/partner/presentation/pages/partner_detail_page.dart';
 import 'package:erp/features/partner/presentation/pages/partner_list_page.dart';
 import 'package:erp/features/partner/presentation/pages/partner_transform_page.dart';
@@ -324,7 +324,7 @@ void main() {
       await tester.tap(find.textContaining('Xem tất cả ('));
       await tester.pumpAndSettle();
       expect(find.byType(PartnerContactsPage), findsOneWidget);
-      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.tap(find.text('Hồ sơ KH & NCC'));
       await tester.pumpAndSettle();
 
       expect(partnerSearchCalls(repo), before + 1);
@@ -342,7 +342,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Chọn từ cá nhân có sẵn'));
       await tester.pumpAndSettle();
-      expect(find.byType(PartnerContactSelectPage), findsOneWidget);
+      expect(find.byType(PartnerContactSelectDialog), findsOneWidget);
       await tester.tap(find.text('Nguyễn Văn A').last);
       await tester.pumpAndSettle();
       final before = partnerSearchCalls(repo);

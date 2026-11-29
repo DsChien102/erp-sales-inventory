@@ -1,6 +1,7 @@
 // Bước 0 của 4-A (H14, H15, H16): widget / flow của partner trên code cũ.
 // Ca "Q2": trước đây hiện chuỗi lỗi kỹ thuật thô, nay hiện câu theo TH-03 mục 6.4.
 import 'package:erp/features/partner/presentation.dart';
+import 'package:erp/features/partner/presentation/pages/partner_contact_select_page.dart';
 import 'package:erp/features/partner/presentation/widgets/partner_detail_add_contact_flow.dart';
 import 'package:erp/features/partner/presentation/widgets/partner_detail_soft_delete_flow.dart';
 import 'package:erp/core/errors/app_exception.dart';
@@ -44,13 +45,10 @@ void main() {
       final module = ScriptedPartnerRepository(onCall: (_, args) => onSearch(args));
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: PartnerContactSelectList(
-              repository: module,
-              excludePersonPartnerIds: exclude,
-              onSelect: onSelect ?? (_) {},
-              onCancel: () {},
-            ),
+          home: PartnerContactSelectPage(
+            partnerId: 'p-org-1',
+            repository: module,
+            excludePersonPartnerIds: exclude,
           ),
         ),
       );
