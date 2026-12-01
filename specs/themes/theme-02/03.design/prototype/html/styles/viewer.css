@@ -72,3 +72,6 @@ body.vw-body { margin: 0; height: 100vh; overflow: hidden; background: var(--c45
 .vw-batch { margin: var(--c45-v2-space-4) var(--c45-v2-space-5) var(--c45-v2-space-1); font-size: var(--sh-fs-xs); letter-spacing: .04em; text-transform: uppercase; color: var(--c45-v2-text-secondary); }
 .vw-batch:first-child { margin-top: var(--c45-v2-space-2); }
 .vw-batch__empty { margin: 0 var(--c45-v2-space-5) var(--c45-v2-space-2); font-size: var(--sh-fs-sm); color: var(--c45-v2-text-muted); }
+.vw-stage--col { flex-direction: column; align-items: center; gap: 40px; }
+.vw-tools { align-items: center; } .vw-seg button { white-space: nowrap; }
+.vw-top .vw-brand span { display: none; }

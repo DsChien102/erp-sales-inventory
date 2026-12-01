@@ -1,26 +1,26 @@
-// SP-01 Danh sách sản phẩm, SP-02 Lọc thông tin bổ sung (sheet), cột phải khi chưa chọn sản phẩm (web).
+// SP-01 Danh sách sản phẩm, cột phải khi chưa chọn sản phẩm (web). SP-02 Lọc thông tin bổ sung đã bỏ (2026-11-30).
 // Nguồn Flutter (apps/erp/lib/features/catalog/):
 //   presentation/product_area_shell.dart (VListDetailLayout: đủ 840 → danh sách 360 | VDivider | PCC), core/router/app_router.dart ('/products/items' khi isSplitOf)
 //   presentation/pages/product_catalog_tab_page.dart, widgets/{product_list_search_bar, product_catalog_filter_chips, product_list_filter,
 //     product_catalog_list_body, product_list_item_tile, product_list_item_skeleton_tile, custom_field_filter_sheet}.dart
 //   logic/product_list_cubit.dart (pageSize 20, số đếm chip), data/models/product_search.dart (ProductListItemReadRow)
 import { icon } from '../shared/icons.js';
-import { appBar, button, card, chip, emptyMedia, emptyState, emptyTitle, emptyDesc, esc, fab, gap, iconBox, scaffold, searchBar, skeleton } from './ds.js';
-import { COUNTS, DELETED, PRODUCTS, money, photo } from './data.js';
+import { appBar, button, card, chip, emptyMedia, emptyState, emptyTitle, emptyDesc, esc, fab, gap, scaffold, searchBar, skeleton } from './ds.js';
+import { COUNTS, PRODUCTS, money, photo } from './data.js';
 
 // ---------------------------------------------------------------- hàm thuần (đối chiếu Dart)
 
 /** ProductListFilter (product_list_filter.dart). */
 export const FILTERS = [
   ['all', 'Tất cả'], ['readyToSell', 'Sẵn sàng bán'], ['incomplete', 'Thiếu dữ liệu'], ['inactive', 'Ngừng KD'],
-  ['inStock', 'Còn hàng'], ['outOfStock', 'Hết hàng'], ['deleted', 'Đã xóa'],
+  ['inStock', 'Còn hàng'], ['outOfStock', 'Hết hàng'],
 ];
 export const filterLabel = (id) => FILTERS.find(([k]) => k === id)[1];
 
 /**
  * ProductCatalogFilterChips: "Nhãn (n)" khi có số, không thì chỉ nhãn.
  * counts: all = globalTotalCount; readyToSell / incomplete / inactive ghi khi tải danh sách không lọc;
- * inStock / outOfStock chỉ khi danh sách không lọc đã tải hết (hasReachedMax); deleted chỉ khi đang ở chip "Đã xóa".
+ * inStock / outOfStock chỉ khi danh sách không lọc đã tải hết (hasReachedMax). Chip "Đã xóa" đã bỏ (2026-11-30).
  */
 export const chipLabel = (id, counts) => (counts[id] != null ? `${filterLabel(id)} (${counts[id]})` : filterLabel(id));
 
@@ -36,7 +36,6 @@ export function localStockFilter(items, filter) {
 
 /** _ProductCatalogEmptyState: [tiêu đề, mô tả | null, có nút "Tạo sản phẩm"]. Không xét từ khoá. */
 export function emptyCopy(filter, hasProducts) {
-  if (filter === 'deleted') return ['Không có sản phẩm đã xóa.', null, false];
   if (!hasProducts) return ['Chưa có sản phẩm nào được tạo', null, true];
   if (filter !== 'all') return [`Không có sản phẩm "${filterLabel(filter)}"`, null, false];
   return ['Không tìm thấy sản phẩm', 'Hãy thử tìm kiếm với từ khóa khác hoặc tạo sản phẩm mới.', false];
@@ -59,14 +58,11 @@ export function cfDisplay(value) {
 // ---------------------------------------------------------------- phần màn
 
 /**
- * ProductListSearchBar: Padding(16 / 8) Row[Expanded(VSearchBar outlined), khe 8, _FilterButton].
- * _FilterButton: Badge(số, nền success, lệch 4 / -4) quanh VIconBox 44 (icon tune 20, bo input 8):
- *   thường nền surface + viền borderDefault + icon textPrimary; có lọc → nền successBg + viền success + icon success.
+ * ProductListSearchBar: Padding(16 / 8) VSearchBar outlined đủ ngang.
+ * Đã bỏ nút lọc thông tin bổ sung (SP-02) trên mọi khổ — quyết định 2026-11-30.
  */
 function searchRow(v) {
-  const n = v.cfFilters;
-  const btn = `<span class="t2-filterbtn${n ? ' is-active' : ''}">${iconBox({ ic: 'tune', size: 44, iconSize: 20, cls: 't2-filterbtn__box' })}${n ? `<b class="t2-filterbtn__badge">${n}</b>` : ''}</span>`;
-  return `<div class="t2-searchrow">${searchBar({ value: v.query || '', hint: 'Tìm tên, SKU, barcode, thông tin bổ sung...', clear: !!v.query })}${btn}</div>`;
+  return `<div class="t2-searchrow">${searchBar({ value: v.query || '', hint: 'Tìm tên, SKU, barcode, thông tin bổ sung...', clear: !!v.query })}</div>`;
 }
 
 /** ProductCatalogFilterChips: cuộn ngang, đệm ngang 16, Wrap khe 8; VChip(selected) → tone primary. Mỗi chip có vùng chạm 44. */
@@ -143,39 +139,14 @@ export function listPage(v, placeWidth) {
 /** Cột phải khi chưa chọn sản phẩm (app_router.dart): Scaffold nền surfaceAlt + Center(VEmptyState(media inventory, tiêu đề)). */
 export const detailPlaceholder = () => `<div class="t2-page">${emptyState({ header: [emptyMedia('inventory'), emptyTitle('Chọn một sản phẩm để xem chi tiết.')] })}</div>`;
 
-// ---------------------------------------------------------------- SP-02 sheet lọc
-
-/** Tuỳ chọn lọc (list_custom_field_filter_options): trường chọn một + trường có / không. */
-export const FILTER_OPTIONS = [
-  { name: 'Dạng bào chế', type: 'singleSelect', options: ['Viên nén', 'Dung dịch', 'Bột', 'Thuốc mỡ'] },
-  { name: 'Đối tượng dùng', type: 'singleSelect', options: ['Chó', 'Mèo', 'Chó & mèo', 'Gia cầm'] },
-  { name: 'Kê đơn', type: 'boolean' },
-];
-
-/**
- * CustomFieldFilterSheet (showVAdaptiveSheet title "Lọc sản phẩm"): đệm 16 / 8; mỗi trường: khe 12, tên headingH4 w600, khe 8,
- * Wrap(8 / 6) VChip(selected, emphasis medium, **tone primary**) → tone đặt cứng thắng selected nên mọi chip đều xanh như đang chọn.
- * Cuối: khe 16, Row["Bỏ lọc" secondary | khe 12 | "Áp dụng" primary], khe 16. Rỗng: "Chưa có thuộc tính mở rộng nào." đệm dọc 32.
- * selected: { [tên trường]: lựa chọn } — chỉ để ghi chú; hình không đổi.
- */
-export function filterSheet(options) {
-  const fields = options.length
-    ? options.map((o) => {
-      const opts = o.type === 'boolean' ? ['Có', 'Không'] : o.options;
-      return `${gap(12)}<h3 class="t2-h4">${esc(o.name)}</h3>${gap(8)}<div class="t2-wrap86">${opts.map((l) => chip(l, { tone: 'primary' })).join('')}</div>`;
-    }).join('')
-    : '<p class="t2-filter-empty">Chưa có thuộc tính mở rộng nào.</p>';
-  return `<div class="t2-filter">${fields}${gap(16)}<div class="t2-btnrow12">${button('Bỏ lọc', { variant: 'secondary', full: true })}${button('Áp dụng', { full: true })}</div>${gap(16)}</div>`;
-}
-
 // ---------------------------------------------------------------- ca → trạng thái
 
 const COUNTS_DEFAULT = { all: COUNTS.all, readyToSell: COUNTS.ready, incomplete: COUNTS.incomplete, inactive: COUNTS.inactive };
 
-/** Trạng thái danh sách của từng ca (cũng là nền của SP-02 và của màn tạo khi quay về). */
+/** Trạng thái danh sách của từng ca (cũng là nền của màn tạo khi quay về). */
 export function listState(state) {
   const v = {
-    kind: 'loaded', query: '', filter: 'all', cfFilters: 0, counts: { ...COUNTS_DEFAULT }, items: PRODUCTS,
+    kind: 'loaded', query: '', filter: 'all', counts: { ...COUNTS_DEFAULT }, items: PRODUCTS,
     reachedMax: false, hasProducts: true, selectedId: null, scrollEnd: false, error: '',
   };
   switch (state) {
@@ -185,13 +156,10 @@ export function listState(state) {
     case 'chip-inactive': Object.assign(v, { filter: 'inactive', items: [PRODUCTS[5]], reachedMax: true }); break;
     case 'chip-in-stock': Object.assign(v, { filter: 'inStock' }); break;
     case 'chip-out-of-stock': Object.assign(v, { filter: 'outOfStock' }); break;
-    case 'chip-deleted': Object.assign(v, { filter: 'deleted', items: DELETED, reachedMax: true, counts: { ...COUNTS_DEFAULT, deleted: 2 } }); break;
-    case 'cf-filtered': Object.assign(v, { cfFilters: 2, items: [PRODUCTS[0], PRODUCTS[6]], reachedMax: true }); break;
     case 'end': Object.assign(v, { items: PRODUCTS.slice(2), reachedMax: true, scrollEnd: true, counts: { ...COUNTS_DEFAULT, inStock: 29, outOfStock: 19 } }); break;
     case 'more': Object.assign(v, { kind: 'more', items: PRODUCTS.slice(2), scrollEnd: true }); break;
     case 'empty': Object.assign(v, { items: [], hasProducts: false, counts: { all: 0, readyToSell: 0, incomplete: 0, inactive: 0 } }); break;
     case 'empty-filter': Object.assign(v, { filter: 'incomplete', items: [] }); break;
-    case 'empty-deleted': Object.assign(v, { filter: 'deleted', items: [], reachedMax: true, counts: { ...COUNTS_DEFAULT, deleted: 0 } }); break;
     case 'no-result': Object.assign(v, { query: 'xyz', items: [], reachedMax: true }); break;
     case 'error': Object.assign(v, { kind: 'error', error: 'Đã xảy ra lỗi. Vui lòng thử lại.' }); break;
     case 'error-permission': Object.assign(v, { kind: 'error', error: 'Bạn không có quyền thực hiện thao tác này.', counts: {} }); break;

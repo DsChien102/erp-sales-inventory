@@ -105,10 +105,10 @@ function sectionCard({ ic = 'clipboard', emoji = '', title, sub, action = 'Sửa
 const bigThumb = (p) => (p.img != null ? `<img class="t2-thumb64" src="${photo(p.img)}" alt="">` : `<span class="t2-thumb64 t2-thumb64--empty">${icon('image')}</span>`);
 
 /** Banner tự vẽ: đệm 16, warningBg, viền warning 30%, bo 12; icon error 24 + khe 8 + ["Cần bổ sung (n)" bold, khe 4, câu bodySmall] — cả hai chữ warning. */
-const readinessBanner = (n) => `<div class="t2-readybanner">${icon('error')}<span><b>Cần bổ sung (${n})</b>${gap(4)}<span>Bấm để xem checklist và bổ sung từng mục.</span></span></div>`;
+export const readinessBanner = (n) => `<div class="t2-readybanner">${icon('error')}<span><b>Cần bổ sung (${n})</b>${gap(4)}<span>Bấm để xem checklist và bổ sung từng mục.</span></span></div>`;
 
 /** ProductControlCenterDangerSection: đầu (đệm 16, dangerBg, viền danger 30%, bo 12) + phần mở (nền surface, viền 3 cạnh) với dòng đệm 16: icon 20 + khe 16 + nhãn bodyDefault — tất cả chữ đỏ. */
-function dangerSection(p, open) {
+export function dangerSection(p, open) {
   const deleted = p.status === 'deleted';
   const sub = deleted ? 'Khôi phục sản phẩm' : 'Ngừng kinh doanh · Xoá sản phẩm';
   const item = (ic, l) => `<span class="t2-danger__item">${icon(ic)}<span>${esc(l)}</span></span>`;
@@ -161,25 +161,35 @@ const warnList = (title, items, bullet = true) => `${gap(16)}<div class="t2-shee
 const twoButtons = (primary, danger) => `${gap(24)}<div class="t2-btnrow16">${button('Huỷ', { variant: 'secondary', full: true })}${button(primary, { full: true, tone: danger ? 'danger' : '' })}</div>`;
 const sheetText = (t) => `<p class="t2-sheettext">${esc(t)}</p>`;
 
+/** Câu của các sheet vòng đời (dùng chung iPhone và hộp thoại web pcc-web.js). */
+export const LC_TEXT = {
+  deactivate: 'Sản phẩm sẽ không xuất hiện khi tạo đơn mới. Dữ liệu đơn cũ vẫn giữ nguyên. Bạn có thể mở lại bất cứ lúc nào.',
+  reactivate: 'Sản phẩm sẽ xuất hiện lại khi tạo đơn và nhập hàng.',
+  delete: 'Sản phẩm sẽ được đánh dấu đã xoá và không xuất hiện trong danh sách. Đơn hàng cũ vẫn giữ nguyên dữ liệu tại thời điểm giao dịch.',
+  blocked: (name) => `Sản phẩm "${name}" không thể xóa vì:`,
+  restore: (name) => `Sản phẩm "${name}" sẽ được khôi phục ở trạng thái ngừng kinh doanh. Kiểm tra readiness trước khi kinh doanh lại.`,
+};
+export { warnList };
+
 export function deactivateSheet(warnings = []) {
-  return `<div class="t2-lc">${sheetText('Sản phẩm sẽ không xuất hiện khi tạo đơn mới. Dữ liệu đơn cũ vẫn giữ nguyên. Bạn có thể mở lại bất cứ lúc nào.')}${warnings.length ? warnList('Cần xác nhận', warnings) : ''}${twoButtons('Ngừng kinh doanh', true)}</div>`;
+  return `<div class="t2-lc">${sheetText(LC_TEXT.deactivate)}${warnings.length ? warnList('Cần xác nhận', warnings) : ''}${twoButtons('Ngừng kinh doanh', true)}</div>`;
 }
 /** Kinh doanh lại: cùng khuôn, isDestructive true → nút chính cũng đỏ. */
-export const reactivateSheet = () => `<div class="t2-lc">${sheetText('Sản phẩm sẽ xuất hiện lại khi tạo đơn và nhập hàng.')}${twoButtons('Kinh doanh lại', true)}</div>`;
+export const reactivateSheet = () => `<div class="t2-lc">${sheetText(LC_TEXT.reactivate)}${twoButtons('Kinh doanh lại', true)}</div>`;
 
 /** ProductDeleteConfirmDialog: đang kiểm tra / đang xoá → Row(min)[CircularProgressIndicator 36, khe 16, VText]; xác nhận → câu + [hộp "Lưu ý"] + "Huỷ" | "Xoá sản phẩm" đỏ. */
 export const loadingRow = (label) => `<div class="t2-lc"><span class="t2-loadrow"><span class="t2-spin t2-spin--material"></span><span>${esc(label)}</span></span></div>`;
 export function deleteSheet(warnings = []) {
-  return `<div class="t2-lc">${sheetText('Sản phẩm sẽ được đánh dấu đã xoá và không xuất hiện trong danh sách. Đơn hàng cũ vẫn giữ nguyên dữ liệu tại thời điểm giao dịch.')}${warnings.length ? warnList('Lưu ý', warnings) : ''}${twoButtons('Xoá sản phẩm', true)}</div>`;
+  return `<div class="t2-lc">${sheetText(LC_TEXT.delete)}${warnings.length ? warnList('Lưu ý', warnings) : ''}${twoButtons('Xoá sản phẩm', true)}</div>`;
 }
 /** Không xoá được: câu + từng lý do (icon error 16 + bodySmall đỏ, đệm dọc 4) + khe 24 + "Đóng" secondary đầy ngang. */
 export function deleteBlockedSheet(name, issues) {
-  return `<div class="t2-lc">${sheetText(`Sản phẩm "${name}" không thể xóa vì:`)}${gap(12)}${issues.map((m) => `<span class="t2-issue">${icon('error')}<span>${esc(m)}</span></span>`).join('')}${gap(24)}${button('Đóng', { variant: 'secondary', full: true })}</div>`;
+  return `<div class="t2-lc">${sheetText(LC_TEXT.blocked(name))}${gap(12)}${issues.map((m) => `<span class="t2-issue">${icon('error')}<span>${esc(m)}</span></span>`).join('')}${gap(24)}${button('Đóng', { variant: 'secondary', full: true })}</div>`;
 }
 /** _RestoreContent: câu (có chữ "readiness") + [hộp "Readiness hiện tại" không icon, không gạch đầu dòng] + [lỗi bodySmall w600 đỏ] + "Huỷ" | "Khôi phục" (xanh). */
 export function restoreSheet(name, blockers, error = '') {
   const box = blockers.length ? `${gap(16)}<div class="t2-sheetwarn"><b class="t2-sheetwarn__title">Readiness hiện tại</b>${gap(8)}${blockers.map((m) => `<span class="t2-sheetwarn__row"><span>${esc(m)}</span></span>`).join('')}</div>` : '';
-  return `<div class="t2-lc">${sheetText(`Sản phẩm "${name}" sẽ được khôi phục ở trạng thái ngừng kinh doanh. Kiểm tra readiness trước khi kinh doanh lại.`)}${box}${error ? `${gap(16)}<p class="t2-sheeterr">${esc(error)}</p>` : ''}${twoButtons('Khôi phục', false)}</div>`;
+  return `<div class="t2-lc">${sheetText(LC_TEXT.restore(name))}${box}${error ? `${gap(16)}<p class="t2-sheeterr">${esc(error)}</p>` : ''}${twoButtons('Khôi phục', false)}</div>`;
 }
 
 // ---------------------------------------------------------------- SP-21 checklist

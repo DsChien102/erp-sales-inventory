@@ -42,7 +42,7 @@ export function settingsPage(v) {
 
 // ---------------------------------------------------------------- SP-15 nhóm
 
-const GROUPS = [
+export const GROUPS = [
   { name: 'Thông tin dược', emoji: '💊', fields: 4, required: 1, active: true },
   { name: 'Dinh dưỡng', emoji: '🥛', fields: 3, required: 0, active: true },
   { name: 'Quy cách cũ', emoji: '📦', fields: 2, required: 1, active: false },
@@ -68,7 +68,7 @@ export function groupsPage(kind, v) {
 
 // ---------------------------------------------------------------- SP-16 chi tiết nhóm
 
-const FIELDS = [
+export const FIELDS = [
   { name: 'Dạng bào chế', type: 'singleSelect', required: true, search: true, filter: true, list: true, active: true },
   { name: 'Hàm lượng (mg)', type: 'number', search: true, active: true },
   { name: 'Kê đơn', type: 'boolean', filter: true, active: true },
@@ -107,14 +107,24 @@ const mswitch = (on) => `<span class="t2-switch-hit"><span class="t2-switch t2-s
  * ô 56 (emoji 28) + câu nhỏ; lưới **8 cột** emoji (ô bo 8, chọn → surfaceBrand + viền primary); "Tên nhóm *" (dấu * nằm trong chữ nhãn, cùng màu);
  * "Mô tả (tuỳ chọn)" 3 dòng; [sửa: "Trạng thái hoạt động" + Switch]. bottomBar ProductFormBottomBar.
  */
-export function upsertGroupPage(kind, v) {
+/** Thân màn tạo / sửa nhóm (dùng chung trang iPhone và bản web): { sel, grid, iconBlock, name, desc, status }. */
+export function upsertGroupParts(kind) {
   const edit = kind !== 'create';
   const sel = edit ? '💊' : '📋';
   const grid = `<div class="t2-emojigrid">${EMOJIS.map((e) => `<span class="t2-emoji${e === sel ? ' is-on' : ''}">${e}</span>`).join('')}</div>`;
-  const body = `<div class="t2-subscroll"><b class="t2-bodyb">Icon</b>${gap(8)}<div class="t2-iconpick"><span class="t2-iconpick__big">${sel}</span><p class="t2-small">Icon sẽ hiển thị trên card nhóm ở màn hình chi tiết sản phẩm và tạo sản phẩm.</p></div>${gap(16)}${grid}${gap(16)}
-    ${field({ label: 'Tên nhóm *', control: input({ value: edit ? 'Thông tin dược' : '', hint: 'Nhập tên nhóm' }) })}${gap(16)}
-    ${field({ label: 'Mô tả (tuỳ chọn)', control: textArea({ value: edit ? 'Thông tin bắt buộc với thuốc thú y' : '', hint: 'Nhập mô tả nhóm', minLines: 3 }) })}
-    ${edit ? `${gap(16)}<div class="t2-swrow"><b class="t2-bodyb">Trạng thái hoạt động</b>${mswitch(true)}</div>` : ''}</div>`;
+  const iconBlock = `<b class="t2-bodyb">Icon</b>${gap(8)}<div class="t2-iconpick"><span class="t2-iconpick__big">${sel}</span><p class="t2-small">Icon sẽ hiển thị trên card nhóm ở màn hình chi tiết sản phẩm và tạo sản phẩm.</p></div>`;
+  const name = field({ label: 'Tên nhóm *', control: input({ value: edit ? 'Thông tin dược' : '', hint: 'Nhập tên nhóm' }) });
+  const desc = field({ label: 'Mô tả (tuỳ chọn)', control: textArea({ value: edit ? 'Thông tin bắt buộc với thuốc thú y' : '', hint: 'Nhập mô tả nhóm', minLines: 3 }) });
+  const status = edit ? `<div class="t2-swrow"><b class="t2-bodyb">Trạng thái hoạt động</b>${mswitch(true)}</div>` : '';
+  return { edit, sel, grid, iconBlock, name, desc, status };
+}
+
+export function upsertGroupPage(kind, v) {
+  const { edit, grid, iconBlock, name, desc, status } = upsertGroupParts(kind);
+  const body = `<div class="t2-subscroll">${iconBlock}${gap(16)}${grid}${gap(16)}
+    ${name}${gap(16)}
+    ${desc}
+    ${status ? `${gap(16)}${status}` : ''}</div>`;
   return page(v, { title: edit ? 'Sửa nhóm thông tin' : 'Tạo nhóm thông tin', body, arrow: true, bottomBar: formBar({ enabled: kind === 'create-dirty' }) });
 }
 
@@ -125,7 +135,8 @@ export function upsertGroupPage(kind, v) {
  * [Tùy chọn: nhãn bodySmall w600 | TextButton.icon "+ Thêm"; mỗi dòng: tay kéo 16 + ô + IconButton thùng rác đỏ], "THUỘC TÍNH" + khung bo 12 các hàng Switch (đệm 16 / 12, gạch ngăn),
  * [sửa: "TRẠNG THÁI" + khung "Đang dùng"]; khe 40. bottomBar ProductFormBottomBar.
  */
-export function upsertFieldPage(kind, v) {
+/** Các phần của màn tạo / sửa trường (dùng chung trang iPhone và bản web): { edit, info, opts, props, status }. */
+export function upsertFieldParts(kind) {
   const edit = kind === 'edit' || kind === 'locked';
   const type = kind === 'select' || edit ? 'singleSelect' : 'text';
   const req = edit || kind === 'select';
@@ -134,19 +145,27 @@ export function upsertFieldPage(kind, v) {
     ? `${gap(24)}<div class="t2-optshead"><b>Tùy chọn</b><button type="button" class="t2-textbtn-icon t2-textbtn-icon--fg">${icon('plus')}<span>Thêm</span></button></div>${gap(12)}${['Viên nén', 'Dung dịch', 'Bột'].map((o) => `<div class="t2-optrow"><span class="t2-grip t2-grip--16">${icon('grip')}</span>${input({ value: o, hint: 'Nhập tên tùy chọn' })}<button type="button" class="t2-icon-btn t2-icon-btn--danger" aria-label="Xoá">${icon('trash')}</button></div>`).join('')}`
     : '';
   const prow = (l, on, sub = '') => `<div class="t2-proprow"><span><b>${esc(l)}</b>${sub ? `${gap(4)}<small>${esc(sub)}</small>` : ''}</span>${mswitch(on)}</div>`;
-  const props = [
-    prow('Bắt buộc', req, req ? 'Tham gia tính readiness của sản phẩm' : ''),
-    prow('Cho phép tìm kiếm', edit),
-    ...(type === 'singleSelect' || type === 'boolean' ? [prow('Cho phép lọc', edit)] : []),
-    prow('Hiển thị trên danh sách sản phẩm', edit, edit ? 'Danh sách sản phẩm chỉ hiển thị giới hạn field.' : ''),
-  ].join('<hr class="t2-divider">');
-  const body = `<div class="t2-subscroll">
-    ${field({ label: 'Tên trường', control: input({ value: edit || kind === 'select' ? 'Dạng bào chế' : '', hint: 'Nhập tên trường' }) })}${gap(16)}
+  const propItems = [
+    ['Bắt buộc', req, req ? 'Tham gia tính readiness của sản phẩm' : ''],
+    ['Cho phép tìm kiếm', edit, ''],
+    ...(type === 'singleSelect' || type === 'boolean' ? [['Cho phép lọc', edit, '']] : []),
+    ['Hiển thị trên danh sách sản phẩm', edit, edit ? 'Danh sách sản phẩm chỉ hiển thị giới hạn field.' : ''],
+  ];
+  const props = propItems.map(([l, on, sub]) => prow(l, on, sub)).join('<hr class="t2-divider">');
+  const info = `${field({ label: 'Tên trường', control: input({ value: edit || kind === 'select' ? 'Dạng bào chế' : '', hint: 'Nhập tên trường' }) })}${gap(16)}
     ${field({ label: 'Mô tả (tuỳ chọn)', control: textArea({ value: '', hint: 'Nhập mô tả', minLines: 2 }) })}${gap(16)}
     ${field({ label: 'Kiểu dữ liệu', control: select({ value: TYPE_SELECT[type] }) })}${warn ? `${gap(8)}${warn}` : ''}${gap(16)}
-    ${field({ label: 'Nhóm', control: input({ value: 'Thông tin dược', disabled: true }) })}${opts}
-    ${gap(24)}<p class="t2-caps">THUỘC TÍNH</p>${gap(12)}<div class="t2-propbox">${props}</div>
-    ${edit ? `${gap(24)}<p class="t2-caps">TRẠNG THÁI</p>${gap(12)}<div class="t2-propbox">${prow('Đang dùng', true)}</div>` : ''}${gap(40)}</div>`;
+    ${field({ label: 'Nhóm', control: input({ value: 'Thông tin dược', disabled: true }) })}`;
+  const status = edit ? `<p class="t2-caps">TRẠNG THÁI</p>${gap(12)}<div class="t2-propbox">${prow('Đang dùng', true)}</div>` : '';
+  return { edit, info, opts, props: `<p class="t2-caps">THUỘC TÍNH</p>${gap(12)}<div class="t2-propbox">${props}</div>`, propItems, status };
+}
+
+export function upsertFieldPage(kind, v) {
+  const { edit, info, opts, props, status } = upsertFieldParts(kind);
+  const body = `<div class="t2-subscroll">
+    ${info}${opts}
+    ${gap(24)}${props}
+    ${status ? `${gap(24)}${status}` : ''}${gap(40)}</div>`;
   return page(v, { title: edit ? 'Cấu hình trường' : 'Tạo trường thông tin', body, arrow: true, bottomBar: formBar({ enabled: kind === 'select' }) });
 }
 
@@ -162,7 +181,7 @@ export const unsavedSheet = () => `<div class="t2-lc"><p class="t2-sheettext">Th
 
 // ---------------------------------------------------------------- SP-18 khung giá cửa hàng
 
-const RULE = { list: 0.28, floor: 0.14 };
+export const RULE = { list: 0.28, floor: 0.14 };
 
 /**
  * StorePriceRuleSettingsPage: VPageScaffold("Giá sàn & Giá niêm yết", ‹). ListView đệm 16 / 16: [banner lỗi đỏ + "Thử lại"], thẻ giới thiệu (icon cửa hàng 44 surfaceBrand),
@@ -205,7 +224,7 @@ export const ruleSaveSheet = () => `<div class="t2-lc t2-lc--top16"><h3 class="t
 
 // ---------------------------------------------------------------- SP-20 lịch sử khung giá cửa hàng
 
-const RULE_HIST = [
+export const RULE_HIST = [
   { at: '2026-11-20 15:30', current: true, actor: '3f9a2c1b', list: [0.25, 0.28], floor: [0.12, 0.14] },
   { at: '2026-11-02 09:10', actor: 'a71d09e4', list: [0.2, 0.25], floor: [0.1, 0.12] },
   { at: '2026-10-15 08:00', actor: '3f9a2c1b', list: [null, 0.2], floor: [null, 0.1] },

@@ -46,15 +46,23 @@ const vtext = (label, { value = '', hint = '', required = false, error = null } 
  * khe 16, hàng "Quản lý theo lô" + VSwitch, khe 12, hàng "Bắt buộc hạn dùng" + VSwitch; [khóa: khe 8 + "Đã có biến động kho, không đổi được." bodySmall warning].
  * bottomBar: ProductFormBottomBar ("Lưu thay đổi" bật khi có đổi).
  */
-export function profilePage(s, v) {
+/** Ô nhập của hồ sơ (dùng chung trang iPhone và hộp thoại web): [nhóm nhận diện, nhóm theo lô]. */
+export function profileFields(s) {
   const lot = s.lot;
-  const body = `<div class="t2-subscroll">
-    ${vtext('Tên nội bộ', { value: s.name, hint: 'Tên nội bộ', required: true, error: s.nameError })}${gap(16)}
+  const ident = `${vtext('Tên nội bộ', { value: s.name, hint: 'Tên nội bộ', required: true, error: s.nameError })}${gap(16)}
     ${vtext('Tên thương mại', { value: s.trade, hint: 'Tên hiển thị cho khách' })}${gap(16)}
-    <div class="t2-row2 t2-row2--16 t2-row2--start">${vtext('SKU', { value: s.sku, hint: 'Mã SKU', error: s.skuError })}${vtext('Barcode', { value: s.barcode, hint: 'Mã vạch' })}</div>${gap(16)}
-    <div class="t2-swrow"><span>Quản lý theo lô</span>${vswitch(lot, { disabled: s.locked })}</div>${gap(12)}
+    <div class="t2-row2 t2-row2--16 t2-row2--start">${vtext('SKU', { value: s.sku, hint: 'Mã SKU', error: s.skuError })}${vtext('Barcode', { value: s.barcode, hint: 'Mã vạch' })}</div>`;
+  const lots = `<div class="t2-swrow"><span>Quản lý theo lô</span>${vswitch(lot, { disabled: s.locked })}</div>${gap(12)}
     <div class="t2-swrow${!s.locked && lot ? '' : ' is-muted'}"><span>Bắt buộc hạn dùng</span>${vswitch(s.expiry, { disabled: s.locked || !lot })}</div>
-    ${s.locked ? `${gap(8)}<p class="t2-small t2-small--warn">Đã có biến động kho, không đổi được.</p>` : ''}
+    ${s.locked ? `${gap(8)}<p class="t2-small t2-small--warn">Đã có biến động kho, không đổi được.</p>` : ''}`;
+  return [ident, lots];
+}
+
+export function profilePage(s, v) {
+  const [ident, lots] = profileFields(s);
+  const body = `<div class="t2-subscroll">
+    ${ident}${gap(16)}
+    ${lots}
   </div>`;
   return withToast(page(v, { title: 'Hồ sơ sản phẩm', body, bottomBar: formBar({ enabled: s.dirty, loading: s.saving }) }), v, s.toast);
 }
@@ -105,8 +113,11 @@ export const galleryPage = (v) => `<div class="t2-gallery"><header class="t2-gal
  * Scaffold thường (không VPageScaffold) + VAppBar(‹, "Ghi chú", subtitle tên) → web **không giới hạn cột 720**: ô ghi chú và chân kéo hết 1280.
  * Thân ListView đệm 16: câu bodyDefault textSecondary, khe 16, ô 6 dòng + bộ đếm /500. bottomNavigationBar = ProductFormBottomBar (SafeArea).
  */
+/** Thân ghi chú (dùng chung trang iPhone và hộp thoại web): câu giới thiệu + ô nhập có bộ đếm. */
+export const noteFields = (s) => `<p class="t2-body2">Ghi chú riêng cho chính bạn. Không hiển thị cho khách hàng.</p>${gap(16)}${textAreaCounter({ value: s.note, hint: 'Ví dụ: Hàng nhập từ NCC A, khách hay hỏi tên cũ ABC...', lines: 6, max: 500 })}`;
+
 export function notePage(s, v) {
-  const body = `<div class="t2-subscroll"><p class="t2-body2">Ghi chú riêng cho chính bạn. Không hiển thị cho khách hàng.</p>${gap(16)}${textAreaCounter({ value: s.note, hint: 'Ví dụ: Hàng nhập từ NCC A, khách hay hỏi tên cũ ABC...', lines: 6, max: 500 })}</div>`;
+  const body = `<div class="t2-subscroll">${noteFields(s)}</div>`;
   const html = `<div class="t2-page">${appBar('Ghi chú', { subtitle: PRODUCT, back: true })}<div class="t2-body">${body}</div>${formBar({ enabled: s.dirty, safe: true })}</div>`;
   return withToast(html, v, s.toast);
 }
@@ -119,8 +130,8 @@ export const noteState = (k) => ({ default: { note: 'Hàng nhập từ NCC Thú 
  * đệm trên/trái/phải 16, **không đệm dưới** — ô cuối có đệm dưới 24 của ProductCustomFieldInputWidget). Đang tải: tiêu đề "Trường thông tin", nút ‹, vòng Material.
  * Mọi trường đã tắt → không có chân lưu (và ô mờ). Không hỏi khi rời dù đã sửa.
  */
-export function customFieldsPage(s, v) {
-  if (s.loading) return page(v, { title: 'Trường thông tin', body: '<div class="t2-center"><span class="t2-spin t2-spin--material"></span></div>', plainBack: true });
+/** Ô nhập của nhóm thông tin bổ sung (dùng chung trang iPhone và hộp thoại web): mỗi trường một .t2-cfinput. */
+export function customFieldInputs(s) {
   const err = s.errors || {};
   const one = (f) => {
     const val = s.values[f.name];
@@ -131,7 +142,12 @@ export function customFieldsPage(s, v) {
     else ctl = vtext(f.name, { value: val || '', required: f.required, error: err[f.name] });
     return `<div class="t2-cfinput${s.inactive ? ' is-disabled' : ''}">${ctl}</div>`;
   };
-  const body = `<div class="t2-subscroll"><div class="t2-cfbox">${s.fields.map(one).join('')}</div></div>`;
+  return s.fields.map(one);
+}
+
+export function customFieldsPage(s, v) {
+  if (s.loading) return page(v, { title: 'Trường thông tin', body: '<div class="t2-center"><span class="t2-spin t2-spin--material"></span></div>', plainBack: true });
+  const body = `<div class="t2-subscroll"><div class="t2-cfbox">${customFieldInputs(s).join('')}</div></div>`;
   return withToast(page(v, { title: s.group, subtitle: PRODUCT, body, bottomBar: s.inactive ? '' : formBar({ enabled: s.dirty }) }), v, s.toast);
 }
 const CF = [
@@ -170,7 +186,8 @@ const outlineAdd = (label) => `<button type="button" class="t2-addline">${icon('
  * Sửa ĐVT cơ sở / thêm quy đổi: ô VTextField, câu "Sẽ lưu ở dạng chữ thường: …", TextButton "Huỷ" xám + VButton "Lưu" / "Thêm" canh phải.
  * Chân "Lưu thay đổi" chỉ đóng màn — mọi thay đổi đã lưu ngay khi bấm "Lưu" / "Thêm".
  */
-export function unitsPage(s, v) {
+/** Thân màn đơn vị (dùng chung trang iPhone và hộp thoại web): [thẻ ĐVT cơ sở, thẻ quy đổi]. */
+export function unitsCards(s) {
   const has = !!s.base;
   let baseCard;
   if (s.editBase) {
@@ -186,7 +203,12 @@ export function unitsPage(s, v) {
       : outlineAdd('Thêm đơn vị quy đổi');
     conv = `${list}${gap(16)}${form}`;
   }
-  const body = `<div class="t2-subscroll">${card(`<p class="t2-caps">ĐƠN VỊ CƠ SỞ</p>${gap(12)}${baseCard}`)}${gap(16)}${card(`<p class="t2-caps">ĐƠN VỊ QUY ĐỔI (${s.units.length})</p>${gap(12)}${conv}`)}</div>`;
+  return [card(`<p class="t2-caps">ĐƠN VỊ CƠ SỞ</p>${gap(12)}${baseCard}`), card(`<p class="t2-caps">ĐƠN VỊ QUY ĐỔI (${s.units.length})</p>${gap(12)}${conv}`)];
+}
+
+export function unitsPage(s, v) {
+  const [baseC, convC] = unitsCards(s);
+  const body = `<div class="t2-subscroll">${baseC}${gap(16)}${convC}</div>`;
   const en = unitsSaveEnabled({ persisted: s.persisted, editingBase: s.editBase, input: s.baseInput || '', base: s.base || '' });
   return withToast(page(v, { title: 'Đơn vị đo lường', subtitle: PRODUCT, body, bottomBar: formBar({ enabled: en }) }), v, s.toast);
 }
@@ -264,7 +286,8 @@ export const priceBandsState = (k) => ({
  * VPageScaffold("Khung giá bán", subtitle — cùng tiêu đề với SP-12). Thân đệm 16: ô "Giá cơ sở / 1 hộp" | giá H4 bold; khe 16; ô (bo 8) VChoiceList "Cách tính"
  * 3 lựa chọn có mô tả; khe 16; ô chi tiết theo cách tính. Chữ trong các section dùng Text() không màu (màu chữ mặc định).
  */
-export function editBandPage(s, v) {
+/** Các phần của màn sửa khung giá (dùng chung trang iPhone và hộp thoại web): { base, choices, choiceList, detail }. */
+export function editBandParts(s) {
   const base = 80000;
   const choices = [['storeRule', 'Theo khung giá cửa hàng', 'Tự động áp dụng khung giá cửa hàng.'], ['customConfig', 'Tự động riêng theo cấu hình', 'Tự động tính giá theo cấu hình của sản phẩm.'], ['manual', 'Nhập thủ công', 'Tự nhập giá cho đơn vị này.']];
   const choiceList = `<span class="t2-label">Cách tính</span>${choices.map(([k, l, h]) => `<div class="t2-choice2"><span class="t2-radio${s.type === k ? ' is-on' : ''}"></span><span><b>${esc(l)}</b><small>${esc(h)}</small></span></div>`).join('')}`;
@@ -279,6 +302,11 @@ export function editBandPage(s, v) {
     const mrow = (l, val) => `<div class="t2-moneyrow"><span>${esc(l)}</span><span>${input({ value: val, suffix: suffixText('đ') })}</span></div>`;
     detail = `<p class="t2-small">Nhập giá thủ công</p>${gap(16)}${mrow('Giá niêm yết', '125.000')}${gap(16)}${mrow('Giá sàn', '110.000')}${gap(16)}<div class="t2-notebox">Giá sẽ không tự cập nhật khi Giá cơ sở thay đổi.</div>`;
   }
+  return { base, choices, choiceList, detail };
+}
+
+export function editBandPage(s, v) {
+  const { base, choiceList, detail } = editBandParts(s);
   const body = `<div class="t2-subscroll"><div class="t2-box8 t2-box8--row"><span><b>Giá cơ sở</b>${gap(4)}<small>1 hộp</small></span><strong>${esc(money(base))}</strong></div>${gap(16)}<div class="t2-box8">${choiceList}</div>${gap(16)}<div class="t2-box8">${detail}</div></div>`;
   return withToast(page(v, { title: 'Khung giá bán', subtitle: PRODUCT, body, bottomBar: formBar({ enabled: s.dirty }) }), v, s.toast);
 }
