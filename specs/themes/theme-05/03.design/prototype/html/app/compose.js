@@ -95,7 +95,7 @@ function suggestion(p) {
  * Menu nổi dưới ô tìm (MenuAnchor, lệch xuống 8): rộng = cả hàng (ô tìm + nút quét); viền borderStrong, bo 12, bóng e1, cao ≤ 350.
  * Kết quả: tối đa 4 thẻ, VDivider giữa, mỗi thẻ trong đệm 8. Rỗng / lỗi: VPagePadding dọc 40 + VEmptyState đệm 8.
  */
-function searchMenu(kind) {
+export function searchMenu(kind) {
   let inner = '';
   if (kind === 'results') inner = PRODUCTS.map((p) => `<div class="t5-menu__item">${suggestion(p)}</div>`).join('<hr class="t5-divider">');
   if (kind === 'empty') inner = `<div class="t5-menu__pad">${emptyState({ header: [emptyMedia('search'), emptyTitle('Không tìm thấy sản phẩm'), emptyDesc('Thử tên, SKU hoặc barcode khác.')], fill: false, cls: 't5-empty--p8' })}</div>`;

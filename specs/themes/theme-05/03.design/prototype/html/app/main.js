@@ -3,23 +3,33 @@
 // Khung: /sales/drafts + /sales/compose nằm trong TypedShellRoute riêng của Sales (SalesDraftListScope), mọi /sales/* khác là GoRoute cấp gốc
 // → đều NGOÀI StoreShell (không thanh bên / thanh dưới); chỉ /orders (SG-08, đợt 3) nằm trong khung (shared/shell.js insideShell). Sheet là showVBottomSheet / showModalBottomSheet
 // (root navigator) → phủ cả màn; web: sheet đáy rộng ≤ 640 canh giữa.
-import { DEVICE, renderShell } from '../shared/shell.js';
+import { DESKTOP, DEVICE, renderShell } from '../shared/shell.js';
 import { SCREENS } from './cases.js';
 import { bottomSheet } from './ds.js';
 import { DRAFTS } from './data.js';
 import { discardSheet, draftListPage, draftToast } from './drafts.js';
+import { webDiscardDialog, webDraftListPage, webDraftToast } from './drafts-web.js';
 import { composePage, composeToast, leaveSheet, qtyKeypad } from './compose.js';
+import { webComposePage, webComposeToast, webLeaveDialog, webUnitDialog } from './compose-web.js';
+import { webCustomerDialog, webPriceDialog, webQuickCreateDialog } from './sheets-web.js';
 import {
   customerSheet, customerSheetHeight, duplicateSheet, priceAdjustSheet, priceConfirmSheet, priceKeypad, quickCreateSheet, quickDiscardSheet,
   unitSheet, unitSheetHeight,
 } from './sheets.js';
 import { cashKeypad, checkoutInvalidPage, checkoutPage, finalizeSheet } from './checkout.js';
+import { webCheckoutInvalidPage, webCheckoutPage, webCheckoutToast, webFinalizeDialog } from './checkout-web.js';
 import { receiptActionSheet, receiptPreviewPage, resultPage, resultToast } from './result.js';
+import { webReceiptDialog, webResultPage, webResultToast } from './result-web.js';
 import { filterSheet, orderListPage } from './orders.js';
+import { webOrderFilterPanel, webOrderListPage } from './orders-web.js';
+import { webCancelDialog, webDetailPage, webDetailToast } from './detail-web.js';
+import { webHistoryDialog, webPaymentDialog, webReturnListDialog } from './subpages-web.js';
 import { DETAIL_STATES, actionsSheet, cancelSheet, detailPage, detailStatusPage, detailToast } from './detail.js';
 import { historyPage, paymentDebtPage, returnListPage } from './subpages.js';
 import { confirmSheet, createPage, discardSheet as returnDiscardSheet, pickerSheet, receivableChangedDialog, settlePage } from './returns.js';
 import { RETURN_SLIP_COPY } from './result.js';
+import { webReturnDetailDialog, webReturnResultPage, webSlipDialog } from './returnview-web.js';
+import { webCreatePage, webReturnDiscardDialog, webSettleConfirmDialog, webSettlePage } from './returns-web.js';
 import { resultPage as returnResultPage, returnDetailPage, returnDetailToast, slipPreviewPage } from './returnview.js';
 
 /** Trạng thái ban đầu của một ca. */
@@ -56,47 +66,66 @@ const DETAIL_TOASTS = {
   'toast-receipt': ['paid-end', 'danger', 'Thao tác phiếu thất bại', 'Dịch vụ phiếu tạm thời không khả dụng. Vui lòng thử lại.'],
 };
 
+/** SG-02: web ≥ 1024 vẽ hai cột đã chốt (compose-web.js, 2026-12-01); iPhone / cửa sổ hẹp giữ compose.js. */
+function composeFor(state, v, { toast: t } = {}) {
+  if (v.width >= DESKTOP) return webComposePage(state, { toastHtml: t ? webComposeToast(...t) : '' });
+  return composePage(state, v, { toastHtml: t ? composeToast(v, ...t) : '' });
+}
+
 function composeCase(v) {
   const t = COMPOSE_TOASTS[v.state];
-  if (t) return composePage(t[0], v, { toastHtml: composeToast(v, t[1], t[2], t[3]) });
-  return composePage(v.state, v);
+  if (t) return composeFor(t[0], v, { toast: t.slice(1) });
+  return composeFor(v.state, v);
 }
 
 export function renderView(v) {
   let page = '';
   let overlay = '';
-  const filled = () => composePage('filled', v);
+  const filled = () => composeFor('filled', v);
   switch (v.screen) {
     case 'drafts': {
+      // SG-01: web ≥ 1024 vẽ bảng đã chốt (drafts-web.js, 2026-12-01); iPhone / cửa sổ hẹp giữ drafts.js.
       const t = DRAFT_TOASTS[v.state];
-      page = t ? draftListPage('loaded', v, { toastHtml: draftToast(v, t[0], t[1], t[2]) }) : draftListPage(v.state, v);
+      if (v.width >= DESKTOP) page = webDraftListPage(v.state, { toastHtml: t ? webDraftToast(t[0], t[1], t[2]) : '' });
+      else page = t ? draftListPage('loaded', v, { toastHtml: draftToast(v, t[0], t[1], t[2]) }) : draftListPage(v.state, v);
       break;
     }
     case 'draft-sheet':
-      page = draftListPage('loaded', v);
-      overlay = bottomSheet(discardSheet(DRAFTS[3]), { label: 'Xóa đơn nháp' });
+      // Web: hộp xác nhận giữa màn trên bảng (drafts-web.js, chốt 2026-12-01); iPhone giữ sheet đáy.
+      page = v.width >= DESKTOP ? webDraftListPage('loaded') : draftListPage('loaded', v);
+      overlay = v.width >= DESKTOP ? webDiscardDialog(DRAFTS[3]) : bottomSheet(discardSheet(DRAFTS[3]), { label: 'Xóa đơn nháp' });
       break;
     case 'compose': page = composeCase(v); break;
     case 'compose-sheet':
       page = filled();
-      overlay = v.state === 'leave' ? bottomSheet(leaveSheet(), { label: 'Đơn có thay đổi chưa lưu' }) : qtyKeypad();
+      // Web: "Đơn có thay đổi chưa lưu" là hộp giữa màn (compose-web.js, chốt 2026-12-01); iPhone giữ sheet đáy.
+      if (v.state === 'leave') overlay = v.width >= DESKTOP ? webLeaveDialog() : bottomSheet(leaveSheet(), { label: 'Đơn có thay đổi chưa lưu' });
+      // Web không có bàn phím số lượng (bỏ qua Live 2026-12-01): gõ thẳng vào ô số lượng của dòng pate (6 Lon).
+      else if (v.width >= DESKTOP) page = webComposePage('filled', { editQty: 'l2' });
+      else overlay = qtyKeypad();
       break;
     case 'unit':
       page = filled();
-      overlay = bottomSheet(unitSheet(v.state === 'other' ? 1 : 0), { label: 'Chọn đơn vị bán', height: unitSheetHeight(v) });
+      // Web: hộp giữa màn (compose-web.js, chốt 2026-12-01); iPhone giữ sheet đáy cao 1/3 màn.
+      overlay = v.width >= DESKTOP ? webUnitDialog(v.state === 'other' ? 1 : 0) : bottomSheet(unitSheet(v.state === 'other' ? 1 : 0), { label: 'Chọn đơn vị bán', height: unitSheetHeight(v) });
       break;
     case 'customer':
       page = filled();
-      overlay = bottomSheet(customerSheet(v.state), { label: 'Chọn khách hàng', height: customerSheetHeight(v) });
+      // Web: hộp 560 giữa màn (sheets-web.js, chốt 2026-12-01); iPhone giữ sheet đáy 72% màn.
+      overlay = v.width >= DESKTOP ? webCustomerDialog(v.state) : bottomSheet(customerSheet(v.state), { label: 'Chọn khách hàng', height: customerSheetHeight(v) });
       break;
     case 'quick-create':
       page = filled();
+      // Web: hộp 600 hai cột (sheets-web.js, chốt 2026-12-01); hộp "Bỏ thay đổi?" / "Trùng SĐT" chồng lên. iPhone giữ sheet đáy.
+      if (v.width >= DESKTOP) { overlay = webQuickCreateDialog(v.state); break; }
       if (v.state === 'discard') overlay = bottomSheet(quickCreateSheet('filled'), { label: 'Tạo nhanh khách hàng' }) + bottomSheet(quickDiscardSheet(), { label: 'Bỏ thay đổi chưa lưu', tone: 'danger' });
       else if (v.state === 'duplicate') overlay = bottomSheet(quickCreateSheet('submitting'), { label: 'Tạo nhanh khách hàng' }) + bottomSheet(duplicateSheet(), { label: 'Có thể khách hàng đã tồn tại' });
       else overlay = bottomSheet(quickCreateSheet(v.state), { label: 'Tạo nhanh khách hàng' });
       break;
     case 'price':
       page = filled();
+      // Web: hộp 520 (sheets-web.js, chốt 2026-12-01), không bàn phím số; xác nhận dưới sàn / ghi đè chồng lên. iPhone giữ sheet + bàn phím.
+      if (v.width >= DESKTOP) { overlay = webPriceDialog(v.state); break; }
       if (v.state === 'keypad') overlay = bottomSheet(priceAdjustSheet('default')) + priceKeypad('money');
       else if (v.state === 'keypad-percent') overlay = bottomSheet(priceAdjustSheet('percent')) + priceKeypad('percent');
       else if (v.state === 'confirm-below') overlay = bottomSheet(priceConfirmSheet('below'), { label: 'Xác nhận giá dưới sàn' });
@@ -105,45 +134,92 @@ export function renderView(v) {
       break;
     case 'checkout': {
       const t = CHECKOUT_TOASTS[v.state];
+      // SG-06 web ≥ 1024: hai cột (checkout-web.js, chốt 2026-12-01); iPhone giữ checkout.js.
+      if (v.width >= DESKTOP) {
+        if (v.state === 'invalid') page = webCheckoutInvalidPage();
+        else page = t ? webCheckoutPage('cash', { toastHtml: webCheckoutToast(t[0], t[1], t[2]) }) : webCheckoutPage(v.state);
+        break;
+      }
       if (v.state === 'invalid') page = checkoutInvalidPage(v);
       else page = t ? checkoutPage('cash', v, { toastHtml: composeToast(v, t[0], t[1], t[2]) }) : checkoutPage(v.state, v);
       break;
     }
     case 'checkout-sheet':
+      // Web: "Hoàn tất đơn?" là hộp nhỏ giữa màn; không bàn phím số (ca keypad = ô tiền mặt đang gõ).
+      if (v.width >= DESKTOP) {
+        page = webCheckoutPage(v.state === 'finalize-debt' ? 'debt-dated' : 'cash', { focusCash: v.state === 'keypad' });
+        overlay = v.state === 'keypad' ? '' : webFinalizeDialog();
+        break;
+      }
       page = checkoutPage(v.state === 'finalize-debt' ? 'debt-dated' : 'cash', v);
       overlay = v.state === 'keypad' ? cashKeypad() : bottomSheet(finalizeSheet(), { label: 'Xác nhận hoàn tất đơn' });
       break;
     case 'result':
+      // SG-07 web ≥ 1024: phiếu giữa trang (result-web.js, chốt 2026-12-01); iPhone giữ result.js.
+      if (v.width >= DESKTOP) {
+        page = v.state === 'toast-pdf-error' ? webResultPage('paid', { toastHtml: webResultToast('danger', 'Thao tác PDF thất bại', 'Exception: Không thể tạo phiếu bán hàng.') }) : webResultPage(v.state);
+        break;
+      }
       page = v.state === 'toast-pdf-error'
         ? resultPage('paid', v, { toastHtml: resultToast(v, 'danger', 'Thao tác PDF thất bại', 'Exception: Không thể tạo phiếu bán hàng.') })
         : resultPage(v.state, v);
       break;
     case 'result-sheet':
+      // Web: không còn sheet "Phiếu bán hàng" — 3 nút Xem / In / Chia sẻ hiện sẵn trên dòng phiếu.
+      if (v.width >= DESKTOP) { page = webResultPage('paid'); break; }
       page = resultPage('paid', v);
       overlay = bottomSheet(receiptActionSheet(), { title: 'Phiếu bán hàng' });
       break;
-    case 'receipt': page = receiptPreviewPage(v.state, v); break;
+    case 'receipt':
+      // Web: không có trang xem trước (chỉ điện thoại) — hộp 900 trên trang Kết quả (result-web.js, chốt 2026-12-01).
+      if (v.width >= DESKTOP) { page = webResultPage(v.state === 'debt' || v.state === 'walk-in' ? v.state : 'paid'); overlay = webReceiptDialog(v.state); break; }
+      page = receiptPreviewPage(v.state, v);
+      break;
     // đợt 3 — SG-08 trong khung; sheet lọc nằm trong page (navigator lồng của ShellRoute), không phải overlay của khung.
-    case 'orders': page = orderListPage(v.state, v); break;
+    // SG-08 web ≥ 1024: bảng đủ ngang + bảng lọc nổi (orders-web.js, chốt 2026-12-01); iPhone giữ orders.js + sheet lọc.
+    case 'orders': page = v.width >= DESKTOP ? webOrderListPage(v.state) : orderListPage(v.state, v); break;
     case 'orders-filter':
+      if (v.width >= DESKTOP) { page = webOrderListPage('loaded', { panel: webOrderFilterPanel(v.state === 'selected' ? [1, 1, 2, 1, 1] : undefined) }); break; }
       page = orderListPage('loaded', v, { sheet: bottomSheet(filterSheet(v.state === 'selected' ? [1, 1, 2, 1, 1] : undefined), { label: 'Bộ lọc đơn hàng' }) });
       break;
     case 'detail': {
       const t = DETAIL_TOASTS[v.state];
+      // SG-09 web ≥ 1024: hộp 900 trên bảng Đơn hàng (detail-web.js, chốt 2026-12-01); iPhone giữ trang detail.js.
+      if (v.width >= DESKTOP) { page = t ? webDetailPage(t[0], { toastHtml: webDetailToast(t[1], t[2], t[3]) }) : webDetailPage(v.state); break; }
       if (t) page = detailPage(t[0], v, { toastHtml: detailToast(v, t[1], t[2], t[3]) });
       else if (DETAIL_STATES.includes(v.state)) page = detailPage(v.state, v);
       else page = detailStatusPage(v.state, v);
       break;
     }
     case 'detail-sheet':
+      // Web: không còn sheet "Thao tác" (nút hiện sẵn ở chân hộp); "Phiếu bán hàng" → hộp xem phiếu chồng lên.
+      if (v.width >= DESKTOP) { page = webDetailPage(v.state === 'actions-unpaid' ? 'unpaid' : 'paid', { over: v.state === 'receipt' ? webReceiptDialog('paid').replace('t5pv-scrim', 't5pv-scrim t5qc-scrim--top') : '' }); break; }
       page = detailPage(v.state === 'actions-unpaid' ? 'unpaid' : 'paid', v);
       if (v.state === 'receipt') overlay = bottomSheet(receiptActionSheet(), { title: 'Phiếu bán hàng' });
       else overlay = bottomSheet(actionsSheet({ canCancel: v.state === 'actions-unpaid' }), { title: 'Thao tác' });
       break;
-    case 'payment-debt': page = paymentDebtPage(v.state, v); break;
-    case 'history': page = historyPage(v.state, v); break;
-    case 'returns-list': page = returnListPage(v.state, v); break;
+    case 'payment-debt':
+      // SG-09b web: hộp 600 chồng lên hộp chi tiết (subpages-web.js, chốt 2026-12-01); iPhone giữ trang con.
+      if (v.width >= DESKTOP) { page = webDetailPage({ debt: 'unpaid', offset: 'unpaid', returned: 'returned-after' }[v.state] || 'paid', { over: webPaymentDialog(v.state) }); break; }
+      page = paymentDebtPage(v.state, v);
+      break;
+    case 'history':
+      // SG-09c web: hộp 600 chồng lên chi tiết, mới nhất trước (subpages-web.js, chốt 2026-12-01); iPhone giữ trang con.
+      if (v.width >= DESKTOP) { page = webDetailPage({ returned: 'returned-after', cancelled: 'cancelled' }[v.state] || 'paid', { over: webHistoryDialog(v.state) }); break; }
+      page = historyPage(v.state, v);
+      break;
+    case 'returns-list':
+      // SG-09d web: hộp 600 dạng bảng chồng lên chi tiết (subpages-web.js, chốt 2026-12-01); iPhone giữ trang con.
+      if (v.width >= DESKTOP) { page = webDetailPage('returned-after', { over: webReturnListDialog(v.state) }); break; }
+      page = returnListPage(v.state, v);
+      break;
     case 'cancel': {
+      if (v.width >= DESKTOP) {
+        // SG-10 web: hộp "Hủy đơn hàng?" chồng lên hộp chi tiết; toast lỗi nằm dưới lớp hộp như Flutter.
+        const tw = v.state === 'toast-failed' ? webDetailToast('warning', 'Không thể huỷ đơn', 'Đơn đã có phiếu đổi/trả, không thể hủy.') : '';
+        page = webDetailPage('unpaid', { toastHtml: tw, over: webCancelDialog({ reason: v.state === 'default' ? '' : 'Khách đặt nhầm, sẽ lên đơn mới', submitting: v.state === 'submitting' }) });
+        break;
+      }
       // VToast = SnackBar của Scaffold trang chi tiết; route sheet không có Scaffold → toast nằm DƯỚI lớp phủ và sau sheet.
       const toastHtml = v.state === 'toast-failed' ? detailToast(v, 'warning', 'Không thể huỷ đơn', 'Đơn đã có phiếu đổi/trả, không thể hủy.').replace('class="t5-toast ', 'class="t5-toast t5-toast--under ') : '';
       page = detailPage('unpaid', v, { toastHtml });
@@ -151,30 +227,50 @@ export function renderView(v) {
       break;
     }
     // đợt 4 — đổi / trả (mọi route ngoài khung)
-    case 'return-create': page = createPage(v.state, v); break;
+    // SG-12 web ≥ 1024: hai cột (returns-web.js, chốt 2026-12-01); chọn hàng đổi = menu dưới ô tìm, "Bỏ thay đổi?" = hộp nhỏ. iPhone giữ returns.js.
+    case 'return-create': page = v.width >= DESKTOP ? webCreatePage(v.state) : createPage(v.state, v); break;
     case 'return-create-sheet':
+      if (v.width >= DESKTOP) {
+        page = v.state === 'discard' ? webCreatePage('exchange', { over: webReturnDiscardDialog() }) : webCreatePage('return-only', { picker: v.state.replace('picker-', '').replace('picker', 'ready') });
+        break;
+      }
       page = createPage(v.state === 'discard' ? 'exchange' : 'return-only', v);
       overlay = v.state === 'discard'
         ? bottomSheet(returnDiscardSheet(), { label: 'Bỏ thay đổi?' })
         : bottomSheet(pickerSheet(v.state.replace('picker-', '').replace('picker', 'ready')), { title: 'Chọn hàng đổi', height: 480 });
       break;
-    case 'return-settle': page = settlePage(v.state, v); break;
+    // SG-13 web ≥ 1024: hai cột (returns-web.js, chốt 2026-12-01); xác nhận / công nợ thay đổi là hộp chồng lên. iPhone giữ returns.js.
+    case 'return-settle': page = v.width >= DESKTOP ? webSettlePage(v.state) : settlePage(v.state, v); break;
     case 'return-settle-sheet':
+      if (v.width >= DESKTOP) {
+        if (v.state === 'receivable-changed') { page = webSettlePage('refund-offset'); overlay = receivableChangedDialog(); }
+        else page = webSettlePage(v.state === 'confirm-offset' ? 'refund-offset' : 'collect-dated', { over: webSettleConfirmDialog(v.state === 'confirm-offset' ? 'offset' : 'collect') });
+        break;
+      }
       if (v.state === 'receivable-changed') { page = settlePage('refund-offset', v); overlay = receivableChangedDialog(); }
       else {
         page = settlePage(v.state === 'confirm-offset' ? 'refund-offset' : 'collect-dated', v);
         overlay = bottomSheet(confirmSheet(v.state === 'confirm-offset' ? 'offset' : 'collect'), { label: 'Xác nhận đổi/trả' });
       }
       break;
-    case 'return-result': page = returnResultPage(v.state, v); break;
+    // SG-14 web ≥ 1024: phiếu giữa trang (returnview-web.js, chốt 2026-12-01); iPhone giữ returnview.js.
+    case 'return-result': page = v.width >= DESKTOP ? webReturnResultPage(v.state) : returnResultPage(v.state, v); break;
     case 'return-detail':
+      // SG-15 web: hộp 640 chồng lên chi tiết đơn trên bảng Đơn hàng (returnview-web.js, chốt 2026-12-01); iPhone giữ trang.
+      if (v.width >= DESKTOP) { page = webDetailPage('returned-after', { over: webReturnDetailDialog(v.state === 'toast-pdf' ? 'collect' : v.state), toastHtml: v.state === 'toast-pdf' ? webDetailToast('danger', 'Xuất PDF thất bại', 'Exception: Unable to load asset: "packages/c45_design_system/assets/fonts/ttf_Inter/Inter-Regular.ttf".') : '' }); break; }
       page = v.state === 'toast-pdf' ? returnDetailPage('collect', v, { toastHtml: returnDetailToast(v) }) : returnDetailPage(v.state, v);
       break;
     case 'return-detail-sheet':
+      // Web: không còn sheet "Phiếu đổi/trả" — 3 nút hiện sẵn ở chân hộp chi tiết phiếu.
+      if (v.width >= DESKTOP) { page = webDetailPage('returned-after', { over: webReturnDetailDialog('collect') }); break; }
       page = returnDetailPage('collect', v);
       overlay = bottomSheet(receiptActionSheet(RETURN_SLIP_COPY), { title: 'Phiếu đổi/trả' });
       break;
-    case 'return-slip': page = slipPreviewPage(v.state, v); break;
+    case 'return-slip':
+      // SG-16b web: không có trang xem trước (chỉ điện thoại) — hộp 900 chồng lên Chi tiết phiếu đổi/trả (returnview-web.js, chốt 2026-12-01).
+      if (v.width >= DESKTOP) { page = webDetailPage('returned-after', { over: webReturnDetailDialog(v.state === 'refund' ? 'refund' : 'collect') + webSlipDialog(v.state) }); break; }
+      page = slipPreviewPage(v.state, v);
+      break;
     default: break;
   }
   return renderShell({ device: v.device, width: v.width, height: v.height, location: v.location, orgName: 'Mosaic Retail Demo', overlay }, page);

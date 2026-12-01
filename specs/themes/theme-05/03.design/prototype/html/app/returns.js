@@ -195,10 +195,11 @@ const CANDIDATES = [
   { id: 'o22', code: 'DH-000122', outstanding: 120000, due: '2026-11-30' },
 ];
 
-const SETTLE = {
+export const SETTLE = {
   collect: { kind: 'collect', collect: 23000, settled: 23000, ret: 125000, exc: 148000 },
   'collect-partial': { kind: 'collect', collect: 23000, settled: 10000, ret: 125000, exc: 148000 },
   'collect-dated': { kind: 'collect', collect: 23000, settled: 10000, due: '30/11/2026', ret: 125000, exc: 148000, expanded: true },
+  'collect-bank': { kind: 'collect', collect: 23000, settled: 23000, ret: 125000, exc: 148000, method: 'bank' },
   'walk-in': { kind: 'collect', collect: 23000, settled: 23000, ret: 125000, exc: 148000, walkIn: true },
   zero: { kind: 'zero', ret: 125000, exc: 125000, expanded: true },
   refund: { kind: 'entitled', entitled: 95000, ret: 95000, exc: 0, reduceOwnDebt: 0, candidates: [] },
@@ -227,7 +228,7 @@ function collectCard(c) {
   return `${highlight('Phải thu thêm', c.collect)}${gap(16)}<p class="t5-bold">Khách thanh toán ngay</p>${gap(8)}
     ${input({ value: money(c.settled).replace('đ', ''), suffix: suffixText('đ'), disabled: !!c.walkIn })}
     ${c.walkIn ? `${gap(4)}<p class="t5-small">Thu đủ, không phát sinh công nợ.</p>` : ''}${gap(16)}
-    <p class="t5-bold">Phương thức thu</p>${gap(8)}${segmented(['Tiền mặt', 'Chuyển khoản'], 0)}${gap(24)}
+    <p class="t5-bold">Phương thức thu</p>${gap(8)}${segmented(['Tiền mặt', 'Chuyển khoản'], c.method === 'bank' ? 1 : 0)}${gap(24)}
     ${amountRow('Công nợ phát sinh', money(outstanding))}${due}`;
 }
 
@@ -239,7 +240,7 @@ function planCard(c) {
 }
 
 /** SalesReturnEntitledSettlement (TH-06 EP-03): dòng phụ labelDefault w600 (đệm 16/12), "Khách được hưởng" + số 28 xanh + meta; khối chia (thanh 8 + dòng chấm); [CẤN TRỪ VÀO ĐƠN KHÁC]. */
-function entitledBody(c, plan) {
+export function entitledBody(c, plan) {
   const segs = [['own', plan.reduceOwnDebt], ['offset', plan.offsetTotal], ['refund', plan.refund]].filter(([, val]) => val > 0);
   const flowRow = (k, label, value, note = '') => `<div class="t5-flow__row"><span class="t5-flow__dot t5-flow__dot--${k}"></span><span class="t5-grow"><span class="t5-flow__l">${esc(label)}</span>${note ? `<span class="t5-flow__n">${esc(note)}</span>` : ''}</span><b class="t5-flow__v">${esc(value)}</b></div>`;
   const offsetRow = (cd) => {

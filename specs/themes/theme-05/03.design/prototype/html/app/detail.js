@@ -139,7 +139,7 @@ function cancelReasonCard(kind, c) {
 
 // ---------------------------------------------------------------- ca
 
-const CASES = {
+export const CASES = {
   paid: {},
   'paid-end': { scrollEnd: true },
   unpaid: { order: 'o2' },

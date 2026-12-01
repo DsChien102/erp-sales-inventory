@@ -30,7 +30,7 @@ export function transactionLabel(tx) {
 /** SalesAmountHighlightRow (đệm 12, bo 8, không viền): nhãn labelDefault 14/20 w600 + số labelDefaultMono theo tone. SalesLabelHighlightRow (Trạng thái / Hẹn): bodyDefault + bodyDefaultMono. */
 const amountRow = (label, value, tone = 'primary', { body = false } = {}) => `<div class="t5-hlr t5-hlr--${tone}${body ? ' t5-hlr--body' : ''}"><span>${esc(label)}</span><b>${esc(typeof value === 'number' ? money(value) : value)}</b></div>`;
 
-const PAY = {
+export const PAY = {
   paid: { order: 'DH-000130', customer: 'Nguyễn Văn Hùng', status: 'fullyPaid', total: 441000, cash: 441000, bank: 0, paid: 441000, outstanding: 0, tx: [{ kind: 'collection', method: 'cash', amount: 441000 }] },
   debt: { order: 'DH-000129', customer: 'Trần Thị Mai', status: 'unpaid', total: 441000, cash: 0, bank: 0, paid: 0, outstanding: 441000, due: '05/12/2026', tx: [] },
   partial: {
@@ -89,7 +89,7 @@ export function paymentDebtPage(state, v) {
  * return_exchange_completed.v1, sales_order_cancellation_confirmed.v1 + sales_order_cancelled.v1 (cả hai → "Hủy đơn hàng"),
  * sales_reporting_cancellation_recorded.v1 (không có trong bảng dịch → hiện mã thô). Không có sự kiện tạo / in / chia sẻ phiếu.
  */
-const HISTORY = {
+export const HISTORY = {
   default: [
     ['Hoàn tất đơn hàng', null, 'Phạm Thu Hà', '22/11/2026 10:32'],
     ['Ghi nhận thanh toán', 441000, 'Phạm Thu Hà', '22/11/2026 10:32'],
@@ -108,7 +108,7 @@ const HISTORY = {
   ],
 };
 export const HISTORY_STATES = Object.keys(HISTORY);
-const HISTORY_CTX = { default: 'DH-000130 · Nguyễn Văn Hùng', returned: 'DH-000130 · Nguyễn Văn Hùng', cancelled: 'DH-000126 · Đại lý Thuốc thú y Minh Tâm' };
+export const HISTORY_CTX = { default: 'DH-000130 · Nguyễn Văn Hùng', returned: 'DH-000130 · Nguyễn Văn Hùng', cancelled: 'DH-000126 · Đại lý Thuốc thú y Minh Tâm' };
 
 /** _SalesTimelineText.displayActorName: rỗng / UUID / "Không rõ" / "unknown" → tên người bán của đơn, không có → "Nhân viên". */
 export function displayActorName(name, fallback = null) {
@@ -137,7 +137,7 @@ export function historyPage(state, v) {
 
 // ---------------------------------------------------------------- SG-09d
 
-const SLIPS_TWO = [
+export const SLIPS_TWO = [
   { id: 'r2', number: 'DT-000014', type: 'Đổi/trả', at: '26/11/2026 14:02', status: 'Hoàn tất', diff: 23000 },
   ...RETURN_SLIPS,
 ];
