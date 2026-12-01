@@ -2,6 +2,13 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-30T09:48:15.586Z",
+        "reason": "DESIGN.md pins Inter as the Mosaic Retail font; project keeps it across all prototypes"
+      }
+    ]
   }
 }
