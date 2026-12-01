@@ -71,7 +71,7 @@ export function formState(state) {
 const backArrow = () => iconBox({ ic: 'arrowLeft', size: 40, iconSize: 20, cls: 't4-ibox--clear t4-backbox' });
 
 /** PriceRuleFormReadinessSummary: VCard nền successBg viền success, đệm 16; hàng: nhãn bodySmall textPrimary | giá trị monoNumeric; mỗi hàng đệm dưới 8. */
-function summaryCard(f) {
+export function summaryCard(f) {
   const floor = f.floorHidden ? null : f.floor;
   const rows = [];
   if (f.list != null) rows.push(['Giá hiện tại', money(f.list), '']);
@@ -82,7 +82,7 @@ function summaryCard(f) {
 }
 
 /** PriceRuleFormIdentityCard (sửa): VCard đệm 12; avatar 40 (chữ 16) + tên w600 + **customerId (UUID)** bodySmall; khe 16; "Sản phẩm" | giá trị, khe 8 (+4), "Đơn vị bán" | giá trị. */
-function identityCard(f) {
+export function identityCard(f) {
   return card(`<div class="t4-idcard">
     <div class="t4-idcard__head">${avatar(f.customer).replace('font-size:14px', 'font-size:16px')}<div><b>${esc(f.customer)}</b><span>${esc(f.customerId)}</span></div></div>
     <div class="t4-kv"><span>Sản phẩm</span><b>${esc(f.product)}</b></div>
@@ -91,12 +91,12 @@ function identityCard(f) {
 }
 
 /** PriceRuleFormLastUpdatedCard: VCard nền surfaceAlt đệm 12; VIconBox info 36 (nền surface) + "Cập nhật gần nhất" w700 / "Cập nhật bởi: …" / thời gian bodySmallMono. */
-function lastUpdatedCard(f) {
+export function lastUpdatedCard(f) {
   return card(`<div class="t4-lastupd">${iconBox({ ic: 'info', size: 36, iconSize: 18, cls: 't4-ibox--muted' })}<div><b>Cập nhật gần nhất</b><span>Cập nhật bởi: ${esc(f.updatedBy)}</span><span class="t4-mono">${esc(f.updatedAt)}</span></div></div>`, { pad: false, cls: 't4-lastupd-wrap' });
 }
 
 /** _FormWarnings: dưới sàn (VBanner warning) rồi ghi đè (VBanner info + "Xem giá riêng hiện có >" labelSmall primary); khe 16 giữa và sau. */
-function warnings(f) {
+export function warnings(f) {
   const out = [];
   if (isBelowFloor(f)) out.push(banner('warning', 'Giá riêng thấp hơn giá sàn', 'Bạn vẫn có thể lưu nếu có quyền ghi đè giá sàn.'));
   if (f.conflict || f.conflictId) {

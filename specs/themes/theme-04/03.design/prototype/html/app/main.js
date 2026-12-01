@@ -2,12 +2,17 @@
 // Vẽ y nguyên Flutter hiện tại (không thiết kế lại) để người dùng rà bằng impeccable. Nguồn Dart ghi ở đầu từng file màn.
 // Khung: mọi route /pricing/* là GoRoute cấp gốc, nằm NGOÀI ShellRoute(StoreShell) → không thanh bên (web) / thanh dưới (iPhone);
 // shared/shell.js insideShell('/pricing…') = false. Sheet là showVBottomSheet (root navigator) → phủ cả màn ở cả hai khổ.
-import { DEVICE, renderShell } from '../shared/shell.js';
+import { DESKTOP, DEVICE, renderShell } from '../shared/shell.js';
 import { SCREENS } from './cases.js';
 import { bottomSheet } from './ds.js';
 import { filterSheet, filterSheetState, listPage, listState, sortSheet } from './list.js';
+import { webFilterPanel, webListPage, webSortMenu } from './list-web.js';
+import { webDetailPage, webDetailToast, webDisableDialog, webReenableDialog, webReenableError, webReenableLoading } from './detail-web.js';
+import { webHistoryFilterPanel, webHistoryPage } from './history-web.js';
+import { webCustomerPick, webProductPick, webUnitPick } from './pick-web.js';
+import { webEffectiveToDialog, webLeaveDialog, webOverwriteDialog, webSaveConfirmDialog, webFormNoPermission, webFormPage, webFormStateChanged, webSaveErrorToast } from './form-web.js';
 import {
-  customerPick, effectiveToSheet, formNoPermission, formPage, formState, formStateChanged, leaveSheet, overwriteSheet,
+  customerPick, effectiveToSheet, formNoPermission, formPage, formPage as formPageFlutter, formState, formStateChanged, leaveSheet, overwriteSheet,
   productPick, saveConfirmSheet, saveErrorToast, unitPick,
 } from './form.js';
 import { actionSheet, detailPage, detailState, detailToast, disableSheet, reenableError, reenableLoading, reenableSheet } from './detail.js';
@@ -22,41 +27,58 @@ export function caseView(screen, state, device) {
   return { screen: scr.id, state: st, device: d, width: DEVICE[d].w, height: DEVICE[d].h, location: scr.route };
 }
 
+/** "Lưu thay đổi?": web hộp 2 thẻ (form-web.js, chốt 2026-12-01); iPhone sheet đáy. */
+const saveConfirmFor = (v, d) => (v.width >= DESKTOP ? webSaveConfirmDialog(d) : bottomSheet(saveConfirmSheet(d), { label: 'Xác nhận lưu thay đổi giá riêng' }));
+
 function formSheetCase(v) {
+  // Web ≥ 1024: trang nền là hộp thoại form (form-web.js); sheet giữ như Flutter.
+  const formPage = v.width >= DESKTOP ? (f) => webFormPage(f) : (f, vv) => formPageFlutter(f, vv);
   switch (v.state) {
-    case 'effective-to': return { page: formPage(formState('filled'), v), overlay: bottomSheet(effectiveToSheet()) };
-    case 'overwrite': return { page: formPage(formState('filled'), v), overlay: bottomSheet(overwriteSheet(), { label: 'Xác nhận tự động ghi đè giá riêng' }) };
-    case 'leave': return { page: formPage(formState('filled'), v), overlay: bottomSheet(leaveSheet(), { title: 'Rời khỏi màn hình?' }) };
-    case 'save-confirm': return { page: formPage({ ...formState('edit'), price: 99000 }, v), overlay: bottomSheet(saveConfirmSheet({ oldPrice: '105.000đ', newPrice: '99.000đ', oldTo: 'Không giới hạn', newTo: 'Không giới hạn' }), { label: 'Xác nhận lưu thay đổi giá riêng' }) };
-    case 'save-confirm-dates': return { page: formPage(formState('edit-dates'), v), overlay: bottomSheet(saveConfirmSheet({ oldPrice: '105.000đ', newPrice: '99.000đ', oldTo: 'Không giới hạn', newTo: '31/12/2026', reason: 'Điều chỉnh theo phụ lục HĐ' }), { label: 'Xác nhận lưu thay đổi giá riêng' }) };
+    case 'effective-to': return { page: formPage(formState('filled'), v), overlay: v.width >= DESKTOP ? webEffectiveToDialog() : bottomSheet(effectiveToSheet()) };
+    case 'overwrite': return { page: formPage(formState('filled'), v), overlay: v.width >= DESKTOP ? webOverwriteDialog() : bottomSheet(overwriteSheet(), { label: 'Xác nhận tự động ghi đè giá riêng' }) };
+    case 'leave': return { page: formPage(formState('filled'), v), overlay: v.width >= DESKTOP ? webLeaveDialog() : bottomSheet(leaveSheet(), { title: 'Rời khỏi màn hình?' }) };
+    case 'save-confirm': return { page: formPage({ ...formState('edit'), price: 99000 }, v), overlay: saveConfirmFor(v, { oldPrice: '105.000đ', newPrice: '99.000đ', oldTo: 'Không giới hạn', newTo: 'Không giới hạn' }) };
+    case 'save-confirm-dates': return { page: formPage(formState('edit-dates'), v), overlay: saveConfirmFor(v, { oldPrice: '105.000đ', newPrice: '99.000đ', oldTo: 'Không giới hạn', newTo: '31/12/2026', reason: 'Điều chỉnh theo phụ lục HĐ' }) };
     default: return { page: '', overlay: '' };
   }
 }
 
+/** PR-01: web ≥ 1024 vẽ bảng đã chốt (list-web.js, 2026-12-01); iPhone / cửa sổ hẹp giữ list.js. */
+const listFor = (state, v) => (v.width >= DESKTOP ? webListPage(listState(state)) : listPage(listState(state), v));
+
 export function renderView(v) {
+  const web = v.width >= DESKTOP;
   let page = '';
   let overlay = '';
   switch (v.screen) {
-    case 'list': page = listPage(listState(v.state), v); break;
-    case 'filter': page = listPage(listState('loaded'), v); overlay = bottomSheet(filterSheet(filterSheetState(v.state)), { title: 'Bộ lọc giá riêng' }); break;
-    case 'sort': page = listPage(listState('loaded'), v); overlay = bottomSheet(sortSheet()); break;
+    case 'list': page = listFor(v.state, v); break;
+    case 'filter':
+      page = listFor('loaded', v);
+      // Web ≥ 1024: bảng nổi dưới nút "Bộ lọc" (list-web.js, chốt 2026-12-01); iPhone giữ sheet đáy.
+      overlay = v.width >= DESKTOP ? webFilterPanel(filterSheetState(v.state)) : bottomSheet(filterSheet(filterSheetState(v.state)), { title: 'Bộ lọc giá riêng' });
+      break;
+    case 'sort': page = listFor('loaded', v); overlay = v.width >= DESKTOP ? webSortMenu() : bottomSheet(sortSheet()); break; // web: menu dưới nút (list-web.js, chốt 2026-12-01)
+    // Web ≥ 1024: Tạo / sửa là hộp thoại trên bảng (form-web.js, chốt 2026-12-01); iPhone giữ form.js.
     case 'form':
-      if (v.state === 'no-permission') page = formNoPermission(v, false);
+      if (web) page = v.state === 'no-permission' ? webFormNoPermission(false) : webFormPage(formState(v.state), { toastHtml: v.state === 'save-error' ? webSaveErrorToast() : '' });
+      else if (v.state === 'no-permission') page = formNoPermission(v, false);
       else page = formPage(formState(v.state), v, { toastHtml: v.state === 'save-error' ? saveErrorToast(v) : '' });
       break;
     case 'form-edit':
-      if (v.state === 'no-permission') page = formNoPermission(v, true);
+      if (web) page = v.state === 'no-permission' ? webFormNoPermission(true) : v.state === 'state-changed' ? webFormStateChanged() : webFormPage(formState(v.state));
+      else if (v.state === 'no-permission') page = formNoPermission(v, true);
       else if (v.state === 'state-changed') page = formStateChanged(v);
       else page = formPage(formState(v.state), v);
       break;
     case 'form-sheet': ({ page, overlay } = formSheetCase(v)); break;
-    case 'pick-customer': page = customerPick(v.state, v); break;
-    case 'pick-product': page = productPick(v.state, v); break;
-    case 'pick-unit': page = unitPick(v.state, v); break;
+    case 'pick-customer': page = web ? webCustomerPick(v.state) : customerPick(v.state, v); break; // web: hộp chọn trên form (pick-web.js, chốt 2026-12-01)
+    case 'pick-product': page = web ? webProductPick(v.state) : productPick(v.state, v); break; // web: hộp chọn trên form (pick-web.js, chốt 2026-12-01)
+    case 'pick-unit': page = web ? webUnitPick(v.state) : unitPick(v.state, v); break; // web: hộp chọn trên form (pick-web.js, chốt 2026-12-01)
     case 'detail': {
       const t = { 'toast-created': ['success', 'Đã tạo giá riêng thành công'], 'toast-disabled': ['success', 'Giá riêng sẽ không áp dụng cho đơn hàng mới.'], 'toast-reenable-error': ['danger', 'Vui lòng thử lại sau.'] }[v.state];
       const st = v.state === 'toast-created' ? 'applying' : v.state === 'toast-reenable-error' ? 'disabled' : v.state;
-      page = detailPage(st, v, { toastHtml: t ? detailToast(v, t[0], t[1]) : '' });
+      // Web ≥ 1024: hộp chi tiết trên bảng (detail-web.js, chốt 2026-12-01); iPhone giữ detail.js.
+      page = web ? webDetailPage(st, { toastHtml: t ? webDetailToast(t[0], t[1]) : '' }) : detailPage(st, v, { toastHtml: t ? detailToast(v, t[0], t[1]) : '' });
       break;
     }
     case 'detail-sheet': {
@@ -65,26 +87,30 @@ export function renderView(v) {
       const sheets = {
         actions: () => [on, bottomSheet(actionSheet(on.actions), { title: 'Thao tác' })],
         'actions-disabled': () => [off, bottomSheet(actionSheet(off.actions), { title: 'Thao tác' })],
-        disable: () => [on, bottomSheet(disableSheet(on), { title: 'Tắt giá riêng' })],
-        'disable-submitting': () => [on, bottomSheet(disableSheet(on, { submitting: true, reason: 'Khách tạm ngưng nhập hàng' }), { title: 'Tắt giá riêng' })],
-        'reenable-loading': () => [off, bottomSheet(reenableLoading(), { title: 'Bật lại giá riêng' })],
-        reenable: () => [off, bottomSheet(reenableSheet(off), { title: 'Bật lại giá riêng' })],
-        'reenable-below': () => [off, bottomSheet(reenableSheet(off, { mode: 'below' }), { title: 'Bật lại giá riêng' })],
-        'reenable-below-ack': () => [off, bottomSheet(reenableSheet(off, { mode: 'below', ack: true }), { title: 'Bật lại giá riêng' })],
-        'reenable-blocked': () => [off, bottomSheet(reenableSheet(off, { mode: 'blocked' }), { title: 'Bật lại giá riêng' })],
-        'reenable-error': () => [off, bottomSheet(reenableError(), { title: 'Bật lại giá riêng' })],
+        disable: () => [on, web ? webDisableDialog(on) : bottomSheet(disableSheet(on), { title: 'Tắt giá riêng' })],
+        'disable-submitting': () => [on, web ? webDisableDialog(on, { submitting: true, reason: 'Khách tạm ngưng nhập hàng' }) : bottomSheet(disableSheet(on, { submitting: true, reason: 'Khách tạm ngưng nhập hàng' }), { title: 'Tắt giá riêng' })],
+        'reenable-loading': () => [off, web ? webReenableLoading() : bottomSheet(reenableLoading(), { title: 'Bật lại giá riêng' })],
+        reenable: () => [off, web ? webReenableDialog(off) : bottomSheet(reenableSheet(off), { title: 'Bật lại giá riêng' })],
+        'reenable-below': () => [off, web ? webReenableDialog(off, { mode: 'below' }) : bottomSheet(reenableSheet(off, { mode: 'below' }), { title: 'Bật lại giá riêng' })],
+        'reenable-below-ack': () => [off, web ? webReenableDialog(off, { mode: 'below', ack: true }) : bottomSheet(reenableSheet(off, { mode: 'below', ack: true }), { title: 'Bật lại giá riêng' })],
+        'reenable-blocked': () => [off, web ? webReenableDialog(off, { mode: 'blocked' }) : bottomSheet(reenableSheet(off, { mode: 'blocked' }), { title: 'Bật lại giá riêng' })],
+        'reenable-error': () => [off, web ? webReenableError() : bottomSheet(reenableError(), { title: 'Bật lại giá riêng' })],
       };
-      const [rule, sheet] = sheets[v.state]();
-      page = detailPage(rule === off ? 'disabled' : 'applying', v);
+      const [rule, sheet0] = sheets[v.state]();
+      // Web ≥ 1024: không có sheet "Thao tác" — thao tác đã hiện sẵn ở chân hộp chi tiết (detail-web.js, chốt 2026-12-01).
+      const sheet = web && (v.state === 'actions' || v.state === 'actions-disabled') ? '' : sheet0;
+      page = web ? webDetailPage(rule === off ? 'disabled' : 'applying') : detailPage(rule === off ? 'disabled' : 'applying', v);
       overlay = sheet;
       break;
     }
-    case 'history': page = historyPage(v.state, v); break;
+    case 'history': page = web ? webHistoryPage(v.state) : historyPage(v.state, v); break; // web: hộp lịch sử trên bảng (history-web.js, chốt 2026-12-01)
     case 'history-sheet':
-      page = historyPage('loaded', v);
-      if (v.state === 'filter') overlay = bottomSheet(historyFilterSheet(), { label: 'Bộ lọc lịch sử giá riêng' });
-      else if (v.state === 'filter-selected') overlay = bottomSheet(historyFilterSheet({ type: 'Sửa giá', actor: 'Trần Minh Đức', time: '30 ngày gần đây' }), { label: 'Bộ lọc lịch sử giá riêng' });
-      else overlay = bottomSheet(activitySheet(v.state === 'activity' ? ACTIVITIES[0] : ACTIVITIES[4]), { title: 'Chi tiết hoạt động' });
+      page = web ? webHistoryPage('loaded') : historyPage('loaded', v);
+      // Web ≥ 1024: bảng nổi dưới nút Bộ lọc, không có nhóm "Người thực hiện" (history-web.js, chốt 2026-12-01).
+      if (v.state === 'filter') overlay = web ? webHistoryFilterPanel() : bottomSheet(historyFilterSheet(), { label: 'Bộ lọc lịch sử giá riêng' });
+      else if (v.state === 'filter-selected') overlay = web ? webHistoryFilterPanel({ type: 'Sửa giá', time: '30 ngày gần đây' }) : bottomSheet(historyFilterSheet({ type: 'Sửa giá', actor: 'Trần Minh Đức', time: '30 ngày gần đây' }), { label: 'Bộ lọc lịch sử giá riêng' });
+      // Web ≥ 1024: không có sheet "Chi tiết hoạt động" — bảng lịch sử đã hiện đủ (history-web.js, chốt 2026-12-01).
+      else if (!web) overlay = bottomSheet(activitySheet(v.state === 'activity' ? ACTIVITIES[0] : ACTIVITIES[4]), { title: 'Chi tiết hoạt động' });
       break;
     default: break;
   }
