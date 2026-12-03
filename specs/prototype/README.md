@@ -18,7 +18,7 @@ python3 specs/prototype/serve.py   # cổng 8760 → http://127.0.0.1:8760/ (m�
 Mỗi trang xem (trừ Theme 7 FROZEN) có link "← Mục lục". Thêm prototype mới: thêm một dòng vào `specs/index.html` và link `← Mục lục` (đường dẫn tương đối tới `specs/index.html`) vào trang xem của nó. Link chỉ chạy khi mở qua máy chủ chung này.
 
 ## Quy tắc
-- Sửa token / component dùng chung: sửa ở `shared/`. Theme 7 chưa theo, nên chạy `bash specs/prototype/shared/check-sync.sh` để biết còn lệch.
+- Sửa token / component dùng chung: sửa ở `shared/` (mọi theme, kể cả Theme 7, dùng thẳng nền chung).
 - Theme mới: tạo symlink `html/shared`, nạp CSS từ `shared/`, thêm rule riêng của theme vào file CSS của theme (đặt tên tiền tố riêng như `rc-`, `rv-`, `rw-`).
 - Không chép tay `tokens.css` / `components.css` vào theme nữa.
 

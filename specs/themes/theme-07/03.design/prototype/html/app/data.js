@@ -1,4 +1,4 @@
-// Dữ liệu mẫu Theme 7 (Kho). Sản phẩm lấy từ prototype cũ (html-legacy/app/bj01.js), chuyển sang trường của Flutter
+// Dữ liệu mẫu Theme 7 (Kho). Sản phẩm lấy từ prototype cũ (html-legacy/app/bj01.js, đã xoá 2026-12-03 — xem lịch sử git), chuyển sang trường của Flutter
 // (apps/erp/lib/features/inventory/data/stock/stock_models.dart: StockOverviewItem / StockDetail / StockLot / StockCost).
 // Mốc "hôm nay" = 01/12/2026 09:41. Hàm định dạng chép từ logic/inventory_format.dart, stock_list_page.dart, stock_provenance_sheet.dart.
 

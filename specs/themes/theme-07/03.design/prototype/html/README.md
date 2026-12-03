@@ -2,7 +2,7 @@
 
 Dựng lại ngày 2026-12-01 theo khung chung của Theme 2–5. Prototype viết bằng HTML/CSS/JS thuần (ES module, không cần build), dùng `shared/` chung (token, thanh bên web, thanh dưới iPhone). Nó vẽ **đúng Flutter hiện tại** (`apps/erp/lib/features/inventory`, các plan G5 đã xong), ở cả iPhone 390 và Web 1280. Người dùng sẽ chỉnh bản web từng màn qua Impeccable Live, giống T4/T5: màn nào chốt thì tách thành `app/*-web.js`.
 
-Bản cũ (harness "UI/UX Review" v5.28, không dùng nền chung) chuyển sang [`../html-legacy/`](../html-legacy/README.md) và đang FROZEN. Bản này chỉ lấy dữ liệu mẫu từ bản cũ; chữ, thứ tự và số đo lấy từ Dart.
+Bản cũ (harness "UI/UX Review" v5.28, không dùng nền chung) đã xoá ngày 2026-12-03 — xem lịch sử git (`html-legacy/`, tới commit e645b5b52). Bản này chỉ lấy dữ liệu mẫu từ bản cũ; chữ, thứ tự và số đo lấy từ Dart.
 
 ## Khung (app_router.dart)
 
