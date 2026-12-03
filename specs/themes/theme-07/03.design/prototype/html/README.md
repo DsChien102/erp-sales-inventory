@@ -1,61 +1,53 @@
-# Theme 7 HTML Prototype Harness · v5.28.0 (rút gọn)
+# Prototype Theme 7 (Kho & Giá vốn)
 
-> **v5.28.0 — bản rút gọn** theo `docs/refactor/PLAN.md` mục Theme 7 → "Rút gọn 2026-11-09": mặc định chỉ hiện 5 luồng app làm (UIF-02, 01, 08, 14, 15; kho bắt đầu trống, bỏ tồn đầu kỳ) và đã gỡ duyệt / nhập tệp / nhận theo chứng từ mua / tình trạng hàng / K3. Thêm `?scope=full` để hiện cả luồng đã lược bỏ (tra cứu; luồng còn giữ vẫn là bản rút gọn — bản đầy đủ v5.27.0 xem git). Chi tiết: CHANGELOG 5.28.0. Ảnh `tools/proto-final/` là của v5.27.0, chụp lại màn đã đổi trước khi dùng.
+Dựng lại ngày 2026-12-01 theo khung chung của Theme 2–5. Prototype viết bằng HTML/CSS/JS thuần (ES module, không cần build), dùng `shared/` chung (token, thanh bên web, thanh dưới iPhone). Nó vẽ **đúng Flutter hiện tại** (`apps/erp/lib/features/inventory`, các plan G5 đã xong), ở cả iPhone 390 và Web 1280. Người dùng sẽ chỉnh bản web từng màn qua Impeccable Live, giống T4/T5: màn nào chốt thì tách thành `app/*-web.js`.
 
-Prototype thiết kế Theme 7 (Kho & Giá vốn). Sau **T7-P A11**: `core.js` chỉ còn khung; harness tách; mọi BJ ở `app/bjNN.js`.
+Bản cũ (harness "UI/UX Review" v5.28, không dùng nền chung) chuyển sang [`../html-legacy/`](../html-legacy/README.md) và đang FROZEN. Bản này chỉ lấy dữ liệu mẫu từ bản cũ; chữ, thứ tự và số đo lấy từ Dart.
+
+## Khung (app_router.dart)
+
+| Route | Thanh bên web | Thanh dưới iPhone |
+|---|---|---|
+| `/warehouse`, `/warehouse/area/:id` | có | có (nhánh "Thêm" của ErpTabScaffold) |
+| mọi `/warehouse/*` khác | có (ShellRoute StoreShell) | **không**: ngoài StatefulShellRoute, `renderShell({ tabBar: false })` |
+
+Web: StoreShell bọc mọi trang Kho trong `VContentWidth` 1120 (cả app bar), canh giữa (`.t7-cw` ở `main.js`). `showVAdaptiveSheet` trên iPhone là sheet đáy, trên web là hộp 480. Hộp phủ cả cửa sổ, kể cả thanh bên.
+
+## Đợt
+
+| Đợt | Màn | Trạng thái |
+|---|---|---|
+| 1 · Hub & Tồn kho | SCR-090 Kho, SCR-091…096 khu vực, SCR-001 Tồn kho & khả dụng, SCR-003 Chi tiết tồn (+ sheet lô, nguồn cập nhật), SCR-062 / 063 Chính sách tồn & cận hạn (+ sheet sửa ngưỡng, lưu thay đổi, thêm sản phẩm, hộp bỏ thay đổi), ngưỡng một sản phẩm | ✅ 63 ca × 2 khổ |
+| 2 · Nhận hàng | SCR-007 / 008 / 009 / 084 / 010 / 012 + xem phiếu đã ghi, sheet chọn NCC / sản phẩm / đơn vị, bỏ phiếu, chi tiết dòng (`app/receipt.js`) | 🔄 vẽ đúng Flutter 37 ca × 2 khổ; web chưa thiết kế lại |
+| 3 · Kiểm kê | SCR-042 / 043 / 044 / 045 / 047 + sheet chọn phạm vi, xác nhận, hủy phiên, hàng thực tế, mặt hàng khớp (`app/stocktake.js`) | 🔄 vẽ đúng Flutter 38 ca × 2 khổ; web chưa thiết kế lại |
+| 4 · Giá vốn & Báo cáo | SCR-072 Giá vốn (+ sheet phương pháp), SCR-074 Chốt kỳ / cập nhật (+ sheet công bố, đối chiếu, theo sản phẩm, chi tiết tính), SCR-077 Kết quả, sheet Lịch sử giá vốn (từ SCR-003) (`app/costing.js`); SCR-055 Báo cáo NXT + thẻ kho, SCR-056 Chi tiết biến động, sheet Chọn kỳ (`app/report.js`) | 🔄 vẽ đúng Flutter 57 ca × 2 khổ; web chưa thiết kế lại (sau này nằm trong tab Giá trị kho / Báo cáo của trang Kho) |
+| 5 · Nhà cung cấp & lãi gộp | P1 Chương trình NCC (+ sheet lọc NCC / sản phẩm), P2 Tạo / sửa (+ sheet chọn sản phẩm, kết thúc), P3 Chi tiết (+ Giá vốn dự kiến, Chiết khấu đã ghi nhận), P4 Ghi nhận chiết khấu (+ xác nhận) + kết quả, P5 So sánh NCC (`app/supplier.js`); Lãi gộp (+ sheet sản phẩm), Nhập hàng theo NCC (+ sheet NCC) (`app/profit.js`). Khối "Chương trình ưu đãi" trên chi tiết NCC thuộc trang đối tác Theme 3 — không vẽ ở đây | 🔄 vẽ đúng Flutter 66 ca × 2 khổ; web chưa thiết kế lại |
 
 ## Chạy
 
 ```bash
+# xem chung với các prototype khác: python3 specs/prototype/serve.py → http://127.0.0.1:8760/ (mục lục)
 cd specs/themes/theme-07/03.design/prototype/html
-python3 -m http.server 8765 --bind 127.0.0.1
-# mở http://127.0.0.1:8765/index.html
+python3 tools/serve.py &    # cổng 8777, tắt cache
+# trang xem: http://127.0.0.1:8777/   (cột trái chọn ca; iPhone / Web / Cả hai; Từng ca / Cả màn / Sửa trực tiếp)
+# một ca trần (URL chụp ảnh): index.html?screen=stock&state=loaded&device=web
+node --test                 # hàm thuần đối chiếu Dart + mọi ca vẽ được
+node tools/capture.mjs      # mọi ca × 2 khổ → tools/proto-final/{iphone,web}/<màn>__<ca>.png (không vào git)
 ```
 
-Tham số URL: `uif`, `screen`, `state`, `flow`, `mode`, `app`, `entry`, `hubView`, `inspect`.
+## Tệp
 
-## Cấu trúc
-
-```text
-html/
-  index.html
-  styles/           tokens.css, components.css, screens.css
-  app/              core.js (khung), hub.js, bj01.js…bj17.js, cap01.js,
-                    shared-control.js, shared-valuation.js, shared-patterns.js, shared-problem.js
-  harness/          workbench.js, workbench.css, figma-ds-map.js
-  data/             workbench-data.js, workbench-data.json
-  tools/golden.mjs  capture | compare | usage
-  CHANGELOG.md
-```
-
-- **CSS:** `tokens` → `components` → `harness/workbench` → `screens` (workbench trước screens để không đè chỉnh frame v281).
-- **JS:** `data/workbench-data.js` → `app/core.js` → `harness/figma-ds-map.js` → `harness/workbench.js` → `shared-*.js` → `bj*.js` / `cap01.js` → `hub.js`.
-- **Khung:** `renderAppScreen()` → theme root `ThemeApp.renderRoot()` hoặc `rendererFor(…)(state)` + `ThemeApp.afterFlowRender()`. Routing lối vào: `entryTargets` / `applyEntry` / `onEntry`. Actor: `currentActor()`.
-- **QA:** một object `window.__C45_QA__` (BJ chỉ `Object.assign`). Fixture `__C45_MONEY_*` / `FX` / `TAX` / `COST_POLICY` và metadata `__C45_PROTOTYPE__` giữ riêng.
-- Sửa UI: **sửa thẳng** file sở hữu; không thêm lớp vá `vNNN`.
-
-## Golden
-
-```bash
-python3 -m http.server 8765 --bind 127.0.0.1 &
-node tools/golden.mjs capture tools/.golden-now
-node tools/golden.mjs compare tools/.golden-g3 tools/.golden-now
-node tools/golden.mjs usage tools/.usage-now   # CSS unused + JS uncovered
-FULL=1 node tools/golden.mjs capture tools/.full-now  # ảnh toàn trang (harness)
-AUDIT_JS=<tệp biểu thức JS> node tools/golden.mjs capture tools/.audit-now SC_journey_4  # chạy kiểm sau mỗi bước, ghi _audit.json
-AUDIT_JS=tools/audit.js node tools/golden.mjs capture tools/.audit-now   # audit toàn theme (tools/audit.js)
-
-# Khung Web 1280×800 (chỉ chụp nhóm màn × trạng thái + kịch bản trong WEB_SCENARIOS của golden.mjs; tên ca thêm @web)
-DEVICE=web node tools/golden.mjs capture tools/.golden-web-now
-node tools/golden.mjs compare tools/.golden-g3-web tools/.golden-web-now
-```
-
-Mốc hiện có: `tools/.golden-g3` (2241 ca, iPhone) / `tools/.golden-g3-web` (1350 ca) = hết Giai đoạn 3 (G3-7, v5.26.1); prototype sau đó chỉ đổi chữ phiên bản (v5.27.0 FROZEN) nên mốc này là bản cuối. Các mốc cũ hơn (Giai đoạn 1, chặng 1–6, từng BJ, G3-1…G3-7, audit / keys / deadends) đã xoá 2026-11-09; cần thì chụp lại bằng `capture` ở commit tương ứng (xem CHANGELOG). Thư mục `.golden*/`, `.full*/`, `.usage*/`, `.audit*/`, `.keys*/`, `.deadends*/` không vào git.
-
-**Ảnh đích cho Flutter:** `tools/proto-final/iphone/` và `tools/proto-final/web/` (500 ảnh mỗi khổ, chép từ `.golden-g3` / `-web`: chỉ ca màn × trạng thái `UIF-*`, `HUB_*`, `CAP-*`; bỏ kịch bản `SC_*` và `.txt`). Không vào git; plan Flutter chép ảnh cần dùng sang `docs/refactor/plans/T7/img/<plan>/` (PLAN.md, quy ước "UI Flutter: trích nguyên code prototype vào plan"). Tạo lại:
-
-```bash
-cd tools && mkdir -p proto-final/iphone proto-final/web
-cp .golden-g3/{UIF-,HUB_,CAP-}*.png proto-final/iphone/
-cp .golden-g3-web/{UIF-,HUB_,CAP-}*.png proto-final/web/
-```
+| Tệp | Vai trò |
+|---|---|
+| `app/cases.js` | Nhóm (đợt), màn, ca, kèm điều cần nhìn của từng ca |
+| `app/ds.js` | Widget DS chép từ `theme-05/app/ds.js` (đổi `t5-` → `t7-`). Phần thêm cho Kho ở cuối tệp: `listRow` (VListRow), `quickAction`, `table` (VTable / K7Table), `stockRow`, `kvRow` / `kvGroup`, `editCell` (K7EditCell), `inventoryFooter`, `bottomBarBox`, `invLoading` / `invEmpty` / `invDenied` / `invStale` / `invLocked`, `filterChips` (K7FilterChips), `dotBadge`, `confirmDialog` |
+| `app/data.js` | Sản phẩm mẫu, luật chỉ báo tồn (`stock_indicator_rules.dart`), lọc / sắp xếp (`stock_list_rules.dart`), định dạng số lượng và mốc giờ, tóm tắt Hub, chính sách |
+| `app/hub.js` | SCR-090 + trang khu vực |
+| `app/stock.js` | SCR-001 + SCR-003 + sheet lô / nguồn; `invPage` (khung trang Kho không dùng VPageScaffold). Sheet "Lịch sử giá vốn" ở `app/costing.js` (ca `cost-versions`) |
+| `app/costing.js` | Đợt 4 Giá vốn: hàm thuần `costing_rules.dart` (`signedMoney`, `moneyWithSpace`, `runStatus`, `blockerView`…), lần tính mẫu 11/2026 cân bằng, 072 / 074 / 077 + sheet, sheet Lịch sử giá vốn |
+| `app/report.js` | Đợt 4 Báo cáo: `movementLabel`, `signedQty`, kỳ báo cáo; `periodBar` + `periodSheet` (đợt 5 dùng lại); 055 NXT, thẻ kho, 056 |
+| `app/supplier.js` | Đợt 5 Chương trình NCC: `formatProgramQuantity`, `formatPercent`, `programSummary`, `parseMoneyInput`; mẫu 6 chương trình (mỗi NCC tối đa một đang chạy / đạt mốc), phân bổ chiết khấu P4 |
+| `app/profit.js` | Đợt 5 báo cáo: `marginText`, `unitCostText`, `rebateText`; lãi gộp tháng 11/2026 (khớp lần tính đợt 4), nhập theo NCC |
+| `app/policy.js` | SCR-062 / 063 + sheet + trang ngưỡng một sản phẩm; `thresholdRowError` |
+| `styles/t7.css` | DS chép từ `t5.css`, phần Kho ở cuối |
+| `tools/capture.mjs` | Chụp ảnh. Không dùng `--virtual-time-budget` vì Chrome bị treo khi trang có kết nối mở; mở Chrome, chờ có ảnh rồi tắt |
