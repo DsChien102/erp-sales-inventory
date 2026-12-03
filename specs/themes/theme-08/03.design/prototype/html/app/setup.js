@@ -234,7 +234,7 @@ export function issuanceState(kind) {
 }
 
 /** Menu xổ của VSelect (MenuAnchor): khung viền borderInput bo 8, đệm 8, bóng e1, rộng bằng ô; mỗi dòng 44 đệm ngang 8, bodyDefault textPrimary; dòng đang chọn KHÔNG tô / không dấu. */
-const selectMenu = (items) => `<div class="t8-menu" role="listbox">${items.map((t) => `<button type="button" class="t8-menu__item" role="option">${esc(t)}</button>`).join('')}</div>`;
+export const selectMenu = (items) => `<div class="t8-menu" role="listbox">${items.map((t) => `<button type="button" class="t8-menu__item" role="option">${esc(t)}</button>`).join('')}</div>`;
 
 export function issuancePage(v, kind) {
   const title = 'Cấu hình phát hành';
@@ -274,7 +274,7 @@ export function automationState(kind) {
  * SwitchSettingRow: đệm dọc 8; Row[Expanded(nhãn bodyDefault ép w700 textPrimary), khe 16, VSwitch]; khe 4; mô tả bodySmall textSecondary.
  * enabled false → chỉ công tắc mờ (VSwitch tắt), nhãn / mô tả giữ nguyên màu.
  */
-function switchRow(label, supporting, on, enabled) {
+export function switchRow(label, supporting, on, enabled) {
   return `<div class="t8-swrow"><div class="t8-swrow__head"><b>${esc(label)}</b><i class="t8-gap-h16"></i>${vswitch(on, { disabled: !enabled })}</div><p class="t8-small t8-mt4">${esc(supporting)}</p></div>`;
 }
 

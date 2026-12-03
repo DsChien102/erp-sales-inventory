@@ -291,3 +291,39 @@ Có 5 bản `ds.js` (Theme 1, 3, 2, 4, 5). Việc gom về `shared/` để sau.
 148. Không có dòng "phiếu nội bộ, không phải hoá đơn điện tử" (phiếu bán có); "Cảm ơn" (phiếu bán "Cám ơn").
 149. "Cấn trừ sang đơn khác" không ghi đơn nào; logo "V45" cố định như phiếu bán.
 150. Hai kiểu chờ liền nhau (CircularProgressIndicator của trang bọc, rồi VLoading + chữ của PdfPreview).
+
+## HĐĐT trên đơn (HD-07…13) — chuyển từ Theme 8, 2026-12-03 · chưa chốt
+
+Nhóm "Hóa đơn điện tử trên đơn (từ Theme 8)" ở trang xem (nhãn vàng "chưa chốt"); mã `app/einvoice.js`, CSS `styles/einvoice.css` (tiền tố `t5hd-`); màn `hd-*` mở trên SG-09 đơn o1. Lúc chuyển vẽ y Flutter, bản web chưa thiết kế lại. Hiện trạng Flutter (chép từ README Theme 8):
+
+**HD-06 (dòng trên đơn)**
+
+24. Trong cùng khối "Chứng từ & hóa đơn", thẻ HĐĐT (`OrderEInvoiceRow`: icon cách 16, tiêu đề 14 w700) khác số đo với "Phiếu bán hàng" / "Lịch sử" (`SalesEntryRow`: icon cách 12, tiêu đề 14 w600, cao hơn).
+25. Lúc chưa tải xong trạng thái thật, dòng hiện "Chưa phát hành" và không bấm được; "Đang xử lý" cũng không bấm được — cả hai vẫn trông như bấm được (không mờ, vẫn có ›).
+26. Dòng chỉ cho biết trạng thái phát hành; trạng thái gửi email (Đã gửi / Gửi lỗi / Không xác định) chỉ thấy khi mở sheet.
+27. Phát hành xong không có toast thành công (copy `issueSuccessMessage` có sẵn nhưng không dùng); chỉ badge đổi sang "Đang xử lý" rồi "Đã phát hành".
+28. "Phát hành lỗi": phụ đề vẫn "Quản lý HĐĐT", không gợi ý mở để xem lỗi.
+
+**HD-07, HD-08**
+
+29. "Gửi hóa đơn" luôn hiện và luôn mờ trước khi phát hành.
+30. Thẻ "Phát hành" mờ khi MISA chưa kết nối, thẻ "Kiểm tra & xem trước" mờ khi MISA không hỗ trợ xem trước — cả hai không có dòng giải thích hay lối mở thiết lập (copy `configBlocker…` có sẵn nhưng không dùng). Khách lẻ thiếu thông tin: banner vàng không có lối xử lý.
+31. Sau lỗi, thẻ vẫn ghi "Phát hành hóa đơn điện tử" (không phải "Phát hành lại"); banner lỗi in nguyên văn thông điệp MISA.
+32. Xác nhận: "Mẫu" in serial (C26TAA) chứ không phải số mẫu, đặt cạnh "Ký hiệu 1C26TAA" gần trùng; cấp mã viết tắt "Có mã CQT" (HD-01 / HD-04 viết "Có mã của cơ quan thuế"). Không nhắc người mua / email sẽ nhận.
+33. HD-07 và HD-09 cùng tiêu đề "Hóa đơn điện tử"; không có số hóa đơn, ngày phát hành, mã tra cứu trong sheet sau phát hành.
+34. Mọi sheet là `showVAdaptiveSheet` → web 1280 là hộp thoại 480 giữa màn (khác bottom sheet 640 của Theme 4).
+
+**HD-09, HD-10**
+
+35. Badge gửi "Không xác định kết quả" dài làm chữ thẻ hẹp lại; phụ đề bảo "kiểm tra trong lịch sử gửi" nhưng lịch sử chỉ mở được từ HD-12.
+36. Đang chờ gửi tự động (`deliveryPending`): thẻ gửi mờ, không giải thích.
+37. Đang lưu PDF: thẻ XML không mờ nhưng không bấm được (và ngược lại).
+
+**HD-11, HD-12, HD-13**
+
+38. Lỗi gửi hiện bằng SnackBar Material mặc định (không phải VToast) gắn vào Scaffold màn đơn → nằm dưới lớp phủ và dưới sheet (iPhone bị che hẳn).
+39. Đang có lệnh gửi khác (`operationLocked`): ô khoá, nút mờ, không hiện câu giải thích (copy `operationLocked` có sẵn nhưng không dùng).
+40. Dòng nguồn gợi ý ("Hồ sơ khách hàng") xám, đặt ngay dưới mô tả nên đọc như mô tả thứ hai.
+41. Gửi lại: email điền sẵn theo lần gửi cuối (kể cả lần lỗi), còn dòng "Đã gửi gần nhất…" lấy lần thành công cuối → hai email khác nhau cạnh nhau. Nút chính vẫn là "Gửi hóa đơn".
+42. Lịch sử gửi: mỗi hàng ghi trạng thái hai lần (đầu tiêu đề và badge); không có lý do lỗi. Trạng thái lỗi: tiêu đề và mô tả cùng một câu. Tiêu đề rỗng có dấu chấm.
+43. Lịch sử là `MaterialPageRoute` đẩy từ sheet, không phải route GoRouter (không có URL riêng trên web).

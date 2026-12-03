@@ -6,7 +6,7 @@
 // Hủy đơn (SG-10) / Phiếu bán hàng: hộp chồng lên. Toast giữa đáy.
 import { badge, button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, field, fieldDesc, icon, initials, input, toast } from './ds.js';
 import { money } from './data.js';
-import { CASES, DETAIL_ORDERS, RETURN_SLIPS, cancelImpact, cancelSubtitle, diffText } from './detail.js';
+import { CASES, DETAIL_ORDERS, HD_DEFAULT, RETURN_SLIPS, cancelImpact, cancelSubtitle, diffText } from './detail.js';
 import { webOrderListPage } from './orders-web.js';
 
 const CURRENT_LINES = DETAIL_ORDERS.o1.lines.slice(0, 2);
@@ -20,9 +20,9 @@ function products(lines, total) {
 
 const docRow = (ic, t, s, extra = '') => `<div class="t5r-doc is-link"><i class="t5r-doc__ic">${icon(ic)}</i><span class="t5r-doc__t"><b>${esc(t)}</b><small>${esc(s)}</small></span>${extra}<i class="t5r-chev">${icon('chevronRight')}</i></div>`;
 
-function docs(o, { history = 'loaded', returns = [] }) {
+function docs(o, { history = 'loaded', returns = [], hd = HD_DEFAULT }) {
   const rows = [];
-  if (!o.cancelled) rows.push(docRow('receiptText', 'Phiếu bán hàng', 'Xem, in hoặc gửi phiếu cho khách'), docRow('fileCheck', 'Hóa đơn điện tử', 'Quản lý HĐĐT', badge('Chưa phát hành', { small: true })));
+  if (!o.cancelled) rows.push(docRow('receiptText', 'Phiếu bán hàng', 'Xem, in hoặc gửi phiếu cho khách'), docRow('fileCheck', 'Hóa đơn điện tử', hd.buyerNotReady ? 'Chưa đủ thông tin' : 'Quản lý HĐĐT', badge(hd.label, { tone: hd.tone, small: true })));
   if (returns.length) rows.push(docRow('history', 'Phiếu đổi/trả', `${returns.length} phiếu · Mới nhất ${returns[0].at}`, `<span class="t5d-diff">${esc(diffText(returns[0].diff))}</span>`));
   if (history === 'loading') rows.push(spin('Đang tải lịch sử…'));
   else if (history === 'error') rows.push(msg('Lịch sử', 'Không tải được lịch sử.', true));
@@ -58,7 +58,7 @@ const STATUS = {
 };
 
 /** Hộp chi tiết (HTML lớp phủ). */
-export function webDetailDialog(state) {
+export function webDetailDialog(state, hd) {
   if (state === 'loading' || STATUS[state]) {
     let inner = '<span class="t5-spin t5-spin--material"></span>';
     if (STATUS[state]) {
@@ -85,12 +85,12 @@ export function webDetailDialog(state) {
       <button type="button" class="t5-btn t5-btn--secondary t5d-btn${canCancel ? ' is-danger' : ' is-off'}"${canCancel && ready ? '' : ' disabled'}>${icon('fileXCorner')}<span>Hủy đơn</span></button></div></div>`;
   return `<div class="sh-scrim t5d-scrim"><section class="t5d" role="dialog" aria-label="Chi tiết đơn hàng">
     <div class="t5d-head"><div class="t5d-hd"><div><p class="t5d-no">#${esc(o.number)}</p><p class="t5d-at">${esc(o.at)}</p></div>${o.cancelled ? badge('Đã hủy', { tone: 'danger' }) : badge('Hoàn tất', { tone: 'success' })}</div>${tabsHtml}${x}</div>
-    <div class="t5d-cols"><div class="t5d-main"${c.scrollEnd ? ' data-scroll-end' : ''}>${products(lines, total)}${docs(o, { history: c.history || 'loaded', returns })}</div><aside class="t5d-side">${side}</aside></div>${foot}</section></div>`;
+    <div class="t5d-cols"><div class="t5d-main"${c.scrollEnd ? ' data-scroll-end' : ''}>${products(lines, total)}${docs(o, { history: c.history || 'loaded', returns, hd })}</div><aside class="t5d-side">${side}</aside></div>${foot}</section></div>`;
 }
 
 /** Trang SG-09 web = bảng Đơn hàng + hộp chi tiết (+ lớp chồng: hủy đơn / phiếu / toast). */
-export function webDetailPage(state, { over = '', toastHtml = '' } = {}) {
-  return webOrderListPage('loaded', { panel: webDetailDialog(state) + over + toastHtml });
+export function webDetailPage(state, { over = '', toastHtml = '', hd } = {}) {
+  return webOrderListPage('loaded', { panel: webDetailDialog(state, hd) + over + toastHtml });
 }
 
 export const webDetailToast = (type, title, message) => toast(type, title, message, { bottom: 24 }).replace('class="t5-toast ', 'class="t5-toast t5d-toast ');

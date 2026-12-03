@@ -1,0 +1,116 @@
+/* HĐĐT trên đơn (HD-07…13) — chuyển từ prototype Theme 8 ngày 2026-12-03 (styles/t8.css cũ, đổi tiền tố t8- → t5hd-). Xem app/einvoice.js. */
+.t5hd-gap-h8 { flex: 0 0 8px; width: 8px; }
+.t5hd-body2 { margin: 0; font-size: var(--sh-fs-md); line-height: 22px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t5hd-small { margin: 0; font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t5hd-h4b { margin: 0; font-size: var(--sh-fs-md); line-height: 20px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5hd-form { display: flex; flex-direction: column; padding: 12px 16px 16px; }
+.t5hd-centerrow { display: flex; justify-content: center; }
+.t5hd-brand { color: var(--c45-v2-text-brand); }
+.t5hd-block { padding: 8px 16px; }
+.t5hd-spin { flex: 0 0 auto; width: 20px; height: 20px; border: 2px solid var(--c45-v2-border-default); border-top-color: var(--c45-v2-action-primary-default); border-radius: 50%; animation: t5hd-spin 0.8s linear infinite; }
+@keyframes t5hd-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .t5hd-spin { animation: none; } }
+.t5hd-act { padding: 8px 16px; }
+.t5hd-act__card { display: flex; align-items: center; padding: var(--c45-v2-space-4); border: 1px solid var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); cursor: pointer; }
+.t5hd-act__card.is-disabled { border-color: var(--c45-v2-border-default); opacity: var(--c45-v2-opacity-disabled); cursor: default; }
+.t5hd-act__ic { flex: 0 0 auto; font-size: 22px; color: var(--c45-v2-text-primary); margin-right: 16px; }
+.t5hd-act__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.t5hd-act__text b { font-size: var(--sh-fs-md); line-height: 22px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5hd-act__text span { font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t5hd-act__chev { flex: 0 0 auto; font-size: 24px; color: var(--c45-v2-text-muted); }
+.t5hd-act .t5-badge { align-self: center; }
+.t5hd-msnack { position: absolute; z-index: 70; left: 0; right: 0; min-height: 48px; display: flex; align-items: center; padding: 14px 16px; background: var(--c45-v2-surface-toast); color: var(--c45-v2-surface-default); font-size: var(--sh-fs-md); line-height: 20px; font-weight: 400; }
+.t5hd-list { padding: 16px; }
+.t5hd-card8 { padding: 8px 0; }
+.t5hd-hrow { display: flex; align-items: flex-start; gap: 8px; padding: 12px 16px; }
+.t5hd-hrow__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.t5hd-hrow__text b { font-size: var(--sh-fs-md); line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); overflow-wrap: anywhere; }
+.t5hd-hrow__text span { font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t5hd-center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.t5hd-empty { border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+
+/* ---- Web ≥ 1024 (app/einvoice-web.js), tiền tố t5hdw-. HD-07 chốt Impeccable Live 2026-12-03: phương án "Ba bước", mật độ Gọn. */
+.t5hdw { width: 100%; max-width: 540px; max-height: 85%; display: flex; flex-direction: column; overflow: hidden; background: var(--c45-v2-surface-default); border-radius: var(--c45-v2-radius-sheet); box-shadow: var(--c45-v2-elevation-e4); font-family: var(--c45-v2-font-sans); }
+.t5hdw button { font-family: inherit; }
+.t5hdw :focus-visible { outline: 2px solid var(--c45-v2-focus-ring); outline-offset: 2px; }
+.t5hdw-head { flex: 0 0 auto; display: flex; align-items: flex-start; gap: 12px; padding: 18px 12px 14px 24px; border-bottom: 1px solid var(--c45-v2-border-default); }
+.t5hdw-head__t { flex: 1; min-width: 0; }
+.t5hdw-head h2 { margin: 0; font-size: var(--sh-fs-h3); line-height: 26px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5hdw-ctx { margin: 2px 0 0; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+.t5hdw-ctx span { font-family: var(--c45-v2-font-mono); font-variant-numeric: tabular-nums; }
+.t5hdw-head .t5-badge { margin-top: 3px; }
+.t5hdw-btn { height: 40px; padding: 0 14px; }
+.t5hdw-btn svg { width: 18px; height: 18px; }
+.t5hdw-btn:disabled { opacity: var(--c45-v2-opacity-disabled); cursor: default; }
+.t5hdw-notes { display: flex; flex-direction: column; gap: 8px; padding: 16px 24px 0; overflow-y: auto; }
+.t5hdw-steps { list-style: none; margin: 0; padding: 12px 24px 20px; overflow-y: auto; }
+.t5hdw-step { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; column-gap: 14px; padding: 14px 0; }
+.t5hdw-step + .t5hdw-step { border-top: 1px solid var(--c45-v2-border-default); }
+.t5hdw-step__dot { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--c45-v2-border-strong); border-radius: 50%; background: var(--c45-v2-surface-default); font-family: var(--c45-v2-font-mono); font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t5hdw-step__dot svg { width: 14px; height: 14px; }
+.t5hdw-step.is-current .t5hdw-step__dot { background: var(--c45-v2-action-primary-default); border-color: var(--c45-v2-action-primary-default); color: var(--c45-v2-text-inverse); }
+.t5hdw-step.is-locked .t5hdw-step__dot { border-style: dashed; color: var(--c45-v2-text-muted); }
+.t5hdw-step__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t5hdw-step__text b { font-size: var(--sh-fs-md); line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5hdw-step__text span { font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+.t5hdw-step__text span.is-warning { color: var(--c45-v2-text-warning); }
+.t5hdw-step.is-locked .t5hdw-step__text b { color: var(--c45-v2-text-secondary); }
+/* HD-07 web: banner thiếu thông tin một dòng (chốt Live 2026-12-03). */
+.t5hdw-warn { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.t5hdw-warn .icon { flex: 0 0 auto; font-size: 18px; }
+.t5hdw-warn b { font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; }
+.t5hdw-warn__link { margin-left: auto; padding: 0; border: 0; background: transparent; font: inherit; font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-brand); white-space: nowrap; cursor: pointer; }
+.t5hdw-warn__link:hover:not(:disabled) { text-decoration: underline; }
+.t5hdw-warn__link:disabled { opacity: var(--c45-v2-opacity-disabled); cursor: default; }
+/* HD-08 web: xác nhận phát hành "Lưới 2×2" (chốt Live 2026-12-03). */
+.t5hdw--confirm { max-width: 520px; }
+.t5hdw-sub { margin: 2px 0 0; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+.t5hdw-body { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px; overflow-y: auto; }
+.t5hdw-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 0; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-border-default); overflow: hidden; }
+.t5hdw-kv > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--c45-v2-surface-default); }
+.t5hdw-kv dt { font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5hdw-kv dd { margin: 0; font-size: var(--sh-fs-md); line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5hdw-kv dd.is-mono { font-family: var(--c45-v2-font-mono); font-variant-numeric: tabular-nums; }
+.t5hdw-foot { flex: 0 0 auto; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--c45-v2-border-default); }
+/* HD-09 web (+ HD-10 gộp): sau phát hành, tiếp nối "Ba bước" (chốt Live 2026-12-03). */
+.t5hdw--post { max-width: 600px; }
+.t5hdw-step.is-done .t5hdw-step__dot { background: var(--c45-v2-surface-success); border-color: transparent; color: var(--c45-v2-action-primary-default); }
+.t5hdw-acts { display: flex; align-items: center; gap: 8px; }
+.t5hdw-ib { width: 40px; padding: 0; }
+.t5hdw-meta i { font-family: var(--c45-v2-font-mono); font-style: normal; font-variant-numeric: tabular-nums; }
+.t5hdw-step__text span.is-danger { color: var(--c45-v2-text-danger); }
+/* HD-09 web: dòng gửi — badge cạnh tiêu đề, nút nhỏ 32 (chốt Live 2026-12-03). */
+.t5hdw-title { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.t5hdw-sm { height: 32px; padding: 0 12px; gap: 6px; font-size: var(--sh-fs-sm); }
+.t5hdw-sm svg { width: 16px; height: 16px; }
+.t5hdw-sm:disabled { opacity: var(--c45-v2-opacity-disabled); cursor: default; }
+/* HD-11 web: "Form chuẩn" (chốt Live 2026-12-03). */
+.t5hdw--send { max-width: 520px; }
+.t5hdw--send .t5-input { height: 40px; }
+.t5hdw-help { display: block; margin-top: 6px; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+/* HD-11 web: nhóm radio "Gửi đến" (chốt Live 2026-12-03). */
+.t5hdw-cap { margin: 0 0 -4px; font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5hdw-rcs { display: flex; flex-direction: column; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); overflow: hidden; }
+.t5hdw-rcs.is-locked { opacity: var(--c45-v2-opacity-disabled); }
+.t5hdw-rc { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; cursor: pointer; }
+.t5hdw-rc + .t5hdw-rc { border-top: 1px solid var(--c45-v2-border-default); }
+.t5hdw-rc.is-on { background: var(--c45-v2-surface-brand); }
+.t5hdw-rc--solo { cursor: default; padding-bottom: 4px; }
+.t5hdw-rc__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t5hdw-rc__t b { font-size: var(--sh-fs-md); line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); overflow-wrap: anywhere; }
+.t5hdw-rc__t span { font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+.t5hdw-radio { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 2px; border: 2px solid var(--c45-v2-border-input); border-radius: 50%; }
+.t5hdw-radio.is-on { border-color: var(--c45-v2-action-primary-default); background: var(--c45-v2-action-primary-default); box-shadow: inset 0 0 0 3px var(--c45-v2-surface-default); }
+.t5hdw-rc-other { padding: 0 14px 14px 44px; background: var(--c45-v2-surface-brand); }
+.t5hdw-rc--solo + .t5hdw-rc-other { padding-left: 14px; }
+.t5hdw-rc-other .t5-label:empty { display: none; }
+.t5hdw-help--warn { margin: 0; color: var(--c45-v2-text-warning); }
+/* HD-12 web: radio + bảng "Các lần gửi" (chốt Live 2026-12-03). */
+.t5hdw--resend { max-width: 600px; }
+.t5hdw-cap--gap { margin-top: 6px; }
+.t5hdw-hist { border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); overflow: hidden; }
+.t5hdw-hr { display: grid; grid-template-columns: 130px 1fr auto; align-items: center; gap: 12px; padding: 9px 14px; font-size: var(--sh-fs-sm); line-height: 20px; }
+.t5hdw-hr + .t5hdw-hr { border-top: 1px solid var(--c45-v2-border-default); }
+.t5hdw-hr .t5-badge { justify-self: start; }
+.t5hdw-hr__em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--c45-v2-text-primary); }
+.t5hdw-hr__at { font-family: var(--c45-v2-font-mono); font-variant-numeric: tabular-nums; color: var(--c45-v2-text-secondary); }

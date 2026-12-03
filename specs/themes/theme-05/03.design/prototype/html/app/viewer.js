@@ -25,11 +25,15 @@ function seg(name, value, options) {
 
 const active = (v, screen, state) => (v.mode !== 'grid' && v.screen === screen && v.state === state ? ' is-active' : '');
 
+/** Nhóm chưa chốt (GROUPS[].unsettled): nhãn vàng ở tiêu đề nhóm, từng màn và đầu ca. */
+const unsettledOf = (s) => GROUPS.find((g) => g.id === s.group)?.unsettled || '';
+const newTag = (text) => `<span class="vw-new" title="${esc(text)}">${esc(text)}</span>`;
+
 function screenGroup(v, s) {
   return `
-    <section class="vw-group">
+    <section class="vw-group${unsettledOf(s) ? ' is-unsettled' : ''}">
       <button type="button" class="vw-group__head${v.mode === 'grid' && v.screen === s.id ? ' is-active' : ''}" data-grid="${s.id}" title="Xem mọi trạng thái của màn này">
-        <span class="vw-code">${esc(s.code)}</span><span class="vw-group__title">${esc(s.title)}</span><span class="vw-count">${s.states.length}</span>
+        <span class="vw-code">${esc(s.code)}</span><span class="vw-group__title">${esc(s.title)}</span>${unsettledOf(s) ? newTag('Mới') : ''}<span class="vw-count">${s.states.length}</span>
       </button>
       <ul>${s.states.map(([id, label]) => `
         <li><a class="vw-item${active(v, s.id, id)}" href="${hashOf({ ...v, screen: s.id, state: id, mode: v.mode === 'grid' ? 'single' : v.mode })}">
@@ -42,7 +46,7 @@ function screenGroup(v, s) {
 function sidebar(v) {
   return GROUPS.map((g) => {
     const list = SCREENS.filter((s) => s.group === g.id);
-    return `<h2 class="vw-batch">${esc(g.title)}</h2>${list.length ? list.map((s) => screenGroup(v, s)).join('') : '<p class="vw-batch__empty">Chưa làm</p>'}`;
+    return `<h2 class="vw-batch">${esc(g.title)}${g.unsettled ? ` ${newTag(g.unsettled)}` : ''}</h2>${list.length ? list.map((s) => screenGroup(v, s)).join('') : '<p class="vw-batch__empty">Chưa làm</p>'}`;
   }).join('');
 }
 
@@ -63,7 +67,7 @@ function head(v, extra = '') {
   return `
     <header class="vw-head">
       <div>
-        <p class="vw-crumb">${esc(scr.code)} · ${esc(scr.title)}</p>
+        <p class="vw-crumb">${esc(scr.code)} · ${esc(scr.title)}${unsettledOf(scr) ? ` ${newTag(unsettledOf(scr))}` : ''}</p>
         <h1>${esc(label)} <code>${v.state}</code></h1>
         <p class="vw-note">${esc(note)}</p>${extra}
       </div>
@@ -108,7 +112,7 @@ function grid(v) {
   return `
     <header class="vw-head">
       <div>
-        <p class="vw-crumb">${esc(scr.code)} · ${esc(scr.title)}</p>
+        <p class="vw-crumb">${esc(scr.code)} · ${esc(scr.title)}${unsettledOf(scr) ? ` ${newTag(unsettledOf(scr))}` : ''}</p>
         <h1>Mọi trạng thái <span class="vw-count">${scr.states.length}</span></h1>
         <p class="vw-note">Bấm tên một ca để xem lớn.</p>
       </div>

@@ -5,7 +5,9 @@
 // (root navigator) → phủ cả màn; web: sheet đáy rộng ≤ 640 canh giữa.
 import { DESKTOP, DEVICE, renderShell } from '../shared/shell.js';
 import { SCREENS } from './cases.js';
-import { bottomSheet } from './ds.js';
+import { adaptiveSheet, bottomSheet } from './ds.js';
+import { SHEET_TITLES, einvoiceHistoryPage, issuanceBadge, materialSnack, sheetContent } from './einvoice.js';
+import { webConfirmDialog, webPostIssueDialog, webPreIssueDialog, webResendDialog, webSendDialog } from './einvoice-web.js';
 import { DRAFTS } from './data.js';
 import { discardSheet, draftListPage, draftToast } from './drafts.js';
 import { webDiscardDialog, webDraftListPage, webDraftToast } from './drafts-web.js';
@@ -197,6 +199,43 @@ export function renderView(v) {
       page = detailPage(v.state === 'actions-unpaid' ? 'unpaid' : 'paid', v);
       if (v.state === 'receipt') overlay = bottomSheet(receiptActionSheet(), { title: 'Phiếu bán hàng' });
       else overlay = bottomSheet(actionsSheet({ canCancel: v.state === 'actions-unpaid' }), { title: 'Thao tác' });
+      break;
+    // HĐĐT trên đơn (HD-07…12, chuyển từ Theme 8 2026-12-03): showVAdaptiveSheet trên SG-09 đơn o1 — iPhone sheet đáy trên trang detail.js,
+    // web hộp thoại 480 chồng lên hộp chi tiết (detail-web.js). Dòng HĐĐT ở trang nền mang trạng thái của ca. HD-13 là trang riêng.
+    case 'hd-pre-issue': case 'hd-confirm': case 'hd-post-issue': case 'hd-documents': case 'hd-send': case 'hd-resend': {
+      const c = sheetContent(v.screen, v.state);
+      const [label, tone] = issuanceBadge(c.hd);
+      const hd = { label, tone, buyerNotReady: c.buyerNotReady };
+      const sheet = adaptiveSheet(v.width, c.body, { title: SHEET_TITLES[v.screen] });
+      if (v.width >= DESKTOP) {
+        // HD-07 "Ba bước", HD-08 "Lưới 2×2", HD-09 "tiếp nối Ba bước" (+ HD-10 gộp: PDF/XML là nút icon trên hộp HD-09) — einvoice-web.js,
+        // chốt Impeccable Live 2026-12-03; HD-11 "Form chuẩn" + radio "Gửi đến"; HD-12 radio + bảng "Các lần gửi". Mọi sheet HĐĐT web đã thiết kế.
+        const signing = v.state === 'mtt' ? 'mtt' : v.state === 'no-signing' ? null : 'hsm';
+        const webSheet = v.screen === 'hd-pre-issue' ? webPreIssueDialog(v.state)
+          : v.screen === 'hd-confirm' ? webConfirmDialog(signing)
+            : v.screen === 'hd-post-issue' ? webPostIssueDialog(v.state)
+              : v.screen === 'hd-documents' ? webPostIssueDialog('not-sent', { docs: v.state === 'idle' ? '' : v.state })
+                : v.screen === 'hd-send' ? webSendDialog(v.state)
+                  : v.screen === 'hd-resend' ? webResendDialog(v.state)
+                    : sheet.replace('class="sh-scrim ', 'class="sh-scrim t5qc-scrim--top ');
+        // HD-11 web: lỗi gửi là banner trong hộp (không SnackBar dưới lớp phủ).
+        const snack = v.screen === 'hd-send' ? '' : c.snack;
+        page = webDetailPage('paid', { hd, over: `${snack ? materialSnack(0, snack) : ''}${webSheet}` });
+        break;
+      }
+      // SnackBar của màn chủ nằm trên thanh "Thao tác" (52 + đệm 12 × 2 + gạch 1 = 77) + vùng an toàn 34, dưới lớp phủ sheet.
+      page = detailPage('paid-end', v, { hd, toastHtml: c.snack ? materialSnack(77 + 34, c.snack) : '' });
+      overlay = sheet;
+      break;
+    }
+    case 'hd-history':
+      // HD-13 web: KHÔNG có trang riêng (người dùng chốt 2026-12-03) — bảng "Các lần gửi" đã nằm trong hộp "Gửi lại" (HD-12) → web vẽ hộp đó trên chi tiết đơn.
+      if (v.width >= DESKTOP) {
+        const [label, tone] = issuanceBadge('issued');
+        page = webDetailPage('paid', { hd: { label, tone }, over: webResendDialog('default') });
+        break;
+      }
+      page = einvoiceHistoryPage(v, v.state);
       break;
     case 'payment-debt':
       // SG-09b web: hộp 600 chồng lên hộp chi tiết (subpages-web.js, chốt 2026-12-01); iPhone giữ trang con.

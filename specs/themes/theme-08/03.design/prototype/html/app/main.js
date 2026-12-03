@@ -2,11 +2,11 @@
 // Vẽ y nguyên Flutter hiện tại (không thiết kế lại) để người dùng rà bằng impeccable. Nguồn Dart ghi ở đầu từng file màn.
 // Khung: route /more/einvoice/* là GoRoute cấp gốc, nằm NGOÀI ShellRoute(StoreShell) → không thanh bên (web) / thanh dưới (iPhone);
 // shared/shell.js insideShell('/more/einvoice…') = false. HD-03 là showVAdaptiveSheet (iPhone sheet đáy, web hộp thoại 480).
-// Đợt 2: /sales/result/:id và /sales/orders/:id cũng cấp gốc; HD-07…12 đều showVAdaptiveSheet; HD-13 là MaterialPageRoute (route ghi trong cases chỉ để đặt tên).
-import { DEVICE, renderShell } from '../shared/shell.js';
+// Đợt 2 (HĐĐT trên đơn, HD-06…13) đã chuyển sang prototype Theme 5 ngày 2026-12-03 (app/einvoice.js ở Theme 5).
+import { DESKTOP, DEVICE, renderShell } from '../shared/shell.js';
 import { SCREENS } from './cases.js';
 import { automationPage, connectionPage, disconnectSheet, issuancePage, overviewPage } from './setup.js';
-import { detailPage, historyPage, resultPage, sheetCase } from './order.js';
+import { webDisconnectDialog, webEinvoicePage } from './overview-web.js';
 
 /** Trạng thái ban đầu của một ca. */
 export function caseView(screen, state, device) {
@@ -16,9 +16,18 @@ export function caseView(screen, state, device) {
   return { screen: scr.id, state: st, device: d, width: DEVICE[d].w, height: DEVICE[d].h, location: scr.route };
 }
 
+const WEB_SETUP = ['overview', 'connection', 'disconnect', 'issuance', 'automation'];
+
 export function renderView(v) {
   let page = '';
   let overlay = '';
+  // Web (≥ 1024, chốt Live 2026-12-03): HD-01…05 là MỘT trang "Hóa đơn điện tử" trong khung cửa hàng ("Quản lý" sáng),
+  // danh sách – chi tiết; HD-03 là hộp thoại đè lên trang (overview-web.js). iPhone giữ các trang riêng bên dưới.
+  if (v.width >= DESKTOP && WEB_SETUP.includes(v.screen)) {
+    ({ page, overlay } = webEinvoicePage(v.screen, v.state));
+    if (v.screen === 'disconnect') overlay += webDisconnectDialog();
+    return renderShell({ device: v.device, width: v.width, height: v.height, location: '/more', orgName: 'Mosaic Retail Demo', overlay }, page);
+  }
   switch (v.screen) {
     case 'overview': page = overviewPage(v, v.state); break;
     case 'connection': page = connectionPage(v, v.state); break;
@@ -28,12 +37,6 @@ export function renderView(v) {
       break;
     case 'issuance': page = issuancePage(v, v.state); break;
     case 'automation': page = automationPage(v, v.state); break;
-    case 'result': page = resultPage(v, v.state); break;
-    case 'detail': page = detailPage(v, v.state); break;
-    case 'history': page = historyPage(v, v.state); break;
-    case 'pre-issue': case 'confirm': case 'post-issue': case 'documents': case 'send': case 'resend':
-      ({ page, overlay } = sheetCase(v, v.screen, v.state));
-      break;
     default: break;
   }
   return renderShell({ device: v.device, width: v.width, height: v.height, location: v.location, orgName: 'Mosaic Retail Demo', overlay }, page);

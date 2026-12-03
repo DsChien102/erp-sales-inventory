@@ -1,0 +1,81 @@
+/* HD-01 bản web (≥ 1024) — chốt Impeccable Live 2026-12-03 (PA2 danh sách – chi tiết). Xem app/overview-web.js. */
+.t8w-page { flex: 1; min-height: 0; overflow-y: auto; background: var(--c45-v2-surface-canvas); }
+.t8w { max-width: 880px; margin: 0 auto; padding: 20px 32px 40px; display: flex; flex-direction: column; gap: 20px; }
+.t8w--wide { max-width: 1120px; }
+.t8w button { font-family: inherit; }
+.t8w :focus-visible { outline: 2px solid var(--c45-v2-focus-ring); outline-offset: 2px; }
+.t8w .icon { width: 1em; height: 1em; flex: 0 0 auto; }
+.t8w-crumb a { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin-left: -6px; padding: 0 6px; border-radius: 8px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t8w-crumb a:hover { color: var(--c45-v2-text-primary); background: var(--c45-v2-surface-default); }
+.t8w-crumb .icon { font-size: 16px; }
+.t8w-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: -8px; }
+.t8w-head h1 { margin: 0; font-size: 22px; line-height: 32px; font-weight: 700; letter-spacing: -0.3px; color: var(--c45-v2-text-primary); }
+.t8w-head p { margin: 2px 0 0; font-size: 14px; line-height: 22px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+
+/* PA2 danh sách – chi tiết */
+.t8w-ld { display: grid; grid-template-columns: 320px 1fr; gap: 0; background: var(--c45-v2-surface-default); border: 1px solid var(--c45-v2-border-strong); border-radius: 12px; overflow: hidden; min-height: 520px; }
+.t8w-ld__list { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-right: 1px solid var(--c45-v2-border-default); background: var(--c45-v2-surface-default); }
+.t8w-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; }
+.t8w-item:hover { background: var(--c45-v2-surface-canvas); }
+.t8w-item.is-on { background: var(--c45-v2-surface-brand); border-color: var(--c45-v2-border-brand, #B8DFBD); }
+.t8w-item.is-on .t8w-row__ic { background: var(--c45-v2-surface-default); color: var(--c45-v2-action-primary-default); }
+.t8w-item.is-disabled { opacity: 0.4; cursor: default; }
+.t8w-item.is-disabled:hover { background: transparent; }
+.t8w-warn { color: var(--c45-v2-text-warning) !important; font-weight: 600 !important; }
+.t8w-ld__detail { padding: 24px 32px 28px; display: flex; flex-direction: column; max-width: 560px; }
+.t8w-ld__detail h2 { margin: 0 0 16px; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -0.2px; color: var(--c45-v2-text-primary); }
+.t8w-kv { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px 16px; border-radius: 10px; background: var(--c45-v2-surface-canvas); }
+.t8w-kv dt { font-size: 12px; line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t8w-kv dd { margin: 2px 0 0; font-size: 14px; line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t8w-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.t8w-hint { margin: 8px 0 0; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t8w-form { display: flex; flex-direction: column; gap: 16px; margin-top: 20px; }
+.t8w-actions { display: flex; justify-content: flex-end; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--c45-v2-border-default); }
+
+.t8w-lead { margin: -8px 0 0; font-size: 14px; line-height: 22px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t8w-mt16 { margin-top: 16px; }
+.t8w-actions { gap: 12px; }
+.t8w-state { flex: 1; display: flex; min-height: 520px; background: var(--c45-v2-surface-default); border: 1px solid var(--c45-v2-border-strong); border-radius: 12px; }
+.t8w-state > * { flex: 1; }
+.t8w-row__ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-secondary); font-size: 18px; flex: 0 0 auto; }
+.t8w-row__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t8w-row__t b { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t8w-row__t span { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); overflow-wrap: anywhere; }
+.t8w-kv dd.t8-tone-success { color: var(--c45-v2-action-primary-default); }
+.t8w-kv dd.t8-tone-info { color: var(--c45-v2-text-info); }
+.t8w-kv dd.t8-tone-danger { color: var(--c45-v2-text-danger); }
+.t8w-form.t8-selwrap { position: relative; }
+.t8w-kv dd .t8-spin { display: inline-block; vertical-align: -2px; margin-left: 6px; }
+/* HD-03 web: hộp thoại ngắt kết nối (PA1 "Gọn", chốt Live 2026-12-03) */
+.t8d { width: 440px; max-width: 440px; padding: 0; display: block; }
+.t8d h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 700; letter-spacing: -0.2px; color: var(--c45-v2-text-primary); }
+.t8d .t8d-x { font-size: 20px; }
+.t8d-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 0 24px; min-height: 60px; }
+.t8d-text { margin: 4px 24px 0; font-size: 14px; line-height: 22px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t8d-foot { display: flex; justify-content: flex-end; gap: 12px; padding: 24px; }
+/* HD-04 web: danh sách chọn mẫu (PA1, chốt Live 2026-12-03) */
+.t8i-lbl { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.t8i-lbl > span:first-child { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t8i-lbl i { font-style: normal; color: var(--c45-v2-text-danger); }
+.t8i-sync { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t8i-err { font-size: 12px; line-height: 18px; font-weight: 600; color: var(--c45-v2-text-danger); }
+.t8i-radios { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.t8i-radios.is-invalid .t8i-opt { border-color: var(--c45-v2-border-danger); }
+.t8i-radios.is-disabled { opacity: 0.4; pointer-events: none; }
+.t8i-opt { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 12px 14px; border: 1px solid var(--c45-v2-border-strong); border-radius: 10px; cursor: pointer; }
+.t8i-opt:hover { background: var(--c45-v2-surface-canvas); }
+.t8i-opt.is-on { border-color: var(--c45-v2-action-primary-default); background: var(--c45-v2-surface-brand); }
+.t8i-dot { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--c45-v2-border-input); background: #fff; box-sizing: border-box; }
+.t8i-opt.is-on .t8i-dot { border: 5px solid var(--c45-v2-action-primary-default); }
+.t8i-opt__t { display: flex; flex-direction: column; min-width: 0; }
+.t8i-opt__t b { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t8i-opt__t span { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+/* HD-05 web: quy tắc tự động (PA1 "Dòng có icon", chốt Live 2026-12-03) */
+.t8a-list { display: flex; flex-direction: column; border: 1px solid var(--c45-v2-border-default); border-radius: 10px; }
+.t8a-row { display: flex; align-items: flex-start; gap: 14px; padding: 16px; }
+.t8a-row + .t8a-row { border-top: 1px solid var(--c45-v2-border-default); }
+.t8a-row--sub { padding-left: 32px; background: linear-gradient(var(--c45-v2-border-default), var(--c45-v2-border-default)) 33px 0 / 1px 16px no-repeat; }
+.t8a-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-secondary); font-size: 18px; flex: 0 0 auto; }
+.t8a-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t8a-t b { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t8a-t span { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }

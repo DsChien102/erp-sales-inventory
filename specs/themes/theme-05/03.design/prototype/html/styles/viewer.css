@@ -72,3 +72,6 @@ body.vw-body { margin: 0; height: 100vh; overflow: hidden; background: var(--c45
 .vw-batch { margin: var(--c45-v2-space-4) var(--c45-v2-space-5) var(--c45-v2-space-1); font-size: var(--sh-fs-xs); letter-spacing: .04em; text-transform: uppercase; color: var(--c45-v2-text-secondary); }
 .vw-batch:first-child { margin-top: var(--c45-v2-space-2); }
 .vw-batch__empty { margin: 0 var(--c45-v2-space-5) var(--c45-v2-space-2); font-size: var(--sh-fs-sm); color: var(--c45-v2-text-muted); }
+/* Nhóm chưa chốt (cases.js GROUPS[].unsettled): nhãn vàng + viền trái vàng ở từng màn. */
+.vw-new { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--c45-v2-surface-warning); color: var(--c45-v2-text-warning); font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; white-space: nowrap; vertical-align: 1px; }
+.vw-group.is-unsettled { box-shadow: inset 3px 0 0 var(--c45-v2-text-warning); }

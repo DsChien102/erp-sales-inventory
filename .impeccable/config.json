@@ -7,7 +7,52 @@
         "rule": "overused-font",
         "value": "inter",
         "createdAt": "2026-11-30T09:48:15.586Z",
-        "reason": "DESIGN.md pins Inter as the Mosaic Retail font; project keeps it across all prototypes"
+        "reason": "DESIGN.md pins Inter as the brand typeface (Mosaic Retail design system)"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "specs/themes/theme-05/03.design/prototype/html/index.html"
+        ],
+        "createdAt": "2026-12-03T04:27:04.967Z",
+        "reason": "Claude: file has no marquee element, keyframes or animation (grep confirmed); false positive"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "specs/themes/theme-04/03.design/prototype/html/index.html"
+        ],
+        "createdAt": "2026-12-03T04:31:38.412Z",
+        "reason": "Claude: viewer page has no marquee element or keyframes (grep confirmed); false positive"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "specs/themes/theme-06/03.design/prototype/html/index.html"
+        ],
+        "createdAt": "2026-12-03T04:31:38.436Z",
+        "reason": "Claude: viewer page has no marquee element or keyframes (grep confirmed); false positive"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "specs/themes/theme-07/03.design/prototype/html/index.html"
+        ],
+        "createdAt": "2026-12-03T04:31:38.453Z",
+        "reason": "Claude: viewer page has no marquee element or keyframes (grep confirmed); false positive"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "specs/themes/theme-08/03.design/prototype/html/index.html"
+        ],
+        "createdAt": "2026-12-03T04:31:38.470Z",
+        "reason": "Claude: viewer page has no marquee element or keyframes (grep confirmed); false positive"
       }
     ]
   }

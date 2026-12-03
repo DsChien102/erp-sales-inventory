@@ -120,6 +120,7 @@
 .t5-badge { display: inline-flex; flex: 0 0 auto; align-self: flex-start; padding: 6px 10px; border-radius: var(--c45-v2-radius-pill); font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 600; white-space: nowrap; }
 .t5-badge--sm { padding: 2px 8px; font-size: var(--sh-fs-xs); line-height: 18px; }
 .t5-badge--success { background: var(--c45-v2-surface-success); color: var(--c45-v2-text-success); }
+.t5-badge--primary { background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); } /* VBadge primary — HĐĐT trên đơn (einvoice.js) */
 .t5-badge--warning { background: var(--c45-v2-surface-warning); color: var(--c45-v2-text-warning); }
 
 .t5-ibox { display: grid; place-items: center; flex: 0 0 auto; border-radius: var(--c45-v2-radius-icon-box); background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); }

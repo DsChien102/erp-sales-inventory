@@ -157,6 +157,7 @@ export const blockedNotice = () => noticeCard({
  * opts.location đường dẫn hiện tại (chọn tab / mục con)
  * opts.gate     'ready' | 'loading' | 'error'      cặp cửa hàng–kho mặc định chưa sẵn sàng → cả màn, không có điều hướng
  * opts.isOwner, opts.isBlocked, opts.orgName       phiên làm việc
+ * opts.tabBar   false → iPhone không vẽ thanh dưới (route trong StoreShell nhưng ngoài nhánh tab)
  * opts.overlay  HTML phủ lên trên (sheet / hộp thoại / toast)
  * content       HTML phần màn bên trong khung
  */
@@ -186,8 +187,10 @@ export function renderShell(opts = {}, content = '') {
     if (desktop) {
       body = `<div class="sh-desktop">${sideNav({ location, isOwner: opts.isOwner ?? true, isBlocked, orgName: opts.orgName })}<main class="sh-main"><div class="sh-content">${inner}</div></main></div>`;
     } else {
-      // ErpTabScaffold luôn vẽ thanh dưới cho mọi route trong nhánh (kể cả /warehouse/...).
-      body = `<div class="sh-mobile"><main class="sh-main">${inner}</main>${bottomNav({ location, inset: d.inset })}</div>`;
+      // ErpTabScaffold luôn vẽ thanh dưới cho mọi route trong nhánh tab.
+      // opts.tabBar === false: route nằm trong ShellRoute(StoreShell) nhưng NGOÀI StatefulShellRoute (vd. /warehouse/stock, Theme 7)
+      // → web vẫn có thanh bên, iPhone không có thanh dưới.
+      body = `<div class="sh-mobile"><main class="sh-main">${inner}</main>${opts.tabBar === false ? '' : bottomNav({ location, inset: d.inset })}</div>`;
     }
   }
   return `<div class="sh-app" data-device="${device}" data-layout="${gate !== 'ready' ? 'hold' : desktop ? 'desktop' : 'mobile'}" style="width:${width}px;height:${height}px">${top}${body}${opts.overlay || ''}</div>`;

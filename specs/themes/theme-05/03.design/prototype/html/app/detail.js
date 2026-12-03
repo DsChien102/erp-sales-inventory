@@ -106,15 +106,17 @@ const productsSection = (lines) => `<p class="t5-bold">Sản phẩm</p>${gap(8)}
 const entryRow = (ic, title, sub) => `<div class="t5-card t5-card--pad t5-entry" role="button"><i class="t5-entry__ic">${icon(ic)}</i><span class="t5-entry__t"><b>${esc(title)}</b>${gap(4)}<span>${esc(sub)}</span></span><i class="t5-gap-h12"></i><i class="t5-entry__chev">${icon('chevronRight')}</i></div>`;
 
 /** OrderEInvoiceRow (HD-06) trạng thái mặc định "Chưa phát hành": icon 24 + khe 16, tiêu đề H4 w700, badge neutral + khe 8 + ›. */
-const hdRow = () => `<div class="t5-card t5-card--pad t5-entry t5-entry--hd" role="button"><i class="t5-entry__ic">${icon('fileCheck')}</i><span class="t5-entry__t"><b>Hóa đơn điện tử</b>${gap(4)}<span>Quản lý HĐĐT</span></span><i class="t5-gap-h8"></i>${badge('Chưa phát hành')}<i class="t5-gap-h8"></i><i class="t5-entry__chev">${icon('chevronRight')}</i></div>`;
+/** hd = { label, tone, buyerNotReady } (ca HĐĐT trên đơn — einvoice.js); mặc định "Chưa phát hành". */
+export const HD_DEFAULT = { label: 'Chưa phát hành', tone: 'neutral', buyerNotReady: false };
+const hdRow = (hd = HD_DEFAULT) => `<div class="t5-card t5-card--pad t5-entry t5-entry--hd" role="button"><i class="t5-entry__ic">${icon('fileCheck')}</i><span class="t5-entry__t"><b>Hóa đơn điện tử</b>${gap(4)}<span${hd.buyerNotReady ? ' class="t5-text-warning"' : ''}>${hd.buyerNotReady ? 'Chưa đủ thông tin' : 'Quản lý HĐĐT'}</span></span><i class="t5-gap-h8"></i>${badge(hd.label, { tone: hd.tone })}<i class="t5-gap-h8"></i><i class="t5-entry__chev">${icon('chevronRight')}</i></div>`;
 
 /**
  * "Chứng từ & hóa đơn" (bodyDefault w700, khe 8, các thẻ cách 8): [phiếu bán hàng, HĐĐT — chỉ khi chưa huỷ], [phiếu đổi/trả — khi có phiếu
  * (hoặc đơn huỷ chưa tải xong)], lịch sử. Phiếu đổi/trả và Lịch sử dùng CÙNG icon history.
  */
-function documentsSection(o, { history = 'loaded', returns = [] } = {}) {
+function documentsSection(o, { history = 'loaded', returns = [], hd } = {}) {
   const rows = [];
-  if (!o.cancelled) rows.push(entryRow('receiptText', 'Phiếu bán hàng', 'Xem, in hoặc gửi phiếu cho khách'), hdRow());
+  if (!o.cancelled) rows.push(entryRow('receiptText', 'Phiếu bán hàng', 'Xem, in hoặc gửi phiếu cho khách'), hdRow(hd));
   const showReturns = (returns.length > 0 || o.cancelled) && (history !== 'loaded' || returns.length > 0);
   if (showReturns) {
     if (history === 'loading') rows.push(loadingCard('Đang tải phiếu đổi/trả…', { gapW: 16, light: true }));
@@ -162,7 +164,7 @@ export const DETAIL_STATES = Object.keys(CASES);
 const actionBar = (ready) => `<button type="button" class="t5-btn t5-btn--primary t5-btn--full t5-btn--lg"${ready ? '' : ' disabled'}><span>Thao tác</span><i class="t5-btn__trail">${icon('chevronUp')}</i></button>`;
 
 /** Nội dung trang đã tải (có thể kèm toast). */
-export function detailPage(state, v, { toastHtml = '' } = {}) {
+export function detailPage(state, v, { toastHtml = '', hd } = {}) {
   const c = CASES[state] || {};
   const o = DETAIL_ORDERS[c.order || 'o1'];
   const returns = c.returned ? RETURN_SLIPS : [];
@@ -175,7 +177,7 @@ export function detailPage(state, v, { toastHtml = '' } = {}) {
   const scroll = `<div class="t5-rscroll"${c.scrollEnd ? ' data-scroll-end' : ''}><div class="t5-pad">${gap(16)}${headerCard(o, total)}${gap(8)}
     ${cancel ? `${cancel}${gap(8)}` : ''}${paymentCard(c.payment || 'loaded', { paid: c.returned && !showAfter ? o.paid : paid, outstanding, disabled: o.cancelled })}
     ${o.customerId ? `${gap(8)}${receivableRow()}` : ''}${gap(8)}${productsSection(lines)}${gap(12)}
-    ${documentsSection(o, { history: c.history || 'loaded', returns })}${gap(12)}</div></div>`;
+    ${documentsSection(o, { history: c.history || 'loaded', returns, hd })}${gap(12)}</div></div>`;
   const body = `${c.returned ? `${gap(8)}<div class="t5-pad">${tabs(['Đơn gốc', 'Sau đổi/trả'], c.tab)}</div>` : ''}${scroll}${toastHtml}`;
   return scaffold({
     appbar: appBar('Chi tiết đơn hàng', { back: true }), body, bottomBar: o.cancelled ? '' : actionBar(c.actions !== false),

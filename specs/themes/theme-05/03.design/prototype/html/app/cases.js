@@ -6,6 +6,8 @@ export const GROUPS = [
   { id: 'checkout', title: 'Thanh toán & kết quả (đợt 2)' },
   { id: 'orders', title: 'Tra cứu đơn (đợt 3)' },
   { id: 'returns', title: 'Đổi / trả (đợt 4)' },
+  // HĐĐT trên đơn: chuyển từ prototype Theme 8 (HD-07…13) ngày 2026-12-03 để thiết kế cùng màn Chi tiết đơn (SG-09). Nền = SG-09 đơn o1.
+  { id: 'einvoice', title: 'Hóa đơn điện tử trên đơn (từ Theme 8)', }, // web HĐĐT (HD-07…13) chốt Impeccable Live 2026-12-03 — einvoice-web.js; iPhone y Flutter
 ];
 
 export const SCREENS = [
@@ -334,6 +336,71 @@ export const SCREENS = [
       ['loading', 'Đang tải phiếu', 'Trang bọc: CircularProgressIndicator 36 (không chữ).'],
       ['pdf-loading', 'Đang tạo PDF', 'PdfPreview: VLoading 40 + "Đang tạo bản xem trước PDF..." — hai kiểu chờ liền nhau cho một lần mở.'],
       ['error', 'Thiếu dữ liệu', '"Không tải được phiếu đổi/trả để xem trước." giữa màn + "Thử lại" xanh (SG-16 phiếu bán thì không có nút).'],
+    ],
+  },
+  {
+    id: 'hd-pre-issue', group: 'einvoice', code: 'HD-07', title: 'Sheet trước phát hành', route: '/sales/orders/o1', states: [
+      ['default', 'Sẵn sàng phát hành', 'showVAdaptiveSheet "Hóa đơn điện tử": iPhone sheet đáy, web hộp thoại 480 có ×. Ba thẻ thao tác (đệm 16 / 8 ngoài, 16 trong): "Phát hành hóa đơn điện tử" (Gửi phát hành qua MISA), "Kiểm tra & xem trước", "Gửi hóa đơn" + badge nhỏ "Chưa gửi" **luôn mờ** (chưa phát hành thì không gửi được nhưng vẫn hiện). **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 540 "Ba bước" — đầu: tiêu đề + "#số đơn · tổng tiền · khách" + badge trạng thái phát hành; 3 bước có thứ tự, nút trên dòng: 1 Kiểm tra & xem trước ("Xem trước"), 2 Phát hành (nút chính, chấm xanh), 3 Gửi hóa đơn (chấm khoá, "mở sau khi phát hành"). Bước tắt luôn có dòng nói lý do; banner lỗi nằm trên các bước; thiếu thông tin = banner vàng một dòng + link \"Cập nhật khách hàng\" (khách lẻ không có link).'],
+      ['preview-loading', 'Đang tạo xem trước', 'Thẻ xem trước mờ + vòng xoay 20 thay ›; "Phát hành" cũng mờ.'],
+      ['buyer-not-ready', 'Người mua thiếu thông tin', 'Banner vàng "Chưa đủ thông tin để phát hành" + link xanh đậm "Cập nhật thông tin khách hàng" (mở sửa khách, sheet đóng). "Phát hành" mờ, phụ đề "Cần bổ sung đủ thông tin". Không nói thiếu trường nào.'],
+      ['buyer-no-partner', 'Thiếu thông tin · khách lẻ', 'Không có mã khách → không có link sửa; banner vàng nhưng không có lối xử lý.'],
+      ['not-connected', 'MISA chưa kết nối', 'Blocker PROVIDER_NOT_CONNECTED: "Phát hành" mờ, phụ đề vẫn "Gửi phát hành qua MISA" — **không có dòng nào giải thích** vì sao tắt, không có lối mở thiết lập. Xem trước vẫn bấm được.'],
+      ['preview-unsupported', 'Không hỗ trợ xem trước', 'Thẻ "Kiểm tra & xem trước" mờ, không giải thích.'],
+      ['failed-provider', 'Lỗi · MISA từ chối', 'Mở lại sau lỗi: banner đỏ "Phát hành hóa đơn điện tử không thành công" + thông điệp nguyên văn của MISA. Thẻ vẫn ghi "Phát hành hóa đơn điện tử" (không đổi thành "Phát hành lại").'],
+      ['failed-integrity', 'Lỗi · dữ liệu không khớp', '"Dữ liệu đơn hàng hoặc cấu hình không khớp. Vui lòng kiểm tra lại."'],
+      ['failed-generic', 'Lỗi · không rõ', '"Đã xảy ra lỗi khi phát hành hóa đơn điện tử. Vui lòng kiểm tra và thử lại."'],
+    ],
+  },
+  {
+    id: 'hd-confirm', group: 'einvoice', code: 'HD-08', title: 'Xác nhận phát hành', route: '/sales/orders/o1', states: [
+      ['default', 'Có mã CQT', '"Phát hành hóa đơn điện tử?"; "Đơn hàng #DH-000129 · Tổng tiền 5.199.232đ"; "Mẫu C26TAA · Ký hiệu 1C26TAA · Có mã CQT" — **"Mẫu" in serial** (C26TAA, gần trùng ký hiệu) chứ không phải số mẫu. Nút chính "Phát hành hóa đơn điện tử" trên, "Hủy" dưới. Không nhắc người mua / email nhận. **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 520 — tiêu đề + "Hóa đơn sẽ được gửi sang MISA để phát hành."; lưới 4 ô Đơn hàng · Tổng tiền · Mẫu · Ký hiệu · Hình thức; chân phải "Hủy" | "Phát hành hóa đơn điện tử".'],
+      ['mtt', 'Máy tính tiền', '"… · Máy tính tiền".'],
+      ['no-signing', 'Chưa có hình thức ký', 'Hồ sơ không có hình thức ký → "… · —".'],
+    ],
+  },
+  {
+    id: 'hd-post-issue', group: 'einvoice', code: 'HD-09', title: 'Sheet sau phát hành', route: '/sales/orders/o1', states: [
+      ['not-sent', 'Chưa gửi', 'Sheet "Hóa đơn điện tử" (cùng tiêu đề với HD-07): "Xem hóa đơn điện tử", "Tài liệu XML & PDF", "Gửi hóa đơn" + badge xám "Chưa gửi" (cỡ thường; HD-07 dùng cỡ nhỏ). Không có số hóa đơn / ngày phát hành / mã tra cứu trong sheet. **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 600 tiếp nối \"Ba bước\" của HD-07 — đầu badge \"Đã phát hành\"; bước ✓ \"Đã phát hành\" + \"Số … · Ký hiệu … · ngày\" (số liệu mẫu) + \"Xem hóa đơn\" + nút icon Lưu PDF / Lưu XML; bước 2 \"Gửi hóa đơn\" = badge trạng thái gửi cạnh tiêu đề + nút nhỏ cao 32 bên phải (\"Gửi lại\" khi đã gửi / lỗi / không xác định; chờ tự động → badge \"Đang chờ gửi tự động\", nút tắt có lý do).'],
+      ['sent', 'Đã gửi', 'Badge xanh "Đã gửi"; bấm "Gửi hóa đơn" mở HD-12 (gửi lại).'],
+      ['sending', 'Đang gửi', 'Badge "Đang gửi"; thẻ gửi mờ.'],
+      ['failed', 'Gửi lỗi', 'Badge đỏ "Gửi lỗi"; phụ đề vẫn "Gửi qua email".'],
+      ['unknown', 'Không xác định', 'Badge vàng "Không xác định kết quả" dài đẩy chữ hẹp lại; phụ đề "Lần gửi gần nhất cần được kiểm tra trong lịch sử gửi." — lịch sử chỉ mở được từ HD-12.'],
+      ['pending', 'Đang chờ gửi tự động', 'deliveryPending: badge "Đã gửi" nhưng thẻ gửi mờ, không giải thích.'],
+      ['official-loading', 'Đang mở bản chính thức', 'Thẻ "Xem hóa đơn điện tử" vòng xoay; hai thẻ còn lại mờ.'],
+    ],
+  },
+  {
+    id: 'hd-documents', group: 'einvoice', code: 'HD-10', title: 'Tài liệu hóa đơn điện tử', route: '/sales/orders/o1', states: [
+      ['idle', 'Chọn tài liệu', 'Sheet "Tài liệu hóa đơn điện tử": "Lưu bản PDF" (icon tệp trống), "Lưu tệp XML" (icon tệp có dòng). Không có tên tệp / dung lượng. **Web (chốt 2026-12-03):** không có hộp riêng — PDF / XML là nút icon trên hộp HD-09; ca đang lưu = vòng xoay trên nút đó, nút khác tắt.'],
+      ['loading-pdf', 'Đang lưu PDF', 'Thẻ PDF vòng xoay + mờ; thẻ XML **không mờ** nhưng không bấm được.'],
+      ['loading-xml', 'Đang lưu XML', 'Ngược lại.'],
+    ],
+  },
+  {
+    id: 'hd-send', group: 'einvoice', code: 'HD-11', title: 'Gửi hóa đơn điện tử', route: '/sales/orders/o1', states: [
+      ['suggested', 'Email từ hồ sơ khách', 'Sheet "Gửi hóa đơn điện tử": ô "Email người nhận *" đã điền; mô tả "Email chỉ áp dụng cho lần gửi này."; dòng nguồn "Hồ sơ khách hàng" (xám, trông như mô tả thứ hai). "Gửi hóa đơn" | "Hủy" xếp dọc. Một ô email, không thêm CC. **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 520 \"Form chuẩn\" — đầu \"Hóa đơn <số> · #đơn · khách\"; nhóm radio \"Gửi đến\": ◉ email gợi ý của khách (\"Email của khách · <nguồn>\") | ○ \"Gửi đến email khác\" → mở ô nhập + \"Chỉ áp dụng cho lần gửi này.\"; không có email gợi ý → chỉ ô nhập; chân phải \"Hủy\" | \"Gửi hóa đơn\". Khoá → hiện câu \"Yêu cầu gửi trước đang được xử lý. Vui lòng chờ kết quả.\"; lỗi gửi → banner đỏ trong hộp thay SnackBar.'],
+      ['last-used', 'Email dùng gần nhất', 'Nguồn "Email đã dùng gần nhất cho khách hàng này".'],
+      ['empty', 'Chưa có email', 'Ô trống hint "Nhập email", không dòng nguồn; "Gửi hóa đơn" mờ.'],
+      ['invalid', 'Email sai', 'Viền đỏ + "Email không đúng định dạng." thay mô tả; nút mờ.'],
+      ['submitting', 'Đang gửi', 'Ô khoá; "Gửi hóa đơn" vòng xoay; "Hủy" tắt.'],
+      ['locked', 'Đang có lệnh gửi khác', 'operationLocked: ô khoá, nút mờ — **không hiện câu "Yêu cầu gửi trước đang được xử lý…"** dù copy có sẵn.'],
+      ['snack-error', 'Lỗi gửi', 'Lỗi gửi hiện bằng **SnackBar Material mặc định** (không phải VToast) gắn vào Scaffold của màn đơn → nằm dưới lớp phủ và dưới sheet: iPhone bị sheet che hẳn, web chỉ thấy dải tối mờ ở đáy.'],
+    ],
+  },
+  {
+    id: 'hd-resend', group: 'einvoice', code: 'HD-12', title: 'Gửi lại hóa đơn điện tử', route: '/sales/orders/o1', states: [
+      ['default', 'Gửi lại', 'Sheet "Gửi lại hóa đơn điện tử": email điền sẵn theo **lần gửi cuối** (mua.hang@…, lần đó không xác định kết quả), nguồn "Lần gửi gần nhất của hóa đơn này"; dưới là "Đã gửi gần nhất đến ketoan@… · 07/10/2026, 14:36" (lần **thành công** cuối) → hai email khác nhau cạnh nhau. Link "Xem lịch sử gửi" giữa. Nút chính vẫn là "Gửi hóa đơn" (không phải "Gửi lại"). **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 600 cùng khung HD-11 — radio \"Gửi đến\" (◉ email hồ sơ khách — luôn mặc định, không lấy email lần gửi gần nhất | ○ email khác) + bảng \"Các lần gửi\" trong hộp (badge · email · thời gian, mới nhất trên), bỏ link lịch sử và dòng \"Đã gửi gần nhất…\"; nút chính \"Gửi lại\".'],
+      ['no-success', 'Chưa lần nào thành công', 'Không có dòng "Đã gửi gần nhất…", chỉ còn link lịch sử.'],
+      ['invalid', 'Email sai', 'Lỗi định dạng; nút mờ.'],
+      ['submitting', 'Đang gửi', 'Link lịch sử mờ; nút vòng xoay.'],
+    ],
+  },
+  {
+    id: 'hd-history', group: 'einvoice', code: 'HD-13', title: 'Lịch sử gửi hóa đơn', route: '/sales/orders/o1/einvoice-history', states: [
+      ['loaded', 'Có lịch sử', '**Web (chốt 2026-12-03): không có trang riêng — lịch sử là bảng \"Các lần gửi\" trong hộp \"Gửi lại\" (HD-12); ca web vẽ hộp đó, chỉ iPhone còn trang này.** Trang đẩy bằng MaterialPageRoute từ sheet (không phải route GoRouter): "Lịch sử gửi hóa đơn" + ←. "Các lần gửi"; thẻ 3 hàng, mới nhất trên: "Không xác định kết quả · mua.hang@…" + badge cùng chữ (**trạng thái lặp hai lần** mỗi hàng); "08/10/2026 · 09:10 · Người dùng". Không có lý do lỗi.'],
+      ['empty', 'Chưa có', 'VEmptyState có viền giữa màn: icon hộp thư + "Chưa có lịch sử gửi hóa đơn." (có dấu chấm trong tiêu đề).'],
+      ['error', 'Lỗi tải', 'Tiêu đề và mô tả **cùng một câu** "Không thể tải lịch sử gửi hóa đơn."; nút "Thử lại" kiểu tertiary.'],
+      ['loading', 'Đang tải', 'VLoading giữa.'],
     ],
   },
 ];
