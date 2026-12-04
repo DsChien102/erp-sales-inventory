@@ -28,7 +28,6 @@ import 'package:c45_design_system/design_system.dart';
 import '../catalog_e2e_harness.dart';
 import '../support/catalog_router_harness.dart';
 import '../support/fake_catalog_repositories.dart';
-import '../support/fake_catalog_scenario.dart';
 
 Future<void> _openDangerSection(WidgetTester tester) async {
   final dangerSection = find.byKey(const Key('btn_product_lifecycle_danger_toggle'));

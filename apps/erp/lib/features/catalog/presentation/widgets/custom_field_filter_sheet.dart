@@ -159,9 +159,8 @@ class _CustomFieldFilterSheetState extends State<CustomFieldFilterSheet> {
             final isSelected = _selectedOptionIds[opt.fieldId] == optionId;
             return VChip(
               label: optionLabel,
-              selected: isSelected,
-              emphasis: VComponentEmphasis.medium,
-              tone: VComponentTone.primary,
+              isSelected: isSelected,
+              tone: isSelected ? VComponentTone.primary : VComponentTone.neutral,
               onTap: () {
                 setState(() {
                   _selectedOptionIds[opt.fieldId] = isSelected ? null : optionId;

@@ -107,49 +107,79 @@ class _ProductProfileMaintenanceViewState extends State<_ProductProfileMaintenan
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  VTextField(
-                    key: const Key('input_profile_name'),
-                    controller: _nameController,
-                    label: 'Tên nội bộ',
-                    hintText: 'Tên nội bộ',
-                    isRequired: true,
-                    errorText: state.nameError,
-                    onChanged: (value) =>
-                        context.read<ProductProfileMaintenanceCubit>().nameChanged(value),
+                  VField(
+                    invalid: state.nameError != null,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const VFieldLabel('Tên nội bộ', isRequired: true),
+                        VTextField(
+                          key: const Key('input_profile_name'),
+                          controller: _nameController,
+                          hintText: 'Tên nội bộ',
+                          onChanged: (value) =>
+                              context.read<ProductProfileMaintenanceCubit>().nameChanged(value),
+                        ),
+                        if (state.nameError != null) VFieldError(state.nameError!),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: VSpacing.space4),
-                  VTextField(
-                    controller: _tradeNameController,
-                    label: 'Tên thương mại',
-                    hintText: 'Tên hiển thị cho khách',
-                    onChanged: (value) =>
-                        context.read<ProductProfileMaintenanceCubit>().tradeNameChanged(value),
+                  VField(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const VFieldLabel('Tên thương mại'),
+                        VTextField(
+                          controller: _tradeNameController,
+                          hintText: 'Tên hiển thị cho khách',
+                          onChanged: (value) =>
+                              context.read<ProductProfileMaintenanceCubit>().tradeNameChanged(value),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: VSpacing.space4),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: VTextField(
-                          key: const Key('input_profile_sku'),
-                          controller: _skuController,
-                          label: 'SKU',
-                          hintText: 'Mã SKU',
-                          errorText: state.skuError,
-                          onChanged: (value) =>
-                              context.read<ProductProfileMaintenanceCubit>().skuChanged(value),
+                        child: VField(
+                          invalid: state.skuError != null,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const VFieldLabel('SKU'),
+                              VTextField(
+                                key: const Key('input_profile_sku'),
+                                controller: _skuController,
+                                hintText: 'Mã SKU',
+                                onChanged: (value) =>
+                                    context.read<ProductProfileMaintenanceCubit>().skuChanged(value),
+                              ),
+                              if (state.skuError != null) VFieldError(state.skuError!),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(width: VSpacing.space4),
                       Expanded(
-                        child: VTextField(
-                          key: const Key('input_profile_barcode'),
-                          controller: _barcodeController,
-                          label: 'Barcode',
-                          hintText: 'Mã vạch',
-                          errorText: state.barcodeError,
-                          onChanged: (value) =>
-                              context.read<ProductProfileMaintenanceCubit>().barcodeChanged(value),
+                        child: VField(
+                          invalid: state.barcodeError != null,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const VFieldLabel('Barcode'),
+                              VTextField(
+                                key: const Key('input_profile_barcode'),
+                                controller: _barcodeController,
+                                hintText: 'Mã vạch',
+                                onChanged: (value) =>
+                                    context.read<ProductProfileMaintenanceCubit>().barcodeChanged(value),
+                              ),
+                              if (state.barcodeError != null) VFieldError(state.barcodeError!),
+                            ],
+                          ),
                         ),
                       ),
                     ],

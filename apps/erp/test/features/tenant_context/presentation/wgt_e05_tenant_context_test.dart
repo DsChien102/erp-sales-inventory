@@ -37,7 +37,7 @@ void main() {
   void registerModule(FakeIamBackend module) {
     getIt
       
-      ..registerSingleton<FakeIamBackend>(module);
+      .registerSingleton<FakeIamBackend>(module);
   }
 
   Widget wrapDashboard(FakeSessionRepository repository) {

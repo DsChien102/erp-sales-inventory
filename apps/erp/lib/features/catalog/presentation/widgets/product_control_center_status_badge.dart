@@ -28,11 +28,11 @@ class ProductControlCenterStatusBadge extends StatelessWidget {
                   : isReady
                   ? 'Sẵn sàng bán'
                   : 'Thiếu dữ liệu',
-              status: isSoftDeleted
-                  ? VBadgeStatus.locked
+              tone: isSoftDeleted
+                  ? VComponentTone.neutral
                   : isReady
-                  ? VBadgeStatus.success
-                  : VBadgeStatus.danger,
+                  ? VComponentTone.success
+                  : VComponentTone.danger,
               isSmall: true,
             ),
           ),

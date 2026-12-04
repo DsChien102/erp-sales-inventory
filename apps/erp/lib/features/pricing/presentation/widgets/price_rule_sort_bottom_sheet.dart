@@ -72,14 +72,21 @@ class _PriceRuleSortBottomSheetState extends State<PriceRuleSortBottomSheet> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: VSpacing.space4),
-          child: VChoiceList<PriceRuleSortOption>(
-            title: 'Sắp xếp danh sách',
-            choices: _choices,
-            selected: [_selected],
-            onChanged: (selected) {
-              if (selected.isEmpty) return;
-              setState(() => _selected = selected.first);
-            },
+          child: VField(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const VFieldLabel('Sắp xếp danh sách'),
+                VChoiceList<PriceRuleSortOption>(
+                  choices: _choices,
+                  selected: [_selected],
+                  onChanged: (selected) {
+                    if (selected.isEmpty) return;
+                    setState(() => _selected = selected.first);
+                  },
+                ),
+              ],
+            ),
           ),
         ),
         const VGap.sm(),

@@ -155,7 +155,7 @@ class PreIssueEInvoiceActionSheet extends StatelessWidget {
               supportingText: OrderEInvoiceCopy.sendSupporting,
               badge: const VBadge(
                 label: OrderEInvoiceCopy.deliveryNotSent,
-                status: VBadgeStatus.draft,
+                tone: VComponentTone.neutral,
                 isSmall: true,
               ),
               enabled: isSendEnabled,

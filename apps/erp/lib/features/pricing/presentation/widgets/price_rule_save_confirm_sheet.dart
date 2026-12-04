@@ -212,18 +212,25 @@ class _PriceRuleSaveConfirmSheetState extends State<PriceRuleSaveConfirmSheet> {
                 ),
               ],
               const VGap.md(),
-              VTextFormField(
-                label: 'Lý do thay đổi (không bắt buộc)',
-                hintText: 'Nhập lý do thay đổi...',
-                controller: _reasonController,
-                minLines: 3,
-                maxLines: 4,
-                onChanged: (_) => setState(() {}),
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(
-                    PriceRuleSaveConfirmSheet.maxReasonLength,
-                  ),
-                ],
+              VField(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('Lý do thay đổi (không bắt buộc)'),
+                    VTextArea(
+                      hintText: 'Nhập lý do thay đổi...',
+                      controller: _reasonController,
+                      minLines: 3,
+                      maxLines: 4,
+                      onChanged: (_) => setState(() {}),
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(
+                          PriceRuleSaveConfirmSheet.maxReasonLength,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const VGap.xs(),
               Align(

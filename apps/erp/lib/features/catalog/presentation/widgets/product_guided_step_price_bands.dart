@@ -273,16 +273,27 @@ class _ProductGuidedStepPriceBandsState extends State<ProductGuidedStepPriceBand
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ProductGuidedFields.buildLabel(context, 'Giá bán sàn'),
-                    VMoneyField(
-                      key: const Key('input_guided_manual_floor_price'),
-                      controller: _manualFloorPriceController,
-                      hintText: '0',
-                      suffixText: 'đ',
-                      min: 0,
-                      errorText: widget.state.manualPriceError,
-                      textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
-                      onChanged: (_) =>
-                          cubit.updateManualFloorPrice(_manualFloorPriceController.text),
+                    VField(
+                      invalid: widget.state.manualPriceError != null,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          VMoneyField(
+                            key: const Key('input_guided_manual_floor_price'),
+                            controller: _manualFloorPriceController,
+                            hintText: '0',
+                            suffixText: 'đ',
+                            min: 0,
+                            textStyle: VTypography.bodyDefault.copyWith(
+                              color: dynamicColors.textPrimary,
+                            ),
+                            onChanged: (_) =>
+                                cubit.updateManualFloorPrice(_manualFloorPriceController.text),
+                          ),
+                          if (widget.state.manualPriceError != null)
+                            VFieldError(widget.state.manualPriceError!),
+                        ],
+                      ),
                     ),
                   ],
                 ),

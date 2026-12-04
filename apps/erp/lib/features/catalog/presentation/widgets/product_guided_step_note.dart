@@ -50,7 +50,7 @@ class _ProductGuidedStepNoteState extends State<ProductGuidedStepNote> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ProductGuidedFields.buildLabel(context, 'Nội dung ghi chú'),
-        VTextFormField(
+        VTextArea(
           key: const Key('input_guided_note'),
           controller: _controller,
           maxLines: 4,

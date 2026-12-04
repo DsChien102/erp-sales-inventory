@@ -71,63 +71,90 @@ class _ProductCustomFieldInputWidgetState extends State<ProductCustomFieldInputW
 
   Widget _buildInputContent(BuildContext context) {
     if (widget.field.fieldType == CustomFieldType.text.name) {
-      return VTextField(
-        label: widget.field.name,
-        isRequired: widget.field.isRequired,
-        controller: _textController,
-        errorText: widget.errorText,
-        enabled: widget.field.isActive,
-        onChanged: (val) {
-          widget.onChanged(
-            ProductCustomFieldValueInput(
-              fieldId: widget.field.fieldId,
-              textValue: val,
+      return VField(
+        invalid: widget.errorText != null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VFieldLabel(
+              widget.field.name,
+              isRequired: widget.field.isRequired,
             ),
-          );
-        },
+            VTextField(
+              controller: _textController,
+              enabled: widget.field.isActive,
+              onChanged: (val) {
+                widget.onChanged(
+                  ProductCustomFieldValueInput(
+                    fieldId: widget.field.fieldId,
+                    textValue: val,
+                  ),
+                );
+              },
+            ),
+            if (widget.errorText != null) VFieldError(widget.errorText!),
+          ],
+        ),
       );
     } else if (widget.field.fieldType == CustomFieldType.number.name) {
-      return VTextField(
-        label: widget.field.name,
-        isRequired: widget.field.isRequired,
-        controller: _textController,
-        errorText: widget.errorText,
-        enabled: widget.field.isActive,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-        ],
-        onChanged: (val) {
-          final parsed = double.tryParse(val);
-          widget.onChanged(
-            ProductCustomFieldValueInput(
-              fieldId: widget.field.fieldId,
-              numberValue: parsed,
-              textValue: val.isNotEmpty && parsed == null ? val : null,
+      return VField(
+        invalid: widget.errorText != null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VFieldLabel(
+              widget.field.name,
+              isRequired: widget.field.isRequired,
             ),
-          );
-        },
+            VTextField(
+              controller: _textController,
+              enabled: widget.field.isActive,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+              ],
+              onChanged: (val) {
+                final parsed = double.tryParse(val);
+                widget.onChanged(
+                  ProductCustomFieldValueInput(
+                    fieldId: widget.field.fieldId,
+                    numberValue: parsed,
+                    textValue: val.isNotEmpty && parsed == null ? val : null,
+                  ),
+                );
+              },
+            ),
+            if (widget.errorText != null) VFieldError(widget.errorText!),
+          ],
+        ),
       );
     } else if (widget.field.fieldType == CustomFieldType.singleSelect.name) {
-      return VSelect<String>(
-        label: widget.field.name,
-        value: widget.input.optionId,
-        hintText: '— Chọn —',
-        enabled: widget.field.isActive,
-        items: widget.field.options.map((opt) {
-          return DropdownMenuItem<String>(
-            value: opt.optionId,
-            child: VText(opt.label),
-          );
-        }).toList(),
-        onChanged: (val) {
-          widget.onChanged(
-            ProductCustomFieldValueInput(
-              fieldId: widget.field.fieldId,
-              optionId: val,
+      return VField(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VFieldLabel(widget.field.name),
+            VSelect<String>(
+              value: widget.input.optionId,
+              hintText: '— Chọn —',
+              enabled: widget.field.isActive,
+              items: widget.field.options.map((opt) {
+                return DropdownMenuItem<String>(
+                  value: opt.optionId,
+                  child: VText(opt.label),
+                );
+              }).toList(),
+              onChanged: (val) {
+                widget.onChanged(
+                  ProductCustomFieldValueInput(
+                    fieldId: widget.field.fieldId,
+                    optionId: val,
+                  ),
+                );
+              },
             ),
-          );
-        },
+          ],
+        ),
       );
     } else if (widget.field.fieldType == CustomFieldType.boolean.name) {
       return VSwitch(
@@ -145,21 +172,31 @@ class _ProductCustomFieldInputWidgetState extends State<ProductCustomFieldInputW
             : null,
       );
     } else if (widget.field.fieldType == CustomFieldType.date.name) {
-      return VDatePicker(
-        label: widget.field.name,
-        required: widget.field.isRequired,
-        value: widget.input.dateValue,
-        enabled: widget.field.isActive,
-        firstDate: DateTime(2000),
-        lastDate: DateTime(2100),
-        onChanged: (date) {
-          widget.onChanged(
-            ProductCustomFieldValueInput(
-              fieldId: widget.field.fieldId,
-              dateValue: date,
+      return VField(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VFieldLabel(
+              widget.field.name,
+              isRequired: widget.field.isRequired,
             ),
-          );
-        },
+            VDatePicker(
+              semanticLabel: widget.field.name,
+              value: widget.input.dateValue,
+              enabled: widget.field.isActive,
+              firstDate: DateTime(2000),
+              lastDate: DateTime(2100),
+              onChanged: (date) {
+                widget.onChanged(
+                  ProductCustomFieldValueInput(
+                    fieldId: widget.field.fieldId,
+                    dateValue: date,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       );
     } else {
       return const SizedBox.shrink();

@@ -114,25 +114,37 @@ class _DefaultIssuanceBody extends StatelessWidget {
                   color: colors.textSecondary,
                 ),
                 const VGap.md(),
-                VSelect<String>(
-                  key: const Key('wgt_e01_u02_fr04_01'),
-                  label: DefaultIssuanceConfigurationCopy.templateLabel,
-                  hintText: DefaultIssuanceConfigurationCopy.templateHint,
-                  isRequired: true,
-                  value: state.selectedTemplateId,
-                  errorText: state.templateError,
-                  helperText: state.lastSyncedAt == null
-                      ? null
-                      : EInvoiceDateTimeCopy.syncedAt(state.lastSyncedAt!),
-                  enabled: !state.isSubmitting,
-                  onChanged: cubit.selectTemplate,
-                  items: [
-                    for (final template in state.templates)
-                      DropdownMenuItem<String>(
-                        value: template.templateId,
-                        child: VText(_templateOptionLabel(template)),
+                VField(
+                  invalid: state.templateError != null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const VFieldLabel(
+                        DefaultIssuanceConfigurationCopy.templateLabel,
+                        isRequired: true,
                       ),
-                  ],
+                      VSelect<String>(
+                        key: const Key('wgt_e01_u02_fr04_01'),
+                        hintText: DefaultIssuanceConfigurationCopy.templateHint,
+                        value: state.selectedTemplateId,
+                        enabled: !state.isSubmitting,
+                        onChanged: cubit.selectTemplate,
+                        items: [
+                          for (final template in state.templates)
+                            DropdownMenuItem<String>(
+                              value: template.templateId,
+                              child: VText(_templateOptionLabel(template)),
+                            ),
+                        ],
+                      ),
+                      if (state.templateError != null)
+                        VFieldError(state.templateError!)
+                      else if (state.lastSyncedAt != null)
+                        VFieldDescription(
+                          EInvoiceDateTimeCopy.syncedAt(state.lastSyncedAt!),
+                        ),
+                    ],
+                  ),
                 ),
                 if (selected != null) ...[
                   const VGap.md(),

@@ -494,10 +494,12 @@ void main() {
       );
       expect(find.byType(StockListPage), findsOneWidget);
       await _capture(tester, repaintKey390, 'flutter-SCR-001-READY-390.png');
-      if (Platform.environment['CAPTURE_SCREENSHOTS'] == '1') await expectLater(
+      if (Platform.environment['CAPTURE_SCREENSHOTS'] == '1') {
+        await expectLater(
         find.byKey(repaintKey390),
         matchesGoldenFile(_screenshotPath('flutter-SCR-001-READY-390.png')),
       );
+      }
 
       final repaintKey1280 = GlobalKey();
       await pumpInventoryApp(
@@ -509,10 +511,12 @@ void main() {
       );
       expect(find.byType(StockListPage), findsOneWidget);
       await _capture(tester, repaintKey1280, 'flutter-SCR-001-READY-1280.png');
-      if (Platform.environment['CAPTURE_SCREENSHOTS'] == '1') await expectLater(
+      if (Platform.environment['CAPTURE_SCREENSHOTS'] == '1') {
+        await expectLater(
         find.byKey(repaintKey1280),
         matchesGoldenFile(_screenshotPath('flutter-SCR-001-READY-1280.png')),
       );
+      }
     });
 
     testWidgets('capture_SCR_003_READY_390_and_1280', (tester) async {
@@ -526,10 +530,12 @@ void main() {
       );
       expect(find.byType(StockDetailPage), findsOneWidget);
       await _capture(tester, repaintKey390, 'flutter-SCR-003-READY-390.png');
-      if (Platform.environment['CAPTURE_SCREENSHOTS'] == '1') await expectLater(
+      if (Platform.environment['CAPTURE_SCREENSHOTS'] == '1') {
+        await expectLater(
         find.byKey(repaintKey390),
         matchesGoldenFile(_screenshotPath('flutter-SCR-003-READY-390.png')),
       );
+      }
 
       final repaintKey1280 = GlobalKey();
       await pumpInventoryApp(
@@ -541,10 +547,12 @@ void main() {
       );
       expect(find.byType(StockDetailPage), findsOneWidget);
       await _capture(tester, repaintKey1280, 'flutter-SCR-003-READY-1280.png');
-      if (Platform.environment['CAPTURE_SCREENSHOTS'] == '1') await expectLater(
+      if (Platform.environment['CAPTURE_SCREENSHOTS'] == '1') {
+        await expectLater(
         find.byKey(repaintKey1280),
         matchesGoldenFile(_screenshotPath('flutter-SCR-003-READY-1280.png')),
       );
+      }
     });
   });
 }

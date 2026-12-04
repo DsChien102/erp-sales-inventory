@@ -267,7 +267,10 @@ class _PriceRuleHistoryViewState extends State<PriceRuleHistoryView> {
                     _HistoryQuickFilter.all => 'Tất cả',
                     _HistoryQuickFilter.priceEdit => 'Sửa giá',
                   },
-                  selected: _quickFilter == entry,
+                  isSelected: _quickFilter == entry,
+                  tone: _quickFilter == entry
+                      ? VComponentTone.primary
+                      : VComponentTone.neutral,
                   onTap: () => setState(() => _quickFilter = entry),
                 ),
             ],
@@ -284,7 +287,8 @@ class _PriceRuleHistoryViewState extends State<PriceRuleHistoryView> {
                 if (_filterState.activityType != 'Tất cả') ...[
                   VChip(
                     label: '${_filterState.activityType} ✕',
-                    selected: true,
+                    isSelected: true,
+                    tone: VComponentTone.primary,
                     onTap: () => setState(
                       () => _filterState = _filterState.copyWith(
                         activityType: 'Tất cả',
@@ -296,7 +300,8 @@ class _PriceRuleHistoryViewState extends State<PriceRuleHistoryView> {
                 if (_filterState.timeRange != 'Tất cả') ...[
                   VChip(
                     label: '${_filterState.timeRange} ✕',
-                    selected: true,
+                    isSelected: true,
+                    tone: VComponentTone.primary,
                     onTap: () => setState(
                       () => _filterState = _filterState.copyWith(
                         timeRange: 'Tất cả',

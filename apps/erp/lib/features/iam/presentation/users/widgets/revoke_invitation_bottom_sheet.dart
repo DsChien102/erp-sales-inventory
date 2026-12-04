@@ -97,7 +97,7 @@ class _RevokeInvitationSheetBodyState extends State<_RevokeInvitationSheetBody> 
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const VFieldLabel('Lý do thu hồi', isRequired: true),
-                VTextFormField(
+                VTextArea(
                   controller: _reasonController,
                   hintText: 'Ví dụ: Sai email người nhận',
                   enabled: !_submitting,

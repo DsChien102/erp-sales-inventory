@@ -24,65 +24,94 @@ class ProductGuidedStepIdentification extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        VTextField(
-          key: const Key('input_guided_name'),
-          controller: TextEditingController(text: state.name)
-            ..selection = TextSelection.fromPosition(TextPosition(offset: state.name.length)),
-          label: 'Tên nội bộ',
-          hintText: 'Ví dụ: Amoxicillin 500mg',
-          isRequired: true,
-          errorText: (state.showValidationErrors && !state.isStep1Valid)
-              ? 'Tên nội bộ không được bỏ trống'
-              : null,
-          textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
-          onChanged: cubit.updateName,
+        VField(
+          invalid: state.showValidationErrors && !state.isStep1Valid,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const VFieldLabel('Tên nội bộ', isRequired: true),
+              VTextField(
+                key: const Key('input_guided_name'),
+                controller: TextEditingController(text: state.name)
+                  ..selection = TextSelection.fromPosition(TextPosition(offset: state.name.length)),
+                hintText: 'Ví dụ: Amoxicillin 500mg',
+                textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
+                onChanged: cubit.updateName,
+              ),
+              if (state.showValidationErrors && !state.isStep1Valid)
+                const VFieldError('Tên nội bộ không được bỏ trống'),
+            ],
+          ),
         ),
         const SizedBox(height: VSpacing.space3),
-        VTextField(
-          controller: TextEditingController(text: state.tradeName)
-            ..selection = TextSelection.fromPosition(TextPosition(offset: state.tradeName.length)),
-          label: 'Tên thương mại',
-          hintText: 'Tên hiển thị cho khách',
-          textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
-          onChanged: cubit.updateTradeName,
+        VField(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const VFieldLabel('Tên thương mại'),
+              VTextField(
+                controller: TextEditingController(text: state.tradeName)
+                  ..selection = TextSelection.fromPosition(TextPosition(offset: state.tradeName.length)),
+                hintText: 'Tên hiển thị cho khách',
+                textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
+                onChanged: cubit.updateTradeName,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: VSpacing.space3),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: VTextField(
-                key: const Key('input_guided_sku'),
-                controller: TextEditingController(text: state.sku)
-                  ..selection = TextSelection.fromPosition(
-                    TextPosition(offset: state.sku.length),
-                  ),
-                label: 'SKU',
-                hintText: 'Nhập mã SKU',
-                errorText: state.skuError,
-                textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
-                onChanged: cubit.updateSku,
-                onSubmitted: (_) => cubit.checkDuplicateCodes(),
+              child: VField(
+                invalid: state.skuError != null,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('SKU'),
+                    VTextField(
+                      key: const Key('input_guided_sku'),
+                      controller: TextEditingController(text: state.sku)
+                        ..selection = TextSelection.fromPosition(
+                          TextPosition(offset: state.sku.length),
+                        ),
+                      hintText: 'Nhập mã SKU',
+                      textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
+                      onChanged: cubit.updateSku,
+                      onSubmitted: (_) => cubit.checkDuplicateCodes(),
+                    ),
+                    if (state.skuError != null) VFieldError(state.skuError!),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: VSpacing.space3),
             Expanded(
-              child: VTextField(
-                key: const Key('input_guided_barcode'),
-                controller: TextEditingController(text: state.barcode)
-                  ..selection = TextSelection.fromPosition(
-                    TextPosition(offset: state.barcode.length),
-                  ),
-                label: 'Barcode',
-                hintText: 'Quét hoặc nhập',
-                errorText: state.barcodeError,
-                suffixIcon: IconButton(
-                  icon: Icon(Icons.qr_code_scanner, color: dynamicColors.primary),
-                  onPressed: () {},
+              child: VField(
+                invalid: state.barcodeError != null,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('Barcode'),
+                    VTextField(
+                      key: const Key('input_guided_barcode'),
+                      controller: TextEditingController(text: state.barcode)
+                        ..selection = TextSelection.fromPosition(
+                          TextPosition(offset: state.barcode.length),
+                        ),
+                      hintText: 'Quét hoặc nhập',
+                      suffixIcon: IconButton(
+                        icon: Icon(Icons.qr_code_scanner, color: dynamicColors.primary),
+                        onPressed: () {},
+                      ),
+                      textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
+                      onChanged: cubit.updateBarcode,
+                      onSubmitted: (_) => cubit.checkDuplicateCodes(),
+                    ),
+                    if (state.barcodeError != null) VFieldError(state.barcodeError!),
+                  ],
                 ),
-                textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
-                onChanged: cubit.updateBarcode,
-                onSubmitted: (_) => cubit.checkDuplicateCodes(),
               ),
             ),
           ],

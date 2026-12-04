@@ -2,7 +2,6 @@
 import 'dart:async';
 
 import 'package:erp/core/router/app_router.dart';
-import 'package:erp/features/catalog/data/models.dart';
 import 'package:erp/features/catalog/presentation/pages/product_catalog_tab_page.dart';
 import 'package:erp/features/catalog/presentation/pages/product_control_center_page.dart';
 import 'package:erp/features/catalog/presentation/pages/product_note_edit_page.dart';
@@ -20,7 +19,6 @@ import '../catalog_e2e_harness.dart';
 import '../support/fake_catalog_backend.dart';
 import '../support/catalog_router_harness.dart';
 import '../support/fake_catalog_repositories.dart';
-import '../support/fake_catalog_scenario.dart';
 
 const _wide = Size(1280, 800);
 const _pccKey = Key('wgt_e01_u02_fr01_01');
@@ -190,7 +188,7 @@ void main() {
 
       // 1. Chip Ngừng KD vẫn được chọn
       final chip = tester.widget<VChip>(inactiveChipFinder);
-      expect(chip.selected, isTrue);
+      expect(chip.isSelected, isTrue);
       final filterChips = tester.widget<ProductCatalogFilterChips>(find.byType(ProductCatalogFilterChips));
       expect(filterChips.selectedFilter, ProductListFilter.inactive);
 

@@ -162,11 +162,21 @@ class _PriceRuleReenableSheetState extends State<PriceRuleReenableSheet> {
           child: Padding(
             padding: const EdgeInsets.all(VSpacing.space4),
             child: VEmptyState(
-              icon: VIcons.error,
-              title: 'Không thể kiểm tra',
-              description: _precheckError!,
-              actionLabel: 'Thử lại',
-              onActionPressed: _runPrecheck,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  VEmptyHeader(
+                    children: [
+                      const VEmptyMedia(icon: VIcons.error),
+                      const VEmptyTitle('Không thể kiểm tra'),
+                      VEmptyDescription(_precheckError!),
+                    ],
+                  ),
+                  VEmptyContent(
+                    child: VButton(label: 'Thử lại', onPressed: _runPrecheck),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

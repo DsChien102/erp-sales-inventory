@@ -6,7 +6,10 @@ import 'package:c45_design_system/design_system.dart';
 import '../../catalog_e2e_harness.dart';
 
 Finder _customFieldInput(String label) {
-  return find.byWidgetPredicate((widget) => widget is VTextField && widget.label == label);
+  return find.ancestor(
+    of: find.byWidgetPredicate((widget) => widget is VFieldLabel && widget.text == label),
+    matching: find.byType(VField),
+  );
 }
 
 Future<void> _enterCustomFieldText(

@@ -173,18 +173,32 @@ class _PricingPickUnitBody extends StatelessWidget {
     }
     if (errorMessage != null) {
       return VEmptyState(
-        icon: VIcons.error,
-        title: 'Đã xảy ra lỗi',
-        description: errorMessage!,
-        actionLabel: 'Thử lại',
-        onActionPressed: onRetry,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VEmptyHeader(
+              children: [
+                const VEmptyMedia(icon: VIcons.error),
+                const VEmptyTitle('Đã xảy ra lỗi'),
+                VEmptyDescription(errorMessage!),
+              ],
+            ),
+            VEmptyContent(
+              child: VButton(label: 'Thử lại', onPressed: onRetry),
+            ),
+          ],
+        ),
       );
     }
     if (units.isEmpty) {
       return const VEmptyState(
-        icon: VIcons.straighten,
-        title: 'Chưa có đơn vị bán',
-        description: 'Sản phẩm này chưa được cấu hình đơn vị bán.',
+        child: VEmptyHeader(
+          children: [
+            VEmptyMedia(icon: VIcons.straighten),
+            VEmptyTitle('Chưa có đơn vị bán'),
+            VEmptyDescription('Sản phẩm này chưa được cấu hình đơn vị bán.'),
+          ],
+        ),
       );
     }
     return RadioGroup<String>(

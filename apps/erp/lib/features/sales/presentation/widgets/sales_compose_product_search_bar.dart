@@ -580,7 +580,7 @@ class _SearchErrorState extends StatelessWidget {
               key: const Key('btn_compose_search_retry'),
               label: 'Thử lại',
               variant: VButtonVariant.tertiary,
-              leadingIcon: const VIcon(icon: VIcons.refresh, size: 18),
+              leading: VIcons.refresh,
               onPressed: _retry == null ? null : () => _retry!(),
             ),
           ),

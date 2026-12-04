@@ -183,7 +183,11 @@ class ProductPriceBandsPage extends StatelessWidget {
                 ),
               ],
             ),
-            VBadge(label: 'Không hoạt động', status: VBadgeStatus.locked, isSmall: true),
+            const VBadge(
+              label: 'Không hoạt động',
+              tone: VComponentTone.neutral,
+              isSmall: true,
+            ),
           ],
         ),
       );

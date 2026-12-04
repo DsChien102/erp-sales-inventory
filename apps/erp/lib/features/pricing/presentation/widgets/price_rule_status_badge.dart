@@ -10,36 +10,36 @@ class PriceRuleStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, badgeStatus) = switch (status) {
+    final (label, tone) = switch (status) {
       CustomerPriceRuleDerivedStatus.applying => (
         'Đang áp dụng',
-        VBadgeStatus.success,
+        VComponentTone.success,
       ),
       CustomerPriceRuleDerivedStatus.notYetEffective => (
         'Chưa hiệu lực',
-        VBadgeStatus.info,
+        VComponentTone.info,
       ),
       CustomerPriceRuleDerivedStatus.disabled => (
         'Đã tắt',
-        VBadgeStatus.cancelled,
+        VComponentTone.neutral,
       ),
       CustomerPriceRuleDerivedStatus.expired => (
         'Hết hiệu lực',
-        VBadgeStatus.draft,
+        VComponentTone.neutral,
       ),
       CustomerPriceRuleDerivedStatus.needsReview => (
         'Cần kiểm tra',
-        VBadgeStatus.warning,
+        VComponentTone.warning,
       ),
       CustomerPriceRuleDerivedStatus.deleted => (
         'Đã xóa',
-        VBadgeStatus.cancelled,
+        VComponentTone.neutral,
       ),
     };
 
     return VBadge(
       label: label,
-      status: badgeStatus,
+      tone: tone,
       isSmall: true,
     );
   }

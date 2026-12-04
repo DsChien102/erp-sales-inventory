@@ -436,7 +436,7 @@ class ProductRepository {
           'p_note': _optionalText(note),
           'p_expected_version': expectedVersion,
           if (trackingMode != null) 'p_tracking_mode': trackingMode.wire,
-          if (expiryRequired != null) 'p_expiry_required': expiryRequired,
+          'p_expiry_required': ?expiryRequired,
         },
       );
 

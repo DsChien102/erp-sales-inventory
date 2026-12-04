@@ -36,7 +36,7 @@ void main() {
   void registerModule(FakeIamBackend module) {
     getIt
       
-      ..registerSingleton<FakeIamBackend>(module);
+      .registerSingleton<FakeIamBackend>(module);
   }
 
   SessionController sessionFor({

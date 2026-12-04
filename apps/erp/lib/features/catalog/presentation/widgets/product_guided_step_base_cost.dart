@@ -85,15 +85,24 @@ class _ProductGuidedStepBaseCostState extends State<ProductGuidedStepBaseCost> {
           context,
           'Giá cơ sở ${widget.state.baseUnit.isNotEmpty ? "(${widget.state.baseUnit})" : ""}',
         ),
-        VMoneyField(
-          key: const Key('input_guided_base_cost'),
-          controller: _controller,
-          hintText: 'Nhập giá cơ sở',
-          suffixText: 'đ',
-          textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
-          min: 0,
-          errorText: widget.state.showValidationErrors ? widget.state.baseCostError : null,
-          onChanged: (_) => cubit.updateBaseCost(_controller.text),
+        VField(
+          invalid: widget.state.showValidationErrors && widget.state.baseCostError != null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              VMoneyField(
+                key: const Key('input_guided_base_cost'),
+                controller: _controller,
+                hintText: 'Nhập giá cơ sở',
+                suffixText: 'đ',
+                textStyle: VTypography.bodyDefault.copyWith(color: dynamicColors.textPrimary),
+                min: 0,
+                onChanged: (_) => cubit.updateBaseCost(_controller.text),
+              ),
+              if (widget.state.showValidationErrors && widget.state.baseCostError != null)
+                VFieldError(widget.state.baseCostError!),
+            ],
+          ),
         ),
         const SizedBox(height: VSpacing.space4),
         ProductGuidedFields.buildNavigationButtons(context, showSkip: true),

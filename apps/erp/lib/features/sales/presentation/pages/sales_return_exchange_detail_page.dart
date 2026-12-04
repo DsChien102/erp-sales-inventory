@@ -148,11 +148,7 @@ class _SalesReturnExchangeDetailPageState extends State<SalesReturnExchangeDetai
                       tone: VComponentTone.success,
                       size: VButtonSize.large,
                       fullWidth: true,
-                      trailingIcon: const VIcon(
-                        icon: VIcons.expandLess,
-                        iconColor: VIconColor.white,
-                        iconSize: VIconSize.sm,
-                      ),
+                      trailing: VIcons.expandLess,
                       onPressed: _openActions,
                     ),
                   )

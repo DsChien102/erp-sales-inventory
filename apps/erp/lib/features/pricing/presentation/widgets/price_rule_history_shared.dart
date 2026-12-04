@@ -62,12 +62,12 @@ abstract final class PriceRuleHistoryShared {
         _ => VComponentTone.neutral,
       };
 
-  static VBadgeStatus sourceBadgeStatus(CustomerPriceRuleSourceType src) =>
+  static VComponentTone sourceBadgeTone(CustomerPriceRuleSourceType src) =>
       switch (src) {
-        CustomerPriceRuleSourceType.manual => VBadgeStatus.info,
-        CustomerPriceRuleSourceType.excelImport => VBadgeStatus.success,
-        CustomerPriceRuleSourceType.salesOrder => VBadgeStatus.processing,
-        CustomerPriceRuleSourceType.migration => VBadgeStatus.draft,
+        CustomerPriceRuleSourceType.manual => VComponentTone.info,
+        CustomerPriceRuleSourceType.excelImport => VComponentTone.success,
+        CustomerPriceRuleSourceType.salesOrder => VComponentTone.primary,
+        CustomerPriceRuleSourceType.migration => VComponentTone.neutral,
       };
 
   static String formatMoney(int amountMinor) => MoneyFormatter.formatMinor(amountMinor);

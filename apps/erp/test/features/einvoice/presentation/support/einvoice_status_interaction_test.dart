@@ -5,17 +5,17 @@ import 'package:erp/features/einvoice/presentation/support/einvoice_status_inter
 
 void main() {
   group('EInvoiceStatusInteraction', () {
-    test('processing badge status never allows tap', () {
+    test('processing badge tone never allows tap', () {
       expect(
-        EInvoiceStatusInteraction.allowsTap(VBadgeStatus.processing),
+        EInvoiceStatusInteraction.allowsTap(VComponentTone.primary),
         isFalse,
       );
     });
 
-    test('non-processing badge statuses allow tap', () {
-      expect(EInvoiceStatusInteraction.allowsTap(VBadgeStatus.draft), isTrue);
-      expect(EInvoiceStatusInteraction.allowsTap(VBadgeStatus.success), isTrue);
-      expect(EInvoiceStatusInteraction.allowsTap(VBadgeStatus.danger), isTrue);
+    test('non-processing badge tones allow tap', () {
+      expect(EInvoiceStatusInteraction.allowsTap(VComponentTone.neutral), isTrue);
+      expect(EInvoiceStatusInteraction.allowsTap(VComponentTone.success), isTrue);
+      expect(EInvoiceStatusInteraction.allowsTap(VComponentTone.danger), isTrue);
     });
 
     test('issuance processing maps to non-interactive', () {

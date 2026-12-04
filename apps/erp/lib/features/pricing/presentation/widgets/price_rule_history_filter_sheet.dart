@@ -225,7 +225,8 @@ class _FilterGroup extends StatelessWidget {
             final isSelected = opt == selected;
             return VChip(
               label: opt,
-              selected: isSelected,
+              isSelected: isSelected,
+              tone: isSelected ? VComponentTone.primary : VComponentTone.neutral,
               onTap: () => onSelected(opt),
             );
           }).toList(),

@@ -125,7 +125,7 @@ class _ProductNoteEditPageState extends State<ProductNoteEditPage> {
               color: dynamicColors.textSecondary,
             ),
             const VGap.md(),
-            VTextFormField(
+            VTextArea(
               key: const Key('input_product_note'),
               controller: _noteController,
               maxLines: 6,

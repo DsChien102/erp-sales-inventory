@@ -1,7 +1,5 @@
 import 'package:erp/features/sales/data/models.dart' as app;
 import 'package:erp/features/sales/presentation.dart';
-import 'package:erp/features/sales/presentation/models/sales_order_settlement/sales_order_payment_vm.dart';
-import 'package:erp/features/sales/presentation/support/sales_order_detail_mapper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

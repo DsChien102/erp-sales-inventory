@@ -105,10 +105,9 @@ class PriceRuleHistoryTimelineTile extends StatelessWidget {
                                 label: PriceRuleHistoryShared.sourceLabel(
                                   activity.sourceType,
                                 ),
-                                status:
-                                    PriceRuleHistoryShared.sourceBadgeStatus(
-                                      activity.sourceType,
-                                    ),
+                                tone: PriceRuleHistoryShared.sourceBadgeTone(
+                                  activity.sourceType,
+                                ),
                                 isSmall: true,
                               ),
                               const VGap.xs(),

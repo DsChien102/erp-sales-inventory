@@ -78,30 +78,37 @@ class _PriceBandCalculationTypeSelectorState extends State<PriceBandCalculationT
                 border: Border.all(color: dynamicColors.borderDefault),
               ),
               padding: const EdgeInsets.all(VSpacing.space4),
-              child: VChoiceList<PriceBandCalculationType>(
-                title: 'Cách tính',
-                choices: const [
-                  VChoiceOption(
-                    value: PriceBandCalculationType.storeRule,
-                    label: 'Theo khung giá cửa hàng',
-                    helpText: 'Tự động áp dụng khung giá cửa hàng.',
-                  ),
-                  VChoiceOption(
-                    value: PriceBandCalculationType.customConfig,
-                    label: 'Tự động riêng theo cấu hình',
-                    helpText: 'Tự động tính giá theo cấu hình của sản phẩm.',
-                  ),
-                  VChoiceOption(
-                    value: PriceBandCalculationType.manual,
-                    label: 'Nhập thủ công',
-                    helpText: 'Tự nhập giá cho đơn vị này.',
-                  ),
-                ],
-                selected: [state.selectedType],
-                onChanged: (selected) {
-                  if (selected.isEmpty) return;
-                  _changeType(context, selected.first);
-                },
+              child: VField(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('Cách tính'),
+                    VChoiceList<PriceBandCalculationType>(
+                      choices: const [
+                        VChoiceOption(
+                          value: PriceBandCalculationType.storeRule,
+                          label: 'Theo khung giá cửa hàng',
+                          helpText: 'Tự động áp dụng khung giá cửa hàng.',
+                        ),
+                        VChoiceOption(
+                          value: PriceBandCalculationType.customConfig,
+                          label: 'Tự động riêng theo cấu hình',
+                          helpText: 'Tự động tính giá theo cấu hình của sản phẩm.',
+                        ),
+                        VChoiceOption(
+                          value: PriceBandCalculationType.manual,
+                          label: 'Nhập thủ công',
+                          helpText: 'Tự nhập giá cho đơn vị này.',
+                        ),
+                      ],
+                      selected: [state.selectedType],
+                      onChanged: (selected) {
+                        if (selected.isEmpty) return;
+                        _changeType(context, selected.first);
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: VSpacing.space4),

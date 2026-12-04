@@ -175,7 +175,7 @@ class _StatusBadges extends StatelessWidget {
             const VGap.xs(),
             const VBadge(
               label: 'Dưới giá sàn',
-              status: VBadgeStatus.danger,
+              tone: VComponentTone.danger,
               isSmall: true,
             ),
           ],

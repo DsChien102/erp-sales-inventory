@@ -194,14 +194,26 @@ class _ProductCatalogEmptyState extends StatelessWidget {
 
     return Center(
       child: VEmptyState(
-        icon: VIcons.inventory,
-        title: title,
-        description: description,
-        actionLabel: actionLabel,
-        actionLeadingIcon: actionLabel != null
-            ? const VIcon(icon: VIcons.add, size: 18, iconColor: VIconColor.white)
-            : null,
-        onActionPressed: onActionPressed,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VEmptyHeader(
+              children: [
+                const VEmptyMedia(icon: VIcons.inventory),
+                VEmptyTitle(title),
+                if (description != null) VEmptyDescription(description),
+              ],
+            ),
+            if (actionLabel != null && onActionPressed != null)
+              VEmptyContent(
+                child: VButton(
+                  label: actionLabel,
+                  leading: VIcons.add,
+                  onPressed: onActionPressed,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

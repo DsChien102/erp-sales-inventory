@@ -286,35 +286,57 @@ class _PriceRuleFormBodyState extends State<PriceRuleFormBody> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                VDatePicker(
-                  label: 'Từ ngày',
-                  value: form.effectiveFrom,
-                  required: true,
-                  firstDate: _calendarDate(DateTime.now()),
-                  lastDate: DateTime(2100),
-                  onChanged: (date) {
-                    widget.cubit.updateDates(effectiveFrom: _calendarDate(date));
-                  },
+                VField(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const VFieldLabel('Từ ngày', isRequired: true),
+                      VDatePicker(
+                        semanticLabel: 'Từ ngày',
+                        value: form.effectiveFrom,
+                        firstDate: _calendarDate(DateTime.now()),
+                        lastDate: DateTime(2100),
+                        onChanged: (date) {
+                          widget.cubit.updateDates(effectiveFrom: _calendarDate(date));
+                        },
+                      ),
+                    ],
+                  ),
                 ),
                 const VGap.md(),
-                VDatePicker(
-                  label: 'Đến ngày',
-                  value: form.effectiveTo,
-                  hintText: 'Không giới hạn',
-                  onTap: _pickEffectiveTo,
+                VField(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const VFieldLabel('Đến ngày'),
+                      VDatePicker(
+                        semanticLabel: 'Đến ngày',
+                        value: form.effectiveTo,
+                        hintText: 'Không giới hạn',
+                        onTap: _pickEffectiveTo,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
           const VGap.md(),
 
-          VTextFormField(
-            key: const Key('input_price_rule_note'),
-            label: 'Ghi chú',
-            controller: widget.noteController,
-            maxLines: 3,
-            maxLength: 500,
-            onChanged: widget.cubit.updateNote,
+          VField(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const VFieldLabel('Ghi chú'),
+                VTextArea(
+                  key: const Key('input_price_rule_note'),
+                  controller: widget.noteController,
+                  maxLines: 3,
+                  maxLength: 500,
+                  onChanged: widget.cubit.updateNote,
+                ),
+              ],
+            ),
           ),
 
           if (widget.isEdit &&
@@ -357,16 +379,22 @@ class _PickerField extends StatelessWidget {
     return GestureDetector(
       onTap: enabled ? onTap : null,
       child: AbsorbPointer(
-        child: VTextField(
-          label: label,
-          isRequired: isRequired,
-          controller: controller,
-          hintText: hintText,
-          enabled: enabled,
-          suffixIcon: VIcon(
-            icon: VIcons.chevronRight,
-            size: 20,
-            color: colors.textMuted,
+        child: VField(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              VFieldLabel(label, isRequired: isRequired),
+              VTextField(
+                controller: controller,
+                hintText: hintText,
+                enabled: enabled,
+                suffixIcon: VIcon(
+                  icon: VIcons.chevronRight,
+                  size: 20,
+                  color: colors.textMuted,
+                ),
+              ),
+            ],
           ),
         ),
       ),

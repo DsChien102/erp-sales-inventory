@@ -46,7 +46,7 @@ class ProductListItemTile extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: VBadge(
                       label: 'Đã xóa',
-                      status: VBadgeStatus.locked,
+                      tone: VComponentTone.neutral,
                       isSmall: true,
                     ),
                   ),

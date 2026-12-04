@@ -317,40 +317,59 @@ class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
           body: ListView(
             padding: const EdgeInsets.all(VSpacing.screenMobile),
             children: [
-              VTextField(
-                controller: _nameController,
-                label: 'Tên trường',
-                isRequired: true,
-                hintText: 'Nhập tên trường',
+              VField(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('Tên trường', isRequired: true),
+                    VTextField(
+                      controller: _nameController,
+                      hintText: 'Nhập tên trường',
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: VSpacing.space4),
-              VTextFormField(
-                controller: _descriptionController,
-                label: 'Mô tả (tuỳ chọn)',
-                hintText: 'Nhập mô tả',
-                minLines: 3,
-                maxLines: 5,
+              VField(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('Mô tả (tuỳ chọn)'),
+                    VTextArea(
+                      controller: _descriptionController,
+                      hintText: 'Nhập mô tả',
+                      minLines: 3,
+                      maxLines: 5,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: VSpacing.space4),
-              VSelect<CustomFieldType>(
-                label: 'Kiểu dữ liệu',
-                isRequired: true,
-                enabled: !_hasProductValues,
-                value: _fieldType,
-                onChanged: _hasProductValues
-                    ? null
-                    : (val) {
-                        if (val != null) {
-                          setState(() {
-                            _fieldType = val;
-                            if (_fieldType != CustomFieldType.singleSelect &&
-                                _fieldType != CustomFieldType.boolean) {
-                              _isFilterable = false;
-                            }
-                          });
-                        }
-                      },
-                items: customFieldTypes,
+              VField(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('Kiểu dữ liệu', isRequired: true),
+                    VSelect<CustomFieldType>(
+                      enabled: !_hasProductValues,
+                      value: _fieldType,
+                      onChanged: _hasProductValues
+                          ? null
+                          : (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _fieldType = val;
+                                  if (_fieldType != CustomFieldType.singleSelect &&
+                                      _fieldType != CustomFieldType.boolean) {
+                                    _isFilterable = false;
+                                  }
+                                });
+                              }
+                            },
+                      items: customFieldTypes,
+                    ),
+                  ],
+                ),
               ),
               if (_hasProductValues) ...[
                 const SizedBox(height: VSpacing.space2),
@@ -368,10 +387,17 @@ class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
                 ),
               ],
               const SizedBox(height: VSpacing.space4),
-              VTextField(
-                controller: TextEditingController(text: group.name),
-                label: 'Nhóm',
-                enabled: false,
+              VField(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('Nhóm'),
+                    VTextField(
+                      controller: TextEditingController(text: group.name),
+                      enabled: false,
+                    ),
+                  ],
+                ),
               ),
 
               if (_fieldType == CustomFieldType.singleSelect) ...[

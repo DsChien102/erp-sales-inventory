@@ -89,8 +89,8 @@ class PriceRuleDetailContent extends StatelessWidget {
                 PriceRuleIconDetailRowWidget(
                   icon: VIcons.info,
                   label: 'Trạng thái',
-                  child: PriceRuleStatusBadge(status: rule.derivedStatus),
                   isLast: true,
+                  child: PriceRuleStatusBadge(status: rule.derivedStatus),
                 ),
               ],
             ),

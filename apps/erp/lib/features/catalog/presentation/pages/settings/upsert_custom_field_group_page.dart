@@ -227,17 +227,31 @@ class _UpsertCustomFieldGroupPageState extends State<UpsertCustomFieldGroupPage>
                 },
               ),
               const SizedBox(height: VSpacing.space4),
-              VTextField(
-                controller: _nameController,
-                label: 'Tên nhóm *',
-                hintText: 'Nhập tên nhóm',
+              VField(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('Tên nhóm', isRequired: true),
+                    VTextField(
+                      controller: _nameController,
+                      hintText: 'Nhập tên nhóm',
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: VSpacing.space4),
-              VTextFormField(
-                controller: _descriptionController,
-                label: 'Mô tả (tuỳ chọn)',
-                hintText: 'Nhập mô tả nhóm',
-                maxLines: 3,
+              VField(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('Mô tả (tuỳ chọn)'),
+                    VTextArea(
+                      controller: _descriptionController,
+                      hintText: 'Nhập mô tả nhóm',
+                      maxLines: 3,
+                    ),
+                  ],
+                ),
               ),
               if (!_isCreate) ...[
                 const SizedBox(height: VSpacing.space4),

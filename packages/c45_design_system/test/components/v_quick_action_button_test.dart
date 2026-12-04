@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
 
@@ -45,8 +44,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final semantics = tester.getSemantics(find.byType(VQuickActionButton));
-      final isEnabled = semantics.hasFlag(SemanticsFlag.hasEnabledState) &&
-          semantics.hasFlag(SemanticsFlag.isEnabled);
+      final isEnabled = semantics.flagsCollection.isEnabled.toBoolOrNull() == true;
       expect(isEnabled, isFalse);
       handle.dispose();
     });

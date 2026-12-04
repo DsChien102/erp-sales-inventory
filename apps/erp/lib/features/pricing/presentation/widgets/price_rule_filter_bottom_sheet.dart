@@ -250,8 +250,8 @@ class _PriceRuleFilterBottomSheetState
   }) {
     return VChip(
       label: label,
-      selected: selected,
-      tone: VComponentTone.primary,
+      isSelected: selected,
+      tone: selected ? VComponentTone.primary : VComponentTone.neutral,
       onTap: onTap,
     );
   }

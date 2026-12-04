@@ -1,5 +1,4 @@
 import 'package:erp/core/errors/app_exception.dart';
-import 'package:erp/features/catalog/data/catalog_errors.dart';
 import 'package:erp/features/catalog/data/models.dart';
 import 'package:erp/features/catalog/data/product_repository.dart';
 import 'package:erp/features/catalog/logic/product_profile_maintenance_cubit.dart';

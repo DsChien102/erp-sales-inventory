@@ -28,7 +28,7 @@ enum VDatePickerIconPosition {
 class VDatePicker extends StatefulWidget {
   final DateTime? value;
   @Deprecated('Use VField + VFieldLabel instead')
-  final String label;
+  final String? label;
   final String hintText;
   @Deprecated('Use VFieldLabel(..., isRequired: true) instead')
   final bool required;
@@ -51,7 +51,7 @@ class VDatePicker extends StatefulWidget {
   const VDatePicker({
     super.key,
     this.value,
-    @Deprecated('Use VField + VFieldLabel instead') required this.label,
+    @Deprecated('Use VField + VFieldLabel instead') this.label,
     this.hintText = 'Chọn ngày',
     @Deprecated('Use VFieldLabel(..., isRequired: true) instead') this.required = false,
     this.onChanged,

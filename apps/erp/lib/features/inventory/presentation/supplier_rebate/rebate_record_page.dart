@@ -347,11 +347,9 @@ class _RebateRecordViewState extends State<_RebateRecordView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // ignore: deprecated_member_use
+                      const VFieldLabel('Ngày chứng từ', isRequired: true),
                       VDatePicker(
-                        label: 'Ngày chứng từ',
-                        // ignore: deprecated_member_use
-                        required: true,
+                        semanticLabel: 'Ngày chứng từ',
                         value: state.documentDate,
                         firstDate: firstDate,
                         lastDate: today,

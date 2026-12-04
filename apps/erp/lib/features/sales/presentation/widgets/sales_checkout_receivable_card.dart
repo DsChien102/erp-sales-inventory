@@ -37,16 +37,23 @@ class SalesCheckoutReceivableCard extends StatelessWidget {
           ),
           if (receivableMinor > 0) ...[
             const VGap.md(),
-            VDatePicker(
-              key: const Key('input_sg05_receivable_due_date'),
-              label: 'Ngày hẹn thanh toán',
-              required: true,
-              hintText: 'Chọn ngày hẹn',
-              value: vm.dueDate,
-              enabled: enabled,
-              firstDate: today,
-              lastDate: DateTime(today.year + 5, today.month, today.day),
-              onChanged: onDueDateSelected,
+            VField(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const VFieldLabel('Ngày hẹn thanh toán', isRequired: true),
+                  VDatePicker(
+                    key: const Key('input_sg05_receivable_due_date'),
+                    semanticLabel: 'Ngày hẹn thanh toán',
+                    hintText: 'Chọn ngày hẹn',
+                    value: vm.dueDate,
+                    enabled: enabled,
+                    firstDate: today,
+                    lastDate: DateTime(today.year + 5, today.month, today.day),
+                    onChanged: onDueDateSelected,
+                  ),
+                ],
+              ),
             ),
             const VGap.xs(),
             VText(

@@ -801,27 +801,30 @@ class _ProgramFormViewState extends State<_ProgramFormView> {
                     // 6. Ngày bắt đầu
                     KeyedSubtree(
                       key: _startedOnKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // ignore: deprecated_member_use
-                          VDatePicker(
-                            label: 'Ngày bắt đầu',
-                            value: draft.startedOn,
-                            onChanged: (date) => cubit.update(
-                              (d) => d.copyWith(startedOn: date),
+                      child: VField(
+                        invalid: startedOnError != null,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const VFieldLabel('Ngày bắt đầu'),
+                            VDatePicker(
+                              semanticLabel: 'Ngày bắt đầu',
+                              value: draft.startedOn,
+                              onChanged: (date) => cubit.update(
+                                (d) => d.copyWith(startedOn: date),
+                              ),
                             ),
-                          ),
-                          if (startedOnError != null) ...[
-                            const SizedBox(height: VSpacing.space1),
-                            VText(
-                              startedOnError,
-                              variant: VTextVariant.bodySmall,
-                              color: colors.danger,
-                            ),
+                            if (startedOnError != null) ...[
+                              const SizedBox(height: VSpacing.space1),
+                              VText(
+                                startedOnError,
+                                variant: VTextVariant.bodySmall,
+                                color: colors.danger,
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: VSpacing.space3),

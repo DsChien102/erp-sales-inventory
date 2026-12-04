@@ -219,9 +219,9 @@ class _DateField extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // ignore: deprecated_member_use
+          VFieldLabel(label),
           VDatePicker(
-            label: label,
+            semanticLabel: label,
             value: value,
             firstDate: DateTime(2020),
             lastDate: lastDate,

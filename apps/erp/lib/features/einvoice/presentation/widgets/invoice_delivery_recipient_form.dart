@@ -44,17 +44,31 @@ class InvoiceDeliveryRecipientForm extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        VTextField(
-          key: const Key('field_recipient_email'),
-          controller: emailController,
-          label: OrderInvoiceDeliveryCopy.recipientLabel,
-          isRequired: true,
-          hintText: OrderInvoiceDeliveryCopy.recipientPlaceholder,
-          helperText: showValidationError ? null : OrderInvoiceDeliveryCopy.recipientHelper,
-          errorText: showValidationError ? OrderInvoiceDeliveryCopy.recipientInvalid : null,
-          enabled: !fieldLocked,
-          keyboardType: TextInputType.emailAddress,
-          onChanged: fieldLocked ? null : onChanged,
+        VField(
+          invalid: showValidationError,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const VFieldLabel(
+                OrderInvoiceDeliveryCopy.recipientLabel,
+                isRequired: true,
+              ),
+              VTextField(
+                key: const Key('field_recipient_email'),
+                controller: emailController,
+                hintText: OrderInvoiceDeliveryCopy.recipientPlaceholder,
+                enabled: !fieldLocked,
+                keyboardType: TextInputType.emailAddress,
+                onChanged: fieldLocked ? null : onChanged,
+              ),
+              if (showValidationError)
+                const VFieldError(OrderInvoiceDeliveryCopy.recipientInvalid)
+              else
+                const VFieldDescription(
+                  OrderInvoiceDeliveryCopy.recipientHelper,
+                ),
+            ],
+          ),
         ),
         if (sourceLabel != null) ...[
           const VGap.xs(),

@@ -110,12 +110,24 @@ class _PricingListErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: VEmptyState(
-        icon: VIcons.cloudOff,
         tone: VComponentTone.danger,
-        title: 'Không tải được danh sách',
-        description: 'Vui lòng kiểm tra kết nối internet\nhoặc thử lại sau.',
-        actionLabel: 'Thử lại',
-        onActionPressed: onRetry,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const VEmptyHeader(
+              children: [
+                VEmptyMedia(icon: VIcons.cloudOff),
+                VEmptyTitle('Không tải được danh sách'),
+                VEmptyDescription(
+                  'Vui lòng kiểm tra kết nối internet\nhoặc thử lại sau.',
+                ),
+              ],
+            ),
+            VEmptyContent(
+              child: VButton(label: 'Thử lại', onPressed: onRetry),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -141,23 +153,48 @@ class _PriceRuleListBody extends StatelessWidget {
     return switch (state) {
       PriceRuleListLoading(:final isFirstLoad) when isFirstLoad => const _PriceRuleListSkeleton(),
       PriceRuleListNoPermission() => const VEmptyState(
-        icon: VIcons.lock,
-        title: 'Không có quyền truy cập',
-        description: 'Bạn không có quyền xem danh sách giá riêng.',
+        child: VEmptyHeader(
+          children: [
+            VEmptyMedia(icon: VIcons.lock),
+            VEmptyTitle('Không có quyền truy cập'),
+            VEmptyDescription('Bạn không có quyền xem danh sách giá riêng.'),
+          ],
+        ),
       ),
       PriceRuleListError(:final message) when state.items.isEmpty => VEmptyState(
-        icon: VIcons.error,
-        title: 'Không thể tải dữ liệu',
-        description: message,
-        actionLabel: 'Thử lại',
-        onActionPressed: cubit.refresh,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VEmptyHeader(
+              children: [
+                const VEmptyMedia(icon: VIcons.error),
+                const VEmptyTitle('Không thể tải dữ liệu'),
+                VEmptyDescription(message),
+              ],
+            ),
+            VEmptyContent(
+              child: VButton(label: 'Thử lại', onPressed: cubit.refresh),
+            ),
+          ],
+        ),
       ),
       _ when state.items.isEmpty && state is PriceRuleListLoaded => VEmptyState(
-        icon: VIcons.tag,
-        title: 'Chưa có giá riêng nào',
-        description: 'Tạo giá riêng để bắt đầu.',
-        actionLabel: state.canCreate ? 'Thêm giá riêng' : null,
-        onActionPressed: state.canCreate ? onOpenAdd : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const VEmptyHeader(
+              children: [
+                VEmptyMedia(icon: VIcons.tag),
+                VEmptyTitle('Chưa có giá riêng nào'),
+                VEmptyDescription('Tạo giá riêng để bắt đầu.'),
+              ],
+            ),
+            if (state.canCreate)
+              VEmptyContent(
+                child: VButton(label: 'Thêm giá riêng', onPressed: onOpenAdd),
+              ),
+          ],
+        ),
       ),
       _ => PriceRuleListView(
         cubit: cubit,

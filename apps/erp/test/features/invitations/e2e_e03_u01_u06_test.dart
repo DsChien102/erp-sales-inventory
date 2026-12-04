@@ -50,7 +50,7 @@ void main() {
   void register(FakeIamBackend module) {
     getIt
       
-      ..registerSingleton<FakeIamBackend>(module);
+      .registerSingleton<FakeIamBackend>(module);
   }
 
   testWidgets(

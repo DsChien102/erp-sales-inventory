@@ -45,7 +45,7 @@ void main() {
   setUp(() async {
     await getIt.reset();
     getIt
-      ..registerSingleton<DefaultPairRepository>(FakeDefaultPairRepository());
+      .registerSingleton<DefaultPairRepository>(FakeDefaultPairRepository());
   });
 
   tearDown(() async {

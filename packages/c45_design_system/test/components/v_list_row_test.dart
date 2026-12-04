@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
 
@@ -78,8 +77,7 @@ void main() {
       expect(tapped, 0);
 
       final semantics = tester.getSemantics(find.byType(VListRow));
-      final isEnabled = semantics.hasFlag(SemanticsFlag.hasEnabledState) &&
-          semantics.hasFlag(SemanticsFlag.isEnabled);
+      final isEnabled = semantics.flagsCollection.isEnabled.toBoolOrNull() == true;
       expect(isEnabled, isFalse);
       handle.dispose();
     });

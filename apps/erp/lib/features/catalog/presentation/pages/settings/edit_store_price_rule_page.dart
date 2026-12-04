@@ -276,19 +276,29 @@ class _EditStorePriceRulePageState extends State<EditStorePriceRulePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: VTextFormField(
-                controller: controller,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-                ],
-                onChanged: (_) => setState(() {}),
-                suffixText: '%',
-                helperText: helperText,
-                errorText: errorText,
-                textStyle: VTypography.headingH4.copyWith(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w600,
+              child: VField(
+                invalid: errorText != null,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    VTextField(
+                      controller: controller,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                      ],
+                      onChanged: (_) => setState(() {}),
+                      suffixText: '%',
+                      textStyle: VTypography.headingH4.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (errorText != null)
+                      VFieldError(errorText)
+                    else
+                      VFieldDescription(helperText),
+                  ],
                 ),
               ),
             ),

@@ -35,7 +35,7 @@ class PriceRuleListView extends StatelessWidget {
           vertical: VSpacing.space2,
         ),
         itemCount: items.length + (state.hasReachedMax ? 0 : 1),
-        separatorBuilder: (_, __) => VGap.sm(),
+        separatorBuilder: (_, _) => VGap.sm(),
         itemBuilder: (context, index) {
           if (index == items.length) {
             return const Padding(

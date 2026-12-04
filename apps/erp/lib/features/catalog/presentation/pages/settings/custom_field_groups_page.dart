@@ -221,9 +221,9 @@ class _CustomFieldGroupsPageState extends State<CustomFieldGroupsPage> {
                       const SizedBox(width: VSpacing.space2),
                       VBadge(
                         label: group.status.name == 'active' ? 'Đang dùng' : 'Tạm tắt',
-                        status: group.status.name == 'active'
-                            ? VBadgeStatus.success
-                            : VBadgeStatus.draft,
+                        tone: group.status.name == 'active'
+                            ? VComponentTone.success
+                            : VComponentTone.neutral,
                       ),
                     ],
                   ),

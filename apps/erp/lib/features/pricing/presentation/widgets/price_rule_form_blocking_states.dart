@@ -16,16 +16,30 @@ class PriceRuleFormNoPermissionState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: VEmptyState(
-        icon: VIcons.lock,
         tone: VComponentTone.primary,
-        title: isEdit
-            ? 'Bạn không có quyền sửa giá riêng'
-            : 'Bạn không có quyền tạo giá riêng',
-        description: isEdit
-            ? 'Liên hệ quản trị viên nếu bạn cần quyền chỉnh sửa giá riêng.'
-            : 'Liên hệ quản trị viên nếu bạn cần quyền tạo giá riêng.',
-        actionLabel: 'Đóng',
-        onActionPressed: onClose,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VEmptyHeader(
+              children: [
+                const VEmptyMedia(icon: VIcons.lock),
+                VEmptyTitle(
+                  isEdit
+                      ? 'Bạn không có quyền sửa giá riêng'
+                      : 'Bạn không có quyền tạo giá riêng',
+                ),
+                VEmptyDescription(
+                  isEdit
+                      ? 'Liên hệ quản trị viên nếu bạn cần quyền chỉnh sửa giá riêng.'
+                      : 'Liên hệ quản trị viên nếu bạn cần quyền tạo giá riêng.',
+                ),
+              ],
+            ),
+            VEmptyContent(
+              child: VButton(label: 'Đóng', onPressed: onClose),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -44,14 +58,25 @@ class PriceRuleFormStateChangedState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: VEmptyState(
-        icon: VIcons.refresh,
         tone: VComponentTone.warning,
-        title: 'Giá riêng đã được cập nhật',
-        description:
-            'Giá riêng này vừa được cập nhật bởi người khác. '
-            'Vui lòng tải lại trước khi sửa.',
-        actionLabel: 'Tải lại',
-        onActionPressed: onReload,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const VEmptyHeader(
+              children: [
+                VEmptyMedia(icon: VIcons.refresh),
+                VEmptyTitle('Giá riêng đã được cập nhật'),
+                VEmptyDescription(
+                  'Giá riêng này vừa được cập nhật bởi người khác. '
+                  'Vui lòng tải lại trước khi sửa.',
+                ),
+              ],
+            ),
+            VEmptyContent(
+              child: VButton(label: 'Tải lại', onPressed: onReload),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -33,12 +33,10 @@ class PriceRuleHistoryCubit extends Cubit<PriceRuleHistoryState> {
     try {
       // Load rule context on first fetch (D-02 header summary).
       CustomerPriceRuleDetailDto? ruleContext = state.ruleContext;
-      if (ruleContext == null) {
-        ruleContext = await repository.getDetail(
+      ruleContext ??= await repository.getDetail(
           ruleId: ruleId,
           businessDate: VDateTime.currentBusinessDate(),
         );
-      }
 
       final result = await repository.getHistory(
         ruleId: ruleId,

@@ -198,23 +198,45 @@ class _ProviderConnectionFormState extends State<_ProviderConnectionForm> {
                   color: colors.textSecondary,
                 ),
                 const VGap.md(),
-                VTextField(
-                  controller: _accountController,
-                  label: ProviderConnectionCopy.accountLabel,
-                  hintText: ProviderConnectionCopy.accountHint,
-                  isRequired: true,
-                  enabled: !widget.state.isSubmitting,
-                  errorText: widget.state.accountError,
+                VField(
+                  invalid: widget.state.accountError != null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const VFieldLabel(
+                        ProviderConnectionCopy.accountLabel,
+                        isRequired: true,
+                      ),
+                      VTextField(
+                        controller: _accountController,
+                        hintText: ProviderConnectionCopy.accountHint,
+                        enabled: !widget.state.isSubmitting,
+                      ),
+                      if (widget.state.accountError != null)
+                        VFieldError(widget.state.accountError!),
+                    ],
+                  ),
                 ),
                 const VGap.md(),
-                VPasswordField(
-                  controller: _passwordController,
-                  label: ProviderConnectionCopy.passwordLabel,
-                  hintText: ProviderConnectionCopy.passwordHint,
-                  isRequired: true,
-                  minLength: 1,
-                  enabled: !widget.state.isSubmitting,
-                  errorText: widget.state.passwordError,
+                VField(
+                  invalid: widget.state.passwordError != null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const VFieldLabel(
+                        ProviderConnectionCopy.passwordLabel,
+                        isRequired: true,
+                      ),
+                      VPasswordField(
+                        controller: _passwordController,
+                        hintText: ProviderConnectionCopy.passwordHint,
+                        minLength: 1,
+                        enabled: !widget.state.isSubmitting,
+                      ),
+                      if (widget.state.passwordError != null)
+                        VFieldError(widget.state.passwordError!),
+                    ],
+                  ),
                 ),
                 const VGap.sm(),
                 VText(

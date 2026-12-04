@@ -67,21 +67,27 @@ class _PriceRulePriceFieldState extends State<PriceRulePriceField> {
 
   @override
   Widget build(BuildContext context) {
-    return VMoneyField(
-      label: widget.label,
-      isRequired: widget.isRequired,
-      controller: widget.controller,
-      textAlign: TextAlign.start,
-      suffixText: 'đ',
-      onChanged: widget.onChanged,
-      min: widget.min,
-      max: widget.max,
-      maxMessage: 'Giá nhập tối đa ${_formatMax(widget.max)}đ',
-      textStyle: VTypography.monoNumeric,
-      inputFormatters: [
-        PriceRuleMoneyMaxFormatter(widget.max),
-        const PriceRuleMoneySelectionClampFormatter(),
-      ],
+    return VField(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          VFieldLabel(widget.label, isRequired: widget.isRequired),
+          VMoneyField(
+            controller: widget.controller,
+            textAlign: TextAlign.start,
+            suffixText: 'đ',
+            onChanged: widget.onChanged,
+            min: widget.min,
+            max: widget.max,
+            maxMessage: 'Giá nhập tối đa ${_formatMax(widget.max)}đ',
+            textStyle: VTypography.monoNumeric,
+            inputFormatters: [
+              PriceRuleMoneyMaxFormatter(widget.max),
+              const PriceRuleMoneySelectionClampFormatter(),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

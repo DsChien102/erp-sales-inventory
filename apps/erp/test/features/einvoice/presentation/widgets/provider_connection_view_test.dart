@@ -263,11 +263,17 @@ void main() {
     );
 
     await tester.enterText(
-      find.widgetWithText(VTextField, 'Tài khoản MISA'),
+      find.descendant(
+        of: find.widgetWithText(VField, 'Tài khoản MISA'),
+        matching: find.byType(VTextField),
+      ),
       'ketoan@anphu.vn',
     );
     await tester.enterText(
-      find.widgetWithText(VPasswordField, 'Mật khẩu MISA'),
+      find.descendant(
+        of: find.widgetWithText(VField, 'Mật khẩu MISA'),
+        matching: find.byType(VPasswordField),
+      ),
       'secret',
     );
     await tester.tap(find.byKey(const Key('provider_connection_submit')));
@@ -420,11 +426,17 @@ void main() {
     expect(find.text('Kết nối'), findsOneWidget);
 
     await tester.enterText(
-      find.widgetWithText(VTextField, 'Tài khoản MISA'),
+      find.descendant(
+        of: find.widgetWithText(VField, 'Tài khoản MISA'),
+        matching: find.byType(VTextField),
+      ),
       'ketoan@anphu.vn',
     );
     await tester.enterText(
-      find.widgetWithText(VPasswordField, 'Mật khẩu MISA'),
+      find.descendant(
+        of: find.widgetWithText(VField, 'Mật khẩu MISA'),
+        matching: find.byType(VPasswordField),
+      ),
       'secret',
     );
     await tester.tap(find.byKey(const Key('provider_connection_submit')));

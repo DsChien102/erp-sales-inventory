@@ -143,10 +143,17 @@ class _PriceRuleDisableSheetState extends State<PriceRuleDisableSheet> {
                 ),
               ),
               const VGap.md(),
-              VTextFormField(
-                label: 'Lý do tắt (không bắt buộc)',
-                controller: _reasonController,
-                maxLines: 2,
+              VField(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const VFieldLabel('Lý do tắt (không bắt buộc)'),
+                    VTextArea(
+                      controller: _reasonController,
+                      maxLines: 2,
+                    ),
+                  ],
+                ),
               ),
               const VGap.md(),
               Row(

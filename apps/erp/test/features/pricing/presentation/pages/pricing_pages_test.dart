@@ -101,7 +101,8 @@ void main() {
         expect(find.byType(VFloatingActionButton), findsNothing);
 
         final emptyState = tester.widget<VEmptyState>(find.byType(VEmptyState));
-        expect(emptyState.icon, VIcons.cloudOff);
+        final emptyMedia = tester.widget<VEmptyMedia>(find.byType(VEmptyMedia));
+        expect(emptyMedia.icon, VIcons.cloudOff);
         expect(emptyState.tone, VComponentTone.danger);
 
         await tester.tap(find.text('Thử lại'));
@@ -208,7 +209,7 @@ void main() {
       expect(find.text('Thời gian hiệu lực'), findsOneWidget);
       expect(find.byType(VMoneyField), findsOneWidget);
       expect(find.byKey(const Key('input_price_rule_note')), findsOneWidget);
-      expect(find.byType(VTextFormField), findsOneWidget);
+      expect(find.byType(VTextArea), findsOneWidget);
       expect(find.text('Hủy'), findsOneWidget);
       expect(find.text('Lưu'), findsOneWidget);
 
@@ -452,7 +453,7 @@ void main() {
 
       expect(find.byKey(const Key('wgt_e02_u07_fr01_01')), findsOneWidget);
       expect(find.text('Tắt giá riêng?'), findsOneWidget);
-      expect(find.byType(VTextField), findsOneWidget);
+      expect(find.byType(VTextArea), findsOneWidget);
       await cubit.close();
     });
   });

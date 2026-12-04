@@ -125,11 +125,7 @@ class SalesReturnExchangeDetailBody extends StatelessWidget {
                   tone: VComponentTone.success,
                   size: VButtonSize.large,
                   fullWidth: true,
-                  trailingIcon: const VIcon(
-                    icon: VIcons.expandLess,
-                    iconColor: VIconColor.white,
-                    iconSize: VIconSize.sm,
-                  ),
+                  trailing: VIcons.expandLess,
                   onPressed: onOpenActions,
                 ),
               ],

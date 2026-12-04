@@ -114,21 +114,39 @@ class _PriceRuleDetailBody extends StatelessWidget {
         ),
       ),
       PriceRuleDetailNotFound() => const VEmptyState(
-        icon: VIcons.search,
-        title: 'Không tìm thấy',
-        description: 'Mức giá riêng này không tồn tại hoặc đã bị xóa.',
+        child: VEmptyHeader(
+          children: [
+            VEmptyMedia(icon: VIcons.search),
+            VEmptyTitle('Không tìm thấy'),
+            VEmptyDescription('Mức giá riêng này không tồn tại hoặc đã bị xóa.'),
+          ],
+        ),
       ),
       PriceRuleDetailNoPermission() => const VEmptyState(
-        icon: VIcons.lock,
-        title: 'Không có quyền truy cập',
-        description: 'Bạn không có quyền xem mức giá riêng này.',
+        child: VEmptyHeader(
+          children: [
+            VEmptyMedia(icon: VIcons.lock),
+            VEmptyTitle('Không có quyền truy cập'),
+            VEmptyDescription('Bạn không có quyền xem mức giá riêng này.'),
+          ],
+        ),
       ),
       PriceRuleDetailError(:final message) => VEmptyState(
-        icon: VIcons.error,
-        title: 'Đã xảy ra lỗi',
-        description: message,
-        actionLabel: 'Thử lại',
-        onActionPressed: onRetry,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VEmptyHeader(
+              children: [
+                const VEmptyMedia(icon: VIcons.error),
+                const VEmptyTitle('Đã xảy ra lỗi'),
+                VEmptyDescription(message),
+              ],
+            ),
+            VEmptyContent(
+              child: VButton(label: 'Thử lại', onPressed: onRetry),
+            ),
+          ],
+        ),
       ),
       PriceRuleDetailLoaded(:final rule, :final recentActivities) ||
       PriceRuleDetailActionSuccess(:final rule, :final recentActivities) => PriceRuleDetailContent(

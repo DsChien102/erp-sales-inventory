@@ -1,6 +1,5 @@
 import 'package:erp/features/catalog/data/models.dart';
 import 'package:erp/features/catalog/presentation/mappers/catalog_ui_mapper.dart';
-import 'package:erp/features/catalog/presentation/models/product_business_status.dart';
 import 'package:erp/features/catalog/presentation/models/product_list_item_model.dart';
 import 'package:erp/features/catalog/presentation/models/product_readiness_status.dart';
 import 'package:flutter_test/flutter_test.dart';

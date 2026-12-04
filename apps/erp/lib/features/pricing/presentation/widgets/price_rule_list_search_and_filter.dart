@@ -109,7 +109,8 @@ class _PriceRuleListSearchAndFilterState
                   final isActive = state.quickFilter == filter;
                   return VChip(
                     label: label,
-                    selected: isActive,
+                    isSelected: isActive,
+                    tone: isActive ? VComponentTone.primary : VComponentTone.neutral,
                     onTap: () => widget.cubit.applyQuickFilter(filter),
                   );
                 }).toList(),

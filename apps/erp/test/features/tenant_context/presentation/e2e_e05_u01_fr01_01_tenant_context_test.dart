@@ -28,7 +28,7 @@ void main() {
   });
 
   void registerModule(FakeIamBackend module) {
-    getIt..registerSingleton<FakeIamBackend>(module);
+    getIt.registerSingleton<FakeIamBackend>(module);
   }
 
   Widget wrap(FakeSessionRepository repository) {

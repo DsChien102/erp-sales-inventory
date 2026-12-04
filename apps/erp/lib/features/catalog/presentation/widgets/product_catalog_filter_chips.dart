@@ -29,9 +29,11 @@ class ProductCatalogFilterChips extends StatelessWidget {
             (e) {
               final count = e == ProductListFilter.all ? globalCount : filterCounts?[e];
               final label = count != null ? '${e.label} ($count)' : e.label;
+              final isSelected = selectedFilter == e;
               return VChip(
                 label: label,
-                selected: selectedFilter == e,
+                isSelected: isSelected,
+                tone: isSelected ? VComponentTone.primary : VComponentTone.neutral,
                 onTap: () => onFilterChanged(e),
               );
             },
