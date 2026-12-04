@@ -187,11 +187,15 @@ const outlineAdd = (label) => `<button type="button" class="t2-addline">${icon('
  * Chân "Lưu thay đổi" chỉ đóng màn — mọi thay đổi đã lưu ngay khi bấm "Lưu" / "Thêm".
  */
 /** Thân màn đơn vị (dùng chung trang iPhone và hộp thoại web): [thẻ ĐVT cơ sở, thẻ quy đổi]. */
+/** Biểu mẫu nhập ĐVT cơ sở / thêm quy đổi (dùng chung thẻ cũ và bản iPhone). */
+const baseEditForm = (s) => `<p class="t2-small">Tên đơn vị cơ sở</p>${gap(8)}${input({ value: s.baseInput, hint: 'hộp, chai, gói, lọ, kg...' })}${gap(8)}<p class="t2-small">Sẽ lưu ở dạng chữ thường: ${esc(s.baseInput.toLowerCase())}</p>${gap(16)}<div class="t2-inlinesave"><button type="button" class="t2-skipbtn">Huỷ</button>${button('Lưu')}</div>`;
+const convAddForm = (s) => `<div class="t2-row2 t2-row2--16 t2-row2--start"><span class="t2-colfield"><p class="t2-small">Tên đơn vị</p>${gap(8)}${input({ value: s.convName, hint: 'hộp, thùng...' })}</span><span class="t2-colfield"><p class="t2-small">Tỉ lệ (x ${esc(s.base)})</p>${gap(8)}${input({ value: s.convRate, hint: '10' })}</span></div>${gap(8)}<p class="t2-small">Sẽ lưu ở dạng chữ thường: ${s.convName.trim() ? esc(s.convName.trim().toLowerCase()) : '—'}</p>${gap(16)}<div class="t2-inlinesave"><button type="button" class="t2-skipbtn">Huỷ</button>${button('Thêm')}</div>`;
+
 export function unitsCards(s) {
   const has = !!s.base;
   let baseCard;
   if (s.editBase) {
-    baseCard = `<p class="t2-small">Tên đơn vị cơ sở</p>${gap(8)}${input({ value: s.baseInput, hint: 'hộp, chai, gói, lọ, kg...' })}${gap(8)}<p class="t2-small">Sẽ lưu ở dạng chữ thường: ${esc(s.baseInput.toLowerCase())}</p>${gap(16)}<div class="t2-inlinesave"><button type="button" class="t2-skipbtn">Huỷ</button>${button('Lưu')}</div>`;
+    baseCard = baseEditForm(s);
   } else if (!has) baseCard = `<p class="t2-body1">Chưa thiết lập (không bắt buộc).</p>${gap(16)}${outlineAdd('Thiết lập đơn vị cơ sở')}`;
   else baseCard = `<b class="t2-unitbase">${esc(s.base)}</b>${gap(4)}<p class="t2-small">Đơn vị cơ sở không đổi được sau khi đã đặt.</p>`;
   let conv;
@@ -199,16 +203,40 @@ export function unitsCards(s) {
   else {
     const list = s.units.length ? s.units.map((u, i) => convItem(u, s.base, s.openIndex === i)).join('') : (!s.adding ? '<p class="t2-body1">Chưa có đơn vị quy đổi.</p>' : '');
     const form = s.adding
-      ? `<div class="t2-row2 t2-row2--16 t2-row2--start"><span class="t2-colfield"><p class="t2-small">Tên đơn vị</p>${gap(8)}${input({ value: s.convName, hint: 'hộp, thùng...' })}</span><span class="t2-colfield"><p class="t2-small">Tỉ lệ (x ${esc(s.base)})</p>${gap(8)}${input({ value: s.convRate, hint: '10' })}</span></div>${gap(8)}<p class="t2-small">Sẽ lưu ở dạng chữ thường: ${s.convName.trim() ? esc(s.convName.trim().toLowerCase()) : '—'}</p>${gap(16)}<div class="t2-inlinesave"><button type="button" class="t2-skipbtn">Huỷ</button>${button('Thêm')}</div>`
+      ? convAddForm(s)
       : outlineAdd('Thêm đơn vị quy đổi');
     conv = `${list}${gap(16)}${form}`;
   }
   return [card(`<p class="t2-caps">ĐƠN VỊ CƠ SỞ</p>${gap(12)}${baseCard}`), card(`<p class="t2-caps">ĐƠN VỊ QUY ĐỔI (${s.units.length})</p>${gap(12)}${conv}`)];
 }
 
+/**
+ * SP-09 iPhone (chốt Impeccable Live 2026-12-03): "Đơn vị cơ sở" là thẻ xanh nhạt (tên đậm + câu không đổi được);
+ * "Đơn vị quy đổi (n)" là một khối dòng: tên (tắt → nhãn "Đã tắt", mờ) · "= n <cơ sở>" · nút ⋮ mở menu "Tắt đơn vị | Bật đơn vị" + "Xoá" đỏ
+ * (bỏ "giữ để mở"); dòng cuối "+ Thêm đơn vị quy đổi" chữ xanh. Thêm / nhập ĐVT cơ sở giữ biểu mẫu cũ.
+ */
+function unitsMobile(s) {
+  const has = !!s.base;
+  let base;
+  if (s.editBase) base = `<div class="t2um-card">${baseEditForm(s)}</div>`;
+  else if (!has) base = `<div class="t2um-card"><p class="t2-body1">Chưa thiết lập (không bắt buộc).</p>${gap(16)}${outlineAdd('Thiết lập đơn vị cơ sở')}</div>`;
+  else base = `<div class="t2um-base"><b>${esc(s.base)}</b><small>Đơn vị cơ sở không đổi được sau khi đã đặt.</small></div>`;
+  let conv;
+  if (!has) conv = '<div class="t2um-card"><p class="t2-body1">Cần đặt đơn vị cơ sở trước khi thêm đơn vị quy đổi.</p></div>';
+  else {
+    const menu = (u) => `<div class="t2um-menu" role="menu"><button type="button" role="menuitem">${icon(u.active ? 'ban' : 'play')}<span>${u.active ? 'Tắt đơn vị' : 'Bật đơn vị'}</span></button><button type="button" role="menuitem" class="is-danger">${icon('trash')}<span>Xoá</span></button></div>`;
+    const rows = s.units.map((u, i) => `<li class="${u.active ? '' : 'is-off'}${s.openIndex === i ? ' is-open' : ''}"><span class="t2um-n">${esc(u.name)}${u.active ? '' : '<span class="t2-badge t2-badge--neutral t2-badge--sm">Đã tắt</span>'}</span><span class="t2um-r">= ${u.rate} ${esc(s.base)}</span><button type="button" class="t2um-more" aria-label="Thao tác" aria-expanded="${s.openIndex === i}">${icon('moreVert')}</button>${s.openIndex === i ? menu(u) : ''}</li>`).join('');
+    const empty = !s.units.length && !s.adding ? '<li class="t2um-empty">Chưa có đơn vị quy đổi.</li>' : '';
+    const form = s.adding
+      ? `<li class="t2um-form">${convAddForm(s)}</li>`
+      : `<li class="t2um-add">${icon('plus')}<span>Thêm đơn vị quy đổi</span></li>`;
+    conv = `<ul class="t2um-list">${rows}${empty}${form}</ul>`;
+  }
+  return `<section class="t2um-sec"><h2>Đơn vị cơ sở</h2>${base}</section><section class="t2um-sec"><h2>Đơn vị quy đổi (${s.units.length})</h2>${conv}</section>`;
+}
+
 export function unitsPage(s, v) {
-  const [baseC, convC] = unitsCards(s);
-  const body = `<div class="t2-subscroll">${baseC}${gap(16)}${convC}</div>`;
+  const body = `<div class="t2-subscroll t2um">${unitsMobile(s)}</div>`;
   const en = unitsSaveEnabled({ persisted: s.persisted, editingBase: s.editBase, input: s.baseInput || '', base: s.base || '' });
   return withToast(page(v, { title: 'Đơn vị đo lường', subtitle: PRODUCT, body, bottomBar: formBar({ enabled: en }) }), v, s.toast);
 }
@@ -240,9 +268,25 @@ export const UNIT_SHEETS = {
  * Có ĐVT: VCard(16)[ô "Giá cơ sở hiện tại" (viền textSecondary 20%, bo 8, đệm 16 / 12) | giá bold; khe 16; nhãn bodySmall "Giá cơ sở mới (đ / 1 hộp)";
  * khe 8; VMoneyField gợi ý "Ví dụ: 45,000", hậu tố "đ / hộp"; khe 8; câu nhỏ]. Chưa có ĐVT: khung viền đứt (borderDefault, 6 / 4, bo 8) + câu có chữ đậm.
  */
+/**
+ * SP-11 iPhone (chốt Impeccable Live 2026-12-03): một khối 3 dòng — "Giá hiện tại" (chỉ đọc, xám) · "Giá mới" (ô nhập viền xanh, đuôi "đ / <ĐVT>")
+ * · "Thay đổi" (chênh lệch +/− đ và %, "Chưa đổi" khi bằng, "—" khi chưa có giá); câu ghi chú nhỏ bên dưới.
+ */
+function basePriceRows(s) {
+  const num = Number(String(s.value || '').replace(/\D/g, '')) || null;
+  let diff = '<b class="is-mut">—</b>';
+  if (s.current != null && num != null) {
+    const d = num - s.current;
+    const pct = (Math.round((d / s.current) * 1000) / 10).toString().replace('.', ',');
+    diff = d === 0 ? '<b class="is-mut">Chưa đổi</b>' : `<b class="${d > 0 ? 'is-up' : 'is-down'}">${d > 0 ? '+' : '−'}${esc(money(Math.abs(d)))} (${d > 0 ? '+' : '−'}${pct.replace('-', '')}%)</b>`;
+  }
+  const val = s.value ? `<b>${esc(s.value)}</b>` : '<b class="is-hint">Ví dụ: 45,000</b>';
+  return `<div class="t2bm"><ul class="t2bm-rows"><li><span>Giá hiện tại</span><b class="is-ro">${s.current != null ? esc(money(s.current)) : '—'}</b></li><li><span>Giá mới</span><span class="t2bm-in">${val}<small>đ / ${esc(s.unit)}</small></span></li><li><span>Thay đổi</span>${diff}</li></ul><p class="t2bm-note">Giá cơ sở luôn gắn với đơn vị cơ sở của sản phẩm (${esc(s.unit)}).</p></div>`;
+}
+
 export function basePricePage(s, v) {
   const inner = s.unit
-    ? card(`<div class="t2-curprice"><span>Giá cơ sở hiện tại</span><b>${s.current != null ? esc(money(s.current)) : '—'}</b></div>${gap(16)}<p class="t2-small">Giá cơ sở mới (đ / 1 ${esc(s.unit)})</p>${gap(8)}${input({ value: s.value, hint: 'Ví dụ: 45,000', suffix: suffixText(`đ / ${s.unit}`) })}${gap(8)}<p class="t2-small">Giá cơ sở luôn gắn với đơn vị cơ sở của sản phẩm (${esc(s.unit)}).</p>`)
+    ? basePriceRows(s)
     : `<div class="t2-dashed"><p class="t2-body1">Cần thiết lập <b>đơn vị cơ sở</b> cho sản phẩm trước khi nhập giá cơ sở.</p>${gap(8)}<p class="t2-small">Giá cơ sở luôn gắn với đơn vị cơ sở của sản phẩm.</p></div>`;
   const body = `<div class="t2-create"><div class="t2-subscroll">${inner}</div>${formBar({ enabled: !!s.unit && s.dirty, loading: s.saving, safe: true })}</div>`;
   return withToast(page(v, { title: 'Giá cơ sở', subtitle: PRODUCT, body }), v, s.toast);
@@ -271,7 +315,14 @@ export function priceBandsPage(s, v) {
     const cardOf = (r) => (r.active === false
       ? `<div class="t2-bandcard is-off"><span><b>${esc(r.unit)}</b><small>Đơn vị ngừng hoạt động</small></span>${badge('Không hoạt động', { tone: 'neutral', small: true })}</div>`
       : `<div class="t2-bandcard"><div class="t2-bandcard__head"><b>${esc(r.unit)}</b><span class="t2-bandlink">${r.list != null ? 'Sửa' : 'Thiết lập'}</span></div>${r.isBase ? `${gap(4)}<small>Đơn vị cơ sở</small>` : ''}${gap(16)}${row('Giá cơ sở', r.base)}${gap(8)}${row('Giá niêm yết', r.list)}${gap(8)}${row('Giá sàn', r.floor)}</div>`);
-    body = `<div class="t2-bandlist"><p class="t2-caps t2-caps--pad">ĐƠN VỊ &amp; KHUNG GIÁ BÁN</p>${s.rows.map((r) => `<div class="t2-bandwrap">${cardOf(r)}</div>`).join('')}</div>`;
+    // iPhone (chốt Impeccable Live 2026-12-03): nhóm theo đơn vị — tiêu đề tên (+ "· đơn vị cơ sở"); khối 3 dòng giá (thiếu → "Chưa có" vàng)
+    // + dòng "Sửa khung giá ›" / "Thiết lập khung giá ›" xanh. Đơn vị tắt: tiêu đề + nhãn "Không hoạt động", khối xám một câu.
+    const chev = `<i class="t2kb-chev">${icon('chevronRight')}</i>`;
+    const prow = (l, p) => `<li class="t2kb-row"><span>${esc(l)}</span><b class="${p == null ? 'is-miss' : ''}">${p != null ? esc(money(p)) : 'Chưa có'}</b></li>`;
+    const group = (r) => (r.active === false
+      ? `<section class="t2kb-sec"><h2>${esc(r.unit)} ${badge('Không hoạt động', { tone: 'neutral', small: true })}</h2><ul class="t2kb-list"><li class="is-off"><small>Đơn vị ngừng hoạt động — không bán được.</small></li></ul></section>`
+      : `<section class="t2kb-sec"><h2>${esc(r.unit)}${r.isBase ? ' <small>· đơn vị cơ sở</small>' : ''}</h2><ul class="t2kb-list">${prow('Giá cơ sở', r.base)}${prow('Giá niêm yết', r.list)}${prow('Giá sàn', r.floor)}<li class="t2kb-link">${r.list != null ? 'Sửa khung giá' : 'Thiết lập khung giá'}${chev}</li></ul></section>`);
+    body = `<div class="t2-bandlist t2kb">${s.rows.map(group).join('')}</div>`;
   }
   return page(v, { title: 'Khung giá bán', subtitle: PRODUCT, body });
 }
@@ -305,9 +356,32 @@ export function editBandParts(s) {
   return { base, choices, choiceList, detail };
 }
 
+/**
+ * SP-13 iPhone (chốt Impeccable Live 2026-12-03, cùng kiểu bước giá khi tạo SP): dòng "Giá cơ sở / 1 hộp"; "Cách tính" là nút phân đoạn
+ * "Giá cửa hàng | Tự động riêng | Thủ công" + câu mô tả; dưới là khối dòng theo cách tính — cửa hàng: "Giá áp dụng" (giá + "+n% so với giá cơ sở");
+ * tự động riêng: hai ô % rồi "Giá dự kiến"; thủ công: dòng nhãn | ô tiền. Ghi chú tự cập nhật / không tự cập nhật ở cuối.
+ */
+function editBandMobile(s) {
+  const base = 80000;
+  const segs = [['storeRule', 'Giá cửa hàng', 'Tự động áp dụng khung giá cửa hàng.'], ['customConfig', 'Tự động riêng', 'Tự động tính giá theo cấu hình của sản phẩm.'], ['manual', 'Thủ công', 'Tự nhập giá cho đơn vị này.']];
+  const seg = `<div class="t2ek-seg" role="radiogroup">${segs.map(([k, l]) => `<button type="button" class="${s.type === k ? 'is-on' : ''}" role="radio" aria-checked="${s.type === k}">${esc(l)}</button>`).join('')}</div><p class="t2ek-desc">${esc(segs.find(([k]) => k === s.type)[2])}</p>`;
+  const pct = (p) => Math.round((p / base - 1) * 100);
+  const res = (title, list, floor) => `<p class="t2ek-h">${esc(title)}</p><ul class="t2ek-list">${[['Giá niêm yết', list], ['Giá sàn', floor]].map(([l, p]) => `<li><span><b>${l}</b><small>+${pct(p)}% so với giá cơ sở</small></span><strong>${esc(money(p))}</strong></li>`).join('')}</ul>`;
+  const note = (t) => `<p class="t2ek-note">${icon('info')}<span>${esc(t)}</span></p>`;
+  let detail;
+  if (s.type === 'storeRule') detail = res('Giá áp dụng', 102400, 91200);
+  else if (s.type === 'customConfig') {
+    const ratio = (l, val) => `<span class="t2-colfield"><span class="t2ek-lab">${esc(l)}</span>${input({ value: val, suffix: suffixText('%') })}</span>`;
+    detail = `<p class="t2ek-h">Tỷ lệ so với giá cơ sở</p><div class="t2-row2">${ratio('Giá niêm yết', '35')}${ratio('Giá sàn', '15')}</div>${res('Giá dự kiến', 108000, 92000)}${note('Giá sẽ tự cập nhật khi Giá cơ sở thay đổi.')}`;
+  } else {
+    const mrow = (l, val) => `<li class="t2ek-in"><b>${esc(l)}</b><span>${input({ value: val, suffix: suffixText('đ') })}</span></li>`;
+    detail = `<p class="t2ek-h">Giá nhập</p><ul class="t2ek-list">${mrow('Giá niêm yết', '125.000')}${mrow('Giá sàn', '110.000')}</ul>${note('Giá sẽ không tự cập nhật khi Giá cơ sở thay đổi.')}`;
+  }
+  return `<div class="t2ek"><div class="t2ek-base"><span>Giá cơ sở <small>/ 1 hộp</small></span><b>${esc(money(base))}</b></div><p class="t2ek-h">Cách tính</p>${seg}${detail}</div>`;
+}
+
 export function editBandPage(s, v) {
-  const { base, choiceList, detail } = editBandParts(s);
-  const body = `<div class="t2-subscroll"><div class="t2-box8 t2-box8--row"><span><b>Giá cơ sở</b>${gap(4)}<small>1 hộp</small></span><strong>${esc(money(base))}</strong></div>${gap(16)}<div class="t2-box8">${choiceList}</div>${gap(16)}<div class="t2-box8">${detail}</div></div>`;
+  const body = `<div class="t2-subscroll">${editBandMobile(s)}</div>`;
   return withToast(page(v, { title: 'Khung giá bán', subtitle: PRODUCT, body, bottomBar: formBar({ enabled: s.dirty }) }), v, s.toast);
 }
 export const editBandState = (k) => ({

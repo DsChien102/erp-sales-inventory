@@ -12,7 +12,7 @@ import { groupDetailWebBody, groupsWebBody, propChips, ruleHistoryDialog, settin
 import { basePriceBody, checklistDialog, editBandBody, priceBandsBody, formDialog, historyDialog, imagesBody, lifecycleDialog, unitsBody, pccPane, webPccArea } from './pcc-web.js';
 import { createPage, createState, imageAddSheet } from './create.js';
 import {
-  LC_TEXT, PCC, checklistPage, warnList, deactivateSheet, deleteBlockedSheet, deleteSheet, evaluate, historyPage, loadingRow, pccPage, reactivateSheet, restoreSheet, BLOCKER_MSG,
+  LC_TEXT, PCC, checklistPage, withProduct, warnList, deactivateSheet, deleteBlockedSheet, deleteSheet, evaluate, historyPage, loadingRow, pccPage, reactivateSheet, restoreSheet, BLOCKER_MSG,
 } from './pcc.js';
 import { toast } from './ds.js';
 import {
@@ -110,7 +110,7 @@ function pccArea(v, sheet) {
     const [sid, title, make] = PCC_SHEETS[v.state];
     id = sid;
     // Web ≥ 1024: hộp thoại vòng đời mới (có thẻ sản phẩm); hẹp: sheet như Flutter.
-    sh = v.width >= DESKTOP ? lifecycleDialog({ title, p: PCC[sid], ...WEB_LC[v.state](PCC[sid]) }) : sheet(make(PCC[sid]), { title });
+    sh = v.width >= DESKTOP ? lifecycleDialog({ title, p: PCC[sid], ...WEB_LC[v.state](PCC[sid]) }) : sheet(withProduct(make(PCC[sid]), PCC[sid]), { title });
     if (v.state === 'restore-error') t = ['danger', 'Không thể khôi phục sản phẩm.'];
   }
   const o = { p: PCC[id], ...opts };
@@ -280,7 +280,8 @@ export function renderView(v) {
     page = createPage(createState(v.state), v);
   } else if (v.screen === 'image-add') {
     page = createPage(createState('images'), v);
-    overlay = sheet(imageAddSheet(v.width >= DESKTOP), { title: 'Thêm ảnh sản phẩm' });
+    // iPhone (chốt Live 2026-12-03): action sheet gốc của iOS (imageAddSheet trả cả lớp phủ); web giữ hộp thoại kéo thả.
+    overlay = v.width >= DESKTOP ? sheet(imageAddSheet(true), { title: 'Thêm ảnh sản phẩm' }) : imageAddSheet(false);
   }
   return renderShell({ device: v.device, width: v.width, height: v.height, location: v.location, orgName: 'Mosaic Retail Demo', overlay }, page);
 }

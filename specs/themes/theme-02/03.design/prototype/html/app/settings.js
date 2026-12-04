@@ -34,10 +34,11 @@ export const fieldMeta = (f) => [TYPE_CARD[f.type], ...(f.required ? ['Bắt bu�
 // ---------------------------------------------------------------- SP-14
 
 /** ProductSettingsPage: VPageScaffold("Sản phẩm", ‹). ListView đệm 16; 2 VCard (đệm 16 / 14): VIconBox 44 (nền surface, icon primary 20, bo 12), khe 12, tiêu đề H4 w700 + mô tả 2 dòng, chevron 20. */
+/** SP-14 iPhone (chốt Impeccable Live 2026-12-03): tiêu đề "Cài đặt sản phẩm" (khỏi trùng danh sách "Sản phẩm"); một khối 2 dòng — icon 36 nền xanh nhạt · tên + mô tả ngắn · ›. */
 export function settingsPage(v) {
-  const item = (ic, t, d) => card(`<div class="t2-setitem">${iconBox({ ic, size: 44, cls: 't2-ibox--plainbrand' })}<span><b>${esc(t)}</b>${gap(4)}<span>${esc(d)}</span></span>${icon('chevronRight')}</div>`, { cls: 't2-card--tap t2-card--p1614' });
-  const body = `<div class="t2-subscroll">${item('tag', 'Giá sàn & Giá niêm yết', 'Cấu hình khung giá cửa hàng dùng làm mặc định khi định giá sản phẩm')}${gap(12)}${item('list', 'Nhóm & trường thông tin', 'Cấu hình các nhóm và trường thông tin bổ sung cho sản phẩm')}</div>`;
-  return page(v, { title: 'Sản phẩm', body });
+  const row = (ic, t, d) => `<li><span class="t2sx-ic">${icon(ic)}</span><span class="t2sx-t"><b>${esc(t)}</b><small>${esc(d)}</small></span><i class="t2sx-chev">${icon('chevronRight')}</i></li>`;
+  const body = `<div class="t2-subscroll"><ul class="t2sx-list">${row('tag', 'Giá sàn & Giá niêm yết', 'Khung giá mặc định khi định giá sản phẩm')}${row('list', 'Nhóm & trường thông tin', 'Thông tin bổ sung cho sản phẩm')}</ul></div>`;
+  return page(v, { title: 'Cài đặt sản phẩm', body });
 }
 
 // ---------------------------------------------------------------- SP-15 nhóm
@@ -60,8 +61,12 @@ export function groupsPage(kind, v) {
   if (kind === 'loading') body = spinner();
   else if (kind === 'empty') body = center(`<div class="t2-histstate is-muted64">${icon('inbox')}${gap(16)}<p>Chưa có nhóm thông tin nào</p>${gap(16)}${button('Tạo mẫu mặc định')}</div>`);
   else {
-    const cardOf = (g) => card(`<div class="t2-grprow">${grip()}<span class="t2-grprow__text"><span class="t2-grprow__head"><b>${esc(g.name)}</b>${badge(g.active ? 'Đang dùng' : 'Tạm tắt', { tone: g.active ? 'success' : 'neutral' })}</span>${gap(4)}<small>${g.fields} trường • ${g.required} bắt buộc</small></span><span class="t2-chev-muted">${icon('chevronRight')}</span></div>`, { cls: 't2-card--tap' });
-    body = `<div class="t2-setlist"><div class="t2-warnhint">${icon('info')}<span>Thứ tự nhóm và trường sẽ hiển thị tương ứng trong màn hình sản phẩm. Kéo <i class="t2-gripinline">${icon('grip')}</i> để sắp xếp.</span></div>${gap(12)}${GROUPS.map(cardOf).join(gap(12))}</div>`;
+    // iPhone (chốt Impeccable Live 2026-12-03): hai phần "Đang dùng (n)" / "Tạm tắt (n)", mỗi phần một khối dòng — tay kéo ⠿ (chỉ nhóm đang dùng)
+    // · tên + "n trường · m bắt buộc" · ›; banner vàng thành câu nhỏ dưới khối đang dùng; nhóm tắt nền xám, chữ mờ.
+    const row = (g) => `<li class="${g.active ? '' : 'is-off'}">${g.active ? `<i class="t2gx-grip">${icon('grip')}</i>` : ''}<span class="t2gx-t"><b>${esc(g.name)}</b><small>${g.fields} trường · ${g.required} bắt buộc</small></span><i class="t2gx-chev">${icon('chevronRight')}</i></li>`;
+    const on = GROUPS.filter((g) => g.active);
+    const off = GROUPS.filter((g) => !g.active);
+    body = `<div class="t2-setlist t2gx"><p class="t2gx-h">Đang dùng (${on.length})</p><ul class="t2gx-list">${on.map(row).join('')}</ul><p class="t2gx-hint">Thứ tự ở đây là thứ tự hiện trong hồ sơ sản phẩm. Giữ ${icon('grip')} và kéo để sắp xếp.</p>${off.length ? `<p class="t2gx-h">Tạm tắt (${off.length})</p><ul class="t2gx-list">${off.map(row).join('')}</ul>` : ''}</div>`;
   }
   return page(v, { title: 'Nhóm & trường thông tin', body, actions: add });
 }
@@ -80,18 +85,26 @@ export const FIELDS = [
  * hàng "TRƯỜNG THÔNG TIN" | "+ Thêm trường" (chữ success 13, không vùng chạm 44); thẻ trường: tay kéo, tên H4 w600 + "*" đỏ + [nhãn "Tạm tắt"], dòng phụ, chevron.
  * Rỗng: khung trắng bo 12 đệm 40 / 16: hộp successBg + icon 32, "Chưa có trường nào" H4, câu, khe 24, "+ Thêm trường thông tin" — hai lối thêm.
  */
+/** Dòng phụ trường (iPhone): "Tuỳ chọn · Tìm kiếm · Lọc · Hiện ở danh sách" — chữ Việt, bỏ "Bắt buộc" (đã có * đỏ). */
+const FIELD_TYPE_VI = { singleSelect: 'Tuỳ chọn', number: 'Số', boolean: 'Có / không', text: 'Văn bản', date: 'Ngày' };
+const fieldMetaShort = (f) => [FIELD_TYPE_VI[f.type] ?? f.type, f.search && 'Tìm kiếm', f.filter && 'Lọc', f.list && 'Hiện ở danh sách'].filter(Boolean).join(' · ');
+
 export function groupDetailPage(kind, v) {
   const active = kind !== 'inactive';
   const more = `<button type="button" class="t2-icon-btn" aria-label="Sửa nhóm">${icon('moreVert')}</button>`;
-  const status = `<div class="t2-grpstatus"><span class="t2-pill${active ? ' is-on' : ''}">${active ? 'Đang dùng' : 'Tạm tắt'}</span><small>${kind === 'empty' ? 0 : 4} trường • ${kind === 'empty' ? 0 : 1} bắt buộc</small></div>`;
-  const head = `<div class="t2-grphead"><span>TRƯỜNG THÔNG TIN</span><button type="button" class="t2-addtext">${icon('plus')}<span>Thêm trường</span></button></div>`;
+  // iPhone (chốt Impeccable Live 2026-12-03): thẻ tóm tắt (emoji 44 · tên · "n trường · m bắt buộc" · nhãn Đang dùng / Tạm tắt);
+  // "Trường thông tin (n)" | "+ Thêm trường"; một khối dòng: ⠿ · tên (+ * đỏ) · "Kiểu · thuộc tính" · [Tạm tắt] · ›. Rỗng: bỏ nút thêm ở hàng trên (chỉ một lối thêm).
+  const empty = kind === 'empty';
+  const status = `<div class="t2fx-sum"><span class="t2fx-emo">💊</span><span class="t2fx-t"><b>Thông tin dược</b><small>${empty ? 0 : 4} trường · ${empty ? 0 : 1} bắt buộc</small></span><span class="t2fx-pill${active ? '' : ' is-off'}">${active ? 'Đang dùng' : 'Tạm tắt'}</span></div>`;
+  const head = `<div class="t2fx-bar"><p class="t2fx-h">Trường thông tin (${empty ? 0 : FIELDS.length})</p>${empty ? '' : `<button type="button" class="t2fx-add">${icon('plus')}<span>Thêm trường</span></button>`}</div>`;
   let list;
-  if (kind === 'empty') {
-    list = `<div class="t2-pad16x"><div class="t2-fieldempty"><span class="t2-fieldempty__ic">${icon('listCheck')}</span>${gap(16)}<b>Chưa có trường nào</b>${gap(8)}<p>Thêm trường đầu tiên cho nhóm này.</p>${gap(24)}${button('Thêm trường thông tin', { cls: 't2-btn--lead' })}</div></div>`;
+  if (empty) {
+    list = `<div class="t2-fieldempty"><span class="t2-fieldempty__ic">${icon('listCheck')}</span>${gap(16)}<b>Chưa có trường nào</b>${gap(8)}<p>Thêm trường đầu tiên cho nhóm này.</p>${gap(24)}${button('Thêm trường thông tin', { cls: 't2-btn--lead' })}</div>`;
   } else {
-    list = FIELDS.map((f) => `<div class="t2-pad16x t2-mb12">${card(`<div class="t2-grprow">${grip()}<span class="t2-grprow__text"><span class="t2-grprow__head t2-grprow__head--start"><b class="${f.active ? '' : 'is-off'}">${esc(f.name)}</b>${f.required ? '<i class="t2-req">*</i>' : ''}${f.active ? '' : '<em class="t2-pill t2-pill--xs">Tạm tắt</em>'}</span>${gap(4)}<small>${esc(fieldMeta(f))}</small></span><span class="t2-chev-muted">${icon('chevronRight')}</span></div>`, { cls: 't2-card--tap' })}</div>`).join('');
+    const row = (f) => `<li class="${f.active ? '' : 'is-off'}">${f.active ? `<i class="t2fx-grip">${icon('grip')}</i>` : ''}<span class="t2fx-t"><b>${esc(f.name)}${f.required ? '<i class="t2fx-req"> *</i>' : ''}</b><small>${esc(fieldMetaShort(f))}</small></span>${f.active ? '' : '<span class="t2fx-off">Tạm tắt</span>'}<i class="t2fx-chev">${icon('chevronRight')}</i></li>`;
+    list = `<ul class="t2fx-list">${FIELDS.map(row).join('')}</ul><p class="t2fx-hint">Giữ ${icon('grip')} và kéo để đổi thứ tự hiện trong hồ sơ sản phẩm.</p>`;
   }
-  const body = `<div class="t2-setscroll">${status}${head}${list}</div>`;
+  const body = `<div class="t2-setscroll t2fx">${status}${head}${list}</div>`;
   return page(v, { title: 'Thông tin dược', body, actions: more });
 }
 
@@ -119,12 +132,16 @@ export function upsertGroupParts(kind) {
   return { edit, sel, grid, iconBlock, name, desc, status };
 }
 
+/**
+ * SP-16 tạo / sửa nhóm iPhone (chốt Impeccable Live 2026-12-03): "Xem trước" thẻ nhóm (emoji · tên · số trường; tạo mới chữ mờ),
+ * "Icon" lưới emoji 6 cột trong một khối, rồi "Tên nhóm *", "Mô tả", [sửa: "Trạng thái hoạt động" + Switch]. Mỗi phần cách 20.
+ */
 export function upsertGroupPage(kind, v) {
-  const { edit, grid, iconBlock, name, desc, status } = upsertGroupParts(kind);
-  const body = `<div class="t2-subscroll">${iconBlock}${gap(16)}${grid}${gap(16)}
-    ${name}${gap(16)}
-    ${desc}
-    ${status ? `${gap(16)}${status}` : ''}</div>`;
+  const { edit, sel, name, desc, status } = upsertGroupParts(kind);
+  const sec = (x) => `<section class="t2gq-sec">${x}</section>`;
+  const prev = `<div class="t2gq-prev${edit ? ' is-set' : ''}"><span class="t2gq-big">${sel}</span><span><b>${edit ? 'Thông tin dược' : 'Tên nhóm'}</b><small>${edit ? '4 trường · 1 bắt buộc' : '0 trường · 0 bắt buộc'}</small></span></div>`;
+  const grid = `<div class="t2gq-grid">${EMOJIS.map((e) => `<span class="${e === sel ? 'is-on' : ''}">${e}</span>`).join('')}</div>`;
+  const body = `<div class="t2-subscroll t2gq">${sec(`<p class="t2gq-lab">Xem trước</p>${prev}`)}${sec(`<p class="t2gq-lab">Icon</p>${grid}`)}${sec(name)}${sec(desc)}${status ? sec(status) : ''}</div>`;
   return page(v, { title: edit ? 'Sửa nhóm thông tin' : 'Tạo nhóm thông tin', body, arrow: true, bottomBar: formBar({ enabled: kind === 'create-dirty' }) });
 }
 
@@ -160,12 +177,31 @@ export function upsertFieldParts(kind) {
   return { edit, info, opts, props: `<p class="t2-caps">THUỘC TÍNH</p>${gap(12)}<div class="t2-propbox">${props}</div>`, propItems, status };
 }
 
+/**
+ * SP-17 tạo / sửa trường iPhone (chốt Impeccable Live 2026-12-03): câu "Trong nhóm 💊 Thông tin dược" thay ô Nhóm bị khoá; Tên, Mô tả;
+ * "Kiểu dữ liệu" là 5 ô có ký hiệu (chọn: viền xanh 2; đã có dữ liệu: các ô mờ + 🔒 câu vàng); [Tùy chọn]; "Thuộc tính" khối công tắc, mỗi dòng có câu giải thích;
+ * [sửa: "Trạng thái" dòng "Đang dùng" + công tắc]. Mỗi phần cách 20.
+ */
+const FIELD_TYPES = [['text', 'Aa', 'Văn bản'], ['number', '123', 'Số'], ['singleSelect', '☰', 'Tuỳ chọn'], ['boolean', '◐', 'Có / không'], ['date', '📅', 'Ngày']];
+const PROP_DESC = {
+  'Bắt buộc': 'Sản phẩm thiếu trường này sẽ chưa sẵn sàng bán.',
+  'Cho phép tìm kiếm': 'Tìm sản phẩm theo giá trị của trường.',
+  'Cho phép lọc': 'Lọc danh sách sản phẩm theo trường này.',
+  'Hiển thị trên danh sách sản phẩm': 'Hiện cạnh tên sản phẩm trong danh sách (giới hạn số trường).',
+};
 export function upsertFieldPage(kind, v) {
-  const { edit, info, opts, props, status } = upsertFieldParts(kind);
-  const body = `<div class="t2-subscroll">
-    ${info}${opts}
-    ${gap(24)}${props}
-    ${status ? `${gap(24)}${status}` : ''}${gap(40)}</div>`;
+  const { edit, opts, propItems } = upsertFieldParts(kind);
+  const type = kind === 'select' || edit ? 'singleSelect' : 'text';
+  const locked = kind === 'locked';
+  const sec = (x) => `<section class="t2fq-sec">${x}</section>`;
+  const lab = (t) => `<p class="t2fq-lab">${esc(t)}</p>`;
+  const sw = (on) => mswitch(on);
+  const info = `${field({ label: 'Tên trường', control: input({ value: edit || kind === 'select' ? 'Dạng bào chế' : '', hint: 'Ví dụ: Dạng bào chế' }) })}${field({ label: 'Mô tả (tuỳ chọn)', control: textArea({ value: '', hint: 'Nhập mô tả', minLines: 2 }) })}`;
+  const warn = locked ? `<p class="t2fq-warn">${icon('lock')}<span>Không đổi được kiểu dữ liệu do đã có dữ liệu.</span></p>` : kind === 'edit' ? `<p class="t2fq-warn">${icon('info')}<span>Đổi kiểu dữ liệu có thể ảnh hưởng dữ liệu đã nhập.</span></p>` : '';
+  const types = `${lab('Kiểu dữ liệu')}<div class="t2fq-types${locked ? ' is-locked' : ''}">${FIELD_TYPES.map(([k, g, t]) => `<span class="${k === type ? 'is-on' : ''}" role="radio" aria-checked="${k === type}"${locked ? ' aria-disabled="true"' : ''}><i>${g}</i>${esc(t)}</span>`).join('')}</div>${warn}`;
+  const props = `${lab('Thuộc tính')}<ul class="t2fq-list">${propItems.map(([l, on]) => `<li><span class="t2fq-t"><b>${esc(l)}</b><small>${esc(PROP_DESC[l] ?? '')}</small></span>${sw(on)}</li>`).join('')}</ul>`;
+  const status = edit ? sec(`${lab('Trạng thái')}<ul class="t2fq-list"><li><span class="t2fq-t"><b>Đang dùng</b></span>${sw(true)}</li></ul>`) : '';
+  const body = `<div class="t2-subscroll t2fq"><p class="t2fq-ctx">Trong nhóm <b>💊 Thông tin dược</b></p>${sec(info)}${sec(types)}${opts ? sec(opts.replace(gap(24), '').replace(gap(12), '')) : ''}${sec(props)}${status}</div>`;
   return page(v, { title: edit ? 'Cấu hình trường' : 'Tạo trường thông tin', body, arrow: true, bottomBar: formBar({ enabled: kind === 'select' }) });
 }
 
@@ -187,17 +223,28 @@ export const RULE = { list: 0.28, floor: 0.14 };
  * StorePriceRuleSettingsPage: VPageScaffold("Giá sàn & Giá niêm yết", ‹). ListView đệm 16 / 16: [banner lỗi đỏ + "Thử lại"], thẻ giới thiệu (icon cửa hàng 44 surfaceBrand),
  * khe 20, thẻ "CẤU HÌNH HIỆN TẠI" | "✎ Sửa" (2 hàng: icon xu hướng lên xanh "+28.0%" / **xu hướng xuống đỏ "14.0%"**), khe 20, thẻ "Lưu ý" vàng, khe 16, thẻ "Lịch sử thay đổi" ›.
  */
+/**
+ * SP-18 iPhone (chốt Impeccable Live 2026-12-03): câu "Áp dụng cho mọi đơn vị chọn …" thay thẻ giới thiệu; một khối — hai tỷ lệ chữ lớn cạnh nhau
+ * (niêm yết chữ xanh, sàn chữ đen, không tô đỏ) + dải "Ví dụ với Giá cơ sở 100.000 đ" (mono); nút chính "Sửa khung giá" đầy ngang; Lưu ý thành câu xám;
+ * dòng "Lịch sử thay đổi" (icon 36 · "Sửa gần nhất …" · ›). Chưa cấu hình: "—" + câu hướng dẫn thay dải ví dụ.
+ */
 export function storeRulePage(kind, v) {
   if (kind === 'loading') return page(v, { title: 'Giá sàn & Giá niêm yết', body: spinner() });
   const rule = kind === 'empty' ? null : RULE;
   const [lv, fv] = ruleValues(rule);
-  const errBanner = kind === 'error' ? `<div class="t2-errbanner">${icon('error')}<span>Đã xảy ra lỗi. Vui lòng thử lại.</span><button type="button" class="t2-ctabtn t2-ctabtn--plain">Thử lại</button></div>${gap(16)}` : '';
-  const info = `<div class="t2-box12 t2-ruleinfo">${iconBox({ ic: 'store', size: 44, iconSize: 22, cls: 't2-ibox--brand' })}<span><b>Khung giá cửa hàng</b>${gap(4)}<span>Các đơn vị chọn <strong>"Theo khung giá cửa hàng"</strong> sẽ tự động áp dụng tỷ lệ dưới đây để tính Giá niêm yết và Giá sàn từ Giá cơ sở.</span></span></div>`;
-  const vrow = (ic, tone, l, sub, val) => `<div class="t2-rulerow"><span class="t2-rulerow__ic is-${tone}">${icon(ic)}</span><span><b>${esc(l)}</b>${gap(2)}<small>${esc(sub)}</small></span><strong class="is-${tone}">${esc(val)}</strong></div>`;
-  const cfg = `<div class="t2-box12"><div class="t2-rulehead"><span>CẤU HÌNH HIỆN TẠI</span><button type="button" class="t2-editlink">${icon('edit')}<span>Sửa</span></button></div>${gap(16)}${rule ? '' : `<p class="t2-small">Chưa cấu hình khung giá cửa hàng. Nhấn Sửa để thiết lập tỷ lệ lãi và giá sàn.</p>${gap(12)}`}${vrow('trendingUp', 'up', 'Giá niêm yết', 'Tỷ lệ lãi so với Giá cơ sở', lv)}<div class="t2-pad12y"><hr class="t2-divider"></div>${vrow('trendingDown', 'down', 'Giá sàn', 'Tỷ lệ sàn so với Giá cơ sở', fv)}</div>`;
-  const note = `<div class="t2-box12 t2-notewarn"><span class="t2-notewarn__head">${icon('info')}<b>Lưu ý</b></span>${gap(8)}<span class="t2-dotrow"><i></i><span>Giá sẽ tự cập nhật cho các đơn vị chọn <strong>"Theo khung giá cửa hàng"</strong>.</span></span>${gap(8)}<span class="t2-dotrow"><i></i><span>Không áp dụng cho đơn vị chọn <strong>"Tự động riêng theo cấu hình"</strong> hoặc <strong>"Nhập thủ công"</strong>.</span></span></div>`;
-  const hist = card(`<div class="t2-setitem">${iconBox({ ic: 'history', size: 40, cls: 't2-ibox--brand' })}<span><b>Lịch sử thay đổi</b>${gap(4)}<span>Xem các thay đổi khung giá cửa hàng</span></span>${icon('chevronRight')}</div>`, { cls: 't2-card--tap t2-card--p1614' });
-  const body = `<div class="t2-subscroll">${errBanner}${info}${gap(20)}${cfg}${gap(20)}${note}${gap(16)}${hist}</div>`;
+  const errBanner = kind === 'error' ? `<div class="t2-errbanner">${icon('error')}<span>Đã xảy ra lỗi. Vui lòng thử lại.</span><button type="button" class="t2-ctabtn t2-ctabtn--plain">Thử lại</button></div>` : '';
+  const intro = '<p class="t2rx-intro">Áp dụng cho mọi đơn vị chọn <b>“Theo khung giá cửa hàng”</b>, tính từ Giá cơ sở.</p>';
+  const num = (l, val, sub) => `<div><small>${esc(l)}</small><strong>${esc(val)}</strong><span>${esc(sub)}</span></div>`;
+  const base = 100000;
+  const ex = rule
+    ? `<div class="t2rx-ex"><p>Ví dụ với Giá cơ sở <b>${esc(money(base))}</b></p><dl><dt>Giá niêm yết</dt><dd>${esc(money(base * (1 + rule.list)))}</dd><dt>Giá sàn</dt><dd>${esc(money(base * (1 + rule.floor)))}</dd></dl></div>`
+    : '<div class="t2rx-ex"><p class="t2rx-empty">Chưa cấu hình khung giá cửa hàng. Nhấn Sửa để thiết lập tỷ lệ lãi và giá sàn.</p></div>';
+  const cfg = `<section class="t2rx-card${rule ? '' : ' is-empty'}"><div class="t2rx-nums">${num('Giá niêm yết', lv, 'Tỷ lệ lãi')}${num('Giá sàn', fv, 'Tỷ lệ sàn')}</div>${ex}</section>`;
+  const note = '<p class="t2rx-note">Giá tự cập nhật khi đổi tỷ lệ. Không áp dụng cho đơn vị chọn “Tự động riêng theo cấu hình” hoặc “Nhập thủ công”.</p>';
+  const [d, t] = RULE_HIST[0].at.split(' ');
+  const histSub = rule ? `Sửa gần nhất ${d.split('-').reverse().join('/')} ${t}` : 'Xem các thay đổi khung giá cửa hàng';
+  const hist = `<ul class="t2sx-list"><li><span class="t2sx-ic">${icon('history')}</span><span class="t2sx-t"><b>Lịch sử thay đổi</b><small>${esc(histSub)}</small></span><i class="t2sx-chev">${icon('chevronRight')}</i></li></ul>`;
+  const body = `<div class="t2-subscroll t2rx">${errBanner}${intro}${cfg}${button('Sửa khung giá', { full: true })}${note}${hist}</div>`;
   return page(v, { title: 'Giá sàn & Giá niêm yết', body });
 }
 
@@ -208,15 +255,22 @@ export function storeRulePage(kind, v) {
  * hậu tố %, helperText) | khe 8 | cột 2 nút 36 ▲ ▼ (bước 0,1)], khe 4, **helperText lặp lại** bodySmall. "XEM TRƯỚC VỚI VÍ DỤ": ô giá cơ sở ví dụ 100.000 đ + giá dự kiến (sàn chữ đỏ).
  * Lưu → sheet "Áp dụng quy tắc lên sản phẩm đã có giá?".
  */
+/**
+ * SP-19 iPhone (chốt Impeccable Live 2026-12-03): câu "Áp dụng cho mọi đơn vị chọn … Tính theo % trên Giá cơ sở." (một lần); một khối 2 dòng —
+ * tên + "Tỷ lệ lãi / sàn" · cụm − [28.0 %] + (nút 44); lỗi sàn > niêm yết: ô viền đỏ + câu đỏ dưới dòng. "Xem trước với ví dụ": ô Giá cơ sở + 2 giá dự kiến (mono).
+ * Chân màn Huỷ | Lưu thay đổi (mờ tới khi sửa).
+ */
+const MINUS = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
 export function storeRuleEditPage(kind, v) {
   const err = kind === 'error';
   const list = '28.0';
   const floor = err ? '35.0' : '14.0';
-  const banner = `<div class="t2-warnhint">${icon('info')}<span>Tỷ lệ dưới đây sẽ được áp dụng cho mọi đơn vị chọn <strong>"Theo khung giá cửa hàng"</strong>.</span></div>`;
-  const pctField = (l, val, e) => `<b class="t2-bodyb">${esc(l)}</b>${gap(8)}<div class="t2-steprow"><span class="t2-steprow__field">${field({ control: `<span class="t2-textarea t2-textarea--num${e ? ' is-invalid' : ''}" style="min-height:${2 * 22 + 24}px"><textarea rows="2">${esc(val)}</textarea>${suffixText('%')}</span>`, error: e })}${e ? '' : '<span class="t2-helper">Tính theo % trên Giá cơ sở</span>'}</span><span class="t2-stepbtns"><span>${icon('chevronUp')}</span>${gap(4)}<span>${icon('chevronDown')}</span></span></div>${gap(4)}<p class="t2-small">Tính theo % trên Giá cơ sở</p>`;
+  const intro = '<p class="t2re-intro">Áp dụng cho mọi đơn vị chọn <b>“Theo khung giá cửa hàng”</b>. Tính theo % trên Giá cơ sở.</p>';
+  const row = (l, sub, val, e) => `<li><div class="t2re-row"><span class="t2re-t"><b>${esc(l)}</b><small>${esc(sub)}</small></span><span class="t2re-stepper"><button type="button" class="t2re-step" aria-label="Giảm 0,1">${MINUS}</button><span class="t2re-num${e ? ' is-invalid' : ''}"><input type="text" value="${esc(val)}" inputmode="decimal" aria-label="${esc(l)}" aria-invalid="${!!e}"><i>%</i></span><button type="button" class="t2re-step" aria-label="Tăng 0,1">${icon('plus')}</button></span></div>${e ? `<p class="t2re-err">${esc(e)}</p>` : ''}</li>`;
+  const rates = `<ul class="t2re-list">${row('Giá niêm yết', 'Tỷ lệ lãi', list, null)}${row('Giá sàn', 'Tỷ lệ sàn', floor, err ? 'Giá sàn không được lớn hơn giá niêm yết.' : null)}</ul>`;
   const base = 100000;
-  const prev = `<div class="t2-box12"><span class="t2-caps2">XEM TRƯỚC VỚI VÍ DỤ</span>${gap(12)}<p class="t2-small">Giá cơ sở (ví dụ)</p>${gap(8)}${input({ value: '100.000', suffix: suffixText('đ') })}${gap(12)}<div class="t2-pricerow"><span>Giá niêm yết (dự kiến)</span><b class="is-up">${esc(money(base * (1 + Number(list) / 100)))}</b></div>${gap(8)}<div class="t2-pricerow"><span>Giá sàn (dự kiến)</span><b class="is-down">${esc(money(base * (1 + Number(floor) / 100)))}</b></div></div>`;
-  const body = `<div class="t2-subscroll">${banner}${gap(20)}${pctField('Giá niêm yết (tỷ lệ lãi)', list, null)}${gap(20)}${pctField('Giá sàn (tỷ lệ sàn)', floor, err ? 'Giá sàn không được lớn hơn giá niêm yết.' : null)}${gap(20)}${prev}</div>`;
+  const prev = `<p class="t2re-h">Xem trước với ví dụ</p><section class="t2re-card"><b class="t2re-lab">Giá cơ sở (ví dụ)</b>${input({ value: '100.000', suffix: suffixText('đ') })}<dl class="t2re-dl"><dt>Giá niêm yết (dự kiến)</dt><dd class="is-brand">${esc(money(base * (1 + Number(list) / 100)))}</dd><dt>Giá sàn (dự kiến)</dt><dd>${esc(money(base * (1 + Number(floor) / 100)))}</dd></dl></section>`;
+  const body = `<div class="t2-subscroll t2re">${intro}${rates}${prev}</div>`;
   return page(v, { title: 'Chỉnh sửa khung giá', body, bottomBar: formBar({ enabled: !err && kind !== 'default' }) });
 }
 /** StorePriceRuleSaveConfirmSheet (không tiêu đề sheet): tiêu đề tự vẽ + câu + "Hủy" | "Áp dụng". */
@@ -240,16 +294,28 @@ export function ruleHistoryPage(kind, v) {
   if (kind === 'loading') body = spinner();
   else if (kind === 'error') body = center('<p class="t2-centertext">Đã xảy ra lỗi. Vui lòng thử lại.</p>');
   else {
-    const banner = `<div class="t2-warnhint">${icon('info')}<span>Lịch sử chỉ ghi nhận các thay đổi khung giá cửa hàng.</span></div>`;
-    const entry = (e) => {
-      const ld = deltaText(e.list[0], e.list[1], '+');
-      const fd = deltaText(e.floor[0], e.floor[1]);
-      return `<div class="t2-hist t2-hist--rule"><div class="t2-hist__head"><b>${esc(e.at)}</b>${e.current ? '<span class="t2-curchip">Hiện tại</span>' : ''}</div>${gap(4)}<small>Bởi: ${esc(e.actor)}</small>${gap(8)}
-        <div class="t2-pricerow t2-pricerow--plain"><span>Giá niêm yết</span><b>+${pct1(e.list[1])}%</b></div>${ld ? `${gap(4)}<small class="t2-right">${esc(ld)}</small>` : ''}${gap(8)}
-        <div class="t2-pricerow t2-pricerow--plain"><span>Giá sàn</span><b>${pct1(e.floor[1])}%</b></div>${fd ? `${gap(4)}<small class="t2-right">${esc(fd)}</small>` : ''}</div>`;
+    // iPhone (chốt Impeccable Live 2026-12-03): nhóm theo tháng ("Tháng 11/2026"), mỗi nhóm một khối dòng — cột ngày (dd/MM đậm + giờ) ·
+    // "Niêm yết 25.0% → 28.0%" / "Sàn 12.0% → 14.0%" (lần đầu chỉ giá mới) / "Bởi: …"; nhãn "Hiện tại" dưới giờ; câu thông tin chữ xám ở cuối.
+    const note = '<p class="t2rh-note">Chỉ ghi nhận các thay đổi khung giá cửa hàng.</p>';
+    const pc = (r, plus) => `${plus ? '+' : ''}${pct1(r)}%`;
+    const line = (l, p, plus) => `<span class="t2rh-line"><span>${l}</span><b>${p[0] == null ? '' : `${pc(p[0], plus)} → `}${pc(p[1], plus)}</b></span>`;
+    const row = (e) => {
+      const [d, t] = e.at.split(' ');
+      const [y, m, dd] = d.split('-');
+      return `<li><span class="t2rh-when"><b>${dd}/${m}</b><small>${t}</small>${e.current ? '<em class="t2rh-cur">Hiện tại</em>' : ''}</span><span class="t2rh-main">${line('Niêm yết', e.list, true)}${line('Sàn', e.floor, false)}<small>Bởi: ${esc(e.actor)}</small></span></li>`;
     };
-    const list = kind === 'empty' ? `<div class="t2-pad32y">${center(`<div class="t2-histstate is-empty">${icon('history')}${gap(16)}<p>Chưa có lịch sử thay đổi</p></div>`)}</div>` : RULE_HIST.map(entry).join('');
-    body = `<div class="t2-histlist">${banner}${gap(12)}${list}</div>`;
+    if (kind === 'empty') {
+      body = `<div class="t2-histlist">${center(`<div class="t2-histstate is-empty">${icon('history')}${gap(16)}<p>Chưa có lịch sử thay đổi</p></div>`)}</div>`;
+    } else {
+      const months = [];
+      for (const e of RULE_HIST) {
+        const [y, m] = e.at.split('-');
+        const k = `Tháng ${m}/${y}`;
+        const g = months.find((x) => x[0] === k);
+        if (g) g[1].push(e); else months.push([k, [e]]);
+      }
+      body = `<div class="t2-subscroll t2rh">${months.map(([k, es]) => `<p class="t2rh-h">${k}</p><ul class="t2rh-list">${es.map(row).join('')}</ul>`).join('')}${note}</div>`;
+    }
   }
   return page(v, { title: 'Lịch sử thay đổi', body });
 }

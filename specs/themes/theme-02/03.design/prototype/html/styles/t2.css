@@ -1121,3 +1121,423 @@
 .t2rh-v b { font-size: var(--sh-fs-md); line-height: 22px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
 .t2rh-v small { font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 500; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
 .t2rh-who { font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- SP-01 iPhone (chốt Impeccable Live 2026-12-03: dày, hàng phẳng) */
+.t2l .t2l-bar { flex: 0 0 auto; display: flex; align-items: center; height: 56px; padding: 0 16px; background: var(--c45-v2-surface-default); }
+.t2l .t2l-titles { flex: 1; min-width: 0; }
+.t2l h1 { margin: 0; font-size: var(--sh-fs-h3); line-height: 24px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t2l .t2l-titles p { margin: 0; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t2l .t2l-tools { flex: 0 0 auto; display: flex; gap: var(--c45-v2-space-2); padding: 0 var(--c45-v2-space-4) var(--c45-v2-space-2); background: var(--c45-v2-surface-default); }
+.t2l .t2l-filter { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 1px solid var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-default); font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-primary); cursor: pointer; }
+.t2l .t2l-filter svg { font-size: 18px; color: var(--c45-v2-text-secondary); }
+.t2l .t2l-filter.is-on { background: var(--c45-v2-surface-brand); border-color: var(--c45-v2-border-brand); color: var(--c45-v2-text-brand); }
+.t2l .t2l-filter.is-on svg { color: var(--c45-v2-text-brand); }
+.t2l .t2l-chips { flex: 0 0 auto; display: flex; gap: 6px; padding: 0 var(--c45-v2-space-4) 10px; overflow-x: auto; scrollbar-width: none; background: var(--c45-v2-surface-default); border-bottom: 1px solid var(--c45-v2-border-default); }
+.t2l .t2l-chips::-webkit-scrollbar { display: none; }
+.t2l .t2l-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 12px; border: 1px solid var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-default); font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-primary); white-space: nowrap; cursor: pointer; }
+.t2l .t2l-chip span { font-size: var(--sh-fs-xs); font-weight: 600; color: var(--c45-v2-text-muted); font-variant-numeric: tabular-nums; }
+.t2l .t2l-chip.is-warn span { color: var(--c45-v2-text-warning); }
+.t2l .t2l-chip.is-on { background: var(--c45-v2-action-primary-default); border-color: var(--c45-v2-action-primary-default); color: var(--c45-v2-text-inverse); }
+.t2l .t2l-chip.is-on span { color: var(--c45-v2-primary-150); }
+.t2l .t2l-count { flex: 0 0 auto; padding: 10px var(--c45-v2-space-4) 6px; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t2l .t2l-count b { color: var(--c45-v2-text-primary); }
+.t2l .t2l-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 88px; }
+.t2l .t2l-scroll::-webkit-scrollbar { display: none; }
+.t2l .t2l-list { margin: 0; padding: 0; list-style: none; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); border-bottom: 1px solid var(--c45-v2-border-default); }
+.t2l > .t2l-scroll:first-of-type .t2l-list { border-top: 0; }
+.t2l .t2l-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px var(--c45-v2-space-4); cursor: pointer; }
+.t2l .t2l-row + .t2l-row::before { content: ''; position: absolute; top: 0; left: 68px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t2l .t2l-row.is-selected { background: var(--c45-v2-surface-brand); }
+.t2l .t2l-thumb { flex: 0 0 40px; width: 40px; height: 40px; border-radius: var(--c45-v2-radius-input); object-fit: cover; }
+.t2l .t2l-thumb.is-empty { display: grid; place-items: center; background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-muted); font-size: 18px; }
+.t2l .t2l-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t2l .t2l-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.t2l .t2l-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2l .t2l-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+.t2l .t2l-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.t2l .t2l-price { font-size: var(--sh-fs-md); line-height: 20px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t2l .t2l-price.is-none { font-size: var(--sh-fs-xs); font-weight: 500; color: var(--c45-v2-text-muted); }
+.t2l .t2l-stock { display: inline-flex; align-items: center; gap: 5px; font-size: var(--sh-fs-xs); line-height: 17px; font-weight: 500; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t2l .t2l-stock i { width: 6px; height: 6px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-success-500); }
+.t2l .t2l-stock.is-out { color: var(--c45-v2-text-warning); font-weight: 600; }
+.t2l .t2l-stock.is-out i { background: var(--c45-v2-warning-400); }
+.t2l .t2l-stock.is-muted i { background: var(--c45-v2-neutral-300); }
+.t2l .t2l-row.is-off .t2l-thumb, .t2l .t2l-row.is-off .t2l-name { opacity: 0.6; }
+.t2l .t2l-fab { position: absolute; right: var(--c45-v2-space-4); bottom: var(--c45-v2-space-4); z-index: 5; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: var(--c45-v2-radius-5); background: var(--c45-v2-action-primary-default); color: var(--c45-v2-text-inverse); font-size: 26px; box-shadow: var(--c45-v2-elevation-e2); cursor: pointer; }
+
+/* ---------------------------------------------------------------- SP-03 iPhone (chốt Impeccable Live 2026-12-03: mỗi bước một màn) */
+.t2cm .t2cm-bar { flex: 0 0 auto; display: flex; align-items: center; height: 56px; padding: 0 8px 0 4px; background: var(--c45-v2-surface-default); }
+.t2cm .t2cm-lead { display: grid; place-items: center; width: 48px; }
+.t2cm h1 { flex: 1; min-width: 0; margin: 0 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-h3); line-height: 24px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t2cm .t2cm-save { display: grid; place-items: center; min-width: 52px; height: 44px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t2cm .t2cm-save:disabled { opacity: var(--c45-v2-opacity-disabled); cursor: default; }
+.t2cm .t2cm-save .t2-spin { border-color: var(--c45-v2-primary-150); border-top-color: currentColor; }
+.t2cm .t2cm-progress { flex: 0 0 auto; padding: 4px var(--c45-v2-space-4) 12px; background: var(--c45-v2-surface-default); border-bottom: 1px solid var(--c45-v2-border-default); }
+.t2cm .t2cm-segs { display: grid; gap: 4px; }
+.t2cm .t2cm-segs i { height: 4px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-neutral-200); }
+.t2cm .t2cm-segs i.is-done { background: var(--c45-v2-primary-300); }
+.t2cm .t2cm-segs i.is-error { background: var(--c45-v2-danger-500); }
+.t2cm .t2cm-segs i.is-on { background: var(--c45-v2-action-primary-default); }
+.t2cm .t2cm-progress p { margin: 8px 0 0; font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t2cm .t2cm-progress b { color: var(--c45-v2-text-brand); font-weight: 700; }
+.t2cm .t2cm-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 20px var(--c45-v2-space-4) 24px; }
+.t2cm .t2cm-scroll::-webkit-scrollbar { display: none; }
+.t2cm .t2cm-h { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t2cm .t2cm-d { margin: 4px 0 20px; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+.t2cm .t2cm-form { display: flex; flex-direction: column; }
+.t2cm .t2cm-tip { display: flex; gap: 8px; margin: 24px 0 0; padding: 12px; border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-brand); font-size: var(--sh-fs-sm); line-height: 19px; color: var(--c45-v2-text-brand); }
+.t2cm .t2cm-tip svg { flex: 0 0 18px; margin-top: 1px; font-size: 18px; }
+.t2cm .t2cm-foot { display: flex; align-items: center; justify-content: space-between; }
+.t2cm .t2cm-next { min-width: 140px; }
+.t2cm .t2cm-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); overflow: hidden; }
+.t2cm .t2cm-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; cursor: pointer; }
+.t2cm .t2cm-row + .t2cm-row { border-top: 1px solid var(--c45-v2-border-default); }
+.t2cm .t2cm-num { display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; border: 1.5px solid var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-pill); font-style: normal; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2cm .t2cm-row.is-done .t2cm-num { border-color: var(--c45-v2-action-primary-default); background: var(--c45-v2-action-primary-default); color: var(--c45-v2-text-inverse); font-size: 16px; }
+.t2cm .t2cm-row.is-error .t2cm-num { border-color: var(--c45-v2-danger-500); background: var(--c45-v2-surface-danger); color: var(--c45-v2-text-danger); }
+.t2cm .t2cm-row__t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t2cm .t2cm-row__t b { font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2cm .t2cm-row__t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+.t2cm .t2cm-row.is-error small { color: var(--c45-v2-text-danger); }
+.t2cm .t2cm-chev { display: grid; font-size: 20px; color: var(--c45-v2-text-muted); }
+.t2cm .t2-input.is-focus { border-color: var(--c45-v2-action-primary-default); box-shadow: 0 0 0 3px var(--c45-v2-surface-success); }
+.t2cm .t2cm-unitlist { margin: 4px 0 0; padding: 4px 0; list-style: none; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-default); box-shadow: var(--c45-v2-elevation-e2); }
+.t2cm .t2cm-unitlist li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; font-size: var(--sh-fs-md); color: var(--c45-v2-text-primary); }
+.t2cm .t2cm-unitlist svg { font-size: 18px; color: var(--c45-v2-text-muted); }
+.t2cm .t2cm-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--c45-v2-neutral-150); }
+.t2cm .t2cm-seg button { height: 38px; border: 0; border-radius: var(--c45-v2-radius-input); background: transparent; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t2cm .t2cm-seg button.is-on { background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); box-shadow: var(--c45-v2-elevation-e1); }
+.t2cm .t2cm-rule { margin: 16px 2px 8px; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t2cm .t2cm-pricecard { margin: 0; padding: 0; list-style: none; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2cm .t2cm-pricecard li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.t2cm .t2cm-pricecard li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2cm .t2cm-pricecard span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.t2cm .t2cm-pricecard b { font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2cm .t2cm-pricecard em { font-style: normal; font-weight: 600; color: var(--c45-v2-text-brand); }
+.t2cm .t2cm-pricecard small { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t2cm .t2cm-pricecard strong { flex: 0 0 auto; font-size: 17px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t2cm .t2cmf { margin: 0; padding: 0; list-style: none; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2cm .t2cmf li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 8px 4px 16px; }
+.t2cm .t2cmf li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2cm .t2cmf-l { display: flex; flex-direction: column; min-width: 0; font-size: var(--sh-fs-md); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-primary); }
+.t2cm .t2cmf-l i { display: inline; font-style: normal; color: var(--c45-v2-text-danger); }
+.t2cm .t2cmf-l small { font-size: var(--sh-fs-xs); line-height: 17px; font-weight: 500; color: var(--c45-v2-text-danger); }
+.t2cm .t2cmf li.is-invalid .t2cmf-l { color: var(--c45-v2-text-danger); }
+.t2cm .t2cmf-v { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2cm .t2cmf-v.is-ph { font-weight: 500; color: var(--c45-v2-text-muted); }
+.t2cm .t2cmf-v svg { font-size: 18px; color: var(--c45-v2-text-muted); }
+.t2cm .t2cmf-in { flex: 0 0 auto; width: 120px; height: 44px; padding: 0 8px; border: 0; outline: 0; background: transparent; font: inherit; font-size: var(--sh-fs-md); font-weight: 600; text-align: right; color: var(--c45-v2-text-primary); }
+.t2cm .t2cmf-in::placeholder { font-weight: 500; color: var(--c45-v2-text-muted); }
+
+/* ---------------------------------------------------------------- iOS action sheet gốc (SP-03 "Thêm ảnh sản phẩm" iPhone, chốt 2026-12-03) */
+.t2-ios-scrim { background: rgb(0 0 0 / 0.2); }
+.t2-ios-as { width: 100%; padding: 0 8px calc(8px + 34px); display: flex; flex-direction: column; gap: 8px; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+.t2-ios-as__group { display: flex; flex-direction: column; border-radius: 14px; background: rgb(249 249 249 / 0.82); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); overflow: hidden; }
+.t2-ios-as__title { margin: 0; padding: 14px 16px; font-size: 13px; line-height: 18px; font-weight: 600; text-align: center; color: rgb(60 60 67 / 0.6); box-shadow: inset 0 -0.5px 0 rgb(60 60 67 / 0.29); }
+.t2-ios-as__btn, .t2-ios-as__cancel { height: 57px; border: 0; font-family: inherit; font-size: 20px; line-height: 25px; letter-spacing: -0.02em; color: var(--c45-v2-action-primary-default); cursor: pointer; }
+.t2-ios-as__btn { background: transparent; font-weight: 400; }
+.t2-ios-as__btn + .t2-ios-as__btn { box-shadow: inset 0 0.5px 0 rgb(60 60 67 / 0.29); }
+.t2-ios-as__btn:active { background: rgb(0 0 0 / 0.06); }
+.t2-ios-as__cancel { border-radius: 14px; background: #fff; font-weight: 600; }
+
+/* ---------------------------------------------------------------- SP-04 PCC iPhone (chốt Impeccable Live 2026-12-03: nhóm dòng, Nâng cao gập) */
+.t2pm-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: var(--c45-v2-space-4) var(--c45-v2-space-4) 32px; }
+.t2pm-scroll::-webkit-scrollbar { display: none; }
+.t2pm-hero { display: flex; align-items: center; gap: 14px; margin-bottom: var(--c45-v2-space-4); padding: 14px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2pm-hero img, .t2pm-noimg { flex: 0 0 64px; width: 64px; height: 64px; border-radius: var(--c45-v2-radius-input); object-fit: cover; }
+.t2pm-noimg { display: grid; place-items: center; background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-muted); font-size: 28px; }
+.t2pm-hero div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.t2pm-hero b { font-size: var(--sh-fs-lg); line-height: 22px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t2pm-hero span { font-size: var(--sh-fs-md); color: var(--c45-v2-text-primary); }
+.t2pm-hero small { font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t2pm-grp { margin-bottom: var(--c45-v2-space-4); }
+.t2pm-grp h2 { margin: 0 4px 8px; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2pm-grp ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); overflow: hidden; }
+.t2pm-grp li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px 8px var(--c45-v2-space-4); cursor: pointer; }
+.t2pm-grp li + li::before { content: ''; position: absolute; top: 0; left: var(--c45-v2-space-4); right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t2pm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2pm-t small { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-xs); line-height: 17px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t2pm-v { flex: 0 0 auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-md); font-weight: 500; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t2pm-v.is-miss { color: var(--c45-v2-text-danger); font-weight: 600; }
+.t2pm-chev { display: grid; font-size: 18px; color: var(--c45-v2-text-muted); }
+.t2pm-grp li.is-lock { cursor: default; padding-right: var(--c45-v2-space-4); }
+.t2pm-grp li.is-lock .t2pm-t { color: var(--c45-v2-text-muted); }
+.t2pm-adv { margin-top: 8px; border: 1px dashed var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-card); }
+.t2pm-adv__head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px 8px var(--c45-v2-space-4); border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.t2pm-adv__head span { flex: 1; display: flex; flex-direction: column; }
+.t2pm-adv__head b { font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t2pm-adv__head small { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-muted); }
+.t2pm-adv__head svg { font-size: 20px; color: var(--c45-v2-text-muted); }
+.t2pm-adv.is-open { border-style: solid; border-color: var(--c45-v2-border-default); background: var(--c45-v2-surface-default); }
+.t2pm-adv__body { display: flex; flex-direction: column; border-top: 1px solid var(--c45-v2-border-default); }
+.t2pm-advitem { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 var(--c45-v2-space-4); border: 0; background: transparent; font: inherit; font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-danger); cursor: pointer; }
+.t2pm-advitem + .t2pm-advitem { border-top: 1px solid var(--c45-v2-border-default); }
+.t2pm-advitem svg { font-size: 20px; }
+.t2pm-advitem.is-safe { color: var(--c45-v2-text-brand); }
+/* Sheet vòng đời iPhone (chốt Live 2026-12-03) */
+.t2-lcprod { display: flex; align-items: center; gap: 12px; margin-bottom: var(--c45-v2-space-4); padding: 12px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-canvas); }
+.t2-lcprod img, .t2-lcprod__noimg { flex: 0 0 44px; width: 44px; height: 44px; border-radius: var(--c45-v2-radius-input); object-fit: cover; }
+.t2-lcprod__noimg { display: grid; place-items: center; background: var(--c45-v2-surface-default); color: var(--c45-v2-text-muted); font-size: 20px; }
+.t2-lcprod span { display: flex; flex-direction: column; min-width: 0; }
+.t2-lcprod b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-md); font-weight: 700; color: var(--c45-v2-text-primary); }
+.t2-lcprod small { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t2-lcbtns { display: flex; flex-direction: column; gap: var(--c45-v2-space-2); }
+/* SP-21 checklist iPhone (chốt Live 2026-12-03: danh sách đánh số) */
+.t2ck { flex: 1; min-height: 0; overflow-y: auto; padding: var(--c45-v2-space-4) var(--c45-v2-space-4) 32px; }
+.t2ck-head { margin: 0 4px 10px; font-size: var(--sh-fs-md); font-weight: 700; color: var(--c45-v2-text-warning); }
+.t2ck-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2ck-list li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 6px 8px 14px; }
+.t2ck-list li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2ck-n { display: grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-warning); font-style: normal; font-size: var(--sh-fs-xs); font-weight: 700; color: var(--c45-v2-text-warning); }
+.t2ck-list b { flex: 1; min-width: 0; font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2ck-list button { display: inline-flex; align-items: center; gap: 2px; height: 44px; padding: 0 6px; border: 0; background: none; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-brand); white-space: nowrap; cursor: pointer; }
+.t2ck-list button svg { font-size: 16px; }
+/* SP-22 lịch sử iPhone (chốt Live 2026-12-03: dòng thời gian theo ngày) */
+.t2ht small { display: block; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-muted); }
+.t2ht-day h2 { margin: 0 4px 8px; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2ht-day + .t2ht-day { margin-top: var(--c45-v2-space-4); }
+.t2ht-day ol { margin: 0; padding: 4px 14px; list-style: none; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2ht-day li { display: grid; grid-template-columns: 40px 12px 1fr; gap: 8px; padding: 10px 0; }
+.t2ht-day li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2ht-day time { font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t2ht-dot { width: 8px; height: 8px; margin-top: 6px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-action-primary-default); }
+.t2ht-day li b { font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2ht-rows { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.t2ht-rows div { display: flex; justify-content: space-between; gap: 12px; font-size: var(--sh-fs-sm); }
+.t2ht-rows span { color: var(--c45-v2-text-secondary); }
+.t2ht-rows b { font-weight: 600; text-align: right; }
+.t2ht-cause { margin-bottom: 2px; color: var(--c45-v2-text-secondary) !important; }
+.t2ht-val { margin: 4px 0; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t2ht-rows span { flex: 0 0 auto; white-space: nowrap; }
+.t2ht-rows b { font-size: var(--sh-fs-sm); }
+/* SP-09 đơn vị iPhone (chốt Live 2026-12-03: danh sách gọn + ⋮) */
+.t2um .t2um-sec + .t2um-sec { margin-top: 20px; }
+.t2um .t2um-sec h2 { margin: 0 4px 8px; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2um .t2um-base { display: flex; flex-direction: column; gap: 4px; padding: 14px var(--c45-v2-space-4); border: 1px solid var(--c45-v2-border-brand); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-brand); }
+.t2um .t2um-base b { font-size: var(--sh-fs-h3); font-weight: 700; color: var(--c45-v2-text-brand); }
+.t2um .t2um-base small { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t2um .t2um-card { display: flex; flex-direction: column; padding: var(--c45-v2-space-4); border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2um .t2um-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2um .t2um-list > li { position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 4px 4px var(--c45-v2-space-4); }
+.t2um .t2um-list > li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2um .t2um-n { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2um .t2um-r { font-size: var(--sh-fs-md); color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t2um .t2um-more { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--c45-v2-radius-pill); background: none; font-size: 20px; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t2um li.is-open .t2um-more { background: var(--c45-v2-neutral-150); }
+.t2um li.is-off .t2um-n, .t2um li.is-off .t2um-r { opacity: 0.55; }
+.t2um .t2um-menu { position: absolute; top: calc(100% - 4px); right: 8px; z-index: 6; display: flex; flex-direction: column; min-width: 180px; padding: 4px 0; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-default); box-shadow: var(--c45-v2-elevation-e3); }
+.t2um .t2um-menu button { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 0; background: none; font: inherit; font-size: var(--sh-fs-md); font-weight: 500; color: var(--c45-v2-text-primary); text-align: left; cursor: pointer; }
+.t2um .t2um-menu button svg { font-size: 18px; color: var(--c45-v2-text-secondary); }
+.t2um .t2um-menu button.is-danger, .t2um .t2um-menu button.is-danger svg { color: var(--c45-v2-text-danger); }
+.t2um .t2um-empty { font-size: var(--sh-fs-md); color: var(--c45-v2-text-secondary); }
+.t2um .t2um-add { gap: 8px !important; padding-left: 14px !important; font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t2um .t2um-add svg { font-size: 20px; }
+.t2um .t2um-form { display: block !important; padding: var(--c45-v2-space-4) !important; }
+/* SP-11 giá cơ sở iPhone (chốt Live 2026-12-03: khối 3 dòng) */
+.t2bm { display: flex; flex-direction: column; }
+.t2bm-rows { margin: 0; padding: 0; list-style: none; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2bm-rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px var(--c45-v2-space-4); font-size: var(--sh-fs-md); color: var(--c45-v2-text-secondary); }
+.t2bm-rows li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2bm-rows b { font-weight: 600; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t2bm-rows b.is-ro { color: var(--c45-v2-text-secondary); }
+.t2bm-rows b.is-mut { font-weight: 500; color: var(--c45-v2-text-muted); }
+.t2bm-rows b.is-up { color: var(--c45-v2-text-success); }
+.t2bm-rows b.is-down { color: var(--c45-v2-text-danger); }
+.t2bm-in { display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; min-width: 150px; padding: 8px 12px; border: 1px solid var(--c45-v2-action-primary-default); border-radius: var(--c45-v2-radius-input); box-shadow: 0 0 0 3px var(--c45-v2-surface-brand); }
+.t2bm-in b { font-size: 17px; }
+.t2bm-in b.is-hint { font-weight: 400; color: var(--c45-v2-text-muted); }
+.t2bm-in small { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t2bm-note { margin: 12px 4px 0; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-muted); }
+/* SP-12 khung giá iPhone (chốt Live 2026-12-03: nhóm theo đơn vị) */
+.t2kb.t2-bandlist { display: flex; flex-direction: column; padding: var(--c45-v2-space-4) var(--c45-v2-space-4) 32px; }
+.t2kb-sec + .t2kb-sec { margin-top: 18px; }
+.t2kb-sec h2 { display: flex; align-items: center; gap: 8px; margin: 0 4px 8px; font-size: 15px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t2kb small { font-size: var(--sh-fs-xs); font-weight: 400; color: var(--c45-v2-text-secondary); }
+.t2kb-list { margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2kb-list > li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 8px 16px; }
+.t2kb-list > li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2kb-list > li.is-off { min-height: 52px; background: var(--c45-v2-neutral-50); }
+.t2kb-row { font-size: var(--sh-fs-md); color: var(--c45-v2-text-secondary); }
+.t2kb-row b { font-weight: 600; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t2kb-row b.is-miss { font-weight: 500; color: var(--c45-v2-text-warning); }
+.t2kb-list > li.t2kb-link { padding-right: 8px; font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t2kb-chev { display: grid; font-size: 18px; color: var(--c45-v2-text-muted); }
+.t2kb-sec h2 .t2-badge { align-self: center; background: var(--c45-v2-neutral-150); color: var(--c45-v2-text-secondary); }
+/* SP-13 sửa khung giá iPhone (chốt Live 2026-12-03: phân đoạn + khối dòng) */
+.t2ek { display: flex; flex-direction: column; }
+.t2ek small { display: block; font-size: var(--sh-fs-xs); font-weight: 400; line-height: 17px; color: var(--c45-v2-text-secondary); }
+.t2ek-h { margin: 20px 4px 8px; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2ek-base { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 6px var(--c45-v2-space-4); border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); font-size: var(--sh-fs-md); color: var(--c45-v2-text-secondary); }
+.t2ek-base small { display: inline; }
+.t2ek-base b { font-size: 16px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t2ek-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--c45-v2-neutral-150); }
+.t2ek-seg button { height: 36px; border: 0; border-radius: var(--c45-v2-radius-input); background: none; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t2ek-seg button.is-on { background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.t2ek-desc { margin: 8px 4px 0; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t2ek-list { margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2ek-list > li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px var(--c45-v2-space-4); }
+.t2ek-list > li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2ek-list > li > span:first-child { flex: 1; min-width: 0; }
+.t2ek-list b { font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2ek-list strong { font-size: 16px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t2ek-in > b { flex: 1; }
+.t2ek-in > span { flex: 0 0 170px; }
+.t2ek-lab { display: block; margin-bottom: 6px; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2ek-note { display: flex; gap: 8px; margin: 12px 4px 0; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+.t2ek-note svg { flex: 0 0 auto; font-size: 16px; color: var(--c45-v2-text-muted); }
+/* SP-14 cài đặt sản phẩm iPhone (chốt Live 2026-12-03: một khối dòng) */
+.t2sx-list { margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2sx-list > li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 8px 10px 14px; cursor: pointer; }
+.t2sx-list > li + li::before { content: ''; position: absolute; top: 0; left: 62px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t2sx-ic { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px; background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 18px; }
+.t2sx-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t2sx-t b { font-size: 15px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2sx-t small { font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+.t2sx-chev { display: grid; font-size: 18px; color: var(--c45-v2-text-muted); }
+/* SP-15 nhóm iPhone (chốt Live 2026-12-03: hai phần + khối dòng) */
+.t2gx.t2-setlist { display: flex; flex-direction: column; }
+.t2gx-h { margin: 0 4px 8px; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2gx-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 8px 4px 20px; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-muted); }
+.t2gx-hint svg { font-size: 14px; }
+.t2gx-list { margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2gx-list > li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 8px 10px 14px; cursor: pointer; }
+.t2gx-list > li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2gx-list > li.is-off { padding-left: 16px; background: var(--c45-v2-neutral-50); }
+.t2gx-list > li.is-off .t2gx-t b { opacity: 0.6; }
+.t2gx-grip { display: grid; font-size: 18px; color: var(--c45-v2-text-muted); cursor: grab; }
+.t2gx-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t2gx-t b { font-size: 15px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2gx-t small { font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+.t2gx-chev { display: grid; font-size: 18px; color: var(--c45-v2-text-muted); }
+/* SP-16 chi tiết nhóm iPhone (chốt Live 2026-12-03: tóm tắt + khối dòng) */
+.t2fx.t2-setscroll { display: flex; flex-direction: column; padding: var(--c45-v2-space-4) var(--c45-v2-space-4) 32px; }
+.t2fx-sum { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 12px 14px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2fx-emo { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 10px; background: var(--c45-v2-neutral-50); font-size: 22px; }
+.t2fx-pill { flex: 0 0 auto; padding: 2px 8px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-success); font-size: var(--sh-fs-xs); font-weight: 600; color: var(--c45-v2-text-success); }
+.t2fx-pill.is-off { background: var(--c45-v2-neutral-150); color: var(--c45-v2-text-secondary); }
+.t2fx-bar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 4px; }
+.t2fx-h { margin: 0 4px; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2fx-add { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 6px; border: 0; background: none; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t2fx-add svg { font-size: 16px; }
+.t2fx-list { margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2fx-list > li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 8px 10px 14px; cursor: pointer; }
+.t2fx-list > li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2fx-list > li.is-off { padding-left: 16px; background: var(--c45-v2-neutral-50); }
+.t2fx-list > li.is-off .t2fx-t > b { opacity: 0.6; }
+.t2fx-grip { display: grid; font-size: 18px; color: var(--c45-v2-text-muted); cursor: grab; }
+.t2fx-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.t2fx-t b { font-size: 15px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2fx-t small { font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+.t2fx-req { font-style: normal; color: var(--c45-v2-text-danger); }
+.t2fx-off { font-size: var(--sh-fs-xs); font-weight: 600; color: var(--c45-v2-text-muted); }
+.t2fx-chev { display: grid; font-size: 18px; color: var(--c45-v2-text-muted); }
+.t2fx-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 8px 4px 0; font-size: var(--sh-fs-xs); color: var(--c45-v2-text-muted); }
+.t2fx-hint svg { font-size: 14px; }
+/* SP-16 tạo / sửa nhóm iPhone (chốt Live 2026-12-03: xem trước + lưới 6 cột) */
+.t2gq.t2-subscroll { gap: 20px; }
+.t2gq-sec { display: flex; flex-direction: column; gap: 8px; }
+.t2gq-sec .t2-field { margin: 0; }
+.t2gq-lab { margin: 0 4px; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2gq-prev { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2gq-prev.is-set { border-style: solid; }
+.t2gq-big { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid var(--c45-v2-border-brand); border-radius: 10px; background: var(--c45-v2-surface-brand); font-size: 22px; }
+.t2gq-prev > span:last-child { display: flex; flex-direction: column; }
+.t2gq-prev b { font-size: 15px; font-weight: 600; color: var(--c45-v2-text-muted); }
+.t2gq-prev.is-set b { color: var(--c45-v2-text-primary); }
+.t2gq-prev small { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-muted); }
+.t2gq-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 12px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2gq-grid span { display: grid; place-items: center; height: 44px; border: 1px solid var(--c45-v2-border-default); border-radius: 10px; background: var(--c45-v2-surface-default); font-size: 22px; cursor: pointer; }
+.t2gq-grid span.is-on { border: 2px solid var(--c45-v2-action-primary-default); background: var(--c45-v2-surface-brand); }
+/* SP-17 tạo / sửa trường iPhone (chốt Live 2026-12-03: ô kiểu dữ liệu + công tắc có giải thích) */
+.t2fq.t2-subscroll { gap: 20px; }
+.t2fq-sec { display: flex; flex-direction: column; gap: 12px; }
+.t2fq-sec .t2-field { margin: 0; }
+.t2fq-lab { margin: 0 4px -4px; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2fq-ctx { margin: 0 4px -8px; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t2fq-ctx b { font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2fq-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.t2fq-types span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border: 1px solid var(--c45-v2-border-default); border-radius: 10px; background: var(--c45-v2-surface-default); font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-primary); cursor: pointer; }
+.t2fq-types span i { font-style: normal; font-size: 15px; font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2fq-types span.is-on { border: 2px solid var(--c45-v2-action-primary-default); background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); }
+.t2fq-types span.is-on i { color: var(--c45-v2-text-brand); }
+.t2fq-types.is-locked span { cursor: not-allowed; opacity: 0.5; }
+.t2fq-types.is-locked span.is-on { opacity: 1; border-color: var(--c45-v2-border-strong, var(--c45-v2-border-default)); background: var(--c45-v2-neutral-50); color: var(--c45-v2-text-primary); }
+.t2fq-types.is-locked span.is-on i { color: var(--c45-v2-text-secondary); }
+.t2fq-warn { display: flex; align-items: flex-start; gap: 6px; margin: -4px 4px 0; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-warning); }
+.t2fq-warn svg { flex: 0 0 auto; font-size: 15px; }
+.t2fq-list { margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2fq-list > li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px 8px 16px; }
+.t2fq-list > li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2fq-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t2fq-t b { font-size: 15px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2fq-t small { font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+
+/* SP-18 khung giá cửa hàng iPhone (chốt Impeccable Live 2026-12-03): hai tỷ lệ chữ lớn + dải ví dụ, nút chính đầy ngang, Lưu ý thành câu xám. */
+.t2rx.t2-subscroll { gap: 12px; }
+.t2rx .t2-errbanner { margin-bottom: 4px; }
+.t2rx-intro { margin: 0 4px; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+.t2rx-intro b { font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2rx-card { overflow: hidden; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2rx-nums { display: grid; grid-template-columns: 1fr 1fr; }
+.t2rx-nums > div { display: flex; flex-direction: column; gap: 2px; padding: 16px; }
+.t2rx-nums > div + div { border-left: 1px solid var(--c45-v2-border-default); }
+.t2rx-nums small { font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t2rx-nums strong { font-size: 28px; line-height: 40px; font-weight: 700; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; color: var(--c45-v2-text-primary); }
+.t2rx-nums > div:first-child strong { color: var(--c45-v2-text-brand); }
+.t2rx-card.is-empty .t2rx-nums strong { color: var(--c45-v2-text-muted); }
+.t2rx-nums span { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-muted); }
+.t2rx-ex { padding: 12px 16px 14px; border-top: 1px solid var(--c45-v2-border-default); background: var(--c45-v2-neutral-50); }
+.t2rx-ex p { margin: 0 0 6px; font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t2rx-ex p.t2rx-empty { margin: 0; line-height: 17px; }
+.t2rx-ex p b { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2rx-ex dl { display: grid; grid-template-columns: 1fr auto; row-gap: 4px; margin: 0; font-size: var(--sh-fs-sm); }
+.t2rx-ex dt { color: var(--c45-v2-text-secondary); }
+.t2rx-ex dd { margin: 0; font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2rx > .t2-btn { margin-top: 4px; }
+.t2rx-note { margin: 0 4px 8px; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+
+/* SP-19 chỉnh sửa khung giá iPhone (chốt Impeccable Live 2026-12-03): khối 2 dòng có cụm − [n %] +, xem trước với ví dụ. */
+.t2re.t2-subscroll { gap: 12px; }
+.t2re-intro { margin: 0 4px; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+.t2re-intro b { font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2re-h { margin: 8px 4px -4px; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2re-list { margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2re-list > li { padding: 12px 12px 12px 14px; }
+.t2re-list > li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2re-row { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.t2re-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t2re-t b { font-size: 15px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2re-t small { font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+.t2re-stepper { display: flex; align-items: center; gap: 6px; }
+.t2re-step { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); font-size: 18px; cursor: pointer; }
+.t2re-num { display: flex; align-items: center; justify-content: center; gap: 2px; width: 82px; height: 44px; border: 1px solid var(--c45-v2-border-input); border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-default); }
+.t2re-num:focus-within { border-color: var(--c45-v2-action-primary-default); box-shadow: 0 0 0 3px var(--c45-v2-surface-success); }
+.t2re-num input { width: 46px; padding: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 17px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; color: var(--c45-v2-text-primary); }
+.t2re-num i { font-style: normal; font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t2re-num.is-invalid { border-color: var(--c45-v2-text-danger); }
+.t2re-num.is-invalid input { color: var(--c45-v2-text-danger); }
+.t2re-err { margin: 8px 0 0; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-danger); }
+.t2re-card { padding: 16px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2re-lab { display: block; margin-bottom: 8px; font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2re-dl { display: grid; grid-template-columns: 1fr auto; row-gap: 8px; margin: 12px 0 0; font-size: var(--sh-fs-md); }
+.t2re-dl dt { color: var(--c45-v2-text-secondary); }
+.t2re-dl dd { margin: 0; font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t2re-dl dd.is-brand { color: var(--c45-v2-text-brand); }
+
+/* SP-20 lịch sử khung giá cửa hàng iPhone (chốt Impeccable Live 2026-12-03): nhóm theo tháng, dòng ngày · cũ → mới · Hiện tại. */
+.t2rh.t2-subscroll { gap: 12px; }
+.t2rh-h { margin: 8px 4px -4px; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-secondary); }
+.t2rh-h:first-child { margin-top: 0; }
+.t2rh-list { margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2rh-list > li { display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; }
+.t2rh-list > li + li { border-top: 1px solid var(--c45-v2-border-default); }
+.t2rh-when { flex: 0 0 72px; align-items: flex-start; display: flex; flex-direction: column; gap: 2px; }
+.t2rh-when b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c45-v2-text-primary); }
+.t2rh-when small { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t2rh-main { flex: 1; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.t2rh-line { display: flex; gap: 8px; font-size: var(--sh-fs-md); }
+.t2rh-line > span { flex: 0 0 64px; color: var(--c45-v2-text-secondary); }
+.t2rh-line b { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--c45-v2-text-primary); }
+.t2rh-main small { margin-top: 2px; font-size: var(--sh-fs-xs); color: var(--c45-v2-text-muted); }
+.t2rh-cur { margin-top: 6px; padding: 2px 8px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-success); font-size: var(--sh-fs-xs); font-style: normal; font-weight: 600; color: var(--c45-v2-text-success); }
+.t2rh-note { margin: 4px 4px 0; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }

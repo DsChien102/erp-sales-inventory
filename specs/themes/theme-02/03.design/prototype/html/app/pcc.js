@@ -118,6 +118,38 @@ export function dangerSection(p, open) {
 }
 
 /**
+ * PCC iPhone (thiết kế lại, chốt Impeccable Live 2026-12-03): thẻ đầu (ảnh 64 · tên · giá niêm yết · tồn), [banner Cần bổ sung],
+ * nhóm dòng "Thông tin" / "Giá & tồn kho" / Lịch sử — mỗi dòng: tên trái, giá trị phải (thiếu → chữ đỏ), ›; chạm dòng để sửa (không nút "Sửa").
+ * Đã xoá → dòng sửa bị mờ, không ›. "Ngừng kinh doanh" / "Xoá sản phẩm" KHÔNG hiện sẵn: nằm trong "Nâng cao" gập (viền nét đứt), mở mới thấy.
+ */
+function pccMobileBody(p, r, o) {
+  const deleted = p.status === 'deleted';
+  const row = (t, v, { sub = '', miss = false, lock = false } = {}) => `<li class="${lock ? 'is-lock' : ''}"><span class="t2pm-t">${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="t2pm-v${miss ? ' is-miss' : ''}">${esc(v)}</span>${lock ? '' : `<i class="t2pm-chev">${icon('chevronRight')}</i>`}</li>`;
+  const group = (title, rows) => `<section class="t2pm-grp">${title ? `<h2>${esc(title)}</h2>` : ''}<ul>${rows.join('')}</ul></section>`;
+  const thumb = p.img != null ? `<img src="${photo(p.img)}" alt="">` : `<span class="t2pm-noimg">${icon('image')}</span>`;
+  const hero = `<div class="t2pm-hero">${thumb}<div><b>${esc(p.name)}</b><span>${esc(p.band ? `Giá niêm yết: ${money(p.band.list)}` : 'Giá niêm yết: --')}</span><small>${esc(profileStockText(p.stock, p.unit))}</small></div></div>`;
+  const band = p.band ? [money(p.band.list), `Sàn ${money(p.band.floor)} · ${p.band.custom ? 'Giá riêng' : p.band.rule}`] : ['Thiếu', ''];
+  const info = [
+    row('Hồ sơ sản phẩm', p.sku ?? 'Chưa có mã SKU', { miss: !p.sku, lock: deleted }),
+    row('Ảnh sản phẩm', `${p.images} ảnh`, { lock: deleted }),
+    row('Đơn vị đo lường', p.unit || 'Thiếu', { miss: !p.unit, lock: deleted }),
+    ...p.groups.map((g) => row(g.name, `${g.filled}/${g.total}`, { sub: g.missing ? 'Thiếu thông tin bắt buộc' : '', miss: !!g.missing })),
+    row('Ghi chú', p.note ? 'Đã điền' : 'Chưa có'),
+  ];
+  const price = [
+    row('Giá cơ sở', p.basePrice != null ? money(p.basePrice) : 'Thiếu', { miss: p.basePrice == null, lock: deleted }),
+    row('Khung giá', band[0], { sub: band[1], miss: !p.band, lock: deleted }),
+    row('Tồn kho', `${p.stock ?? 0}${p.unit ? ` ${p.unit}` : ''}`, { lock: deleted }),
+  ];
+  const hist = row('Lịch sử thay đổi', p.history ? `${p.history.at.slice(8, 10)}/${p.history.at.slice(5, 7)}` : 'Chưa có', { sub: p.history ? p.history.summary : '' });
+  const advSub = deleted ? 'Khôi phục sản phẩm' : 'Ngừng kinh doanh · Xoá sản phẩm';
+  const item = (ic, l) => `<button type="button" class="t2pm-advitem${ic === 'rotate' ? ' is-safe' : ''}">${icon(ic)}<span>${esc(l)}</span></button>`;
+  const items = deleted ? item('rotate', 'Khôi phục') : `${p.status === 'active' ? item('ban', 'Ngừng kinh doanh') : item('play', 'Kinh doanh lại')}${item('trash', 'Xoá sản phẩm')}`;
+  const adv = `<div class="t2pm-adv${o.dangerOpen ? ' is-open' : ''}"><button type="button" class="t2pm-adv__head" aria-expanded="${!!o.dangerOpen}"><span><b>Nâng cao</b><small>${esc(advSub)}</small></span>${icon(o.dangerOpen ? 'chevronUp' : 'chevronDown')}</button>${o.dangerOpen ? `<div class="t2pm-adv__body">${items}</div>` : ''}</div>`;
+  return `<div class="t2pm-scroll"${o.scrollEnd ? ' data-scroll-end' : ''}>${hero}${r.blockers.length ? `${readinessBanner(r.blockers.length)}${gap(16)}` : ''}${group('Thông tin', info)}${group('Giá & tồn kho', price)}${group('', [hist])}${adv}</div>`;
+}
+
+/**
  * ProductControlCenterPage: VPageScaffold(tiêu đề = tên (H3 bold), leading: hẹp → IconButton(arrowBack), web 2 cột → không có;
  * actions: badge nhỏ + đệm phải 16). Thân: cuộn, VPagePadding dọc 16; thẻ tóm tắt, [banner], các thẻ mục cách 8, khu Nâng cao, SafeArea + khe 32.
  * o: { p, loading, error, dangerOpen, scrollEnd }
@@ -134,6 +166,8 @@ export function pccPage(o, v, placeWidth, split) {
     body = `<div class="t2-center"><p class="t2-centertext">${esc(o.error)}</p></div>`;
   } else if (o.loading) {
     body = `<div class="t2-pccscroll">${gap(48)}<div class="t2-pad32"><span class="t2-spin t2-spin--material"></span></div></div>`;
+  } else if (!split) {
+    body = pccMobileBody(p, r, o);
   } else {
     const listText = p.band ? `Giá niêm yết: ${money(p.band.list)}` : 'Giá niêm yết: --';
     const summary = card(`<div class="t2-sum">${bigThumb(p)}<span class="t2-sum__text"><span class="t2-sum__name">${esc(p.name)}</span>${gap(4)}<span>${esc(listText)}</span>${gap(4)}<small>${esc(profileStockText(p.stock, p.unit))}</small></span></div>`);
@@ -158,7 +192,8 @@ export function pccPage(o, v, placeWidth, split) {
 
 /** _VLifecycleBottomSheetContent: SafeArea + đệm 20; câu bodyDefault textSecondary; [hộp "Cần xác nhận"]; khe 24; "Huỷ" | khe 16 | nút chính (isDestructive → đỏ). */
 const warnList = (title, items, bullet = true) => `${gap(16)}<div class="t2-sheetwarn"><span class="t2-sheetwarn__head">${icon('alert')}<b>${esc(title)}</b></span>${gap(8)}${items.map((m) => `<span class="t2-sheetwarn__row">${bullet ? '<i>• </i>' : ''}<span>${esc(m)}</span></span>`).join('')}</div>`;
-const twoButtons = (primary, danger) => `${gap(24)}<div class="t2-btnrow16">${button('Huỷ', { variant: 'secondary', full: true })}${button(primary, { full: true, tone: danger ? 'danger' : '' })}</div>`;
+/** iPhone (chốt Live 2026-12-03): hai nút xếp dọc đủ ngang — nút chính (đỏ nếu phá huỷ) trên, "Huỷ" dưới. */
+const twoButtons = (primary, danger) => `${gap(24)}<div class="t2-lcbtns">${button(primary, { full: true, tone: danger ? 'danger' : '' })}${button('Huỷ', { variant: 'secondary', full: true })}</div>`;
 const sheetText = (t) => `<p class="t2-sheettext">${esc(t)}</p>`;
 
 /** Câu của các sheet vòng đời (dùng chung iPhone và hộp thoại web pcc-web.js). */
@@ -170,6 +205,14 @@ export const LC_TEXT = {
   restore: (name) => `Sản phẩm "${name}" sẽ được khôi phục ở trạng thái ngừng kinh doanh. Kiểm tra readiness trước khi kinh doanh lại.`,
 };
 export { warnList };
+
+/** iPhone (chốt Live 2026-12-03): thẻ sản phẩm nhỏ (ảnh 44 · tên · SKU · tồn) đầu nội dung sheet vòng đời — chắc đang thao tác đúng sản phẩm. Bỏ qua hàng đang tải. */
+export function withProduct(html, p) {
+  if (html.includes('t2-loadrow')) return html;
+  const th = p.img != null ? `<img src="${photo(p.img)}" alt="">` : `<span class="t2-lcprod__noimg">${icon('image')}</span>`;
+  const card = `<div class="t2-lcprod">${th}<span><b>${esc(p.name)}</b><small>${esc(`${p.sku ?? 'Chưa có mã SKU'} · Tồn ${p.stock ?? 0}${p.unit ? ` ${p.unit}` : ''}`)}</small></span></div>`;
+  return html.replace('<div class="t2-lc">', `<div class="t2-lc">${card}`);
+}
 
 export function deactivateSheet(warnings = []) {
   return `<div class="t2-lc">${sheetText(LC_TEXT.deactivate)}${warnings.length ? warnList('Cần xác nhận', warnings) : ''}${twoButtons('Ngừng kinh doanh', true)}</div>`;
@@ -203,8 +246,9 @@ export const ctaLabel = (code) => CTA[code] ?? null;
  * Không blocker → "Sản phẩm đã sẵn sàng vận hành." canh giữa.
  */
 export function checklistPage(blockers, v, toastMsg = '') {
+  // iPhone (chốt Live 2026-12-03): "Cần bổ sung (n)" + một khối danh sách đánh số; mỗi dòng: số trong vòng vàng · câu thiếu · CTA chữ xanh có ›.
   const body = blockers.length
-    ? `<div class="t2-checklist">${blockers.map((c) => `<div class="t2-blocker">${icon('error')}<span>${esc(BLOCKER_MSG[c])}</span>${ctaLabel(c) ? `<button type="button" class="t2-ctabtn">${esc(ctaLabel(c))}</button>` : ''}</div>`).join(gap(8))}</div>`
+    ? `<div class="t2ck"><p class="t2ck-head">Cần bổ sung (${blockers.length})</p><ol class="t2ck-list">${blockers.map((c, i) => `<li><i class="t2ck-n">${i + 1}</i><b>${esc(BLOCKER_MSG[c])}</b>${ctaLabel(c) ? `<button type="button">${esc(ctaLabel(c))}${icon('chevronRight')}</button>` : ''}</li>`).join('')}</ol></div>`
     : '<div class="t2-center"><p class="t2-centertext">Sản phẩm đã sẵn sàng vận hành.</p></div>';
   const page = scaffold({ appbar: appBar('Sẵn sàng vận hành', { back: true }), body, placeWidth: v.width, windowWidth: v.width });
   const t = toastMsg ? toast('warning', 'Yêu cầu', toastMsg, { bottom: 14 + (v.device === 'iphone' ? 34 : 0) }) : '';
@@ -226,6 +270,21 @@ function historyItem(e) {
 }
 
 /**
+ * iPhone (chốt Live 2026-12-03): dòng thời gian theo ngày — tiêu đề ngày dd/MM/yyyy, mỗi ngày một khối;
+ * dòng: giờ HH:mm · chấm xanh · [tóm tắt đậm, chi tiết (khung giá: từng hàng nhãn | giá trị + "Nguyên nhân"), "bởi <mã>"].
+ */
+function historyTimeline(list) {
+  const day = (at) => `${at.slice(8, 10)}/${at.slice(5, 7)}/${at.slice(0, 4)}`;
+  const detail = (e) => {
+    if (e.kind === 'band') return `<div class="t2ht-rows">${e.rows.map(([l, val]) => `<div><span>${esc(l)}</span><b>${esc(val)}</b></div>`).join('')}</div><small class="t2ht-cause">Nguyên nhân: ${esc(e.cause)}</small>`;
+    const val = valueLine(e);
+    return `${val ? `<p class="t2ht-val">${esc(val)}</p>` : ''}${e.reason ? `<p class="t2ht-val"><i>Lý do: ${esc(e.reason)}</i></p>` : ''}`;
+  };
+  const days = [...new Set(list.map((e) => e.at.slice(0, 10)))];
+  return days.map((d) => `<section class="t2ht-day"><h2>${day(d)}</h2><ol>${list.filter((e) => e.at.startsWith(d)).map((e) => `<li><time>${esc(historyDate(e.at).slice(11))}</time><i class="t2ht-dot"></i><div><b>${esc(e.kind === 'band' ? e.title : e.summary)}</b>${detail(e)}<small>bởi ${esc(e.actor)}</small></div></li>`).join('')}</ol></section>`).join('');
+}
+
+/**
  * ProductChangeHistoryPage: VPageScaffold("Lịch sử thay đổi", subtitle tên sản phẩm, leading arrowBack). Đang tải: vòng Material giữa.
  * Lỗi (chưa có dòng): icon error 48 đỏ, khe 16, câu, khe 16, "Thử lại" secondary. Rỗng: icon history 48 textMuted + "Chưa có lịch sử thay đổi nào".
  * Danh sách đệm 16; chưa hết → thêm vòng xoay cuối (đệm 16).
@@ -237,7 +296,7 @@ export function historyPage(kind, v) {
   else if (kind === 'empty') body = `<div class="t2-center"><div class="t2-histstate is-empty">${icon('history')}${gap(16)}<p>Chưa có lịch sử thay đổi nào</p></div></div>`;
   else {
     const more = kind === 'more' ? '<div class="t2-pad16c"><span class="t2-spin t2-spin--material"></span></div>' : '';
-    body = `<div class="t2-histlist"${kind === 'more' ? ' data-scroll-end' : ''}>${HIST.map(historyItem).join('')}${more}</div>`;
+    body = `<div class="t2-histlist t2ht"${kind === 'more' ? ' data-scroll-end' : ''}>${historyTimeline(HIST)}${more}</div>`;
   }
   const back = `<button type="button" class="t2-appbar__back" aria-label="Quay lại">${icon('arrowLeft')}</button>`;
   return scaffold({ appbar: appBar('Lịch sử thay đổi', { subtitle: 'Amoxicillin 500mg', leading: back }), body, placeWidth: v.width, windowWidth: v.width });

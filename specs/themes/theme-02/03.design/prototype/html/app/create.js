@@ -1,5 +1,5 @@
 // SP-03 Tạo nhanh sản phẩm (/products/items/new, ngoài khung: web không có thanh bên) + sheet "Thêm ảnh sản phẩm".
-// Web (≥ 1024) thiết kế lại 2026-11-30: createPageWeb (mục lục trái + form một trang). iPhone giữ thẻ bước gập/mở như Flutter.
+// Web (≥ 1024) thiết kế lại 2026-11-30: createPageWeb (mục lục trái + form một trang). iPhone thiết kế lại 2026-12-03: mỗi bước một màn (createPage).
 // Nguồn Flutter (apps/erp/lib/features/catalog/):
 //   presentation/pages/product_guided_create_page.dart, widgets/{product_guided_create_body, product_guided_fields,
 //     product_guided_step_identification, product_guided_step_images, product_guided_step_base_unit, product_guided_step_base_cost,
@@ -9,7 +9,7 @@
 //   logic/{product_guided_create_state, product_guided_create_cubit}.dart, presentation/mappers/guided_price_band_submission_resolver.dart
 import { icon } from '../shared/icons.js';
 import { DESKTOP } from '../shared/shell.js';
-import { appBar, button, card, esc, field, gap, input, scaffold, select, suffixText, textAreaCounter, toast, vswitch } from './ds.js';
+import { appBar, button, esc, field, gap, input, select, suffixText, textAreaCounter, toast, vswitch } from './ds.js';
 import { CF_GROUPS, TENANT_UNITS, money, photo } from './data.js';
 
 // ---------------------------------------------------------------- hàm thuần (đối chiếu Dart)
@@ -57,11 +57,6 @@ const warnBox = (text, small = false) => `<div class="t2-warnbox${small ? ' t2-w
 /** VTextField(label: …) legacy = vFieldShell(VFieldLabel + VInput + VFieldError). */
 const vtext = (label, { value = '', hint = '', required = false, error = null, suffix = '' } = {}) => field({ label, required, error, control: input({ value, hint, invalid: !!error, suffix }) });
 
-/** ListTile (M3): cao tối thiểu 72 (2 dòng), đệm trái 16 phải 24, khe 16 tới chevron 24 textSecondary; tiêu đề bodyDefault **bold**, phụ bodySmall textSecondary. */
-function stepCard(title, subtitle, open, content, scrollTo = false) {
-  return card(`<button type="button" class="t2-steptile" aria-expanded="${open}"><span class="t2-steptile__text"><b>${esc(title)}</b><span>${esc(subtitle)}</span></span><i class="t2-steptile__chev">${icon(open ? 'chevronUp' : 'chevronDown')}</i></button>${open ? `<div class="t2-stepbody">${content}</div>` : ''}`, { pad: false, cls: scrollTo ? 't2-scrollhere' : '' });
-}
-
 // ---------------------------------------------------------------- các bước
 
 function stepIdentification(s, nav = true) {
@@ -94,7 +89,7 @@ function imageTile(img) {
   return `<span class="t2-imgtile${cls}"><img src="${photo(img.hue)}" alt="">${over}${tag}<span class="t2-imgtile__x">${icon('close')}</span></span>`;
 }
 
-function stepImages(s, nav = true) {
+function stepImages(s, nav = true, mobile = false) {
   const imgs = s.images;
   const max = 8;
   const add = imgs.length < max ? `<span class="t2-imgtile t2-imgtile--add">${icon('plus')}${gap(4)}<b>Thêm</b></span>` : '';
@@ -104,7 +99,7 @@ function stepImages(s, nav = true) {
   return `<div class="t2-imggrid">${imgs.map(imageTile).join('')}${add}</div>
     ${imgs.length ? `${gap(16)}<button type="button" class="t2-linkbold">Xem gallery</button>` : ''}
     ${gap(16)}${hint}
-    ${!imgs.length ? `${gap(8)}<p class="t2-caption">Chưa có ảnh</p>` : ''}
+    ${!imgs.length && !mobile ? `${gap(8)}<p class="t2-caption">Chưa có ảnh</p>` : ''}
     ${imgs.some((i) => i.failed) ? `${gap(8)}<p class="t2-caption">Một số ảnh tải lên thất bại — bạn vẫn có thể lưu sản phẩm với ảnh đã tải thành công.</p>` : ''}
     ${nav ? `${gap(16)}${navButtons()}` : ''}`;
 }
@@ -113,8 +108,13 @@ function stepImages(s, nav = true) {
  * TenantMeasurementUnitSearchField: overlay ở root (Material elevation 8, bo 8, viền borderDefault), rộng bằng ô, cách 4 phía dưới;
  * đệm 12, cao ≤ 250; dòng: icon sell_outlined 18 + khe 8 + tên bodyDefault, đệm dọc 8. Chỉ hiện khi ô đang focus và có kết quả.
  */
-function stepBaseUnit(s, nav = true) {
+function stepBaseUnit(s, nav = true, mobile = false) {
   const matches = s.unitFocus ? matchUnits(TENANT_UNITS, s.baseUnit) : [];
+  if (mobile) {
+    // iPhone (chốt Live 2026-12-03): mô tả ở tiêu đề bước, không nhãn lặp; ô VInput 44; gợi ý là danh sách gọn ngay dưới ô (dòng 44).
+    const field = input({ value: s.baseUnit, hint: 'Ví dụ: hộp, thùng...' }).replace('class="t2-input', `class="t2-input${s.unitFocus ? ' is-focus' : ''}`);
+    return `${field}${matches.length ? `<ul class="t2cm-unitlist">${matches.map((u) => `<li>${icon('tag')}<span>${esc(u)}</span></li>`).join('')}</ul>` : ''}`;
+  }
   const drop = matches.length ? `<div class="t2-unitdrop">${matches.map((u) => `<span class="t2-unitdrop__row">${icon('tag')}<span>${esc(u)}</span></span>`).join('')}</div>` : '';
   return `<p class="t2-small">Đơn vị gốc để tính tồn/giá. Có thể bổ sung sau.</p>${gap(12)}
     ${guidedLabel('Đơn vị cơ sở')}<span class="t2-unitwrap">${materialField({ value: s.baseUnit, hint: 'Ví dụ: hộp, thùng...', focus: s.unitFocus })}${drop}</span>
@@ -138,10 +138,11 @@ function calculated(base, markup, floor) {
   return `${previewRow(pricePercentLabel('Giá niêm yết gợi ý', markup), money(base * (1 + markup / 100)), 'Giá bán chuẩn chưa chiết khấu')}${gap(8)}${previewRow(pricePercentLabel('Giá bán sàn gợi ý', floor), money(base * (1 + floor / 100)), 'Giá tối thiểu nhân viên được phép bán')}`;
 }
 
-function stepPriceBands(s, nav = true) {
+function stepPriceBands(s, nav = true, mobile = false) {
   const tail = nav ? `${gap(16)}${navButtons()}` : '';
   if (!s.baseUnit.trim()) return `${warnBox('Cần thiết lập đơn vị cơ sở ở bước trước rồi mới nhập được khung giá bán.')}${tail}`;
   const base = Number(String(s.baseCost).replace(/\./g, '')) || 0;
+  if (mobile) return priceBandsMobile(s, base);
   let body = '';
   if (s.method === 'storeRule') {
     if (s.ruleLoading) body = '<div class="t2-ruleload"><span class="t2-spin t2-spin--material"></span></div>';
@@ -161,9 +162,39 @@ function stepPriceBands(s, nav = true) {
     ${methodCards(s.method)}${gap(16)}${body}${tail}`;
 }
 
+/** Phần trăm gọn cho iPhone: tối đa 2 số lẻ, dấu phẩy thập phân ("28", "12,5") — thay double.toString() in cả sai số. */
+export const pctShort = (p) => Number(Number(p).toFixed(2)).toLocaleString('de-DE');
+
+/**
+ * Bước 5 iPhone (chốt Live 2026-12-03): mô tả ở tiêu đề bước; cách tính là thanh phân đoạn 3 ô;
+ * giá gợi ý trong một thẻ hai dòng [tên + "+n%" xanh, phụ xám | số tiền 17 đậm]. Thủ công giữ hai ô tiền + dòng lưu ý.
+ */
+function priceBandsMobile(s, base) {
+  const seg = `<div class="t2cm-seg" role="radiogroup">${[['storeRule', 'Giá cửa hàng'], ['customAuto', 'Tự động riêng'], ['manual', 'Thủ công']].map(([k, l]) => `<button type="button" class="${s.method === k ? 'is-on' : ''}" role="radio" aria-checked="${s.method === k}">${esc(l)}</button>`).join('')}</div>`;
+  const row = (t, p, sub) => `<li><span><b>${esc(t)} <em>+${pctShort(p)}%</em></b><small>${esc(sub)}</small></span><strong>${esc(money(base * (1 + p / 100)))}</strong></li>`;
+  const card = (list, floor) => `<ul class="t2cm-pricecard">${row('Giá niêm yết gợi ý', list, 'Giá bán chuẩn chưa chiết khấu')}${row('Giá bán sàn gợi ý', floor, 'Giá tối thiểu nhân viên được phép bán')}</ul>`;
+  let body;
+  if (s.method === 'storeRule') {
+    if (s.ruleLoading) body = '<div class="t2-ruleload"><span class="t2-spin t2-spin--material"></span></div>';
+    else if (s.ruleUnavailable) body = `${gap(16)}${warnBox(s.ruleUnavailable, true)}`;
+    else body = `<p class="t2cm-rule">Quy tắc: ${esc(s.ruleName)}</p>${card(s.ruleList * 100, s.ruleFloor * 100)}`;
+  } else if (s.method === 'customAuto') {
+    const pct = (label, val) => `<span class="t2-colfield">${guidedLabel(label)}${input({ value: val, suffix: suffixText('%') })}</span>`;
+    const ok = s.markup !== '' && s.floorMarkup !== '';
+    body = `${gap(16)}<div class="t2-row2">${pct('Lãi cơ sở', s.markup)}${pct('Giá sàn', s.floorMarkup)}</div>${gap(16)}
+      ${ok ? card(Number(s.markup), Number(s.floorMarkup)) : '<p class="t2-small t2-small--muted">Nhập tỷ lệ % để xem gợi ý giá.</p>'}`;
+  } else {
+    const moneyField = (label, val, err) => `<span class="t2-colfield">${guidedLabel(label)}${field({ control: input({ value: val, hint: '0', suffix: suffixText('đ'), invalid: !!err }), error: err })}</span>`;
+    body = `${gap(16)}<div class="t2-row2 t2-row2--start">${moneyField('Giá niêm yết', s.listPrice, null)}${moneyField('Giá bán sàn', s.floorPrice, s.manualError)}</div>${gap(12)}
+      <div class="t2-warnrow">${icon('info')}<span>Giá nhập thủ công sẽ không tự động cập nhật khi giá cơ sở thay đổi.</span></div>`;
+  }
+  return `${seg}${body}`;
+}
+
 /** ProductCustomFieldInputWidget: mỗi trường đệm dưới 24. text / number → VTextField(label); chọn một → VSelect(label, "— Chọn —"); có / không → VSwitch(label + " *"); ngày → VDatePicker(label). */
-function stepCustomFields(s, group, last, nav = true) {
+function stepCustomFields(s, group, last, nav = true, mobile = false) {
   const err = s.cfErrors || {};
+  if (mobile) return customFieldsMobile(s, group, err);
   const one = (f) => {
     const v = (s.cf || {})[f.name];
     let ctl;
@@ -176,6 +207,25 @@ function stepCustomFields(s, group, last, nav = true) {
   return `${group.fields.map(one).join('')}${nav ? `${gap(16)}${navButtons({ next: !last })}` : ''}`;
 }
 
+/**
+ * Bước nhóm thông tin bổ sung trên iPhone (chốt Live 2026-12-03): một khối kiểu Cài đặt iOS, mỗi trường một dòng ≥ 52:
+ * tên trái (bắt buộc → " *" đỏ; lỗi → tên đỏ + câu lỗi nhỏ bên dưới), giá trị phải: chọn một / ngày → chữ + ›, số / chữ → ô nhập canh phải, có / không → công tắc.
+ */
+function customFieldsMobile(s, group, err) {
+  const rows = group.fields.map((f) => {
+    const v = (s.cf || {})[f.name];
+    const e = err[f.name];
+    let val;
+    if (f.type === 'singleSelect' || f.type === 'date') {
+      const ph = f.type === 'date' ? 'Chọn ngày' : '— Chọn —';
+      val = `<span class="t2cmf-v${v ? '' : ' is-ph'}">${esc(v || ph)}${icon('chevronRight')}</span>`;
+    } else if (f.type === 'boolean') val = `<span class="t2-switch-hit"><span class="t2-switch${v ? ' is-on' : ''}"><i></i></span></span>`;
+    else val = `<input class="t2cmf-in" type="text" value="${esc(v || '')}" placeholder="Nhập"${e ? ' aria-invalid="true"' : ''}>`;
+    return `<li class="${e ? 'is-invalid' : ''}"><span class="t2cmf-l"><span>${esc(f.name)}${f.required ? '<i> *</i>' : ''}</span>${e ? `<small>${esc(e)}</small>` : ''}</span>${val}</li>`;
+  }).join('');
+  return `<ul class="t2cmf">${rows}</ul>`;
+}
+
 function stepNote(s, nav = true) { // bước cuối không có Bỏ qua / Tiếp
   return `${guidedLabel('Nội dung ghi chú')}${textAreaCounter({ value: s.note, hint: 'Ví dụ: Hàng nhập từ NCC A, khách hay hỏi tên cũ ABC...', lines: 4, max: 500 })}
     ${gap(8)}<p class="t2-small">Ghi chú riêng cho bạn. Không hiển thị cho khách hàng.</p>`;
@@ -184,36 +234,59 @@ function stepNote(s, nav = true) { // bước cuối không có Bỏ qua / Tiế
 // ---------------------------------------------------------------- trang
 
 /**
- * ProductGuidedCreatePage: VPageScaffold("Tạo nhanh sản phẩm", leading IconButton(VIcons.arrowBack 24) — khác ‹ của VAppBar),
- * resizeToAvoidBottomInset false. Thân (ProductGuidedCreateBody): cuộn đệm 16, các thẻ bước cách 8; chân dính: đệm 16, nền surface,
- * gạch trên borderDefault, SafeArea dưới; "Huỷ" (secondary) | khe 16 | "Lưu sản phẩm" (tắt khi !hasAnyData hoặc đang lưu).
+ * SP-03 iPhone (thiết kế lại, chốt Impeccable Live 2026-12-03 — "mỗi bước một màn"):
+ *   thanh tiêu đề ← · "Tạo nhanh sản phẩm" · nút chữ "Lưu" (tắt khi !hasAnyData; đang lưu → vòng xoay);
+ *   dải tiến độ N đoạn (xong = xanh, đang làm = xanh đậm, lỗi = đỏ) + "Bước i/N · Tiếp theo: <mục sau>";
+ *   thân chỉ một bước: tiêu đề 22 + mô tả + nội dung bước (bước 1 có hộp mẹo "Chỉ cần tên nội bộ là lưu được…");
+ *   chân dính "Bỏ qua" | "Tiếp" (bước cuối: "Lưu sản phẩm" đủ ngang).
+ *   Ca không mở bước nào (active = -1: đã gập / đang lưu / lỗi lưu) → màn "Các mục": danh sách mục + trạng thái, chân Huỷ | Lưu sản phẩm.
+ *   Toast nằm trên chân (không đè nút).
  */
+const STEP_SUBS = ['Tên nội bộ, tên thương mại, SKU, barcode', 'Ảnh bìa và ảnh phụ', 'Đơn vị gốc để tính tồn/giá. Có thể bổ sung sau.', 'Thiết lập giá cơ sở ban đầu', 'Thiết lập giá bán của sản phẩm. Bạn có thể chọn cách định giá tự động hoặc nhập thủ công.'];
+const CREATE_TIP = 'Chỉ cần tên nội bộ là lưu được. Các mục khác bổ sung sau cũng được.';
+
 export function createPage(s, v) {
   if (v.width >= DESKTOP) return createPageWeb(s, v);
-  const groups = s.groups;
-  const titles = stepTitles(groups);
-  const subs = [
-    'Tên nội bộ, tên thương mại, SKU, barcode', 'Ảnh bìa và ảnh phụ', 'Chọn đơn vị gốc để tính giá', 'Thiết lập giá cơ sở ban đầu', 'Thiết lập cách tính giá bán',
-    ...groups.map((g) => `${g.fields.filter((f) => (s.cf || {})[f.name] != null && (s.cf || {})[f.name] !== '').length}/${g.fields.length} trường đã điền`),
-    'Nhắc chính bạn: nguồn hàng, lưu ý riêng...',
-  ];
+  const titles = stepTitles(s.groups).map((t) => t.replace(/^\d+\.\s*/, ''));
+  const n = titles.length;
+  const status = sectionStatus(s);
+  const subs = [...STEP_SUBS, ...s.groups.map((g) => `${g.fields.filter((f) => (s.cf || {})[f.name] != null && (s.cf || {})[f.name] !== '').length}/${g.fields.length} trường đã điền`), 'Nhắc chính bạn: nguồn hàng, lưu ý riêng...'];
   const content = [
-    () => stepIdentification(s), () => stepImages(s), () => stepBaseUnit(s), () => stepBaseCost(s), () => stepPriceBands(s),
-    ...groups.map((g, i) => () => stepCustomFields(s, g, 5 + i === titles.length - 1)),
-    () => stepNote(s),
+    () => stepIdentification(s, false), () => stepImages(s, false, true), () => stepBaseUnit(s, false, true), () => stepBaseCost(s, false), () => stepPriceBands(s, false, true),
+    ...s.groups.map((g) => () => stepCustomFields(s, g, true, false, true)), () => stepNote(s, false),
   ];
-  const steps = titles.map((t, i) => stepCard(t, subs[i], s.active === i, s.active === i ? content[i]() : '', s.active === i && i > 0)).join(gap(8));
+  const i = s.active;
   const saving = s.submitting;
-  const foot = `<div class="t2-stickyfoot"><div class="t2-btnrow16">${button('Huỷ', { variant: 'secondary', full: true, disabled: saving })}${button('Lưu sản phẩm', { full: true, loading: saving, disabled: !hasAnyData(s) })}</div></div>`;
-  const back = '<button type="button" class="t2-appbar__back" aria-label="Quay lại">' + icon('arrowLeft') + '</button>';
-  const page = scaffold({
-    appbar: appBar('Tạo nhanh sản phẩm', { leading: back }),
-    body: `<div class="t2-create"><div class="t2-create__scroll"${s.scrollEnd ? ' data-scroll-end' : ''}>${steps}</div>${foot}</div>`,
-    placeWidth: v.width,
-    windowWidth: v.width,
-    cls: 't2-page--create',
-  });
-  const t = s.toast ? toast(s.toast[0], s.toast[0] === 'danger' ? 'Lỗi' : 'Thành công', s.toast[1], { bottom: 14 + (v.device === 'iphone' ? 34 : 0) }) : '';
+  const canSave = hasAnyData(s);
+  const segs = titles.map((_, k) => `<i class="${k === i ? 'is-on' : status[k][1] ? `is-${status[k][1]}` : ''}"></i>`).join('');
+  const progress = i >= 0
+    ? `<p><b>Bước ${i + 1}/${n}</b>${i < n - 1 ? ` · Tiếp theo: ${esc(titles[i + 1])}` : ''}</p>`
+    : `<p><b>${status.filter(([, st]) => st === 'done').length}/${n}</b> mục đã nhập</p>`;
+  let body;
+  let foot;
+  if (i >= 0) {
+    body = `<h2 class="t2cm-h">${esc(titles[i])}</h2><p class="t2cm-d">${esc(subs[i])}</p><div class="t2cm-form">${content[i]()}</div>${i === 0 ? `<p class="t2cm-tip">${icon('info')}<span>${CREATE_TIP}</span></p>` : ''}`;
+    foot = i < n - 1
+      ? `<div class="t2-stickyfoot t2cm-foot"><button type="button" class="t2-skipbtn">Bỏ qua</button>${button('Tiếp', { cls: 't2cm-next' })}</div>`
+      : `<div class="t2-stickyfoot">${button('Lưu sản phẩm', { full: true, loading: saving, disabled: !canSave })}</div>`;
+  } else {
+    const mark = (k, st) => (st === 'done' ? icon('check') : st === 'error' ? '!' : String(k + 1));
+    const rows = titles.map((t, k) => {
+      const [txt, st] = status[k];
+      return `<li class="t2cm-row${st ? ` is-${st}` : ''}"><i class="t2cm-num">${mark(k, st)}</i><span class="t2cm-row__t"><b>${esc(t)}</b><small>${esc(txt)}</small></span><i class="t2cm-chev">${icon('chevronRight')}</i></li>`;
+    }).join('');
+    body = `<h2 class="t2cm-h">Các mục</h2><p class="t2cm-d">${CREATE_TIP}</p><ul class="t2cm-list">${rows}</ul>`;
+    foot = `<div class="t2-stickyfoot"><div class="t2-btnrow16">${button('Huỷ', { variant: 'secondary', full: true, disabled: saving })}${button('Lưu sản phẩm', { full: true, loading: saving, disabled: !canSave })}</div></div>`;
+  }
+  const back = `<button type="button" class="t2-appbar__back" aria-label="Quay lại">${icon('arrowLeft')}</button>`;
+  const save = `<button type="button" class="t2cm-save"${!canSave || saving ? ' disabled' : ''}>${saving ? '<span class="t2-spin t2-spin--btn"></span>' : 'Lưu'}</button>`;
+  const page = `<div class="t2-page t2-page--create t2cm">
+    <header class="t2cm-bar"><span class="t2cm-lead">${back}</span><h1>Tạo nhanh sản phẩm</h1>${save}</header>
+    <div class="t2cm-progress"><div class="t2cm-segs" style="grid-template-columns:repeat(${n},1fr)">${segs}</div>${progress}</div>
+    <div class="t2cm-scroll"${s.scrollEnd ? ' data-scroll-end' : ''}>${body}</div>
+    ${foot}
+  </div>`;
+  const t = s.toast ? toast(s.toast[0], s.toast[0] === 'danger' ? 'Lỗi' : 'Thành công', s.toast[1], { bottom: 122 }) : '';
   return `<div class="t2-area">${page}${t}</div>`;
 }
 
@@ -271,13 +344,17 @@ function createPageWeb(s, v) {
 }
 
 /**
- * ProductImageAddSheet (showVAdaptiveSheet title "Thêm ảnh sản phẩm"): SafeArea + đệm 16; 3 ô (đệm 12, viền borderDefault, bo 12, nền background):
- * hộp icon đệm 8 nền màu 10% bo 12 + icon 24 | khe 12 | tiêu đề bodyDefault w600, khe 4, phụ bodySmall textSecondary. Khe 8; khe 24 + "Hủy" secondary đầy ngang.
+ * iPhone (chốt Live 2026-12-03): dùng action sheet gốc của iOS (UIAlertController .actionSheet) thay sheet tự vẽ:
+ * khối lựa chọn bo 14 nền vật liệu mờ, tiêu đề nhỏ xám canh giữa, 3 nút chữ 20 màu tint (xanh thương hiệu) cao 57, vạch ngăn mảnh;
+ * khối "Hủy" tách riêng, chữ đậm. Cách lề 8, đáy trên vùng an toàn. Trả cả lớp phủ (không qua adaptiveSheet).
  */
 export function imageAddSheet(web = false) {
   if (web) return imageAddWeb();
-  const opt = (ic, tone, title, sub) => `<div class="t2-imgopt"><span class="t2-imgopt__ic t2-imgopt__ic--${tone}">${icon(ic)}</span><span><b>${esc(title)}</b>${gap(4)}<span>${esc(sub)}</span></span></div>`;
-  return `<div class="t2-imgadd">${opt('camera', 'success', 'Chụp ảnh', 'Dùng camera của thiết bị')}${gap(8)}${opt('images', 'primary', 'Chọn từ thư viện', 'Chọn ảnh đã có trên máy')}${gap(8)}${opt('folder', 'primary', 'Chọn tệp', 'Tải ảnh từ thư mục')}${gap(24)}${button('Hủy', { variant: 'secondary', full: true })}</div>`;
+  const opt = (t) => `<button type="button" class="t2-ios-as__btn">${esc(t)}</button>`;
+  return `<div class="sh-scrim sh-scrim--sheet t2-ios-scrim"><section class="t2-ios-as" role="dialog" aria-modal="true" aria-label="Thêm ảnh sản phẩm">
+    <div class="t2-ios-as__group"><p class="t2-ios-as__title">Thêm ảnh sản phẩm</p>${opt('Chụp ảnh')}${opt('Chọn từ thư viện')}${opt('Chọn tệp')}</div>
+    <button type="button" class="t2-ios-as__cancel">Hủy</button>
+  </section></div>`;
 }
 
 /**

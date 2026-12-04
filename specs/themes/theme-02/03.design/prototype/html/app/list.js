@@ -5,7 +5,7 @@
 //     product_catalog_list_body, product_list_item_tile, product_list_item_skeleton_tile, custom_field_filter_sheet}.dart
 //   logic/product_list_cubit.dart (pageSize 20, số đếm chip), data/models/product_search.dart (ProductListItemReadRow)
 import { icon } from '../shared/icons.js';
-import { appBar, button, card, chip, emptyMedia, emptyState, emptyTitle, emptyDesc, esc, fab, gap, scaffold, searchBar, skeleton } from './ds.js';
+import { button, emptyMedia, emptyState, emptyTitle, emptyDesc, esc, gap, searchBar, skeleton } from './ds.js';
 import { COUNTS, PRODUCTS, money, photo } from './data.js';
 
 // ---------------------------------------------------------------- hàm thuần (đối chiếu Dart)
@@ -56,84 +56,93 @@ export function cfDisplay(value) {
 }
 
 // ---------------------------------------------------------------- phần màn
+// iPhone (thiết kế lại, chốt Impeccable Live 2026-12-03 — phương án "dày, hàng phẳng"):
+//   thanh tiêu đề 56 "Sản phẩm" + "<n> sản phẩm" (bỏ ⋮ không làm gì, không nút quét mã);
+//   ô tìm + nút "Tồn kho" (gom chip Còn hàng / Hết hàng; đang lọc → nhãn bộ lọc, nền brand);
+//   hàng chip Trạng thái có số riêng (Thiếu dữ liệu số vàng), dòng "Hiển thị n / 48 sản phẩm";
+//   danh sách phẳng nền trắng, vạch ngăn thụt sau ảnh: ảnh 40 · tên 1 dòng (+ nhãn Ngừng KD / Đã xóa) ·
+//   dòng phụ "tên thương mại · Trường: giá trị" · bên phải giá đậm + chấm tồn "24 hộp" / "Hết hàng" / "Chưa TL tồn".
+// Web ≥ 1024 dùng list-web.js, không đổi.
 
-/**
- * ProductListSearchBar: Padding(16 / 8) VSearchBar outlined đủ ngang.
- * Đã bỏ nút lọc thông tin bổ sung (SP-02) trên mọi khổ — quyết định 2026-11-30.
- */
-function searchRow(v) {
-  return `<div class="t2-searchrow">${searchBar({ value: v.query || '', hint: 'Tìm tên, SKU, barcode, thông tin bổ sung...', clear: !!v.query })}</div>`;
-}
+const STATUS_FILTERS = FILTERS.slice(0, 4);
+const STOCK_FILTERS = ['inStock', 'outOfStock'];
 
-/** ProductCatalogFilterChips: cuộn ngang, đệm ngang 16, Wrap khe 8; VChip(selected) → tone primary. Mỗi chip có vùng chạm 44. */
-const filterChips = (v) => `<div class="t2-hscroll"><div class="t2-pad t2-chiprow">${FILTERS.map(([id]) => chip(chipLabel(id, v.counts), { tone: v.filter === id ? 'primary' : 'neutral' })).join('')}</div></div>`;
-
-/** Ảnh 60 × 60 bo 8: CatalogStorageImage (ảnh thật) hoặc khung surfaceAlt + VIcons.image 24 textSecondary. */
-const thumb = (item) => (item.img != null
-  ? `<img class="t2-thumb" src="${photo(item.img)}" alt="" width="60" height="60">`
-  : `<span class="t2-thumb t2-thumb--empty">${icon('image')}</span>`);
-
-/**
- * ProductListItemTile: VCard(đệm 16, isSelected) Row(start)[ảnh 60, khe 8, cột]:
- *   tên bodyDefault w600 1 dòng "…"; đã xoá → khe 4 + VBadge "Đã xóa" (locked → neutral, nhỏ);
- *   tên thương mại → khe 4 + bodySmall textSecondary; trường bổ sung → khe 8 + Wrap(6 / 4) ô "Tên: giá trị" (đệm 8 / 2, nền surfaceAlt, bo 4, chữ 11 textSecondary);
- *   khe 8 + Row[Expanded 3: giá (bodyDefault w700) | "_" textMuted; Expanded 1: ĐVT chữ thường bodySmall | "–"; Expanded 2 phải: tồn].
- */
-export function itemTile(item, { selected = false } = {}) {
+/** Tồn trên iPhone: số + ĐVT chữ thường ("24 hộp"); 0 → "Hết hàng"; chưa theo dõi → "Chưa TL tồn". */
+export function stockMobile(item) {
   const st = stockText(item);
-  const lines = [
-    `<b class="t2-item__name">${esc(item.name)}</b>`,
-    item.status === 'deleted' ? `${gap(4)}<span class="t2-badge t2-badge--neutral t2-badge--sm">Đã xóa</span>` : '',
-    item.tradeName ? `${gap(4)}<span class="t2-item__trade">${esc(item.tradeName)}</span>` : '',
-    item.cf.length ? `${gap(8)}<span class="t2-cfwrap">${item.cf.map(([k, val]) => `<span class="t2-cf">${esc(k)}: ${esc(cfDisplay(val))}</span>`).join('')}</span>` : '',
-    gap(8),
-    `<span class="t2-item__meta">
-      <span class="t2-item__price">${item.price != null ? `<b>${esc(money(item.price))}</b>` : '<i>_</i>'}</span>
-      <span class="t2-item__unit">${item.unit ? esc(item.unit.toLowerCase()) : '<i>–</i>'}</span>
-      <span class="t2-item__stock">${st ? `<span class="is-${st.kind}">${esc(st.text)}</span>` : ''}</span>
-    </span>`,
-  ].join('');
-  return card(`<div class="t2-item">${thumb(item)}<i class="t2-gap-h8"></i><div class="t2-item__text">${lines}</div></div>`, { selected, cls: 't2-card--tap' });
+  if (!st) return null;
+  if (st.kind === 'out') return { text: 'Hết hàng', kind: 'out' };
+  if (st.kind === 'muted') return st;
+  return { text: `${st.text}${item.unit ? ` ${item.unit.toLowerCase()}` : ''}`, kind: 'normal' };
 }
 
-/** ProductListItemSkeletonTile: VCard(16) [60 × 60 bo 8, khe 8, cột: 160 × 16, khe 4, 100 × 12, khe 8, Row(72 × 14 | 40 × 12 giữa | 36 × 14 phải)]. */
-const skelTile = () => card(`<div class="t2-item">${skeleton(60, { w: '60px', radius: 8 })}<i class="t2-gap-h8"></i><div class="t2-item__text">
-  ${skeleton(16, { w: '160px', radius: 4 })}${gap(4)}${skeleton(12, { w: '100px', radius: 4 })}${gap(8)}
-  <span class="t2-skelrow"><span style="flex:2">${skeleton(14, { w: '72px', radius: 4 })}</span><span class="t2-skelrow__mid">${skeleton(12, { w: '40px', radius: 4 })}</span><span class="t2-skelrow__end">${skeleton(14, { w: '36px', radius: 4 })}</span></span>
-</div></div>`);
+/** Dòng "Hiển thị": đã tải hết → "Hiển thị n sản phẩm"; chưa → "Hiển thị n / tổng sản phẩm". */
+export function shownText(shown, total, reachedMax) {
+  return `Hiển thị <b>${shown}</b>${total != null && !reachedMax ? ` / ${total}` : ''} sản phẩm`;
+}
 
-/** ProductCatalogListBody: ListView đệm 16 / 16 / đáy 8, mỗi dòng đệm đáy 8. */
+/** Ô tìm + nút Tồn kho (đang lọc tồn → nhãn bộ lọc, nền brand). */
+function toolsRow(v) {
+  const on = STOCK_FILTERS.includes(v.filter);
+  const label = on ? filterLabel(v.filter) : 'Tồn kho';
+  return `<div class="t2l-tools">${searchBar({ value: v.query || '', hint: 'Tìm tên, SKU, barcode, thông tin bổ sung...', clear: !!v.query })}<button type="button" class="t2l-filter${on ? ' is-on' : ''}" aria-label="Lọc tồn kho">${icon('filter')}<span>${label}</span></button></div>`;
+}
+
+/** Chip Trạng thái: nhãn + số riêng (chưa có số → chỉ nhãn). Đang lọc tồn → không chip nào bật. */
+const statusChips = (v) => `<div class="t2l-chips">${STATUS_FILTERS.map(([id, label]) => {
+  const on = v.filter === id;
+  const n = v.counts[id];
+  return `<button type="button" class="t2l-chip${on ? ' is-on' : ''}${id === 'incomplete' ? ' is-warn' : ''}" aria-pressed="${on}">${label}${n != null ? `<span>${n}</span>` : ''}</button>`;
+}).join('')}</div>`;
+
+/** Ảnh 40 bo 8 hoặc ô xám có icon ảnh. */
+const thumb = (item) => (item.img != null
+  ? `<img class="t2l-thumb" src="${photo(item.img)}" alt="" width="40" height="40">`
+  : `<span class="t2l-thumb is-empty">${icon('image')}</span>`);
+
+/** Một dòng sản phẩm (iPhone). */
+export function itemTile(item, { selected = false } = {}) {
+  const st = stockMobile(item);
+  const sub = [item.tradeName ? esc(item.tradeName) : '', item.cf.map(([k, val]) => `${esc(k)}: ${esc(cfDisplay(val))}`).join(' · ')].filter(Boolean).join(' · ');
+  const tag = item.status === 'deleted' ? '<span class="t2-badge t2-badge--neutral t2-badge--sm">Đã xóa</span>'
+    : item.status === 'inactive' ? '<span class="t2-badge t2-badge--neutral t2-badge--sm">Ngừng KD</span>' : '';
+  return `<li class="t2l-row${item.status !== 'active' ? ' is-off' : ''}${selected ? ' is-selected' : ''}">
+    ${thumb(item)}
+    <span class="t2l-main"><span class="t2l-line"><b class="t2l-name">${esc(item.name)}</b>${tag}</span>${sub ? `<span class="t2l-sub">${sub}</span>` : ''}</span>
+    <span class="t2l-side">${item.price != null ? `<b class="t2l-price">${esc(money(item.price))}</b>` : '<span class="t2l-price is-none">Chưa có giá</span>'}${st ? `<span class="t2l-stock is-${st.kind}"><i></i>${esc(st.text)}</span>` : ''}</span>
+  </li>`;
+}
+
+/** Dòng khung khi đang tải: ảnh 40, 2 vạch trái, 2 vạch phải. */
+const skelTile = () => `<li class="t2l-row" aria-hidden="true">${skeleton(40, { w: '40px', radius: 8 })}
+  <span class="t2l-main">${skeleton(14, { w: '170px', radius: 4 })}${gap(6)}${skeleton(12, { w: '110px', radius: 4 })}</span>
+  <span class="t2l-side">${skeleton(14, { w: '72px', radius: 4 })}${gap(6)}${skeleton(12, { w: '44px', radius: 4 })}</span></li>`;
+
+/** Thân: đang tải / lỗi / rỗng / danh sách (+ đang tải thêm / cuối danh sách). */
 function listBody(v) {
-  if (v.kind === 'loading') return `<div class="t2-listscroll">${Array.from({ length: 8 }, skelTile).join('')}</div>`;
-  // ProductListError: Center(VText 'Lỗi: …' bodyDefault danger canh giữa). Không có nút thử lại; kéo để tải lại cũng không có (RefreshIndicator chỉ bọc danh sách).
+  if (v.kind === 'loading') return `<div class="t2l-scroll"><ul class="t2l-list">${Array.from({ length: 8 }, skelTile).join('')}</ul></div>`;
+  // ProductListError: chữ đỏ canh giữa, không có nút thử lại.
   if (v.kind === 'error') return `<div class="t2-center"><p class="t2-errtext">Lỗi: ${esc(v.error)}</p></div>`;
   const items = localStockFilter(v.items, v.filter);
   if (!items.length && v.kind !== 'more') {
     const [title, desc, act] = emptyCopy(v.filter, v.hasProducts);
-    // Legacy VEmptyState(icon inventory, title, description, actionLabel): Center; nút VButton medium có icon + trắng 18, cách đầu 32.
     const head = [emptyMedia('inventory'), emptyTitle(title), ...(desc ? [emptyDesc(desc)] : [])];
     return emptyState({ header: head, content: act ? `${gap(32)}${button('Tạo sản phẩm', { cls: 't2-btn--lead' })}` : '' });
   }
-  const tiles = items.map((p) => itemTile(p, { selected: p.id === v.selectedId })).join('');
-  const tail = v.kind === 'more' ? Array.from({ length: 3 }, skelTile).join('')
-    : v.reachedMax ? '<p class="t2-endnote">Đã ở cuối danh sách</p>' : '';
-  return `<div class="t2-listscroll"${v.scrollEnd ? ' data-scroll-end' : ''}>${tiles}${tail}</div>`;
+  const rows = items.map((p) => itemTile(p, { selected: p.id === v.selectedId })).join('');
+  const tail = v.kind === 'more' ? Array.from({ length: 3 }, skelTile).join('') : '';
+  const end = v.kind !== 'more' && v.reachedMax ? '<p class="t2-endnote">Đã ở cuối danh sách</p>' : '';
+  return `<div class="t2l-count">${shownText(items.length, v.counts.all, v.reachedMax)}</div>
+    <div class="t2l-scroll"${v.scrollEnd ? ' data-scroll-end' : ''}><ul class="t2l-list">${rows}${tail}</ul>${end}</div>`;
 }
 
-/**
- * ProductCatalogTabPage: VPageScaffold(tiêu đề "Sản phẩm", subtitle "<globalTotalCount ?? 0> sản phẩm", không nút ←,
- *   actions [IconButton ⋮ (onPressed rỗng)], FAB + nền success luôn hiện). Thân: tìm, chip, khe 12, danh sách.
- */
-export function listPage(v, placeWidth) {
-  const more = `<button type="button" class="t2-icon-btn" aria-label="Thêm">${icon('moreVert')}</button>`;
-  const body = `<div class="t2-list">${searchRow(v)}${filterChips(v)}${gap(12)}${listBody(v)}</div>`;
-  return scaffold({
-    appbar: appBar('Sản phẩm', { subtitle: `${v.counts.all ?? 0} sản phẩm`, actions: more }),
-    body,
-    fabHtml: fab('plus', 'Tạo sản phẩm'),
-    placeWidth,
-    windowWidth: v.width,
-  });
+/** SP-01 iPhone. placeWidth giữ chữ ký cũ (không dùng: thân đủ ngang khung). */
+export function listPage(v, placeWidth) { // eslint-disable-line no-unused-vars
+  return `<div class="t2-page t2l">
+    <header class="t2l-bar"><div class="t2l-titles"><h1>Sản phẩm</h1><p>${v.counts.all ?? 0} sản phẩm</p></div></header>
+    ${toolsRow(v)}${statusChips(v)}${listBody(v)}
+    <button type="button" class="t2l-fab" aria-label="Tạo sản phẩm">${icon('plus')}</button>
+  </div>`;
 }
 
 /** Cột phải khi chưa chọn sản phẩm (app_router.dart): Scaffold nền surfaceAlt + Center(VEmptyState(media inventory, tiêu đề)). */
