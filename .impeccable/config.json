@@ -53,6 +53,15 @@
         ],
         "createdAt": "2026-12-03T04:31:38.470Z",
         "reason": "Claude: viewer page has no marquee element or keyframes (grep confirmed); false positive"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "specs/prototype/assistant/html/index.html"
+        ],
+        "createdAt": "2026-12-03T07:29:16.671Z",
+        "reason": "agent decided: 3 chấm .aw-dots chỉ hiện khi đang chờ trợ lý trả lời (trạng thái thật), có prefers-reduced-motion"
       }
     ]
   }

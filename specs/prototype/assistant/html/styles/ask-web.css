@@ -1,0 +1,71 @@
+/* "Hỏi Mosaic Retail" — bản web (≥ 1024), chốt 2026-12-03 qua Impeccable Live. Chỉ token --c45-v2-* và --sh-fs-*. Tiền tố aw-.
+   App bar, nút "Thử lại" và bảng kết quả dùng lại rule ai- (styles/ai.css). */
+.ai-page[data-layout="web"] button, .ai-page[data-layout="web"] textarea { font-family: inherit; }
+.aw-col { width: 100%; max-width: 840px; margin: 0 auto; padding: 0 var(--c45-v2-space-4); box-sizing: border-box; }
+
+/* ------------------------------------------------ danh sách tin */
+.aw-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.aw-list { display: flex; flex-direction: column; gap: var(--c45-v2-space-4); padding-top: var(--c45-v2-space-6); padding-bottom: var(--c45-v2-space-6); }
+.aw-row { display: flex; }
+.aw-row--end { justify-content: flex-end; }
+.aw-user { max-width: 80%; box-sizing: border-box; padding: var(--c45-v2-space-2) var(--c45-v2-space-4); border-radius: var(--c45-v2-radius-card) 4px var(--c45-v2-radius-card) var(--c45-v2-radius-card); background: var(--c45-v2-action-primary-default); color: var(--c45-v2-text-inverse); font-size: var(--sh-fs-md); line-height: 22px; font-weight: 500; overflow-wrap: anywhere; }
+
+/* tin trợ lý: biểu tượng 32 + nhãn + bong bóng */
+.aw-msg { display: flex; align-items: flex-start; gap: var(--c45-v2-space-3); }
+.aw-avatar { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-primary-surface); color: var(--c45-v2-icon-brand); font-size: 16px; }
+.aw-msg__body { min-width: 0; max-width: 80%; }
+.aw-msg__body.is-full { flex: 1; max-width: none; }
+.aw-who { display: block; margin: 5px 0 var(--c45-v2-space-1); font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.aw-bubble { box-sizing: border-box; padding: var(--c45-v2-space-3) var(--c45-v2-space-4); border: 1px solid var(--c45-v2-border-default); border-radius: 4px var(--c45-v2-radius-card) var(--c45-v2-radius-card) var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.aw-bubble--warning { background: var(--c45-v2-surface-warning); border-color: var(--c45-v2-text-warning); }
+.aw-bubble--danger { background: var(--c45-v2-surface-danger); border-color: var(--c45-v2-text-danger); }
+.aw-text { margin: 0; font-size: var(--sh-fs-md); line-height: 22px; font-weight: 500; color: var(--c45-v2-text-primary); overflow-wrap: anywhere; user-select: text; }
+.aw-text--secondary { color: var(--c45-v2-text-secondary); }
+.aw-retry { margin-top: var(--c45-v2-space-3); }
+
+/* đang chờ: 3 chấm */
+.aw-wait { display: flex; align-items: center; gap: var(--c45-v2-space-3); }
+.aw-dots { display: inline-flex; gap: 4px; }
+.aw-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--c45-v2-primary-400); animation: aw-dot 1.2s ease-in-out infinite; }
+.aw-dots i:nth-child(2) { animation-delay: .15s; }
+.aw-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes aw-dot { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .aw-dots i { animation: none; opacity: .6; } }
+
+/* ------------------------------------------------ dải nhập: hết bề ngang, nền trắng, gạch trên */
+.aw-dock { flex: 0 0 auto; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); }
+.aw-dock > .aw-col { display: flex; flex-direction: column; gap: var(--c45-v2-space-3); padding-top: var(--c45-v2-space-3); padding-bottom: var(--c45-v2-space-3); }
+.aw-chips { display: flex; flex-wrap: wrap; gap: var(--c45-v2-space-2); }
+.aw-chip { display: inline-flex; align-items: center; min-height: 36px; box-sizing: border-box; padding: var(--c45-v2-space-1) var(--c45-v2-space-3); border: 1px solid var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
+.aw-chip:hover { border-color: var(--c45-v2-border-brand); background: var(--c45-v2-primary-50); }
+
+.aw-composer { display: flex; align-items: flex-end; gap: var(--c45-v2-space-3); padding: var(--c45-v2-space-1) var(--c45-v2-space-1) var(--c45-v2-space-1) 0; border: 1px solid var(--c45-v2-border-input); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.aw-composer:focus-within, .aw-composer.is-focus { border-color: var(--c45-v2-action-primary-default); box-shadow: 0 0 0 3px var(--c45-v2-surface-success); }
+.aw-composer.is-disabled { border-color: var(--c45-v2-border-default); background: var(--c45-v2-neutral-100); }
+.aw-composer textarea { flex: 1; min-width: 0; max-height: 132px; box-sizing: border-box; padding: 9px var(--c45-v2-space-3); border: 0; outline: 0; resize: none; field-sizing: content; background: transparent; font-size: var(--sh-fs-md); line-height: 22px; font-weight: 500; color: var(--c45-v2-text-primary); }
+.aw-composer textarea::placeholder { color: var(--c45-v2-text-muted); opacity: 1; }
+.aw-count { align-self: center; font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-muted); font-variant-numeric: tabular-nums; }
+.aw-send { flex: 0 0 40px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--c45-v2-radius-button); background: var(--c45-v2-action-primary-default); color: var(--c45-v2-text-inverse); font-size: 18px; cursor: pointer; }
+.aw-send:hover:not(:disabled) { background: var(--c45-v2-primary-700); }
+.aw-send:disabled { opacity: var(--c45-v2-opacity-disabled); cursor: default; }
+
+.aw-footer { text-align: center; }
+.aw-footer p { margin: 0; font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 500; }
+.aw-remaining { color: var(--c45-v2-text-secondary); font-weight: 600 !important; }
+.aw-note { color: var(--c45-v2-text-secondary); }
+
+/* ------------------------------------------------ bảng kết quả (khối riêng dưới bong bóng chữ, chốt 2026-12-03) */
+.aw-table-block { margin-top: var(--c45-v2-space-2); border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); overflow: hidden; }
+.aw-who + .aw-table-block { margin-top: 0; }
+.aw-table-head { padding: var(--c45-v2-space-3) var(--c45-v2-space-4); border-bottom: 1px solid var(--c45-v2-border-default); }
+.aw-table-head h3 { margin: 0; font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.aw-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.aw-table th { padding: var(--c45-v2-space-2) var(--c45-v2-space-4); background: var(--c45-v2-neutral-50); border-bottom: 1px solid var(--c45-v2-border-default); font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); text-align: left; white-space: nowrap; }
+.aw-table td { padding: var(--c45-v2-space-3) var(--c45-v2-space-4); border-bottom: 1px solid var(--c45-v2-border-default); font-size: var(--sh-fs-md); line-height: 22px; font-weight: 500; color: var(--c45-v2-text-primary); white-space: nowrap; }
+.aw-table tbody tr:last-child td { border-bottom: 0; }
+.aw-table .is-num { text-align: right; }
+.aw-table .aw-table__name { width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.aw-table tr.is-open { cursor: pointer; }
+.aw-table tr.is-open:hover td { background: var(--c45-v2-primary-50); }
+.aw-table tr.is-open .aw-table__name { color: var(--c45-v2-text-brand); }
+.aw-table .aw-table__go { width: 40px; padding-left: 0; padding-right: var(--c45-v2-space-3); color: var(--c45-v2-text-muted); font-size: 16px; text-align: right; }

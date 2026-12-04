@@ -65,17 +65,22 @@ test('bảng: lưới khi khung bảng ≥ 600, thẻ khi hẹp; bỏ bảng r�
   assert.equal(drawable({ columns: [{}], rows: [] }), false);
   assert.match(render('answer', 'forecast', 'iphone'), /class="ai-card is-open"/);
   assert.doesNotMatch(render('answer', 'forecast', 'iphone'), /class="ai-table"/);
-  assert.match(render('answer', 'forecast', 'web'), /class="ai-table"/);
-  assert.doesNotMatch(render('answer', 'empty-table', 'web'), /ai-result/);
+  assert.match(render('answer', 'forecast', 'web'), /class="aw-table"/);
+  assert.equal((render('answer', 'stock-mixed', 'web').match(/<tr class="is-open">/g) || []).length, 2);
+  assert.doesNotMatch(render('answer', 'empty-table', 'web'), /aw-table-block/);
 });
 
 test('Thử lại chỉ ở tin lỗi cuối; hết lượt khoá ô nhập', () => {
   assert.equal((render('problem', 'error', 'iphone').match(/Thử lại/g) || []).length, 1);
   assert.doesNotMatch(render('problem', 'error-earlier', 'iphone'), /Thử lại/);
   assert.doesNotMatch(render('problem', 'slow', 'iphone'), />Thử lại</);
-  const limit = render('problem', 'limit', 'web');
+  const limit = render('problem', 'limit', 'iphone');
   assert.match(limit, /placeholder="Đã hết lượt hôm nay" maxlength="500" disabled/);
   assert.match(limit, /Còn 0 câu hỏi hôm nay\./);
+  // web (ask-web.js): textarea khoá, nút gửi tắt
+  const limitWeb = render('problem', 'limit', 'web');
+  assert.match(limitWeb, /<textarea[^>]*placeholder="Đã hết lượt hôm nay"[^>]* disabled>/);
+  assert.match(limitWeb, /Còn 0 câu hỏi hôm nay\./);
 });
 
 test('mọi ca vẽ được ở cả hai khổ, ngoài khung', () => {

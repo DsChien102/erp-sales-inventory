@@ -25,6 +25,7 @@ Ca trần không bấm được gì: gửi câu hỏi, gợi ý, Thử lại, m�
 | Tệp | Vai trò |
 |---|---|
 | `app/ask.js` | Màn `/ask` (`askPage`) + hàm thuần đối chiếu Dart: `formatCell`, `isNumeric`, `openLocation`, `drawable`, `replyTone`, `showRemaining`, `isLocked`, `remainingOf`, `tableWidth` |
+| `app/ask-web.js`, `styles/ask-web.css` | **Bản web (≥ 1024) chốt 2026-12-03 qua Impeccable Live**: vẫn ngoài khung (app bar + ←); tin trợ lý có biểu tượng + nhãn "Mosaic Retail", lời chào là tin đầu; tin hỏi tối đa 80% cột; chờ có 3 chấm động; dải nhập hết bề ngang (gạch trên) với câu gợi ý ngay trên ô nhập (chỉ khi màn trống), ô nhập nhiều dòng + bộ đếm N/500; bảng kết quả là khối riêng dưới bong bóng chữ (tiêu đề đầu khối, đầu cột chữ thường, cột đầu giãn + xuống dòng, › ở dòng mở được). `main.js` rẽ nhánh theo `width >= DESKTOP`; iPhone vẫn là `askPage` (y nguyên Flutter) |
 | `app/ds.js` | Widget DS. `esc`, `icon`, `button`, `input`, `appBar` chép từ Theme 8 (`theme-08/app/ds.js`, đổi `t8-` → `ai-`); thêm `iconButton` (VButton.icon) và `table` (VTable) |
 | `app/data.js` | Câu cố định của Edge Function; 4 bảng mẫu (dự báo nhập hàng, doanh thu theo sản phẩm, đơn bán, tồn kho); các câu trả lời theo trạng thái |
 | `app/cases.js` | Nhóm, màn, ca, kèm điều cần nhìn của từng ca |

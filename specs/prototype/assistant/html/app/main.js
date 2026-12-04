@@ -1,9 +1,10 @@
 // Prototype Tích hợp AI — 10-8. Không có ?screen= → trang xem (viewer.js); có → vẽ đúng một ca (URL chụp ảnh).
 // Vẽ y nguyên Flutter hiện tại (không thiết kế lại) để người dùng rà bằng impeccable. Nguồn Dart ghi ở đầu app/ask.js.
 // Khung: /ask là GoRoute cấp gốc (app_router.dart), NGOÀI ShellRoute(StoreShell) → không thanh bên / thanh dưới; shared/shell.js insideShell('/ask') = false.
-import { DEVICE, renderShell } from '../shared/shell.js';
+import { DESKTOP, DEVICE, renderShell } from '../shared/shell.js';
 import { SCREENS } from './cases.js';
 import { askPage } from './ask.js';
+import { askWebPage } from './ask-web.js';
 import { Q, R } from './data.js';
 
 const user = (text) => ({ kind: 'user', text });
@@ -60,7 +61,7 @@ export function caseView(screen, state, device) {
 }
 
 export function renderView(v) {
-  return renderShell({ device: v.device, width: v.width, height: v.height, location: v.location, orgName: 'Mosaic Retail Demo' }, askPage(v));
+  return renderShell({ device: v.device, width: v.width, height: v.height, location: v.location, orgName: 'Mosaic Retail Demo' }, v.width >= DESKTOP ? askWebPage(v) : askPage(v));
 }
 
 export function render(screen, state, device) {
