@@ -11,7 +11,7 @@
 // Nhánh "khách được hưởng" dựng theo prototype Theme 6 `app/sg13.js` (thiết kế TH-06); ở đây vẽ theo Flutter.
 // Key Dart: "sg11" = lập phiếu, "sg12" = quyết toán (đánh số cũ); TH-05 / CHECKLIST: SG-12, SG-13.
 import {
-  appBar, banner, bottomSheet, button, buttonLg, esc, gap, icon, scaffold, segmented, skeleton,
+  appBar, banner, bottomSheet, button, buttonLg, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, scaffold, segmented, skeleton,
 } from './ds.js';
 import { money } from './data.js';
 import { qrCard } from './checkout.js';
@@ -105,10 +105,12 @@ const CREATE = {
 };
 export const CREATE_STATES = ['loading', ...Object.keys(CREATE), 'blocked', 'error'];
 
-/** _MessagePanel: ⚠ đỏ + khe 4 + tiêu đề H4 bold; khe 8; câu bodyDefault xám (+ khe 4); [khe 16 + "Tải lại" secondary đầy ngang]. Không có thanh dưới. */
-const messagePanel = (title, messages, { retry = 'Tải lại', warn = true } = {}) => `<div class="t5-rscroll"><div class="t5-msgpanel">
-  <div class="t5-row t5-row--4">${warn ? `<i class="t5-msgpanel__ic">${icon('alert')}</i>` : ''}<b class="t5-msgpanel__t">${esc(title)}</b></div>${gap(8)}
-  ${messages.map((m) => `<p class="t5-body2">${esc(m)}</p>${gap(4)}`).join('')}${retry ? `${gap(16)}${button(retry, { variant: 'secondary', full: true })}` : ''}</div></div>`;
+/** Thông báo chặn / lỗi (2026-12-04 soát iPhone: theo VEmptyState giữa màn như các màn khác — icon ô màu, tiêu đề, mô tả, nút viền). */
+const messagePanel = (title, messages, { retry = 'Tải lại', tone = 'warning' } = {}) => emptyState({
+  tone, cls: tone === 'warning' ? 't5-empty--twarning' : '',
+  header: [emptyMedia(tone === 'warning' ? 'lock' : 'alert'), emptyTitle(title), emptyDesc(messages.join(' '))],
+  content: retry ? `${gap(8)}${button(retry, { variant: 'secondary' })}` : '',
+});
 
 /**
  * SG-12 iPhone (chốt Impeccable Live 2026-12-04, phương án 1 "thanh tóm tắt ở đáy", bản gọn): app bar ← "Đổi/trả hàng"; "**DH-000130** · khách";
@@ -120,7 +122,7 @@ export function createPage(state, v) {
   const page = (body) => scaffold({ appbar: appBar('Đổi/trả hàng', { back: true }), body, placeWidth: v.width, windowWidth: v.width });
   if (state === 'loading') return page('<div class="t5-center"><span class="t5-spin t5-spin--material"></span></div>');
   if (state === 'blocked') return page(messagePanel('Không thể đổi/trả đơn DH-000130', ['Đơn đang có phiếu đổi/trả chưa hoàn tất.']));
-  if (state === 'error') return page(messagePanel('Không thể tải phiên đổi/trả', ['Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.']));
+  if (state === 'error') return page(messagePanel('Không thể tải phiên đổi/trả', ['Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.'], { retry: 'Thử lại', tone: 'danger' }));
   const c = CREATE[state] || CREATE.empty;
   const off = !!c.saving;
   const returns = RETURNABLE.map((l) => ({ ...l, qty: c.qty[l.id] || 0 }));
@@ -229,31 +231,57 @@ export function entitledBody(c, plan) {
 }
 
 /**
- * SG-13 iPhone (chốt Impeccable Live 2026-12-04, phương án 2 "biên lai", bản gọn): app bar ← "Quyết toán đổi/trả" (mờ khi đang xử lý); "**DH-…** · khách";
- * [banner giá đổi vàng + "Tải lại"]; biên lai: Giá trị hàng đổi / Giá trị hàng trả (−), gạch đứt, "Phải thu thêm" 18 vàng (không chênh lệch: "Chênh lệch 0đ" + câu);
+ * Nhánh "Khách được hưởng" iPhone (chốt Impeccable Live 2026-12-04, "nối tiếp kết quả đi đầu"): khối giữa icon ví xanh + "Khách được hưởng" + số 32 xanh;
+ * 2 dòng Giá trị hàng đổi / hàng trả (−); thẻ "Hoàn tiền" (chỉ hoàn) hoặc "Phân bổ" (có giảm nợ / cấn trừ): dòng từng phần (chấm màu khi > 1 phần),
+ * hoàn > 0 thì "Phương thức hoàn" + nút gạt Tiền mặt | Chuyển khoản; [CẤN TRỪ VÀO ĐƠN KHÁC: thẻ trắng các đơn]. Web vẫn dùng entitledBody.
+ */
+export function entitledMobile(c, plan) {
+  const kv = (l, val, cls = '', dot = '') => `<div class="t5sq-kv ${cls}"><span>${dot ? `<i class="t5-flow__dot t5-flow__dot--${dot}"></i>` : ''}${esc(l)}</span><b>${esc(val)}</b></div>`;
+  const parts = [['own', 'Giảm nợ đơn này', plan.reduceOwnDebt], ['offset', 'Cấn trừ vào đơn khác', plan.showOffsetBlock ? plan.offsetTotal : 0], ['refund', 'Hoàn cho khách', plan.refund]]
+    .filter(([k, , val]) => val > 0 || (k === 'offset' && plan.showOffsetBlock) || (k === 'refund' && plan.reduceOwnDebt === 0 && !plan.showOffsetBlock));
+  const multi = parts.length > 1;
+  const rows = parts.map(([k, l, val]) => kv(l, money(val), 't5sq-part', multi ? k : '')).join('');
+  const method = plan.refund > 0 ? `<div class="t5sq-f"><span class="t5sq-l">Phương thức hoàn</span><div class="t5sq-seg" role="radiogroup"><span class="is-on">Tiền mặt</span><span>Chuyển khoản</span></div></div>` : '';
+  const offsetRow = (cd) => {
+    const share = plan.offsets.find((o) => o.id === cd.id).amount;
+    const on = (c.selected || []).includes(cd.id);
+    const due = orderDueLabel(cd);
+    return `<div class="t5-offrow" role="checkbox" aria-checked="${on}"><span class="t5-offrow__chk"><span class="t5-check__box${on ? ' is-on' : ''}">${on ? icon('check') : ''}</span></span><i class="t5-gap-h8"></i>
+      <span class="t5-offrow__t"><b>${esc(`${cd.code} · còn nợ ${money(cd.outstanding)}`)}</b><span class="t5-row"><span class="t5-grow t5-due t5-due--${due.kind}">${due.kind === 'overdue' ? icon('alert') : ''}${esc(due.text)}</span><b class="t5-offrow__amt${share === 0 ? ' is-zero' : ''}">Trừ ${esc(formatVndBare(share))}</b></span></span></div>`;
+  };
+  return `<section class="t5sq-hero is-ok"><span class="t5sq-hero__ic">${icon('wallet')}</span><p class="t5sq-hero__l">Khách được hưởng</p><b class="t5sq-hero__amt">${esc(money(c.entitled))}</b></section>
+    <div class="t5sq-rows">${kv('Giá trị hàng đổi', money(c.exc))}${kv('Giá trị hàng trả', `−${money(c.ret)}`)}</div>
+    <p class="t5sq-cap">${parts.length === 1 && parts[0][0] === 'refund' ? 'Hoàn tiền' : 'Phân bổ'}</p><div class="t5sq-form">${rows}${method}</div>
+    ${plan.showOffsetBlock ? `<p class="t5sq-cap">Cấn trừ vào đơn khác</p><p class="t5sq-hint">Trừ vào nợ đơn khác của khách thay vì hoàn tiền.</p><div class="t5sq-offs">${c.candidates.map(offsetRow).join('')}</div>` : ''}`;
+}
+
+/**
+ * SG-13 iPhone (chốt Impeccable Live 2026-12-04, lần 2 "kết quả đi đầu"): app bar ← "Quyết toán đổi/trả" (mờ khi đang xử lý); "**DH-…** · khách";
+ * [banner giá đổi vàng + "Tải lại"]; khối kết quả giữa: icon tròn 44 + nhãn + số 32 ("Phải thu thêm" vàng, icon tiền; không chênh lệch: ✓ xanh "Chênh lệch 0đ" + câu);
+ * dưới khối: hai dòng Giá trị hàng đổi / Giá trị hàng trả (−);
  * "Thu tiền": thẻ = nút gạt Tiền mặt | Chuyển khoản, ô "Khách thanh toán ngay" 48 (khách lẻ: mờ + "Thu đủ, không phát sinh công nợ."),
- * [CK: khung QR như SG-06], "Công nợ phát sinh" (> 0 vàng) + [ô "Ngày hẹn thanh toán *" 44]. Thanh đáy: "Phải thu thêm" ± số | "Xác nhận đổi/trả" 44.
- * Nhánh "Khách được hưởng" (TH-06) giữ nội dung entitledBody, đặt trong khung mới; thanh đáy chỉ có nút.
+ * [CK: khung QR như SG-06], "Công nợ phát sinh" (> 0 vàng) + [ô "Ngày hẹn thanh toán *" 44]. Thanh đáy: chỉ nút "Xác nhận đổi/trả" 48 rộng hết (số đã ở khối kết quả).
+ * Nhánh "Khách được hưởng" (TH-06): entitledMobile.
  */
 export function settlePage(state, v) {
   const appbar = (off) => appBar('Quyết toán đổi/trả', { leading: `<button type="button" class="t5-appbar__back"${off ? ' disabled' : ''} aria-label="Quay lại">${icon('chevronLeft')}</button>` });
   const page = (body) => scaffold({ appbar: appbar(false), body, placeWidth: v.width, windowWidth: v.width });
   if (state === 'loading') return page('<div class="t5-center"><span class="t5-spin t5-spin--material"></span></div>');
-  if (state === 'blocked') return page(messagePanel('Không thể quyết toán', ['Đơn đang có phiếu đổi/trả chưa hoàn tất.'], { retry: '', warn: false }));
-  if (state === 'error') return page(messagePanel('Không tải được quyết toán', ['Không quyết toán được phiếu đổi/trả. Vui lòng thử lại.'], { retry: 'Thử lại', warn: false }));
+  if (state === 'blocked') return page(messagePanel('Không thể quyết toán', ['Đơn đang có phiếu đổi/trả chưa hoàn tất.'], { retry: '' }));
+  if (state === 'error') return page(messagePanel('Không tải được quyết toán', ['Không quyết toán được phiếu đổi/trả. Vui lòng thử lại.'], { retry: 'Thử lại', tone: 'danger' }));
   const c = SETTLE[state] || SETTLE.collect;
   const plan = settlePlan(c);
   const kv = (l, val, cls = '') => `<div class="t5sq-kv ${cls}"><span>${esc(l)}</span><b>${esc(val)}</b></div>`;
   let body;
-  let sum = '';
-  if (plan) body = `<div class="t5sq-ent">${entitledBody(c, plan)}</div>`;
+  if (plan) body = entitledMobile(c, plan);
   else {
     const zero = c.kind === 'zero';
-    const rcpt = `<div class="t5sq-rcpt">${kv('Giá trị hàng đổi', money(c.exc))}${kv('Giá trị hàng trả', `−${money(c.ret)}`)}<hr>
-      ${zero ? kv('Chênh lệch', money(0), 't5sq-tot is-zero') : kv('Phải thu thêm', money(c.collect), 't5sq-tot')}</div>`;
+    const hero = `<section class="t5sq-hero${zero ? '' : ' is-warn'}"><span class="t5sq-hero__ic">${icon(zero ? 'check' : 'banknoteArrowDown')}</span>
+      <p class="t5sq-hero__l">${zero ? 'Chênh lệch' : 'Phải thu thêm'}</p><b class="t5sq-hero__amt">${esc(money(zero ? 0 : c.collect))}</b>
+      ${zero ? '<p class="t5sq-hero__n">Không cần thu thêm, hoàn tiền hoặc ghi nhận công nợ.</p>' : ''}</section>
+      <div class="t5sq-rows">${kv('Giá trị hàng đổi', money(c.exc))}${kv('Giá trị hàng trả', `−${money(c.ret)}`)}</div>`;
     let form = '';
-    if (zero) form = `<p class="t5sq-note">Không cần thu thêm, hoàn tiền hoặc ghi nhận công nợ.</p>`;
-    else {
+    if (!zero) {
       const outstanding = Math.max(0, c.collect - c.settled);
       const bank = c.method === 'bank';
       const due = outstanding > 0 ? `<label class="t5sq-f"><span class="t5sq-l">Ngày hẹn thanh toán <i>*</i></span><button type="button" class="t5sq-date${c.due ? ' has-value' : ''}">${icon('calendar')}<span>${esc(c.due || 'Chọn ngày hẹn')}</span></button></label>` : '';
@@ -263,14 +291,14 @@ export function settlePage(state, v) {
         ${bank ? `<div class="t5sq-qr">${qrCard({ bank: c.settled, customer: { phone: '0912345678' } })}</div>` : ''}
         ${kv('Công nợ phát sinh', money(outstanding), outstanding > 0 ? 'is-warn' : '')}${due}</div>`;
     }
-    body = `${c.banner ? `<div class="t5sq-banner">${banner('warning', c.banner, '', { trailing: button('Tải lại', { variant: 'secondary', size: 'small' }) })}</div>` : ''}${rcpt}${form}`;
-    sum = `<span class="t5sq-sum"><small>${zero ? 'Không chênh lệch' : 'Phải thu thêm'}</small><b class="${zero ? '' : 'is-warn'}">${esc(money(zero ? 0 : c.collect))}</b></span>`;
+    body = `${c.banner ? `<div class="t5sq-banner">${banner('warning', c.banner, '', { trailing: button('Tải lại', { variant: 'secondary', size: 'small' }) })}</div>` : ''}${hero}${form}`;
   }
   const outstanding = c.kind === 'collect' ? Math.max(0, c.collect - c.settled) : 0;
   const canConfirm = !(outstanding > 0 && !c.due) && !c.confirming;
-  const ctx = c.walkIn ? '<b>DH-000127</b> · Khách lẻ' : plan ? '' : '<b>DH-000130</b> · Nguyễn Văn Hùng';
+  const [code, who] = (c.walkIn ? 'DH-000127 · Khách lẻ' : c.order || 'DH-000130 · Nguyễn Văn Hùng').split(' · ');
+  const ctx = `<b>${esc(code)}</b> · ${esc(who)}`;
   return `<div class="t5-page t5sq">${appbar(!!c.confirming)}<div class="t5sq-scroll">${ctx ? `<div class="t5sq-ctx">${ctx}</div>` : ''}${body}</div>
-    <footer class="t5sq-foot">${sum}<button type="button" class="t5-btn t5-btn--primary t5sq-go"${canConfirm ? '' : ' disabled'}><span>${c.confirming ? 'Đang xử lý...' : 'Xác nhận đổi/trả'}</span></button></footer></div>`;
+    <footer class="t5sq-foot"><button type="button" class="t5-btn t5-btn--primary t5sq-go"${canConfirm ? '' : ' disabled'}><span>${c.confirming ? 'Đang xử lý...' : 'Xác nhận đổi/trả'}</span></button></footer></div>`;
 }
 
 /** Thanh dưới SG-13 = 16 + [22 + 8] + 52 + 16 + 1 (+ 34 iPhone); dùng đặt toast nếu cần. */
@@ -283,7 +311,7 @@ export function confirmSheet(kind = 'collect') {
   let text;
   if (kind === 'offset') {
     const plan = settlePlan(SETTLE['refund-offset']);
-    text = `<ul class="t5-bullets">${entitledLines(plan).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
+    text = `<ul class="t5-bullets">${entitledLines(plan).map((l) => `<li>${esc(l.replace(/ ₫/g, 'đ'))}</li>`).join('')}</ul>`; // iPhone: "60.000đ" như mọi chỗ khác
   } else {
     text = `<p class="t5-body2">${esc(confirmationMessage({ collect: 23000 }))}</p>`;
   }

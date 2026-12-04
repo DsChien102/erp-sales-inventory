@@ -103,8 +103,8 @@ export function searchMenu(kind) {
   if (kind === 'results') inner = PRODUCTS.map((p) => `<div class="t5-menu__item">${suggestion(p)}</div>`).join('<hr class="t5-divider">');
   if (kind === 'empty') inner = `<div class="t5-menu__pad">${emptyState({ header: [emptyMedia('search'), emptyTitle('Không tìm thấy sản phẩm'), emptyDesc('Thử tên, SKU hoặc barcode khác.')], fill: false, cls: 't5-empty--p8' })}</div>`;
   if (kind === 'error') {
-    // Mô tả = error.toString() của lỗi tìm (chuỗi thô của exception), không phải câu cố định.
-    inner = `<div class="t5-menu__pad">${emptyState({ header: [emptyMedia('alert'), emptyTitle('Không thể tìm sản phẩm'), emptyDesc('SalesExternalOperationException: Không thể tải sản phẩm. Vui lòng thử lại.')], tone: 'danger', fill: false, cls: 't5-empty--p8', content: `${gap(8)}<button type="button" class="t5-btn t5-btn--tertiary">${icon('refresh')}<span>Thử lại</span></button>` })}</div>`;
+    // 2026-12-04 soát iPhone: bỏ chuỗi thô của exception — câu thân thiện cố định.
+    inner = `<div class="t5-menu__pad">${emptyState({ header: [emptyMedia('alert'), emptyTitle('Không thể tìm sản phẩm'), emptyDesc('Không tải được danh sách sản phẩm. Vui lòng thử lại.')], tone: 'danger', fill: false, cls: 't5-empty--p8', content: `${gap(8)}<button type="button" class="t5-btn t5-btn--tertiary">${icon('refresh')}<span>Thử lại</span></button>` })}</div>`;
   }
   return `<div class="t5-menu${kind === 'results' ? ' t5-menu--scroll' : ''}">${inner}</div>`;
 }
@@ -173,7 +173,8 @@ function summaryBar(st, t) {
  */
 export function composePage(state, v, { toastHtml = '' } = {}) {
   if (state === 'loading') {
-    return scaffold({ appbar: appBar('Tạo đơn hàng', { back: true }), body: '<div class="t5-center"><span class="t5-spin t5-spin--material"></span></div>', placeWidth: v.width, windowWidth: v.width });
+    // 2026-12-04 soát iPhone: giữ hàng ‹ + tiêu đề lớn như mọi ca SG-02 (không đổi sang thanh tiêu đề nhỏ khi đang tải).
+    return `<div class="t5-page t5cm"><div class="t5cm-nav"><button type="button" class="t5-appbar__back" aria-label="Quay lại">${icon('chevronLeft')}</button></div><div class="t5cm-bar"><h1>Tạo đơn hàng</h1></div><div class="t5-center"><span class="t5-spin t5-spin--material"></span></div></div>`;
   }
   const st = composeState(state);
   const t = totals(st.lines);
@@ -181,7 +182,8 @@ export function composePage(state, v, { toastHtml = '' } = {}) {
   const mid = st.lines.length === 0
     ? `<div class="t5cm-mid t5cm-mid--empty"><div class="t5cm-empty"><span class="t5cm-eic">${icon('package')}</span><b>Chưa có sản phẩm trong đơn</b><span>Tìm hoặc quét mã để thêm sản phẩm.</span></div></div>`
     : `<div class="t5cm-mid"><div class="t5cm-lines">${st.lines.map((l, i) => lineRow(l, { open: st.swipe && i === 1 })).join('<hr class="t5-divider">')}</div>${summaryCard(t)}</div>`;
-  return `<div class="t5-page t5cm">
+  // 2026-12-04 soát iPhone: đang mở menu tìm → làm mờ danh sách bên dưới để menu nổi rõ, không lẫn chữ dòng hàng.
+  return `<div class="t5-page t5cm${st.search && st.search !== 'loading' ? ' t5cm--searching' : ''}">
     <div class="t5cm-nav"><button type="button" class="t5-appbar__back" aria-label="Quay lại">${icon('chevronLeft')}</button>${count}</div>
     <div class="t5cm-bar"><h1>Tạo đơn hàng</h1></div>
     <div class="t5cm-band">${customerRow(st.customer)}

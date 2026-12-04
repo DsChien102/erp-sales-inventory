@@ -168,7 +168,8 @@ export function receiptPreviewPage(state, v) {
   const d = receiptDoc(state);
   const bar = (sub) => `<header class="t5rp-bar"><button type="button" class="t5-appbar__back" aria-label="Quay lại">${icon('chevronLeft')}</button><span class="t5rp-t"><b>Phiếu bán hàng</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></header>`;
   if (state === 'invalid') {
-    return `<div class="t5-page t5rp">${bar('')}<div class="t5-center"><p class="t5-bodyp">Thiếu dữ liệu phiếu bán hàng hợp lệ để xem trước.</p></div></div>`;
+    // 2026-12-04 soát iPhone: VEmptyState giữa màn thay câu trơn.
+    return `<div class="t5-page t5rp">${bar('')}${emptyState({ header: [emptyMedia('fileText'), emptyTitle('Không xem trước được phiếu'), emptyDesc('Thiếu dữ liệu phiếu bán hàng hợp lệ.')], content: `${gap(8)}${button('Quay lại', { variant: 'secondary' })}` })}</div>`;
   }
   const busy = state === 'loading';
   let body;

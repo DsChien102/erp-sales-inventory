@@ -72,11 +72,11 @@ function listBody(state, st) {
     });
   }
   if (state === 'blocked') {
-    return emptyState({ header: [emptyMedia('lock'), emptyTitle('Không thể mở đơn nháp'), emptyDesc('Anh/chị không có quyền truy cập khu vực bán hàng.')] });
+    return emptyState({ tone: 'warning', cls: 't5-empty--twarning', header: [emptyMedia('lock'), emptyTitle('Không thể mở đơn nháp'), emptyDesc('Anh/chị không có quyền truy cập khu vực bán hàng.')] }); // 2026-12-04: tông cảnh báo như các ca không có quyền khác
   }
   if (state === 'empty') {
-    // onRetry không được truyền → nút "Tải lại" luôn mờ (không bấm được).
-    return boxedEmpty({ media: 'info', title: 'Chưa có đơn nháp', desc: 'Các đơn được lưu nháp sẽ xuất hiện tại đây.', action: button('Tải lại', { variant: 'tertiary', disabled: true }) });
+    // 2026-12-04 soát iPhone: bỏ nút "Tải lại" luôn mờ (trông như hỏng) — danh sách trống không cần tải lại.
+    return boxedEmpty({ media: 'info', title: 'Chưa có đơn nháp', desc: 'Các đơn được lưu nháp sẽ xuất hiện tại đây.' });
   }
   if (state === 'no-result') {
     return boxedEmpty({ media: 'search', title: 'Không tìm thấy đơn nháp', desc: `Không có đơn nháp phù hợp với '${st.query}'.`, action: button('Xóa tìm kiếm', { variant: 'tertiary' }) });

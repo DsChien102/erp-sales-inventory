@@ -6,7 +6,7 @@
 //   sales_return_exchange_source_order_card, sales_return_exchange_detail_lines_section, sales_return_exchange_detail_summary_card,
 //   sales_order_return_slip_sheet}.dart, support/sales_slip_pdf_generator.dart; logic/sales_return_exchange_detail_cubit.dart.
 // Key Dart: "sg13" cho cả ba màn (đánh số cũ); TH-05 / CHECKLIST: SG-14, SG-15, SG-16.
-import { appBar, badge, button, buttonLg, esc, gap, icon, iconBox, scaffold, toast } from './ds.js';
+import { appBar, badge, button, buttonLg, esc, gap, icon, scaffold, toast } from './ds.js';
 import { money } from './data.js';
 import { EXCHANGE_PRODUCT } from './returns.js';
 
@@ -88,19 +88,22 @@ export function settlementRows(p) {
 
 // ---------------------------------------------------------------- SG-14
 
-/** SalesReturnResultActionBar (trong THÂN, không phải bottomBar; SafeArea + đệm 16, gạch trên): [“Xem công nợ của khách” secondary large] + "Về trang chủ" | "Xem chi tiết đơn" large. */
-const resultBar = (receivable) => `<div class="t5-rbar">${receivable ? `${buttonLg('Xem công nợ của khách', { variant: 'secondary', full: true })}${gap(8)}` : ''}<div class="t5-row">${buttonLg('Về trang chủ', { variant: 'secondary', full: true })}${buttonLg('Xem chi tiết đơn', { full: true })}</div></div>`;
-
 const RESULT = { collect: 'collect', refund: 'refund', offset: 'offset', processing: 'processing' };
 export const RESULT_STATES = [...Object.keys(RESULT), 'loading', 'failure', 'not-found', 'pending'];
 
+/** Thanh đáy iPhone: "Về trang chủ" (viền xanh) | "Xem chi tiết đơn" (xanh), 48, tỉ lệ 1 : 1.6 — như Kết quả bán hàng (.t5rs-foot). */
+const resultFoot = () => `<footer class="t5rs-foot">${button('Về trang chủ', { variant: 'secondary', full: true, cls: 't5-btn--sec-success' })}${button('Xem chi tiết đơn', { full: true })}</footer>`;
+
 /**
- * VPageScaffold "Kết quả đổi/trả" (← về đầu ngăn xếp). Thân = Column[cuộn đệm 16: thẻ trạng thái (giữa: icon 40, tiêu đề H4 bold, "Phiếu #…" w600,
- * "dd/MM/yyyy · HH:mm", "Xem phiếu đổi/trả" link) · khe 16 · thẻ khách · khe 16 · "Tóm tắt đổi/trả" · khe 16 · "Quyết toán phiếu"; thanh nút].
+ * SG-14 iPhone (chốt Impeccable Live 2026-12-04, "giống Kết quả bán hàng"): app bar ← "Kết quả đổi/trả"; dải trạng thái (✓ xanh "Đã hoàn tất đổi/trả" /
+ * ⟲ vàng "Đang xử lý đổi/trả") + "DT-… · ngày · giờ"; khung biên lai: khách (chữ đầu + tên / SĐT), gạch đứt, Giá trị hàng trả / hàng đổi, "Chênh lệch" đậm,
+ * gạch đứt, [Cấn trừ vào DH-…], "Thu thêm từ khách" / "Hoàn cho khách" / "Thu/hoàn tiền: Không phát sinh", "Công nợ" (Ghi nợ / Giảm nợ / Không phát sinh);
+ * [cấn trừ: hàng "Công nợ của khách" ›]; "Phiếu đổi/trả" + "Xem phiếu", hai ô In phiếu / Gửi phiếu. Thanh đáy như Kết quả bán hàng.
+ * Lỗi / không tìm thấy / đồng bộ: khối giữa + "Thử lại", thanh đáy vẫn có; đang tải: chỉ vòng quay, không nút.
  */
 export function resultPage(state, v) {
-  const page = (body) => scaffold({ appbar: appBar('Kết quả đổi/trả', { back: true }), body, placeWidth: v.width, windowWidth: v.width });
-  if (state === 'loading') return page('<div class="t5-center"><span class="t5-spin t5-spin--material"></span></div>');
+  const page = (body, foot = true) => `<div class="t5-page t5rs">${appBar('Kết quả đổi/trả', { back: true })}<div class="t5rs-body">${body}</div>${foot ? resultFoot() : ''}</div>`;
+  if (state === 'loading') return page('<div class="t5-center"><span class="t5-spin t5-spin--material"></span></div>', false);
   const MSG = {
     failure: ['Không tải được kết quả đổi/trả', 'Không tải được chi tiết phiếu.'],
     'not-found': ['Không tìm thấy phiếu đổi/trả', 'Phiếu không tồn tại.'],
@@ -108,23 +111,28 @@ export function resultPage(state, v) {
   };
   if (MSG[state]) {
     const [t, m] = MSG[state];
-    return page(`<div class="t5-rcol"><div class="t5-rscroll"><div class="t5-pad16"><b class="t5-msgpanel__t">${esc(t)}</b>${gap(8)}<p class="t5-body2">${esc(m)}</p>${gap(16)}${button('Thử lại', { variant: 'secondary', full: true })}</div></div>${resultBar(false)}</div>`);
+    return page(`<div class="t5rs-msg"><b>${esc(t)}</b><p>${esc(m)}</p>${state === 'not-found' ? '' : button('Thử lại', { variant: 'secondary' })}</div>`);
   }
   const s = SLIPS[RESULT[state] || 'collect'];
   const st = STATUS[s.status];
+  const p = s.plan;
   const { ret, exc } = valueOf(s);
-  const lines = resultSettlementLines(s.plan);
-  const body = `<div class="t5-rcol"><div class="t5-rscroll"><div class="t5-pad16">
-    <div class="t5-card t5-card--light t5-card--pad t5-rstat"><i class="t5-rstat__ic${st.ok ? '' : ' is-warn'}">${icon(st.icon)}</i>${gap(8)}<b class="t5-rstat__t">${esc(st.title)}</b>${gap(4)}
-      <p class="t5-w600 t5-tc">Phiếu #${esc(s.number)}</p>${gap(4)}<p class="t5-small t5-tc">${esc(s.atDot)}</p>${gap(8)}<button type="button" class="t5-btn t5-btn--link"><span>Xem phiếu đổi/trả</span></button></div>${gap(16)}
-    <div class="t5-card t5-card--light t5-card--pad"><p class="t5-bold">Nguyễn Văn Hùng</p>${gap(4)}<p class="t5-small">0912345678</p></div>${gap(16)}
-    <div class="t5-card t5-card--light t5-card--pad"><p class="t5-bold">Tóm tắt đổi/trả</p>${gap(8)}
-      <div class="t5-arow t5-arow--ink"><span>Giá trị hàng trả</span><b>${esc(money(ret))}</b></div>${gap(4)}<div class="t5-arow t5-arow--ink"><span>Giá trị hàng đổi</span><b>${esc(money(exc))}</b></div>${gap(8)}
-      <div class="t5-card--p12 t5-hlbox t5-hlbox--plain"><b>Chênh lệch</b><em>${esc(money(s.plan.net))}</em></div></div>${gap(16)}
-    <div class="t5-card t5-card--light t5-card--pad"><p class="t5-bold">Quyết toán phiếu</p>${gap(8)}<div class="t5-row t5-row--top"><i class="t5-settle__ic">${icon('wallet')}</i>
-      <span class="t5-grow">${lines.offsets.map((l) => `<p class="t5-bodyp">${esc(l)}</p>${gap(4)}`).join('')}<p class="t5-bodyp t5-text-warning">${esc(lines.pay)}</p>${gap(4)}<p class="t5-bodyp t5-text-warning">${esc(lines.debt)}</p></span></div></div>
-  </div></div>${resultBar(s.plan.offset > 0)}</div>`;
-  return page(body);
+  const line = (l, val, cls = '') => `<div class="t5rs-l${cls}"><span>${esc(l)}</span><b>${esc(val)}</b></div>`;
+  const pay = p.refund > 0 ? line('Hoàn cho khách', money(p.refund)) : p.collect > 0 ? line('Thu thêm từ khách', money(p.collect)) : line('Thu/hoàn tiền', 'Không phát sinh');
+  const debt = p.receivableCreate > 0 ? line('Ghi nợ khách', money(p.receivableCreate), ' is-warn')
+    : p.receivableReverse > 0 ? line('Giảm nợ khách', money(p.receivableReverse)) : line('Công nợ', 'Không phát sinh');
+  const offsets = p.offsets.filter((o) => o.amount > 0).map((o) => line(`Cấn trừ vào ${o.code}`, money(o.amount))).join('');
+  const tile = (ic, t, sub) => `<button type="button" class="t5rs-tile">${icon(ic)}<b>${t}</b><span>${sub}</span></button>`;
+  const receivable = p.offset > 0 ? `<div class="t5rs-grp"><button type="button" class="t5rs-row"><i class="t5rs-ic">${icon('wallet')}</i><span class="t5rs-t"><b>Xem công nợ của khách</b><span>Các đơn còn nợ của Nguyễn Văn Hùng</span></span><i class="t5rs-chev">${icon('chevronRight')}</i></button></div>` : '';
+  return page(`<div class="t5rs-scroll">
+    <div class="t5rs-ok${st.ok ? '' : ' is-warn'}"><span class="t5rs-okic">${icon(st.ok ? 'check' : st.icon)}</span><span class="t5rs-t"><b>${esc(st.title)}</b><span>${esc(`${s.number} · ${s.atDot}`)}</span></span></div>
+    <div class="t5rs-rcpt"><div class="t5rs-cust"><span class="t5rs-av">NH</span><span class="t5rs-t"><b>Nguyễn Văn Hùng</b><span>0912345678</span></span></div><hr>
+      ${line('Giá trị hàng trả', money(ret))}${line('Giá trị hàng đổi', money(exc))}${line('Chênh lệch', p.net < 0 ? `−${money(-p.net)}` : money(p.net), ' is-total')}<hr>
+      ${offsets}${pay}${debt}</div>
+    ${receivable}
+    <div class="t5rs-cap"><span>Phiếu đổi/trả</span><button type="button">Xem phiếu</button></div>
+    <div class="t5rs-tiles">${tile('printer', 'In phiếu', 'Phiếu đổi/trả')}${tile('share', 'Gửi phiếu', 'Qua ứng dụng khác')}</div>
+  </div>`);
 }
 
 // ---------------------------------------------------------------- SG-15
@@ -132,35 +140,35 @@ export function resultPage(state, v) {
 const DETAIL = { collect: 'collect', refund: 'refund' };
 export const RETURN_DETAIL_STATES = [...Object.keys(DETAIL), 'loading', 'error', 'toast-pdf'];
 
-/** _buildLineCard: VCard viền nhạt đệm 12: VIconBox 40 (box | store, nền surfaceAlt, bo 8) + khe 16 + [tên w600 / khe 4 / "1 Hộp × 125.000đ"] + khe 8 + thành tiền bold (không mono). */
-const lineCard = (l, ic) => `<div class="t5-card t5-card--light t5-card--p12 t5-row t5-row--16">${iconBox({ ic, size: 40, iconSize: 20, radius: 8, cls: 't5-ibox--alt' })}<span class="t5-grow"><p class="t5-w600">${esc(l.name)}</p>${gap(4)}<p class="t5-small">${esc(`${l.qty} ${l.unit} × ${money(l.price)}`)}</p></span><b class="t5-ltotal">${esc(money(l.total))}</b></div>`;
-
 /**
- * VPageScaffold "Chi tiết phiếu đổi/trả" (← về chi tiết đơn). Thân cuộn đệm 16: thẻ đầu (số phiếu H4 bold KHÔNG "#" | badge; "dd/MM/yyyy HH:mm"; tên; SĐT;
- * khối xanh "Khách trả thêm" / "Hoàn trả khách"), khe 16, thẻ đơn nguồn ("Đã trả một phần" cố định), khe 16, Hàng trả / Hàng đổi (thẻ rời, khe 4), khe 16, tóm tắt.
- * Thanh dưới "Thao tác ⌃" như SG-09.
+ * SG-15 iPhone (chốt Impeccable Live 2026-12-04, "số tiền đi đầu"): app bar ← "Chi tiết phiếu đổi/trả"; khối giữa: nhãn trạng thái, "Khách trả thêm" (số 32 vàng) /
+ * "Hoàn trả khách" (xanh) / "Không chênh lệch", "DT-… · ngày · giờ", hai ô Trả | Đổi (gạch đứt trên); "Hàng · N mặt hàng": một nhóm, nhãn Trả / Đổi trước tên;
+ * nhóm hàng bấm được: khách ›, "Đơn hàng nguồn DH-…" ›. Thanh đáy (thay sheet Thao tác): "Xem phiếu" (viền xanh) | "Chia sẻ phiếu" 48.
+ * Đang tải: vòng quay, không thanh đáy; lỗi: khối giữa + "Thử lại".
  */
+const rvFoot = () => `<footer class="t5dt-foot t5rv-foot">${button('Xem phiếu', { variant: 'secondary', full: true, cls: 't5-btn--sec-success' })}${button('Chia sẻ phiếu', { full: true })}</footer>`;
+
 export function returnDetailPage(state, v, { toastHtml = '' } = {}) {
-  const bar = `<button type="button" class="t5-btn t5-btn--primary t5-btn--full t5-btn--lg"><span>Thao tác</span><i class="t5-btn__trail">${icon('chevronUp')}</i></button>`;
-  const page = (body, bottomBar = '') => scaffold({ appbar: appBar('Chi tiết phiếu đổi/trả', { back: true }), body: body + toastHtml, bottomBar, placeWidth: v.width, windowWidth: v.width, cls: 't5-page--compose' });
-  if (state === 'loading') return page('<div class="t5-center"><span class="t5-spin t5-spin--material"></span></div>');
-  if (state === 'error') return page(`<div class="t5-pad16"><p class="t5-bodyp">Không tải được chi tiết phiếu.</p>${gap(16)}${button('Thử lại', { full: true })}</div>`);
+  const page = (body, foot = true) => `<div class="t5-page t5dt">${appBar('Chi tiết phiếu đổi/trả', { back: true })}${body}${foot ? rvFoot() : ''}${toastHtml}</div>`;
+  if (state === 'loading') return page('<div class="t5-center"><span class="t5-spin t5-spin--material"></span></div>', false);
+  if (state === 'error') return page(`<div class="t5rv-msg"><b>Không tải được chi tiết phiếu.</b>${button('Thử lại', { variant: 'secondary' })}</div>`, false);
   const s = SLIPS[DETAIL[state] || 'collect'];
   const st = STATUS[s.status];
   const { ret, exc } = valueOf(s);
   const [bl, ba] = detailBanner(s.plan);
-  const body = `<div class="t5-rscroll"><div class="t5-pad16">
-    <div class="t5-card t5-card--light t5-card--pad"><div class="t5-dhead"><b class="t5-h4b">${esc(s.number)}</b>${badge(st.label, { tone: st.tone })}</div>${gap(4)}<p class="t5-small">${esc(s.at)}</p>${gap(8)}
-      <p class="t5-bold">Nguyễn Văn Hùng</p>${gap(4)}<p class="t5-small">0912345678</p>${gap(16)}<div class="t5-card t5-card--p12 t5-hlbox"><b>${esc(bl)}</b><em>${esc(money(ba))}</em></div></div>${gap(16)}
-    <div class="t5-card t5-card--light t5-card--p12 t5-row t5-row--16" role="button">${iconBox({ ic: 'history', size: 36, iconSize: 18, radius: 8, cls: 't5-ibox--alt' })}<span class="t5-grow"><p class="t5-w600">Đơn hàng nguồn DH-000130</p>${gap(4)}<p class="t5-small">Đã trả một phần</p></span><i class="t5-entry__chev t5-entry__chev--sec">${icon('chevronRight')}</i></div>${gap(16)}
-    <p class="t5-bold">Hàng trả</p>${gap(4)}${s.returns.map((l) => `${lineCard(l, 'box')}${gap(4)}`).join('')}
-    ${s.exchanges.length ? `${gap(8)}<p class="t5-bold">Hàng đổi</p>${gap(4)}${s.exchanges.map((l) => `${lineCard(l, 'store')}${gap(4)}`).join('')}` : ''}${gap(16)}
-    <div class="t5-card t5-card--light t5-card--pad"><p class="t5-bold">Tóm tắt đổi/trả</p>${gap(16)}
-      <div class="t5-arow t5-arow--w500"><span>Giá trị hàng trả</span><b>${esc(money(ret))}</b></div>${gap(8)}<div class="t5-arow t5-arow--w500"><span>Giá trị hàng đổi</span><b>${esc(money(exc))}</b></div>${gap(16)}
-      <div class="t5-card t5-card--p12 t5-hlbox"><b>Chênh lệch</b><em>${esc(money(Math.abs(s.plan.net)))}</em></div></div>${gap(16)}</div></div>`;
-  return page(body, bar);
+  const tone = bl === 'Khách trả thêm' ? ' is-warn' : bl === 'Hoàn trả khách' ? ' is-ok' : '';
+  const chev = `<i class="t5dt-chev">${icon('chevronRight')}</i>`;
+  const prod = (l, k) => `<div class="t5dt-prod"><span class="t5dt-pt"><b><i class="t5rv-k${k === 'Đổi' ? ' is-ex' : ''}">${k}</i>${esc(l.name)}</b><span>${esc(`${l.qty} ${l.unit} × ${money(l.price)}`)}</span></span><em>${esc(money(l.total))}</em></div>`;
+  const lines = [...s.returns.map((l) => prod(l, 'Trả')), ...s.exchanges.map((l) => prod(l, 'Đổi'))];
+  return page(`<div class="t5dt-scroll">
+    <section class="t5rv-hero"><span class="t5dt-tag ${st.ok ? 'is-ok' : 'is-danger'}">${esc(st.label)}</span><span class="t5rv-l">${esc(bl)}</span><b class="t5rv-amt${tone}">${esc(money(ba))}</b>
+      <span class="t5rv-m">${esc(`${s.number} · ${s.atDot}`)}</span><span class="t5rv-split"><span>Trả <b>${esc(money(ret))}</b></span><span>Đổi <b>${esc(money(exc))}</b></span></span></section>
+    <p class="t5dt-cap">Hàng · ${lines.length} mặt hàng</p><div class="t5dt-grp t5rv-grp">${lines.join('')}</div>
+    <div class="t5dt-grp t5rv-grp t5rv-gap"><button type="button" class="t5dt-row"><span class="t5dt-av t5rv-av">NH</span><span class="t5dt-t"><b>Nguyễn Văn Hùng</b><span>0912345678</span></span>${chev}</button>
+      <button type="button" class="t5dt-row"><i class="t5dt-ic">${icon('receiptText')}</i><span class="t5dt-t"><b>Đơn hàng nguồn DH-000130</b><span>Đã trả một phần</span></span>${chev}</button></div>
+  </div>`);
 }
-export const returnDetailToast = (v) => toast('danger', 'Xuất PDF thất bại', 'Exception: Unable to load asset: "packages/c45_design_system/assets/fonts/ttf_Inter/Inter-Regular.ttf".', { bottom: 14 + 77 + (v.device === 'iphone' ? 34 : 0) });
+export const returnDetailToast = (v) => toast('danger', 'Xuất PDF thất bại', 'Không tạo được file PDF. Vui lòng thử lại.', { bottom: 14 + 69 + (v.device === 'iphone' ? 34 : 0) });
 
 // ---------------------------------------------------------------- SG-16 phiếu đổi/trả
 

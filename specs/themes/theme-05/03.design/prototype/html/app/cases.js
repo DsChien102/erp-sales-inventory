@@ -17,10 +17,10 @@ export const SCREENS = [
       ['all', 'Tất cả đơn nháp', 'Tab 2: dòng SĐT thêm " · Tạo bởi: Phạm Thu Hà". Người tạo có tên dạng SĐT ("0909123456") bị ẩn → nháp Khách lẻ cuối không biết ai tạo.'],
       ['search', 'Đang tìm', '"hùng" → nút × trong ô; không có dòng số kết quả.'],
       ['loading', 'Đang tải', '8 khung thẻ (vạch 160 / 72, 90 + 72, 120, 120 / 40) viền borderDefault; ô tìm và tab vẫn hiện.'],
-      ['empty', 'Chưa có nháp', 'Hộp trắng viền nhạt cao theo nội dung (không giữa màn): icon (i), "Chưa có đơn nháp", "Các đơn được lưu nháp sẽ xuất hiện tại đây.", nút chữ "Tải lại" **luôn mờ** (onRetry không được truyền). FAB vẫn là lối tạo đơn duy nhất.'],
+      ['empty', 'Chưa có nháp', 'Hộp trắng viền nhạt cao theo nội dung (không giữa màn): icon (i), "Chưa có đơn nháp", "Các đơn được lưu nháp sẽ xuất hiện tại đây.", nút chữ "Tải lại" **luôn mờ** (onRetry không được truyền). FAB vẫn là lối tạo đơn duy nhất. **iPhone (soát 2026-12-04):** bỏ nút "Tải lại" luôn mờ.'],
       ['no-result', 'Tìm không ra', '"Không tìm thấy đơn nháp" + "Không có đơn nháp phù hợp với \'xyz\'." (ngoặc đơn thẳng) + "Xóa tìm kiếm" xanh.'],
       ['error', 'Lỗi tải', 'Icon × đỏ trên nền đỏ nhạt, tiêu đề đỏ "Không thể tải đơn nháp", mô tả "Không thể tải danh sách đơn nháp" (lặp ý tiêu đề), "Thử lại" chữ đỏ. Ô tìm + tab vẫn hiện.'],
-      ['blocked', 'Không có quyền', 'Khoá giữa vùng tab (không hộp viền): "Không thể mở đơn nháp" + "Anh/chị không có quyền truy cập khu vực bán hàng." (xưng "Anh/chị", các màn khác "Bạn"). FAB "+" vẫn hiện.'],
+      ['blocked', 'Không có quyền', 'Khoá giữa vùng tab (không hộp viền): "Không thể mở đơn nháp" + "Anh/chị không có quyền truy cập khu vực bán hàng." (xưng "Anh/chị", các màn khác "Bạn"). FAB "+" vẫn hiện. **iPhone (soát 2026-12-04):** tông cảnh báo (ổ khoá + tiêu đề vàng) như các ca không có quyền khác.'],
       ['swipe', 'Vuốt để xoá', 'Thẻ đầu trượt trái 100: khe 8 + nút đỏ "Xóa" cao bằng thẻ. Đây là lối xoá duy nhất; web không có cử chỉ vuốt bằng chuột rõ ràng.'],
       ['more', 'Đang tải thêm', 'Cuộn tới cuối: vòng xoay Material 36 dưới thẻ cuối (iOS là vòng Cupertino).'],
       ['more-error', 'Lỗi tải thêm', 'TextButton icon ↻ 16 + "Không thể tải thêm đơn nháp · Thử lại" chữ 13 xanh, không phải VButton.'],
@@ -47,9 +47,9 @@ export const SCREENS = [
       ['note-open', 'Mở ghi chú', 'Chạm đầu thẻ: chevron xoay, mô tả ẩn, gạch + ô 3 dòng có bộ đếm "34/500". Thẻ bung ngay trên thanh dưới, chiếm chỗ danh sách.'],
       ['search-results', 'Gợi ý sản phẩm', 'Focus ô tìm (rỗng) là mở gợi ý mặc định: menu nổi viền borderStrong bo 12 bóng e1, **rộng cả hàng** (lấn dưới nút quét), tối đa 4 thẻ cao ~108, cuộn trong 350. Thẻ: ảnh 48, tên w700, "Amoxinject · Hộp", "125.000đ" … "Hộp" · **"42"** (tồn chỉ là con số, không nhãn); đơn vị cơ sở lặp 2 lần. Sản phẩm nhiều đơn vị chỉ hiện giá đơn vị cơ sở.'],
       ['search-loading', 'Đang tìm', 'Lần tìm đầu: chỉ vòng 18 trong ô thay nút ×, chưa mở menu.'],
-      ['search-empty', 'Không có sản phẩm', 'Menu: kính lúp, "Không tìm thấy sản phẩm", "Thử tên, SKU hoặc barcode khác." (đệm dọc 40).'],
-      ['search-error', 'Lỗi tìm', 'Menu: icon cảnh báo đỏ, "Không thể tìm sản phẩm", mô tả là **chuỗi thô của exception** ("SalesExternalOperationException: …"), "↻ Thử lại" chữ xanh (không theo tone đỏ).'],
-      ['loading', 'Đang mở nháp', 'Nút ← 48 thường (không phải ô 40 như lúc soạn), vòng Material giữa màn, không thanh dưới.'],
+      ['search-empty', 'Không có sản phẩm', 'Menu: kính lúp, "Không tìm thấy sản phẩm", "Thử tên, SKU hoặc barcode khác." (đệm dọc 40). **iPhone (soát 2026-12-04):** danh sách bên dưới mờ khi menu tìm mở.'],
+      ['search-error', 'Lỗi tìm', 'Menu: icon cảnh báo đỏ, "Không thể tìm sản phẩm", mô tả là **chuỗi thô của exception** ("SalesExternalOperationException: …"), "↻ Thử lại" chữ xanh (không theo tone đỏ). **iPhone (soát 2026-12-04):** mô tả thân thiện "Không tải được danh sách sản phẩm. Vui lòng thử lại." (bỏ chuỗi exception).'],
+      ['loading', 'Đang mở nháp', 'Nút ← 48 thường (không phải ô 40 như lúc soạn), vòng Material giữa màn, không thanh dưới. **iPhone (soát 2026-12-04):** giữ hàng ‹ + tiêu đề lớn "Tạo đơn hàng" như mọi ca.'],
       ['toast-saved', 'Đã lưu nháp', 'Toast xanh "Đã lưu đơn nháp." nổi trên thanh dưới; màn chuyển ngay sang **đơn mới trống** (lưu nháp không ở lại đơn vừa lưu).'],
       ['toast-stock', 'Vượt tồn', 'Toast vàng "Số lượng vượt quá tồn khả dụng" — không nói tồn còn bao nhiêu.'],
       ['toast-blocked', 'Chưa thể thanh toán', 'Toast vàng chỉ hiện lý do "Sản phẩm đã ngừng bán. Vui lòng quay lại đơn." (tiêu đề "Chưa thể thanh toán" không hiện); không chỉ dòng nào.'],
@@ -123,7 +123,7 @@ export const SCREENS = [
       ['toast-blocked', 'Bị chặn', 'Toast đỏ chỉ hiện lý do "Sản phẩm đã ngừng bán. Vui lòng quay lại đơn." (tiêu đề "Chưa đủ điều kiện thanh toán" không hiện). Nhiều lý do thì nối bằng xuống dòng.'],
       ['toast-failure', 'Hoàn tất lỗi', 'Toast đỏ "Không thể hoàn tất đơn." — chạm vào toast mới kiểm lại (không có nút), tiêu đề "Chưa hoàn tất được đơn" không hiện.'],
       ['toast-conflict', 'Xung đột', 'Toast đỏ "Vui lòng tải lại đơn." — chạm toast quay về soạn đơn.'],
-      ['invalid', 'Mở thẳng liên kết', 'Câu dài canh trái sát app bar (không icon, không khe trên) + "Quay lại tạo đơn" xanh đầy ngang. Không có thanh dưới.'],
+      ['invalid', 'Mở thẳng liên kết', 'Câu dài canh trái sát app bar (không icon, không khe trên) + "Quay lại tạo đơn" xanh đầy ngang. Không có thanh dưới. **iPhone (soát 2026-12-04):** VEmptyState giữa màn: icon liên kết, "Không mở được thanh toán", nút "Quay lại tạo đơn".'],
     ],
   },
   {
@@ -149,7 +149,7 @@ export const SCREENS = [
       ['hd-buyer', 'HĐĐT chưa đủ thông tin', 'Khách tổ chức thiếu MST: dòng HĐĐT phụ đề vàng "Chưa đủ thông tin".'],
       ['loading', 'Đang tải', 'Vòng 40 + "Đang tải kết quả bán hàng..." giữa màn; thanh dưới vẫn có "Về trang chủ" | "Tạo đơn mới".'],
       ['failure', 'Lỗi tải', 'Khối đỏ (icon ×), "Không tải được chi tiết kết quả", "Đơn đã được tạo. Thử tải lại và không thanh toán lại.", "Thử tải lại" chữ xanh; thanh dưới nút thứ hai cũng thành **"Thử tải lại" nền đỏ** — 2 nút cùng việc.'],
-      ['toast-pdf-error', 'In / chia sẻ lỗi', 'Toast đỏ hiện **chuỗi lỗi thô** ("Exception: …"); tiêu đề "Thao tác PDF thất bại" không hiện.'],
+      ['toast-pdf-error', 'In / chia sẻ lỗi', 'Toast đỏ hiện **chuỗi lỗi thô** ("Exception: …"); tiêu đề "Thao tác PDF thất bại" không hiện. **iPhone (soát 2026-12-04):** toast "Không tạo được phiếu bán hàng. Vui lòng thử lại." (bỏ "Exception:").'],
     ],
   },
   {
@@ -163,7 +163,7 @@ export const SCREENS = [
       ['debt', 'Bán nợ', '"Tiền mặt 220.500đ", "Còn phải thu 220.500đ", "Hạn thu 30/11/2026", "Công nợ phát sinh từ đơn 220.500đ". Không có "Công nợ cũ" / tổng nợ của khách.'],
       ['walk-in', 'Khách lẻ', 'Không dòng khách, không khối công nợ.'],
       ['loading', 'Đang tạo PDF', 'Vòng 40 + "Đang tạo bản xem trước PDF..." bodySmall.'],
-      ['invalid', 'Thiếu dữ liệu', 'Chỉ câu "Thiếu dữ liệu phiếu bán hàng hợp lệ để xem trước." giữa màn, không nút quay về (ngoài ←).'],
+      ['invalid', 'Thiếu dữ liệu', 'Chỉ câu "Thiếu dữ liệu phiếu bán hàng hợp lệ để xem trước." giữa màn, không nút quay về (ngoài ←). **iPhone (soát 2026-12-04):** VEmptyState giữa màn: "Không xem trước được phiếu" + "Quay lại".'],
     ],
   },
   // ---------------------------------------------------------------- đợt 3: tra cứu đơn
@@ -178,9 +178,9 @@ export const SCREENS = [
       ['no-result', 'Không kết quả (tìm)', 'Kính lúp, "Không tìm thấy đơn hàng", "Không có đơn phù hợp với “xyz” / trong phạm vi hiện tại." (ngoặc kép cong, xuống dòng cứng), "Xóa tìm kiếm".'],
       ['no-result-filter', 'Không kết quả (lọc)', 'Chỉ lọc, không tìm: câu "Không có đơn phù hợp trong phạm vi hiện tại." nhưng nút **vẫn ghi "Xóa tìm kiếm"** (thật ra xoá bộ lọc).'],
       ['error', 'Lỗi tải', 'Hộp viền nhạt tone danger: icon ⓧ đỏ, "Không thể tải danh sách" đỏ, "Không thể tải danh sách đơn hàng." (lặp ý), "Thử lại" chữ đỏ. Phụ đề "0 đơn hàng" dù chưa biết số đơn.'],
-      ['blocked', 'Không có quyền', 'Không phụ đề, không ô tìm, không FAB. Tone warning: ⚠ vàng, "Không có quyền xem đơn hàng" vàng, câu xưng "Tài khoản của bạn", "Quay lại" chữ vàng → về Trang chủ.'],
+      ['blocked', 'Không có quyền', 'Không phụ đề, không ô tìm, không FAB. Tone warning: ⚠ vàng, "Không có quyền xem đơn hàng" vàng, câu xưng "Tài khoản của bạn", "Quay lại" chữ vàng → về Trang chủ. **iPhone (soát 2026-12-04):** icon ổ khoá (đồng bộ các ca không có quyền).'],
       ['load-more', 'Đang tải thêm', 'Cuộn cuối: VLoading 40 giữa, đệm dọc 8.'],
-      ['load-more-error', 'Lỗi tải thêm', 'Thẻ đệm 12: "Không thể tải thêm đơn hàng. Vui lòng thử lại." đỏ + nút nhỏ xanh **"Thu lai"** (thiếu dấu).'],
+      ['load-more-error', 'Lỗi tải thêm', 'Thẻ đệm 12: "Không thể tải thêm đơn hàng. Vui lòng thử lại." đỏ + nút nhỏ xanh **"Thu lai"** (thiếu dấu). **iPhone (soát 2026-12-04):** câu lỗi + "Thử lại" căn giữa hai dòng, chừa chỗ nút +.'],
     ],
   },
   {
@@ -207,7 +207,7 @@ export const SCREENS = [
       ['payment-pending', 'Thanh toán đang đồng bộ', '"Thanh toán đang đồng bộ. Thử lại sau." + "Thử lại".'],
       ['payment-blocked', 'Không quyền xem thanh toán', '"Bạn không có quyền xem thanh toán của đơn này." (không nút).'],
       ['loading', 'Đang tải', 'CircularProgressIndicator 36 giữa màn; không thanh dưới.'],
-      ['blocked', 'Không có quyền', 'VEmptyState warning: ⚠ vàng, "Không có quyền xem đơn hàng", "Quay lại" **nền vàng** (nút primary nhận tone warning).'],
+      ['blocked', 'Không có quyền', 'VEmptyState warning: ⚠ vàng, "Không có quyền xem đơn hàng", "Quay lại" **nền vàng** (nút primary nhận tone warning). **iPhone (soát 2026-12-04):** icon ổ khoá.'],
       ['not-found', 'Không tìm thấy', '(i) xám, "Không tìm thấy đơn hàng", "Đơn hàng không tồn tại hoặc đã bị xóa.", "Quay lại" xanh.'],
       ['pending', 'Đang cập nhật', 'Icon (i) nhưng tone warning: "Đơn hàng đang cập nhật" vàng, "Thử lại" nền vàng.'],
       ['error', 'Lỗi tải', 'Tone danger nhưng icon ⚠ (không phải ⓧ như SG-08): "Không thể tải chi tiết đơn hàng" đỏ, "Kiểm tra kết nối và thử lại.", "Thử lại" nền đỏ.'],
@@ -251,7 +251,7 @@ export const SCREENS = [
       ['default', 'Hủy đơn hàng?', 'Sheet không tiêu đề: "Hủy đơn hàng?" H3 đỏ; "Đơn DH-000129 sẽ chuyển sang Đã hủy và không thể mở lại."; "Lý do hủy" + ô "Nhập lý do nếu cần" + "Không bắt buộc" — **không có chip lý do** (TH-05 SG-10 có "Khách yêu cầu huỷ" / "Tạo trùng đơn" / "Lý do khác"); thẻ xám "Điều chỉnh dự kiến": "Tồn kho — **Hoàn lại 9 mặt hàng**" (đếm số lượng 2 + 6 + 1, đơn có 3 mặt hàng), "Công nợ — Giảm 441.000đ" (lấy tổng đơn). "Quay lại" **trên** "Hủy đơn hàng" (viền đỏ), cả hai large 52. **Web (chốt Impeccable Live 2026-12-01, detail-web.js webCancelDialog):** hộp 480 chồng lên chi tiết; tiêu đề đen + ×; điều chỉnh dự kiến thành 2 ô có icon; chân phải "Quay lại" | "Hủy đơn hàng" nền đỏ. **iPhone (chốt Impeccable Live 2026-12-04, `cancelSheet` `.t5hz-*`, bản gọn):** icon huỷ vòng đỏ nhạt giữa; "Hủy đơn DH-000129?" 17 đỏ giữa + câu; 2 ô "Tồn kho +9 mặt hàng" | "Công nợ −441.000đ"; ô lý do "· Không bắt buộc"; "Quay lại" | "Hủy đơn hàng" **nền đỏ đặc** (44, 1 : 1.6).'],
       ['typed', 'Đã nhập lý do', '"Khách đặt nhầm, sẽ lên đơn mới" — chữ này thành "Lý do hủy" trên SG-09; để trống thì SG-09 không có thẻ lý do.'],
       ['submitting', 'Đang hủy', '"Đang hủy..." và "Quay lại" cùng mờ (không vòng xoay).'],
-      ['toast-failed', 'Bị chặn', 'Toast vàng "Đơn đã có phiếu đổi/trả, không thể hủy." thuộc Scaffold màn chi tiết nên nằm **dưới lớp phủ và sau sheet** (sheet vẫn mở): iPhone gần như không thấy, web chỉ ló hai mép tối. Người bán bấm "Hủy đơn hàng" mà không thấy gì xảy ra. TH-05 ghi hộp thoại "Không thể huỷ đơn".'],
+      ['toast-failed', 'Bị chặn', 'Toast vàng "Đơn đã có phiếu đổi/trả, không thể hủy." thuộc Scaffold màn chi tiết nên nằm **dưới lớp phủ và sau sheet** (sheet vẫn mở): iPhone gần như không thấy, web chỉ ló hai mép tối. Người bán bấm "Hủy đơn hàng" mà không thấy gì xảy ra. TH-05 ghi hộp thoại "Không thể huỷ đơn". **iPhone (soát 2026-12-04):** báo lỗi bằng banner vàng ngay trong sheet, trên hai nút (toast dưới lớp phủ không thấy).'],
     ],
   },
   // ---------------------------------------------------------------- đợt 4: đổi / trả
@@ -264,8 +264,8 @@ export const SCREENS = [
       ['exchange', 'Có hàng đổi', 'Trả 1 Hộp Amoxicillin, đổi 1 Tuýp Frontline 148.000đ (ô icon Material local_pharmacy) → chênh lệch "23.000đ" chữ vàng nền vàng 10% — **không có dấu +** dù TH-05 ghi "+30.000 ₫".'],
       ['saving', 'Đang lưu', '"Đang lưu..." mờ; ô ± chữ xám; "Chọn hàng đổi" mờ; không vòng xoay.'],
       ['stale-price', 'Giá đã đổi', 'Banner **đỏ** (lỗi) "Giá món đổi đã thay đổi. Đã cập nhật giá mới, vui lòng kiểm tra lại." + "Thử lại" bên phải — câu là thông báo đã xử lý xong nhưng tô như lỗi; "Thử lại" tải lại phiên.'],
-      ['blocked', 'Bị chặn', '⚠ đỏ + "Không thể đổi/trả đơn DH-000130" H4 bold canh trái sát trên; "Đơn đang có phiếu đổi/trả chưa hoàn tất."; "Tải lại" viền đầy ngang. Không thanh dưới, không VEmptyState.'],
-      ['error', 'Lỗi tải', 'Cùng khuôn: "Không thể tải phiên đổi/trả" + "Không thể kết nối đến máy chủ…" + "Tải lại" (⚠ đỏ cho cả lỗi mạng).'],
+      ['blocked', 'Bị chặn', '⚠ đỏ + "Không thể đổi/trả đơn DH-000130" H4 bold canh trái sát trên; "Đơn đang có phiếu đổi/trả chưa hoàn tất."; "Tải lại" viền đầy ngang. Không thanh dưới, không VEmptyState. **iPhone (soát 2026-12-04):** VEmptyState giữa màn: ổ khoá vàng + "Tải lại" viền.'],
+      ['error', 'Lỗi tải', 'Cùng khuôn: "Không thể tải phiên đổi/trả" + "Không thể kết nối đến máy chủ…" + "Tải lại" (⚠ đỏ cho cả lỗi mạng). **iPhone (soát 2026-12-04):** VEmptyState giữa màn: ⚠ đỏ + "Thử lại" viền.'],
     ],
   },
   {
@@ -279,7 +279,7 @@ export const SCREENS = [
   },
   {
     id: 'return-settle', group: 'returns', code: 'SG-13', title: 'Quyết toán đổi/trả', route: '/sales/orders/o1/returns/r2/settle', states: [
-      ['collect', 'Phải thu thêm', 'App bar "Quyết toán đổi/trả" + ←. "DH-000130 · Nguyễn Văn Hùng" bodySmall. Thẻ: khối xanh "Phải thu thêm 23.000đ"; "Khách thanh toán ngay" ô "23.000" + "đ" (bàn phím hệ thống, SG-06 dùng bàn phím số); "Phương thức thu" segmented "Tiền mặt | Chuyển khoản"; "Công nợ phát sinh 0đ". "Tóm tắt đổi/trả" thu gọn "Chênh lệch +23.000đ" + ⌄. Thanh dưới lặp "Phải thu thêm 23.000đ" + "Xác nhận đổi/trả". **Web (chốt Impeccable Live 2026-12-01, returns-web.js webSettlePage):** hai cột như Thanh toán web — trái: khung vàng "Phải thu thêm", ô thu ngay, phương thức, công nợ (+ ngày hẹn) / khối "Khách được hưởng"; phải: "Tóm tắt đổi/trả" luôn mở + tổng + "Xác nhận đổi/trả"; xác nhận là hộp nhỏ. **iPhone (chốt Impeccable Live 2026-12-04, `settlePage` `.t5sq-*`, bản gọn — "biên lai"):** "**DH-000130** · Nguyễn Văn Hùng"; biên lai Giá trị hàng đổi 148.000đ / hàng trả −125.000đ, gạch đứt, "Phải thu thêm 23.000đ" vàng; thẻ "Thu tiền": nút gạt Tiền mặt | Chuyển khoản (CK: khung QR như SG-06), ô "Khách thanh toán ngay" 48, "Công nợ phát sinh" (> 0 vàng) + ô ngày hẹn *; thanh đáy "Phải thu thêm 23.000đ" | "Xác nhận đổi/trả" 44. Nhánh hưởng giữ nội dung trong khung mới.'],
+      ['collect', 'Phải thu thêm', 'App bar "Quyết toán đổi/trả" + ←. "DH-000130 · Nguyễn Văn Hùng" bodySmall. Thẻ: khối xanh "Phải thu thêm 23.000đ"; "Khách thanh toán ngay" ô "23.000" + "đ" (bàn phím hệ thống, SG-06 dùng bàn phím số); "Phương thức thu" segmented "Tiền mặt | Chuyển khoản"; "Công nợ phát sinh 0đ". "Tóm tắt đổi/trả" thu gọn "Chênh lệch +23.000đ" + ⌄. Thanh dưới lặp "Phải thu thêm 23.000đ" + "Xác nhận đổi/trả". **Web (chốt Impeccable Live 2026-12-01, returns-web.js webSettlePage):** hai cột như Thanh toán web — trái: khung vàng "Phải thu thêm", ô thu ngay, phương thức, công nợ (+ ngày hẹn) / khối "Khách được hưởng"; phải: "Tóm tắt đổi/trả" luôn mở + tổng + "Xác nhận đổi/trả"; xác nhận là hộp nhỏ. **iPhone (chốt Impeccable Live 2026-12-04 lần 2, `settlePage` `.t5sq-*` — "kết quả đi đầu"):** "**DH-000130** · Nguyễn Văn Hùng"; khối kết quả giữa: icon tiền tròn vàng nhạt + "Phải thu thêm" + "23.000đ" 32 vàng (không chênh lệch: ✓ xanh + "Chênh lệch 0đ" + câu); dưới: Giá trị hàng đổi 148.000đ / Giá trị hàng trả −125.000đ; thẻ "Thu tiền": nút gạt Tiền mặt | Chuyển khoản (CK: khung QR như SG-06), ô "Khách thanh toán ngay" 48, "Công nợ phát sinh" (> 0 vàng) + ô ngày hẹn *; thanh đáy chỉ nút "Xác nhận đổi/trả" 48. Nhánh hưởng (`entitledMobile`): khối giữa icon ví + "Khách được hưởng" số xanh, 2 dòng hàng đổi/trả, thẻ "Hoàn tiền"/"Phân bổ" (dòng từng phần + "Phương thức hoàn" Tiền mặt | Chuyển khoản), "Cấn trừ vào đơn khác" thẻ các đơn; web vẫn entitledBody. Nhánh hưởng giữ nội dung trong khung mới.'],
       ['collect-bank', 'Thu bằng chuyển khoản', 'Chọn "Chuyển khoản" ở "Phương thức thu". iPhone (Flutter): chỉ đổi lựa chọn, không có QR. **Web (thêm 2026-12-01):** khung QR bên phải các ô thu tiền (cùng khung Thanh toán web — số tiền = thu ngay, ngân hàng / số TK / nội dung mẫu; tính năng mới ngoài TH-05).'],
       ['collect-partial', 'Trả một phần', 'Nhập 10.000 → "Công nợ phát sinh 13.000đ"; hiện "Ngày hẹn thanh toán *" (nhãn bold + "*" tự vẽ) và ô ngày **tự dựng cao 48, viền borderDefault** (ô khác 44, viền borderInput) "Chọn ngày hẹn"; "Xác nhận đổi/trả" mờ mà không nói vì sao. Thanh dưới vẫn ghi "Phải thu thêm 23.000đ" (không theo số vừa nhập).'],
       ['collect-dated', 'Có ngày hẹn', '"30/11/2026" → nút sáng. Mở "Tóm tắt đổi/trả": Giá trị hàng trả / đổi / Chênh lệch "+23.000đ".'],
@@ -287,24 +287,24 @@ export const SCREENS = [
       ['zero', 'Không chênh lệch', 'Khối xanh "Không phát sinh chênh lệch 0đ" + "Không cần thu thêm, hoàn tiền hoặc ghi nhận công nợ."; thanh dưới "Không chênh lệch 0đ".'],
       ['refund', 'Khách được hưởng', 'Chênh lệch âm luôn ra bố cục TH-06 (thẻ "Cần hoàn tiền" cũ trong code không còn tới được): dòng phụ **labelDefault w600** (nhánh thu là bodySmall), "Khách được hưởng" + "**95.000 ₫**" 28 xanh (có dấu cách + "₫", nhánh thu "23.000đ"), meta "Chênh lệch −95.000 ₫ · Hàng trả 95.000 · Hàng đổi 0". Khối chia: thanh xám, "Hoàn cho khách 95.000 ₫", "Phương thức hoàn" segmented "Tiền mặt | **CK**" (nhánh thu ghi "Chuyển khoản"). Thanh dưới **chỉ có nút**.'],
       ['refund-debt', 'Giảm nợ đơn', 'Đơn DH-000129 chưa thu: thanh xanh dương "Giảm nợ đơn này 95.000 ₫" + "Trừ vào nợ của chính đơn này"; "Hoàn cho khách 0 ₫" vẫn hiện; không có phương thức.'],
-      ['refund-offset', 'Cấn trừ', '"CẤN TRỪ VÀO ĐƠN KHÁC" (caption bold giãn chữ) + câu dẫn; hai dòng tick: "DH-000118 · còn nợ 60.000 ₫" ⚠ "Quá hạn 5 ngày" đỏ, "Trừ 60.000"; "DH-000122 · còn nợ 120.000 ₫" "Hẹn 30/11" xám, "Trừ 0" (xám). Thanh: xanh 60.000 + xám 35.000; "Hoàn cho khách 35.000 ₫".'],
+      ['refund-offset', 'Cấn trừ', '"CẤN TRỪ VÀO ĐƠN KHÁC" (caption bold giãn chữ) + câu dẫn; hai dòng tick: "DH-000118 · còn nợ 60.000 ₫" ⚠ "Quá hạn 5 ngày" đỏ, "Trừ 60.000"; "DH-000122 · còn nợ 120.000 ₫" "Hẹn 30/11" xám, "Trừ 0" (xám). Thanh: xanh 60.000 + xám 35.000; "Hoàn cho khách 35.000 ₫". **iPhone (soát 2026-12-04):** tiền dạng "60.000đ" (không dấu cách).'],
       ['confirm-price', 'Giá đổi khi xác nhận', 'Banner vàng "Giá món đổi đã thay đổi. Vui lòng **quay lại** màn đổi/trả để cập nhật giá." nhưng nút bên phải là "**Tải lại**" (tải lại tại chỗ, không quay lại).'],
       ['confirming', 'Đang xử lý', '"Đang xử lý..." mờ; ← cũng mờ; không vòng xoay.'],
       ['loading', 'Đang tải', 'CircularProgressIndicator 36; không thanh dưới (TH-05: skeleton).'],
-      ['blocked', 'Bị chặn', '"Không thể quyết toán" H4 bold + lý do; không icon, không nút — chỉ còn ←.'],
-      ['error', 'Lỗi tải', '"Không tải được quyết toán" + "Không quyết toán được phiếu đổi/trả. Vui lòng thử lại." + "Thử lại" viền. Không icon (SG-12 có ⚠).'],
+      ['blocked', 'Bị chặn', '"Không thể quyết toán" H4 bold + lý do; không icon, không nút — chỉ còn ←. **iPhone (soát 2026-12-04):** VEmptyState giữa màn: ổ khoá vàng + tiêu đề + mô tả.'],
+      ['error', 'Lỗi tải', '"Không tải được quyết toán" + "Không quyết toán được phiếu đổi/trả. Vui lòng thử lại." + "Thử lại" viền. Không icon (SG-12 có ⚠). **iPhone (soát 2026-12-04):** VEmptyState giữa màn: ⚠ đỏ + tiêu đề + mô tả + "Thử lại" viền.'],
     ],
   },
   {
     id: 'return-settle-sheet', group: 'returns', code: 'SG-13', title: 'Xác nhận / công nợ thay đổi', route: '/sales/orders/o1/returns/r2/settle', states: [
       ['confirm', 'Xác nhận (thu thêm)', 'Sheet không tiêu đề: "Xác nhận đổi/trả?" H3 bold; "Thu thêm 23.000đ từ khách." — câu dựng từ **kế hoạch server**, nên khi khách chỉ trả 10.000 (ca nền "Có ngày hẹn") sheet vẫn ghi thu 23.000 và không nhắc công nợ 13.000 / ngày hẹn. "Xác nhận đổi/trả" xanh **trên** "Quay lại" (SG-10 và sheet "Bỏ thay đổi?" đặt nút huỷ dưới). **Web (chốt Impeccable Live 2026-12-01, returns-web.js webSettleConfirmDialog):** hộp 460 + ×; câu giữ nguyên; 3 ô tóm tắt (Thu ngay · Phương thức thu · Công nợ phát sinh / Khách được hưởng · Cấn trừ · Hoàn cho khách); chân phải "Quay lại" | "Xác nhận đổi/trả".'],
-      ['confirm-offset', 'Xác nhận (cấn trừ)', 'Nhánh khách được hưởng: gạch đầu dòng "Cấn trừ 60.000 ₫ vào đơn DH-000118", "Hoàn 35.000 ₫ cho khách".'],
+      ['confirm-offset', 'Xác nhận (cấn trừ)', 'Nhánh khách được hưởng: gạch đầu dòng "Cấn trừ 60.000 ₫ vào đơn DH-000118", "Hoàn 35.000 ₫ cho khách". **iPhone (soát 2026-12-04):** tiền dạng "60.000đ" (không dấu cách).'],
       ['receivable-changed', 'Công nợ thay đổi', 'Dialog M3 giữa màn (không đóng bằng chạm ngoài): câu "Công nợ của khách vừa thay đổi. Hãy tải lại quyết toán." làm tiêu đề H3, một nút "Tải lại" canh phải. Web vẫn dialog (rộng ≤ 480) trong khi mọi sheet khác là sheet đáy.'],
     ],
   },
   {
     id: 'return-result', group: 'returns', code: 'SG-14', title: 'Kết quả đổi/trả', route: '/sales/orders/o1/returns/r2/result', states: [
-      ['collect', 'Hoàn tất · thu thêm', 'App bar "Kết quả đổi/trả" **có ←** (SG-07 thì không). Thẻ giữa: ✓ xanh 40, "Đã hoàn tất đổi/trả" H4, "Phiếu #DT-000014", "26/11/2026 · 14:02", link "Xem phiếu đổi/trả". Thẻ khách. "Tóm tắt đổi/trả": "Chênh lệch 23.000đ" **nền xanh chữ xanh** (không dấu, cùng màu khi hoàn). "Quyết toán phiếu": icon ví vàng, "Thu thêm từ khách: 23.000đ" và "**Không phát sinh công nợ**" đều chữ vàng. Thanh nút nằm trong thân (không phải bottomBar): "Về trang chủ" | "Xem chi tiết đơn". **Web (chốt Impeccable Live 2026-12-01, returnview-web.js):** phiếu 600 giữa trang như Kết quả bán hàng web — đầu xanh ✓ + số phiếu + "Xem phiếu đổi/trả"; khách; dòng hàng nhãn Trả/Đổi (mới) + tóm tắt; "Quyết toán phiếu"; chân "Về trang chủ" | "Xem chi tiết đơn" (+ "Xem công nợ của khách" khi cấn trừ).'],
+      ['collect', 'Hoàn tất · thu thêm', 'App bar "Kết quả đổi/trả" **có ←** (SG-07 thì không). Thẻ giữa: ✓ xanh 40, "Đã hoàn tất đổi/trả" H4, "Phiếu #DT-000014", "26/11/2026 · 14:02", link "Xem phiếu đổi/trả". Thẻ khách. "Tóm tắt đổi/trả": "Chênh lệch 23.000đ" **nền xanh chữ xanh** (không dấu, cùng màu khi hoàn). "Quyết toán phiếu": icon ví vàng, "Thu thêm từ khách: 23.000đ" và "**Không phát sinh công nợ**" đều chữ vàng. Thanh nút nằm trong thân (không phải bottomBar): "Về trang chủ" | "Xem chi tiết đơn". **Web (chốt Impeccable Live 2026-12-01, returnview-web.js):** phiếu 600 giữa trang như Kết quả bán hàng web — đầu xanh ✓ + số phiếu + "Xem phiếu đổi/trả"; khách; dòng hàng nhãn Trả/Đổi (mới) + tóm tắt; "Quyết toán phiếu"; chân "Về trang chủ" | "Xem chi tiết đơn" (+ "Xem công nợ của khách" khi cấn trừ). **iPhone (chốt Impeccable Live 2026-12-04, `resultPage` returnview.js, dùng `.t5rs-*` — "giống Kết quả bán hàng"):** dải xanh ✓ "Đã hoàn tất đổi/trả" + "DT-000014 · 26/11/2026 · 14:02" (đang xử lý: dải vàng); khung biên lai khách + hàng trả / đổi + "Chênh lệch" đậm + Thu thêm / Hoàn / Cấn trừ + "Công nợ: Không phát sinh" (chữ mới); cấn trừ: hàng "Xem công nợ của khách" ›; "Phiếu đổi/trả" + "Xem phiếu", hai ô In / Gửi phiếu; thanh đáy "Về trang chủ" | "Xem chi tiết đơn" 48.'],
       ['refund', 'Hoàn tất · hoàn tiền', '"Chênh lệch -95.000đ" vẫn nền xanh chữ xanh; "Hoàn cho khách: 95.000đ" vàng.'],
       ['offset', 'Hoàn tất · cấn trừ', '"Cấn trừ vào DH-000118: 60.000đ" (đen) + "Hoàn cho khách: 35.000đ" (vàng); thêm nút "Xem công nợ của khách" đầy ngang trên hàng nút — thanh dưới 3 nút large.'],
       ['processing', 'Đang xử lý', 'Icon history vàng 40, "Đang xử lý đổi/trả"; phần còn lại vẽ như đã xong (vẫn "Thu thêm từ khách: 23.000đ").'],
@@ -316,11 +316,11 @@ export const SCREENS = [
   },
   {
     id: 'return-detail', group: 'returns', code: 'SG-15', title: 'Chi tiết phiếu đổi/trả', route: '/sales/orders/o1/returns/r2/detail', states: [
-      ['collect', 'Khách trả thêm', 'Thẻ đầu: "DT-000014" H4 bold (**không "#"**, SG-14 có) | badge "Hoàn tất"; "26/11/2026 14:02" (không "·", SG-14 có); tên, SĐT; khối xanh "Khách trả thêm 23.000đ". Thẻ "Đơn hàng nguồn DH-000130" + "**Đã trả một phần**" — chữ cố định trong code, mọi phiếu đều ghi vậy. "Hàng trả" / "Hàng đổi": mỗi dòng một thẻ rời (icon hộp / cửa hàng), thành tiền bold không mono. "Tóm tắt đổi/trả": "Chênh lệch 23.000đ". Thanh "Thao tác ⌃". **Web (chốt Impeccable Live 2026-12-01, returnview-web.js webReturnDetailDialog):** hộp 640 chồng lên chi tiết đơn (← về); khách | khung Khách trả thêm (vàng) / Hoàn trả khách (xanh); thẻ đơn nguồn bấm được; bảng hàng nhãn Trả/Đổi; chân "Chia sẻ phiếu" · "In phiếu" · "Xem trước phiếu" (bỏ sheet).'],
+      ['collect', 'Khách trả thêm', 'Thẻ đầu: "DT-000014" H4 bold (**không "#"**, SG-14 có) | badge "Hoàn tất"; "26/11/2026 14:02" (không "·", SG-14 có); tên, SĐT; khối xanh "Khách trả thêm 23.000đ". Thẻ "Đơn hàng nguồn DH-000130" + "**Đã trả một phần**" — chữ cố định trong code, mọi phiếu đều ghi vậy. "Hàng trả" / "Hàng đổi": mỗi dòng một thẻ rời (icon hộp / cửa hàng), thành tiền bold không mono. "Tóm tắt đổi/trả": "Chênh lệch 23.000đ". Thanh "Thao tác ⌃". **Web (chốt Impeccable Live 2026-12-01, returnview-web.js webReturnDetailDialog):** hộp 640 chồng lên chi tiết đơn (← về); khách | khung Khách trả thêm (vàng) / Hoàn trả khách (xanh); thẻ đơn nguồn bấm được; bảng hàng nhãn Trả/Đổi; chân "Chia sẻ phiếu" · "In phiếu" · "Xem trước phiếu" (bỏ sheet). **iPhone (chốt Impeccable Live 2026-12-04, `returnDetailPage` `.t5rv-*` — \"số tiền đi đầu\"):** khối giữa nhãn trạng thái + \"Khách trả thêm\" 32 vàng / \"Hoàn trả khách\" xanh + số phiếu · giờ + hai ô Trả | Đổi; \"Hàng · N mặt hàng\" một nhóm, nhãn Trả / Đổi trước tên; nhóm khách › + đơn nguồn ›; thanh đáy \"Xem phiếu\" | \"Chia sẻ phiếu\" 48 thay sheet Thao tác.'],
       ['refund', 'Hoàn trả khách', '"Hoàn trả khách 95.000đ"; tóm tắt "Chênh lệch **95.000đ**" (lấy trị tuyệt đối — thu và hoàn trông y hệt, cùng nền xanh).'],
       ['loading', 'Đang tải', 'CircularProgressIndicator 36; không thanh dưới.'],
       ['error', 'Lỗi tải', 'Chỉ một câu "Không tải được chi tiết phiếu." canh trái + "Thử lại" xanh **đầy ngang** — không icon, không tiêu đề.'],
-      ['toast-pdf', 'In / chia sẻ lỗi', 'Toast đỏ hiện **chuỗi lỗi thô** ("Exception: Unable to load asset…"); tiêu đề "Xuất PDF thất bại" không hiện.'],
+      ['toast-pdf', 'In / chia sẻ lỗi', 'Flutter: toast đỏ hiện **chuỗi lỗi thô** ("Exception: Unable to load asset…"); tiêu đề "Xuất PDF thất bại" không hiện. **iPhone (2026-12-04):** câu dễ hiểu "Không tạo được file PDF. Vui lòng thử lại.", toast trên thanh đáy hai nút.'],
     ],
   },
   {
@@ -340,8 +340,8 @@ export const SCREENS = [
   },
   {
     id: 'hd-pre-issue', group: 'einvoice', code: 'HD-07', title: 'Sheet trước phát hành', route: '/sales/orders/o1', states: [
-      ['default', 'Sẵn sàng phát hành', 'showVAdaptiveSheet "Hóa đơn điện tử": iPhone sheet đáy, web hộp thoại 480 có ×. Ba thẻ thao tác (đệm 16 / 8 ngoài, 16 trong): "Phát hành hóa đơn điện tử" (Gửi phát hành qua MISA), "Kiểm tra & xem trước", "Gửi hóa đơn" + badge nhỏ "Chưa gửi" **luôn mờ** (chưa phát hành thì không gửi được nhưng vẫn hiện). **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 540 "Ba bước" — đầu: tiêu đề + "#số đơn · tổng tiền · khách" + badge trạng thái phát hành; 3 bước có thứ tự, nút trên dòng: 1 Kiểm tra & xem trước ("Xem trước"), 2 Phát hành (nút chính, chấm xanh), 3 Gửi hóa đơn (chấm khoá, "mở sau khi phát hành"). Bước tắt luôn có dòng nói lý do; banner lỗi nằm trên các bước; thiếu thông tin = banner vàng một dòng + link \"Cập nhật khách hàng\" (khách lẻ không có link).'],
-      ['preview-loading', 'Đang tạo xem trước', 'Thẻ xem trước mờ + vòng xoay 20 thay ›; "Phát hành" cũng mờ.'],
+      ['default', 'Sẵn sàng phát hành', 'showVAdaptiveSheet "Hóa đơn điện tử": iPhone sheet đáy, web hộp thoại 480 có ×. Ba thẻ thao tác (đệm 16 / 8 ngoài, 16 trong): "Phát hành hóa đơn điện tử" (Gửi phát hành qua MISA), "Kiểm tra & xem trước", "Gửi hóa đơn" + badge nhỏ "Chưa gửi" **luôn mờ** (chưa phát hành thì không gửi được nhưng vẫn hiện). **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 540 "Ba bước" — đầu: tiêu đề + "#số đơn · tổng tiền · khách" + badge trạng thái phát hành; 3 bước có thứ tự, nút trên dòng: 1 Kiểm tra & xem trước ("Xem trước"), 2 Phát hành (nút chính, chấm xanh), 3 Gửi hóa đơn (chấm khoá, "mở sau khi phát hành"). Bước tắt luôn có dòng nói lý do; banner lỗi nằm trên các bước; thiếu thông tin = banner vàng một dòng + link \"Cập nhật khách hàng\" (khách lẻ không có link). **iPhone (chốt Impeccable Live 2026-12-04, `preIssueSheetMobile` einvoice.js, `.t5ra-*` — \"danh sách nhóm\" như sheet Phiếu bán hàng):** sheet không tiêu đề chung; \"Hóa đơn điện tử\" 20 + \"Đơn DH-000130 · Chưa phát hành\" (chữ mới); [banner lỗi gọn: icon + câu lỗi, bỏ tiêu đề (dòng phụ đã ghi \"Phát hành không thành công\") / người mua một dòng: icon + \"Chưa đủ thông tin để phát hành\" + nút viên \"Cập nhật\" (khách lẻ không nút), bỏ câu mô tả]; nhóm 3 hàng icon, hàng tắt icon xám; MISA chưa kết nối: phụ đề vàng \"Chưa kết nối MISA meInvoice\" (như web); Gửi hóa đơn mờ + nhãn \"Chưa gửi\".'],
+      ['preview-loading', 'Đang tạo xem trước', 'Thẻ xem trước mờ + vòng xoay 20 thay ›; "Phát hành" cũng mờ. **iPhone (soát 2026-12-04):** vòng xoay 20 cuối dòng, không giãn đè chữ.'],
       ['buyer-not-ready', 'Người mua thiếu thông tin', 'Banner vàng "Chưa đủ thông tin để phát hành" + link xanh đậm "Cập nhật thông tin khách hàng" (mở sửa khách, sheet đóng). "Phát hành" mờ, phụ đề "Cần bổ sung đủ thông tin". Không nói thiếu trường nào.'],
       ['buyer-no-partner', 'Thiếu thông tin · khách lẻ', 'Không có mã khách → không có link sửa; banner vàng nhưng không có lối xử lý.'],
       ['not-connected', 'MISA chưa kết nối', 'Blocker PROVIDER_NOT_CONNECTED: "Phát hành" mờ, phụ đề vẫn "Gửi phát hành qua MISA" — **không có dòng nào giải thích** vì sao tắt, không có lối mở thiết lập. Xem trước vẫn bấm được.'],
@@ -353,7 +353,7 @@ export const SCREENS = [
   },
   {
     id: 'hd-confirm', group: 'einvoice', code: 'HD-08', title: 'Xác nhận phát hành', route: '/sales/orders/o1', states: [
-      ['default', 'Có mã CQT', '"Phát hành hóa đơn điện tử?"; "Đơn hàng #DH-000129 · Tổng tiền 5.199.232đ"; "Mẫu C26TAA · Ký hiệu 1C26TAA · Có mã CQT" — **"Mẫu" in serial** (C26TAA, gần trùng ký hiệu) chứ không phải số mẫu. Nút chính "Phát hành hóa đơn điện tử" trên, "Hủy" dưới. Không nhắc người mua / email nhận. **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 520 — tiêu đề + "Hóa đơn sẽ được gửi sang MISA để phát hành."; lưới 4 ô Đơn hàng · Tổng tiền · Mẫu · Ký hiệu · Hình thức; chân phải "Hủy" | "Phát hành hóa đơn điện tử".'],
+      ['default', 'Có mã CQT', '"Phát hành hóa đơn điện tử?"; "Đơn hàng #DH-000129 · Tổng tiền 5.199.232đ"; "Mẫu C26TAA · Ký hiệu 1C26TAA · Có mã CQT" — **"Mẫu" in serial** (C26TAA, gần trùng ký hiệu) chứ không phải số mẫu. Nút chính "Phát hành hóa đơn điện tử" trên, "Hủy" dưới. Không nhắc người mua / email nhận. **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 520 — tiêu đề + "Hóa đơn sẽ được gửi sang MISA để phát hành."; lưới 4 ô Đơn hàng · Tổng tiền · Mẫu · Ký hiệu · Hình thức; chân phải "Hủy" | "Phát hành hóa đơn điện tử". **iPhone (chốt Impeccable Live 2026-12-04, `confirmSheetMobile` `.t5ic-*` — \"lưới 2×2\" như hộp web):** tiêu đề 20 + \"Hóa đơn sẽ được gửi sang MISA để phát hành.\" + 4 ô + nút chính 48 trên \"Hủy\" 48.'],
       ['mtt', 'Máy tính tiền', '"… · Máy tính tiền".'],
       ['no-signing', 'Chưa có hình thức ký', 'Hồ sơ không có hình thức ký → "… · —".'],
     ],
@@ -364,7 +364,7 @@ export const SCREENS = [
       ['sent', 'Đã gửi', 'Badge xanh "Đã gửi"; bấm "Gửi hóa đơn" mở HD-12 (gửi lại).'],
       ['sending', 'Đang gửi', 'Badge "Đang gửi"; thẻ gửi mờ.'],
       ['failed', 'Gửi lỗi', 'Badge đỏ "Gửi lỗi"; phụ đề vẫn "Gửi qua email".'],
-      ['unknown', 'Không xác định', 'Badge vàng "Không xác định kết quả" dài đẩy chữ hẹp lại; phụ đề "Lần gửi gần nhất cần được kiểm tra trong lịch sử gửi." — lịch sử chỉ mở được từ HD-12.'],
+      ['unknown', 'Không xác định', 'Badge vàng "Không xác định kết quả" dài đẩy chữ hẹp lại; phụ đề "Lần gửi gần nhất cần được kiểm tra trong lịch sử gửi." — lịch sử chỉ mở được từ HD-12. **iPhone (soát 2026-12-04):** nhãn ngắn "Chưa rõ", mô tả "Kiểm tra lần gửi gần nhất trong lịch sử".'],
       ['pending', 'Đang chờ gửi tự động', 'deliveryPending: badge "Đã gửi" nhưng thẻ gửi mờ, không giải thích.'],
       ['official-loading', 'Đang mở bản chính thức', 'Thẻ "Xem hóa đơn điện tử" vòng xoay; hai thẻ còn lại mờ.'],
     ],
@@ -378,7 +378,7 @@ export const SCREENS = [
   },
   {
     id: 'hd-send', group: 'einvoice', code: 'HD-11', title: 'Gửi hóa đơn điện tử', route: '/sales/orders/o1', states: [
-      ['suggested', 'Email từ hồ sơ khách', 'Sheet "Gửi hóa đơn điện tử": ô "Email người nhận *" đã điền; mô tả "Email chỉ áp dụng cho lần gửi này."; dòng nguồn "Hồ sơ khách hàng" (xám, trông như mô tả thứ hai). "Gửi hóa đơn" | "Hủy" xếp dọc. Một ô email, không thêm CC. **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 520 \"Form chuẩn\" — đầu \"Hóa đơn <số> · #đơn · khách\"; nhóm radio \"Gửi đến\": ◉ email gợi ý của khách (\"Email của khách · <nguồn>\") | ○ \"Gửi đến email khác\" → mở ô nhập + \"Chỉ áp dụng cho lần gửi này.\"; không có email gợi ý → chỉ ô nhập; chân phải \"Hủy\" | \"Gửi hóa đơn\". Khoá → hiện câu \"Yêu cầu gửi trước đang được xử lý. Vui lòng chờ kết quả.\"; lỗi gửi → banner đỏ trong hộp thay SnackBar.'],
+      ['suggested', 'Email từ hồ sơ khách', 'Sheet "Gửi hóa đơn điện tử": ô "Email người nhận *" đã điền; mô tả "Email chỉ áp dụng cho lần gửi này."; dòng nguồn "Hồ sơ khách hàng" (xám, trông như mô tả thứ hai). "Gửi hóa đơn" | "Hủy" xếp dọc. Một ô email, không thêm CC. **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 520 \"Form chuẩn\" — đầu \"Hóa đơn <số> · #đơn · khách\"; nhóm radio \"Gửi đến\": ◉ email gợi ý của khách (\"Email của khách · <nguồn>\") | ○ \"Gửi đến email khác\" → mở ô nhập + \"Chỉ áp dụng cho lần gửi này.\"; không có email gợi ý → chỉ ô nhập; chân phải \"Hủy\" | \"Gửi hóa đơn\". Khoá → hiện câu \"Yêu cầu gửi trước đang được xử lý. Vui lòng chờ kết quả.\"; lỗi gửi → banner đỏ trong hộp thay SnackBar. **iPhone (chốt Impeccable Live 2026-12-04, `sendSheetMobile` `.t5sd-*` — \"chọn người nhận\" như hộp web):** tiêu đề 20 + \"Hóa đơn 00000057 · #DH-000130\"; \"Gửi đến\" radio email khách | email khác; không gợi ý → ô \"Email người nhận *\"; khoá → câu vàng; lỗi gửi = banner đỏ gọn trong sheet (không SnackBar); chân \"Hủy\" | \"Gửi hóa đơn\" 48.'],
       ['last-used', 'Email dùng gần nhất', 'Nguồn "Email đã dùng gần nhất cho khách hàng này".'],
       ['empty', 'Chưa có email', 'Ô trống hint "Nhập email", không dòng nguồn; "Gửi hóa đơn" mờ.'],
       ['invalid', 'Email sai', 'Viền đỏ + "Email không đúng định dạng." thay mô tả; nút mờ.'],
@@ -389,7 +389,7 @@ export const SCREENS = [
   },
   {
     id: 'hd-resend', group: 'einvoice', code: 'HD-12', title: 'Gửi lại hóa đơn điện tử', route: '/sales/orders/o1', states: [
-      ['default', 'Gửi lại', 'Sheet "Gửi lại hóa đơn điện tử": email điền sẵn theo **lần gửi cuối** (mua.hang@…, lần đó không xác định kết quả), nguồn "Lần gửi gần nhất của hóa đơn này"; dưới là "Đã gửi gần nhất đến ketoan@… · 07/10/2026, 14:36" (lần **thành công** cuối) → hai email khác nhau cạnh nhau. Link "Xem lịch sử gửi" giữa. Nút chính vẫn là "Gửi hóa đơn" (không phải "Gửi lại"). **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 600 cùng khung HD-11 — radio \"Gửi đến\" (◉ email hồ sơ khách — luôn mặc định, không lấy email lần gửi gần nhất | ○ email khác) + bảng \"Các lần gửi\" trong hộp (badge · email · thời gian, mới nhất trên), bỏ link lịch sử và dòng \"Đã gửi gần nhất…\"; nút chính \"Gửi lại\".'],
+      ['default', 'Gửi lại', 'Sheet "Gửi lại hóa đơn điện tử": email điền sẵn theo **lần gửi cuối** (mua.hang@…, lần đó không xác định kết quả), nguồn "Lần gửi gần nhất của hóa đơn này"; dưới là "Đã gửi gần nhất đến ketoan@… · 07/10/2026, 14:36" (lần **thành công** cuối) → hai email khác nhau cạnh nhau. Link "Xem lịch sử gửi" giữa. Nút chính vẫn là "Gửi hóa đơn" (không phải "Gửi lại"). **Web (chốt Impeccable Live 2026-12-03, einvoice-web.js):** hộp 600 cùng khung HD-11 — radio \"Gửi đến\" (◉ email hồ sơ khách — luôn mặc định, không lấy email lần gửi gần nhất | ○ email khác) + bảng \"Các lần gửi\" trong hộp (badge · email · thời gian, mới nhất trên), bỏ link lịch sử và dòng \"Đã gửi gần nhất…\"; nút chính \"Gửi lại\". **iPhone (chốt Impeccable Live 2026-12-04, `resendSheetMobile` `.t5sd-*`):** cùng khung HD-11; radio mặc định LUÔN email hồ sơ khách (như web, lệch Flutter); hàng \"Gửi thành công gần nhất · Đã gửi · email · giờ\" + \"Lịch sử ›\" (chưa thành công: \"Chưa có lần gửi thành công\" + lần gần nhất); chân \"Hủy\" | \"Gửi lại\" 48.'],
       ['no-success', 'Chưa lần nào thành công', 'Không có dòng "Đã gửi gần nhất…", chỉ còn link lịch sử.'],
       ['invalid', 'Email sai', 'Lỗi định dạng; nút mờ.'],
       ['submitting', 'Đang gửi', 'Link lịch sử mờ; nút vòng xoay.'],
@@ -397,9 +397,9 @@ export const SCREENS = [
   },
   {
     id: 'hd-history', group: 'einvoice', code: 'HD-13', title: 'Lịch sử gửi hóa đơn', route: '/sales/orders/o1/einvoice-history', states: [
-      ['loaded', 'Có lịch sử', '**Web (chốt 2026-12-03): không có trang riêng — lịch sử là bảng \"Các lần gửi\" trong hộp \"Gửi lại\" (HD-12); ca web vẽ hộp đó, chỉ iPhone còn trang này.** Trang đẩy bằng MaterialPageRoute từ sheet (không phải route GoRouter): "Lịch sử gửi hóa đơn" + ←. "Các lần gửi"; thẻ 3 hàng, mới nhất trên: "Không xác định kết quả · mua.hang@…" + badge cùng chữ (**trạng thái lặp hai lần** mỗi hàng); "08/10/2026 · 09:10 · Người dùng". Không có lý do lỗi.'],
-      ['empty', 'Chưa có', 'VEmptyState có viền giữa màn: icon hộp thư + "Chưa có lịch sử gửi hóa đơn." (có dấu chấm trong tiêu đề).'],
-      ['error', 'Lỗi tải', 'Tiêu đề và mô tả **cùng một câu** "Không thể tải lịch sử gửi hóa đơn."; nút "Thử lại" kiểu tertiary.'],
+      ['loaded', 'Có lịch sử', '**Web (chốt 2026-12-03): không có trang riêng — lịch sử là bảng \"Các lần gửi\" trong hộp \"Gửi lại\" (HD-12); ca web vẽ hộp đó, chỉ iPhone còn trang này.** Trang đẩy bằng MaterialPageRoute từ sheet (không phải route GoRouter): "Lịch sử gửi hóa đơn" + ←. "Các lần gửi"; thẻ 3 hàng, mới nhất trên: "Không xác định kết quả · mua.hang@…" + badge cùng chữ (**trạng thái lặp hai lần** mỗi hàng); "08/10/2026 · 09:10 · Người dùng". Không có lý do lỗi. **iPhone (chốt Impeccable Live 2026-12-04, `einvoiceHistoryPage` dùng `.t5hy-*` — \"dòng thời gian\" như SG-09c):** \"Hóa đơn 00000057 · #DH-000130\"; mỗi lần gửi một mốc: chấm ✓ xanh / ✕ đỏ / ! vàng, nhãn trạng thái, email, \"ngày · giờ · người\"; \"Mới nhất ở trên.\".'],
+      ['empty', 'Chưa có', 'VEmptyState có viền giữa màn: icon hộp thư + "Chưa có lịch sử gửi hóa đơn." (có dấu chấm trong tiêu đề). **iPhone (soát 2026-12-04):** cùng khung dòng thời gian: dòng "Hóa đơn 00000057 · #DH-000130" + "Chưa gửi hóa đơn lần nào" / "Các lần gửi hóa đơn qua email sẽ hiện ở đây.".'],
+      ['error', 'Lỗi tải', 'Tiêu đề và mô tả **cùng một câu** "Không thể tải lịch sử gửi hóa đơn."; nút "Thử lại" kiểu tertiary. **iPhone (soát 2026-12-04):** cùng khung dòng thời gian; "Không tải được lịch sử gửi" / "Kiểm tra kết nối rồi thử lại." (không lặp câu) + "Thử lại".'],
       ['loading', 'Đang tải', 'VLoading giữa.'],
     ],
   },

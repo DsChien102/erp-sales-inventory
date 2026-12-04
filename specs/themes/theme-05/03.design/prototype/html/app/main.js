@@ -6,7 +6,7 @@
 import { DESKTOP, DEVICE, renderShell } from '../shared/shell.js';
 import { SCREENS } from './cases.js';
 import { adaptiveSheet, bottomSheet } from './ds.js';
-import { SHEET_TITLES, einvoiceHistoryPage, issuanceBadge, materialSnack, sheetContent } from './einvoice.js';
+import { SHEET_TITLES, einvoiceHistoryPage, issuanceBadge, materialSnack, confirmSheetMobile, preIssueSheetMobile, resendSheetMobile, sendSheetMobile, sheetContent } from './einvoice.js';
 import { webConfirmDialog, webPostIssueDialog, webPreIssueDialog, webResendDialog, webSendDialog } from './einvoice-web.js';
 import { DRAFTS } from './data.js';
 import { discardSheet, draftListPage, draftToast } from './drafts.js';
@@ -163,7 +163,7 @@ export function renderView(v) {
         break;
       }
       page = v.state === 'toast-pdf-error'
-        ? resultPage('paid', v, { toastHtml: resultToast(v, 'danger', 'Thao tác PDF thất bại', 'Exception: Không thể tạo phiếu bán hàng.') })
+        ? resultPage('paid', v, { toastHtml: resultToast(v, 'danger', 'Thao tác PDF thất bại', 'Không tạo được phiếu bán hàng. Vui lòng thử lại.') })
         : resultPage(v.state, v);
       break;
     case 'result-sheet':
@@ -225,7 +225,14 @@ export function renderView(v) {
       }
       // SnackBar của màn chủ nằm trên thanh "Thao tác" iPhone (44 + đệm 10 × 2 + gạch 1 = 65) + vùng an toàn 34, dưới lớp phủ sheet.
       page = detailPage('paid-end', v, { hd, toastHtml: c.snack ? materialSnack(65 + 34, c.snack) : '' });
-      overlay = sheet;
+      // HD-07 iPhone: "danh sách nhóm" tự vẽ đầu (chốt Live 2026-12-04).
+      // HD-08 iPhone: "lưới 2×2" (chốt Live 2026-12-04).
+      if (v.screen === 'hd-pre-issue') overlay = adaptiveSheet(v.width, preIssueSheetMobile(v.state), { label: 'Hóa đơn điện tử' });
+      else if (v.screen === 'hd-confirm') overlay = adaptiveSheet(v.width, confirmSheetMobile(v.state === 'mtt' ? 'mtt' : v.state === 'no-signing' ? null : 'hsm'), { label: 'Phát hành hóa đơn điện tử?' });
+      // HD-11 iPhone: "chọn người nhận" (chốt Live 2026-12-04); lỗi gửi là banner trong sheet, không SnackBar.
+      else if (v.screen === 'hd-send') { overlay = adaptiveSheet(v.width, sendSheetMobile(v.state), { label: 'Gửi hóa đơn điện tử' }); page = detailPage('paid-end', v, { hd }); }
+      else if (v.screen === 'hd-resend') overlay = adaptiveSheet(v.width, resendSheetMobile(v.state), { label: 'Gửi lại hóa đơn điện tử' });
+      else overlay = sheet;
       break;
     }
     case 'hd-history':
@@ -260,9 +267,9 @@ export function renderView(v) {
         break;
       }
       // VToast = SnackBar của Scaffold trang chi tiết; route sheet không có Scaffold → toast nằm DƯỚI lớp phủ và sau sheet.
-      const toastHtml = v.state === 'toast-failed' ? detailToast(v, 'warning', 'Không thể huỷ đơn', 'Đơn đã có phiếu đổi/trả, không thể hủy.').replace('class="t5-toast ', 'class="t5-toast t5-toast--under ') : '';
-      page = detailPage('unpaid', v, { toastHtml });
-      overlay = bottomSheet(cancelSheet({ reason: v.state === 'default' ? '' : 'Khách đặt nhầm, sẽ lên đơn mới', submitting: v.state === 'submitting' }), { label: 'Hủy đơn hàng' });
+      // 2026-12-04 soát iPhone: toast dưới lớp phủ không thấy được → báo lỗi ngay trong sheet (banner cảnh báo trên nút).
+      page = detailPage('unpaid', v);
+      overlay = bottomSheet(cancelSheet({ reason: v.state === 'default' ? '' : 'Khách đặt nhầm, sẽ lên đơn mới', submitting: v.state === 'submitting', error: v.state === 'toast-failed' ? 'Đơn đã có phiếu đổi/trả nên không thể hủy.' : '' }), { label: 'Hủy đơn hàng' });
       break;
     }
     // đợt 4 — đổi / trả (mọi route ngoài khung)

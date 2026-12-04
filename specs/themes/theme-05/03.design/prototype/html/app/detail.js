@@ -180,7 +180,7 @@ export function detailPage(state, v, { toastHtml = '', hd } = {}) {
 
 /** Trạng thái cả trang: đang tải (CircularProgressIndicator 36 giữa màn) / 4 kiểu lỗi (VEmptyState giữa màn, nút primary theo tone). Không có thanh dưới. */
 const ERRORS = {
-  blocked: ['alert', 'warning', 'Không có quyền xem đơn hàng', 'Tài khoản của bạn không có quyền xem đơn hàng này.', 'Quay lại'],
+  blocked: ['lock', 'warning', 'Không có quyền xem đơn hàng', 'Tài khoản của bạn không có quyền xem đơn hàng này.', 'Quay lại'],
   'not-found': ['info', '', 'Không tìm thấy đơn hàng', 'Đơn hàng không tồn tại hoặc đã bị xóa.', 'Quay lại'],
   pending: ['info', 'warning', 'Đơn hàng đang cập nhật', 'Dữ liệu đơn hàng chưa sẵn sàng. Vui lòng thử lại.', 'Thử lại'],
   error: ['alert', 'danger', 'Không thể tải chi tiết đơn hàng', 'Kiểm tra kết nối và thử lại.', 'Thử lại'],
@@ -222,12 +222,13 @@ export function actionsSheet({ canReturn = true, canCancel = false, cancelReason
  * 2 ô xám "Tồn kho +N mặt hàng" | "Công nợ −<tổng đơn>"; ô "Lý do hủy · Không bắt buộc" (textarea 2 dòng, "Nhập lý do nếu cần");
  * hai nút 44 cạnh nhau 1 : 1.6 "Quay lại" (viền) | "Hủy đơn hàng" (NỀN ĐỎ đặc). Đang huỷ → "Đang hủy..." + cả hai mờ.
  */
-export function cancelSheet({ reason = '', submitting = false } = {}) {
+export function cancelSheet({ reason = '', submitting = false, error = '' } = {}) {
   const o = DETAIL_ORDERS.o2;
   const qty = o.lines.reduce((t, l) => t + l.qty, 0) || o.lines.length;
   const dis = submitting ? ' disabled' : '';
   return `<div class="t5hz"><span class="t5hz-ic">${icon('fileXCorner')}</span><h2>Hủy đơn ${esc(o.number)}?</h2><p class="t5hz-p">Đơn sẽ chuyển sang Đã hủy và không thể mở lại.</p>
     <div class="t5hz-tiles"><div><span>Tồn kho</span><b>+${qty} mặt hàng</b></div><div><span>Công nợ</span><b>−${esc(money(o.total))}</b></div></div>
     <label class="t5hz-f"><span class="t5hz-l">Lý do hủy <small>· Không bắt buộc</small></span><textarea rows="2" placeholder="Nhập lý do nếu cần"${dis}>${esc(reason)}</textarea></label>
+    ${error ? `<div class="t5-banner t5-banner--warning t5ra-err t5hz-err" role="alert">${icon('alert')}<p>${esc(error)}</p></div>` : ''}
     <div class="t5hz-btns"><button type="button" class="t5-btn t5-btn--secondary"${dis}><span>Quay lại</span></button><button type="button" class="t5-btn t5hz-danger"${dis}><span>${submitting ? 'Đang hủy...' : 'Hủy đơn hàng'}</span></button></div></div>`;
 }

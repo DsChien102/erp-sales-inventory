@@ -5,7 +5,7 @@
 //   sales_amount_highlight_row}.dart, models/sales_order/sales_checkout_vm.dart, logic/sales_checkout_cubit.dart (selectPaymentMode / selectPercent).
 // Key trong Dart dùng tiền tố "sg05" (đánh số cũ); TH-05 / CHECKLIST gọi màn này là SG-06.
 import {
-  appBar, button, datePicker, esc, gap, icon, keypadSheet, scaffold,
+  appBar, button, datePicker, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, keypadSheet, scaffold,
 } from './ds.js';
 import { money } from './data.js';
 
@@ -155,7 +155,8 @@ export function checkoutPage(state, v, { toastHtml = '' } = {}) {
 
 /** Mở thẳng /sales/checkout không kèm đơn: câu bodyDefault trong lề 16 (không icon, không hộp) + khe 16 + "Quay lại tạo đơn" xanh đầy ngang. */
 export function checkoutInvalidPage(v) {
-  const body = `<div class="t5-pad">${gap(0)}<p class="t5-bodyp">Không thể mở thanh toán từ liên kết này. Hãy quay lại tạo đơn và chọn Thanh toán từ đơn đang soạn.</p>${gap(16)}${button('Quay lại tạo đơn', { full: true })}</div>`;
+  // 2026-12-04 soát iPhone: VEmptyState giữa màn (icon liên kết, tiêu đề, mô tả, nút) thay câu trơn sát đầu trang.
+  const body = emptyState({ header: [emptyMedia('link'), emptyTitle('Không mở được thanh toán'), emptyDesc('Hãy quay lại tạo đơn và chọn Thanh toán từ đơn đang soạn.')], content: `${gap(8)}${button('Quay lại tạo đơn')}` });
   return scaffold({ appbar: appBar('Thanh toán', { back: true }), body, placeWidth: v.width, windowWidth: v.width });
 }
 
