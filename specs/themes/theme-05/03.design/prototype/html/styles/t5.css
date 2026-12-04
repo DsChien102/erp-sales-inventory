@@ -1554,3 +1554,661 @@
 .t5rd-tr > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; } .t5rd .t5pd-body > .t5c-kv { padding: 2px 0; }
 /* SG-16b Xem phiếu đổi/trả web — hộp 900 (returnview-web.js webSlipDialog, chốt Impeccable Live 2026-12-01, phương án 1; dùng chung .t5pv-*) */
 .t5pv-top { z-index: 95; }
+
+/* ---- SG-01 Đơn nháp iPhone — chốt Impeccable Live 2026-12-04 ("danh sách gọn": tiêu đề lớn, thanh phân đoạn, hàng phẳng) ---- */
+.t5dm { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); position: relative; }
+.t5dm .t5dm-nav { flex: 0 0 auto; display: flex; align-items: center; height: 44px; padding: 0 4px; background: var(--c45-v2-surface-default); }
+.t5dm .t5dm-bar { flex: 0 0 auto; padding: 0 16px 4px; background: var(--c45-v2-surface-default); }
+.t5dm .t5dm-bar h1 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -0.5px; color: var(--c45-v2-text-primary); }
+.t5dm .t5dm-bar p { margin: 0; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5dm .t5dm-tools { flex: 0 0 auto; display: flex; padding: 10px 16px 8px; background: var(--c45-v2-surface-default); }
+.t5dm .t5dm-tools .t5-search { height: 40px; border-color: transparent; background: var(--c45-v2-surface-canvas); }
+.t5dm .t5dm-tools .t5-search:focus-within { border-color: var(--c45-v2-action-primary-default); background: var(--c45-v2-surface-default); }
+.t5dm .t5dm-segwrap { flex: 0 0 auto; padding: 0 16px 10px; background: var(--c45-v2-surface-default); border-bottom: 1px solid var(--c45-v2-border-default); }
+.t5dm .t5dm-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--c45-v2-neutral-100); }
+.t5dm .t5dm-seg button { flex: 1; min-width: 0; height: 32px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t5dm .t5dm-seg button.is-on { background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); box-shadow: 0 1px 2px rgba(14, 17, 22, .12), 0 1px 1px rgba(14, 17, 22, .04); }
+.t5dm .t5dm-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.t5dm .t5dm-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 12px 0 96px; }
+.t5dm .t5dm-scroll::-webkit-scrollbar { display: none; }
+.t5dm .t5dm-list { margin: 0; padding: 0; list-style: none; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); border-bottom: 1px solid var(--c45-v2-border-default); }
+.t5dm .t5dm-swipe { position: relative; }
+.t5dm .t5dm-swipe + .t5dm-swipe::before, .t5dm .t5dm-skel + .t5dm-skel::before { content: ''; position: absolute; z-index: 1; top: 0; left: 16px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t5dm .t5dm-del .t5-btn { flex: 1; height: 100%; border-radius: 0; }
+.t5dm .t5dm-row { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: var(--c45-v2-surface-default); cursor: pointer; }
+.t5dm .t5dm-row:active { background: var(--c45-v2-surface-hover, #F8FAFB); }
+.t5dm .t5dm-l1, .t5dm .t5dm-l2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.t5dm .t5dm-l1 b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5dm .t5dm-amt { flex: 0 0 auto; font-size: 15px; line-height: 22px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5dm .t5dm-l2 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-sm); line-height: 18px; color: var(--c45-v2-text-secondary); }
+.t5dm .t5dm-l2 time { flex: 0 0 auto; font-size: var(--sh-fs-xs); line-height: 18px; color: var(--c45-v2-text-muted); font-variant-numeric: tabular-nums; }
+.t5dm .t5dm-l3 { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 2px; }
+.t5dm .t5dm-warn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-warning); white-space: nowrap; }
+.t5dm .t5dm-warn i { width: 6px; height: 6px; border-radius: var(--c45-v2-radius-pill); background: currentColor; }
+.t5dm .t5dm-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-sm); line-height: 18px; color: var(--c45-v2-text-primary); }
+.t5dm .t5dm-skel { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+.t5dm .t5dm-skel .t5dm-l1 { align-items: center; }
+
+/* ---- SG-02 Soạn đơn iPhone — chốt Impeccable Live 2026-12-04 ("nối tiếp Đơn nháp": tiêu đề lớn, dải trắng phẳng, thanh đáy hai tầng) ---- */
+.t5cm { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); position: relative; }
+.t5cm .t5cm-nav { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 8px 0 4px; background: var(--c45-v2-surface-default); }
+.t5cm .t5cm-link { min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-brand); font-variant-numeric: tabular-nums; cursor: pointer; }
+.t5cm .t5cm-countsk { padding-right: 8px; }
+.t5cm .t5cm-bar { flex: 0 0 auto; padding: 0 16px 8px; background: var(--c45-v2-surface-default); }
+.t5cm .t5cm-bar h1 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -0.5px; color: var(--c45-v2-text-primary); }
+.t5cm .t5cm-band { flex: 0 0 auto; position: relative; z-index: 20; background: var(--c45-v2-surface-default); border-bottom: 1px solid var(--c45-v2-border-default); }
+.t5cm .t5cm-cust { display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 16px; border-top: 1px solid var(--c45-v2-border-default); }
+.t5cm .t5cm-av { flex: 0 0 40px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-secondary); font-size: 20px; }
+.t5cm .t5cm-ct { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5cm .t5cm-ct b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5cm .t5cm-ct span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5cm .t5cm-tb { flex: 0 0 auto; min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5cm .t5cm-vr { flex: 0 0 1px; height: 18px; background: var(--c45-v2-border-default); }
+.t5cm .t5cm-pad { padding: 0 16px 8px; }
+.t5cm .t5cm-msg { margin: 0; padding: 0 16px 4px; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-warning); }
+.t5cm .t5cm-tools { padding: 8px 16px 12px; }
+.t5cm .t5cm-tools .t5-row { gap: 8px; }
+.t5cm .t5cm-tools .t5-search { height: 44px; border-color: transparent; background: var(--c45-v2-surface-canvas); }
+.t5cm .t5cm-tools .t5-search.is-focus, .t5cm .t5cm-tools .t5-search:focus-within { border-color: var(--c45-v2-action-primary-default); background: var(--c45-v2-surface-default); }
+.t5cm .t5cm-tools .t5-menu { top: 52px; }
+.t5cm .t5cm-mid { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 12px 0; }
+.t5cm .t5cm-mid::-webkit-scrollbar { display: none; }
+.t5cm .t5cm-mid--empty { display: grid; place-items: center; padding: 24px; }
+.t5cm .t5cm-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.t5cm .t5cm-eic { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-default); color: var(--c45-v2-text-muted); font-size: 26px; }
+.t5cm .t5cm-empty b { font-size: var(--sh-fs-md); line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5cm .t5cm-empty span { font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+.t5cm .t5cm-lines { background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); border-bottom: 1px solid var(--c45-v2-border-default); }
+.t5cm .t5cm-lines > .t5-divider { margin-left: 64px; }
+.t5cm .t5cm-lines .t5-line { padding: 10px 16px; gap: 12px; }
+.t5cm .t5cm-mid > .t5-card--pad { margin-top: 12px; border-width: 1px 0; border-radius: 0; border-color: var(--c45-v2-border-default); }
+.t5cm .t5cm-notebox { flex: 0 0 auto; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); }
+.t5cm .t5cm-note { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px 8px 16px; border: 0; background: none; font: inherit; text-align: left; font-size: 20px; color: var(--c45-v2-text-muted); cursor: pointer; }
+.t5cm .t5cm-nic { flex: 0 0 auto; display: grid; color: var(--c45-v2-text-secondary); }
+.t5cm .t5cm-nt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5cm .t5cm-nt b { font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5cm .t5cm-nt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5cm .t5cm-chev { display: grid; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.t5cm .t5cm-note.is-open .t5cm-chev { transform: rotate(90deg); }
+.t5cm .t5cm-noteedit { padding: 0 16px 12px; }
+.t5cm .t5cm-foot { flex: 0 0 auto; padding: 12px 16px; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); }
+.sh-app[data-device="iphone"] .t5cm .t5cm-foot { padding-bottom: 34px; }
+.t5cm .t5cm-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 28px; margin-bottom: 10px; }
+.t5cm .t5cm-sum span { font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+.t5cm .t5cm-sum b { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.3px; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5cm .t5cm-btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+.t5cm .t5cm-btns .t5-btn { height: 48px; }
+.t5cm .t5cm-tax { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 0 16px 6px; color: var(--c45-v2-text-warning); }
+.t5cm .t5cm-tax .icon { flex: 0 0 auto; margin-top: 2px; font-size: 14px; }
+.t5cm .t5cm-tax span { font-size: var(--sh-fs-xs); line-height: 17px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t5cm .t5cm-tax b { font-weight: 600; color: var(--c45-v2-text-warning); }
+
+/* ---- SG-02 sheet rời màn iPhone — chốt Impeccable Live 2026-12-04 ("danh sách nhóm") ---- */
+.t5lv { display: flex; flex-direction: column; padding: 4px 16px 8px; }
+.t5lv h2 { margin: 4px 0 12px; font-size: 18px; line-height: 26px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5lv-grp { display: flex; flex-direction: column; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); overflow: hidden; background: var(--c45-v2-surface-default); }
+.t5lv-grp + .t5lv-grp { margin-top: 12px; }
+.t5lv-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.t5lv-row + .t5lv-row::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t5lv-row:active { background: var(--c45-v2-surface-canvas); }
+.t5lv-ic { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-secondary); font-size: 18px; }
+.t5lv-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5lv-t b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5lv-t span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5lv-row.is-brand .t5lv-ic { background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); }
+.t5lv-row.is-brand b { color: var(--c45-v2-text-brand); }
+.t5lv-row.is-danger .t5lv-ic { background: var(--c45-v2-surface-danger); color: var(--c45-v2-text-danger); }
+.t5lv-row.is-danger b { color: var(--c45-v2-text-danger); }
+.t5cm .t5cm-eic svg { width: 26px; height: 26px; }
+.t5lv, .t5lv * { box-sizing: border-box; }
+.t5lv { width: 100%; min-width: 0; } .t5lv-row { white-space: normal; } .t5lv-t { min-width: 0; }
+
+/* ---- SG-04 Chọn khách hàng iPhone — chốt Impeccable Live 2026-12-04 ("nhóm có chữ cái đầu") ---- */
+.t5cp { box-sizing: border-box; width: 100%; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+.t5cp * { box-sizing: border-box; }
+.t5cp-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; }
+.t5cp-head h2 { margin: 4px 0 8px; font-size: 18px; line-height: 26px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5cp-new { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5cp-new svg { font-size: 18px; }
+.t5cp-tools { flex: 0 0 auto; display: flex; padding: 0 16px 8px; }
+.t5cp-tools .t5-search { height: 40px; border-color: transparent; background: var(--c45-v2-surface-canvas); }
+.t5cp-tools .t5-search:focus-within, .t5cp-tools .t5-search.is-focus { border-color: var(--c45-v2-action-primary-default); background: var(--c45-v2-surface-default); }
+.t5cp-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; padding: 4px 16px 16px; }
+.t5cp-scroll::-webkit-scrollbar { display: none; }
+.t5cp-scroll > * { flex: 0 0 auto; }
+.t5cp-scroll > .t5-empty { flex: 1 1 auto; }
+.t5cp-grp { border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); overflow: hidden; background: var(--c45-v2-surface-default); }
+.t5cp-count { margin: 0; padding: 14px 4px 6px; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5cp-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; border: 0; background: none; font: inherit; text-align: left; white-space: normal; cursor: pointer; }
+.t5cp-row + .t5cp-row::before { content: ''; position: absolute; top: 0; left: 62px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t5cp-row.is-on { background: var(--c45-v2-surface-brand); }
+.t5cp-row.is-off { opacity: .5; cursor: default; }
+.t5cp-row--sk { cursor: default; }
+.t5cp-av { flex: 0 0 36px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 13px; font-weight: 700; letter-spacing: .3px; }
+.t5cp-av.is-walk { border: 1px solid var(--c45-v2-border-brand); background: var(--c45-v2-surface-default); font-size: 18px; }
+.t5cp-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t5cp-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5cp-t span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5cp-check { flex: 0 0 auto; display: grid; font-style: normal; font-size: 20px; color: var(--c45-v2-text-brand); }
+
+/* ---- SG-04 Tạo nhanh khách hàng iPhone — chốt Impeccable Live 2026-12-04 ("chỉ hiện phần bắt buộc") ---- */
+.t5qm { box-sizing: border-box; width: 100%; min-width: 0; display: flex; flex-direction: column; }
+.t5qm * { box-sizing: border-box; }
+.t5qm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px 0 16px; }
+.t5qm-head h2 { margin: 4px 0; font-size: 18px; line-height: 26px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5qm-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--c45-v2-radius-pill); background: none; color: var(--c45-v2-text-secondary); font-size: 20px; cursor: pointer; }
+.t5qm-lead { margin: 0 16px 14px; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
+.t5qm-body { display: flex; flex-direction: column; gap: 14px; padding: 0 16px 16px; }
+.t5qm-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--c45-v2-neutral-100); }
+.t5qm-seg button { flex: 1; height: 34px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t5qm-seg button.is-on { background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); box-shadow: 0 1px 2px rgba(14, 17, 22, .12), 0 1px 1px rgba(14, 17, 22, .04); }
+.t5qm-more { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 1px dashed var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-input); background: none; font: inherit; text-align: left; white-space: normal; color: var(--c45-v2-text-brand); font-size: 18px; cursor: pointer; }
+.t5qm-more span { flex: 1; font-size: var(--sh-fs-md); font-weight: 600; }
+.t5qm-more em { font-style: normal; font-size: var(--sh-fs-xs); color: var(--c45-v2-text-muted); }
+.t5qm-more > svg:last-child { color: var(--c45-v2-text-muted); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.t5qm-more.is-open { border-style: solid; border-color: var(--c45-v2-border-default); }
+.t5qm-more.is-open > svg:last-child { transform: rotate(180deg); }
+.t5qm-cta { padding: 12px 16px 4px; border-top: 1px solid var(--c45-v2-border-default); }
+.t5qm-cta .t5-btn { height: 48px; }
+
+/* ---- SG-05 Điều chỉnh giá iPhone — chốt Impeccable Live 2026-12-04 ("số tiền lớn + xem trước") ---- */
+.t5pa { box-sizing: border-box; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 8px; }
+.t5pa * { box-sizing: border-box; }
+.t5pa h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5pa-prod { display: flex; align-items: center; gap: 12px; }
+.t5pa-th { flex: 0 0 40px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-muted); font-size: 20px; }
+.t5pa-pt { min-width: 0; display: flex; flex-direction: column; }
+.t5pa-pt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5pa-pt span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5pa-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--c45-v2-neutral-100); }
+.t5pa-seg button { flex: 1; height: 34px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t5pa-seg button.is-on { background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); box-shadow: 0 1px 2px rgba(14, 17, 22, .12), 0 1px 1px rgba(14, 17, 22, .04); }
+.t5pa-amt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px; border: 1.5px solid var(--c45-v2-action-primary-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); font: inherit; white-space: normal; cursor: pointer; }
+.t5pa-lbl { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5pa-num { font-size: 34px; line-height: 42px; font-weight: 700; letter-spacing: -0.8px; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5pa-num small { margin-left: 2px; font-size: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5pa-prev { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding: 10px 12px; border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-brand); font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5pa-prev > b { font-weight: 700; color: var(--c45-v2-text-brand); }
+.t5pa-prev em { margin-left: auto; font-style: normal; font-size: var(--sh-fs-xs); }
+.t5pa-prev.is-warn { background: var(--c45-v2-surface-warning); }
+.t5pa-prev.is-warn > b { color: var(--c45-v2-text-warning); }
+.t5pa-floor { flex: 1 0 100%; display: flex; align-items: flex-start; gap: 6px; margin: 2px 0 0; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+.t5pa-floor .icon { flex: 0 0 auto; margin-top: 2px; font-size: 14px; color: var(--c45-v2-text-warning); }
+.t5pa-floor b { font-weight: 600; color: var(--c45-v2-text-warning); }
+.t5pa-save { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; }
+.t5pa-save.is-off { cursor: default; }
+.t5pa-save.is-off .t5pa-txt b, .t5pa-save.is-off .t5pa-sw { opacity: .45; }
+.t5pa-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5pa-txt b { font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5pa-txt small { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5pa-sw { flex: 0 0 51px; position: relative; width: 51px; height: 31px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-neutral-300, #D0D5DA); transition: background .2s; }
+.t5pa-sw i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: var(--c45-v2-radius-pill); background: #fff; box-shadow: 0 2px 4px rgba(14, 17, 22, .18); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.t5pa-sw.is-on { background: var(--c45-v2-action-primary-default); }
+.t5pa-sw.is-on i { transform: translateX(20px); }
+.t5pa-btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; padding-top: 4px; }
+.t5pa-btns .t5-btn { height: 48px; }
+
+/* ---- SG-06 Thanh toán iPhone — chốt Impeccable Live 2026-12-04 ("ô phương thức + phiếu thu") ---- */
+.t5co { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); position: relative; }
+.t5co * { box-sizing: border-box; }
+.t5co-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; }
+.t5co-scroll::-webkit-scrollbar { display: none; }
+.t5co-scroll > * { flex: 0 0 auto; }
+.t5co-cust { display: flex; align-items: center; gap: 12px; padding: 0 2px; }
+.t5co-av { flex: 0 0 40px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 14px; font-weight: 700; }
+.t5co-av.is-walk { border: 1px solid var(--c45-v2-border-brand); background: var(--c45-v2-surface-default); font-size: 20px; }
+.t5co-ct { min-width: 0; display: flex; flex-direction: column; }
+.t5co-ct b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5co-ct span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5co-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.t5co-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 72px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); font: inherit; font-size: 22px; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t5co-tile span { font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5co-tile.is-on { border-color: var(--c45-v2-action-primary-default); background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); }
+.t5co-tile.is-on span { color: var(--c45-v2-text-brand); }
+.t5co-f { display: flex; flex-direction: column; gap: 6px; }
+.t5co-l { font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5co-f small { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5co-in { height: 48px; }
+.t5co-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 600; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5co-in > span { font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5co-in--text input { font-size: var(--sh-fs-md); font-weight: 500; }
+.t5co-in--text input::placeholder { color: var(--c45-v2-text-muted); font-weight: 500; }
+.t5co-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--c45-v2-neutral-100); }
+.t5co-seg button { flex: 1; height: 32px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; cursor: pointer; }
+.t5co-seg button.is-on { background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); box-shadow: 0 1px 2px rgba(14, 17, 22, .12), 0 1px 1px rgba(14, 17, 22, .04); }
+.t5co-seg button:disabled { color: var(--c45-v2-text-muted); opacity: .6; cursor: default; }
+.t5co-rcpt { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t5co-rrow { display: flex; justify-content: space-between; gap: 12px; font-size: var(--sh-fs-md); line-height: 20px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5co-rrow b { font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5co-rrow.is-total b { font-size: 17px; font-weight: 700; }
+.t5co-rrow.is-warn b { color: var(--c45-v2-text-warning); font-weight: 700; }
+.t5co-rcpt hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px dashed var(--c45-v2-border-strong); }
+.t5co-rcpt p { margin: 0; font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5co-due { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--c45-v2-border-default); }
+.t5co-foot { flex: 0 0 auto; padding: 12px 16px; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); }
+.sh-app[data-device="iphone"] .t5co-foot { padding-bottom: 34px; }
+.t5co-foot .t5-btn { height: 48px; }
+.t5co-seg { background: var(--c45-v2-border-default); }
+
+/* ---- SG-06 khung QR chuyển khoản iPhone — chốt Impeccable Live 2026-12-04 ("QR gọn + nút phóng to") ---- */
+.t5coq { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--c45-v2-border-brand); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-brand); }
+.t5coq .t5qr { border-radius: 8px; }
+.t5coq-top { display: flex; align-items: center; gap: 12px; padding-bottom: 6px; }
+.t5coq-side { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t5coq-side p { margin: 0; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5coq-side b { font-size: 20px; line-height: 26px; font-weight: 700; color: var(--c45-v2-text-brand); font-variant-numeric: tabular-nums; }
+.t5coq-side span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5coq-info { margin: 0; display: flex; flex-direction: column; }
+.t5coq-info > div { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; border-top: 1px solid var(--c45-v2-border-brand); }
+.t5coq-info dt { font-size: var(--sh-fs-sm); line-height: 18px; color: var(--c45-v2-text-secondary); }
+.t5coq-info dd { margin: 0; display: flex; align-items: center; gap: 4px; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5coq-copy { display: grid; place-items: center; width: 32px; height: 32px; margin-right: -6px; border: 0; border-radius: 8px; background: none; color: var(--c45-v2-text-brand); font-size: 16px; cursor: pointer; }
+.t5coq-zoom { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; margin-top: 6px; border: 1px solid var(--c45-v2-action-primary-default); border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-default); font: inherit; font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5coq-zoom svg { font-size: 18px; }
+.t5coq.is-empty { border-style: dashed; border-color: var(--c45-v2-border-strong); background: var(--c45-v2-surface-default); }
+.t5coq.is-empty .t5qr { opacity: .18; }
+.t5coq.is-empty .t5coq-top { padding-bottom: 0; }
+
+/* ---- SG-06 sheet "Hoàn tất đơn?" iPhone — chốt Impeccable Live 2026-12-04 ("gọn") ---- */
+.t5fn { box-sizing: border-box; width: 100%; padding: 4px 16px 34px; }
+.t5fn * { box-sizing: border-box; }
+.t5fn h2 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5fn p { margin: 12px 0 0; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); white-space: normal; }
+.t5fn-btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 20px; }
+.t5fn-btns .t5-btn { width: 100%; height: 48px; white-space: normal; }
+
+/* ---- SG-07 Kết quả bán hàng iPhone — chốt Impeccable Live 2026-12-04 ("dải xác nhận + phiếu thu") ---- */
+.t5rs { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); position: relative; }
+.t5rs * { box-sizing: border-box; }
+.t5rs-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.t5rs-body > .t5-center { flex: 1; }
+.t5rs-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 20px; }
+.t5rs-scroll::-webkit-scrollbar { display: none; }
+.t5rs-scroll > * { flex: 0 0 auto; }
+.t5rs-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5rs-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5rs-t span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5rs-ok { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border: 1px solid var(--c45-v2-border-brand); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-brand); }
+.t5rs-okic { flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-action-primary-default); color: #fff; font-size: 20px; }
+.t5rs-ok .t5rs-t b { font-size: 17px; line-height: 22px; font-weight: 700; color: var(--c45-v2-text-brand); }
+.t5rs-det { flex: 0 0 auto; height: 32px; padding: 0 12px; border: 1px solid var(--c45-v2-action-primary-default); border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-default); font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5rs-rcpt { padding: 4px 14px 12px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t5rs-cust { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.t5rs-av { flex: 0 0 40px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 14px; font-weight: 700; }
+.t5rs-av.is-walk { border: 1px solid var(--c45-v2-border-brand); background: var(--c45-v2-surface-default); font-size: 20px; }
+.t5rs-rcpt hr { margin: 4px 0 8px; border: 0; border-top: 1px dashed var(--c45-v2-border-strong); }
+.t5rs-l { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; font-size: var(--sh-fs-md); line-height: 20px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5rs-l b { font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5rs-l.is-total b { font-size: 17px; font-weight: 700; }
+.t5rs-l.is-warn b { font-weight: 700; color: var(--c45-v2-text-warning); }
+.t5rs-cap { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px -6px; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5rs-cap button { height: 28px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5rs-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.t5rs-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); font: inherit; text-align: left; font-size: 22px; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5rs-tile b { margin-top: 6px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5rs-tile span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5rs-tile:disabled { opacity: .6; cursor: default; }
+.t5rs-tile .t5-spin { margin: 3px 0; }
+.t5rs-grp { background: var(--c45-v2-surface-default); border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); overflow: hidden; }
+.t5rs-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px 8px 14px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.t5rs-ic { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 18px; }
+.t5rs-chev { flex: 0 0 auto; display: grid; color: var(--c45-v2-text-muted); font-size: 18px; }
+.t5rs-row .t5-text-warning { color: var(--c45-v2-text-warning); }
+.t5rs-foot { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; padding: 12px 16px; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); }
+.sh-app[data-device="iphone"] .t5rs-foot { padding-bottom: 34px; }
+.t5rs-foot .t5-btn { width: 100%; height: 48px; }
+
+/* ---- Sheet "Phiếu bán hàng" / "Phiếu đổi/trả" iPhone — chốt Impeccable Live 2026-12-04 ("danh sách nhóm") ---- */
+.t5ra { box-sizing: border-box; width: 100%; padding: 4px 16px 34px; }
+.t5ra * { box-sizing: border-box; }
+.t5ra h2 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5ra-sub { margin: 2px 0 0; font-size: var(--sh-fs-sm); line-height: 18px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5ra-grp { margin: 14px 0 0; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); overflow: hidden; background: var(--c45-v2-surface-default); }
+.t5ra-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px 8px 14px; border: 0; background: none; font: inherit; text-align: left; white-space: normal; cursor: pointer; }
+.t5ra-row + .t5ra-row::before { content: ''; position: absolute; top: 0; left: 58px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t5ra-row > i { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 18px; }
+.t5ra-row span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5ra-row b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5ra-row small { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5ra-row > svg { flex: 0 0 auto; color: var(--c45-v2-text-muted); font-size: 18px; }
+.t5ra .t5-btn { height: 48px; }
+
+/* ---- SG-16 Xem trước phiếu bán hàng iPhone — chốt Impeccable Live 2026-12-04 ("thanh đáy") ---- */
+.t5rp { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-neutral-100); }
+.t5rp * { box-sizing: border-box; }
+.t5rp > .t5-center { flex: 1; }
+.t5rp-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 4px 16px 4px 4px; background: var(--c45-v2-surface-default); border-bottom: 1px solid var(--c45-v2-border-default); }
+.t5rp-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5rp-t b { font-size: 17px; line-height: 22px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5rp-t span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5rp-view { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 16px 20px 20px; }
+.t5rp-view::-webkit-scrollbar { display: none; }
+.t5rp-view .t5-pdfview__slot { margin: 0 auto; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 10px rgba(14, 17, 22, .12); }
+.t5rp-foot { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; padding: 12px 16px; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); }
+.sh-app[data-device="iphone"] .t5rp-foot { padding-bottom: 34px; }
+.t5rp-foot .t5-btn { width: 100%; height: 48px; }
+.t5rp-foot .t5-btn span { display: inline-flex; align-items: center; gap: 8px; }
+.t5rp-foot .t5-btn svg { font-size: 18px; }
+
+/* ---- SG-08 Đơn hàng iPhone — chốt Impeccable Live 2026-12-04 ("hai dòng gọn") ---- */
+.t5ol { position: relative; display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); }
+.t5ol * { box-sizing: border-box; }
+.t5ol-head { flex: 0 0 auto; background: var(--c45-v2-surface-default); border-bottom: 1px solid var(--c45-v2-border-default); }
+.t5ol-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 16px 8px; }
+.t5ol-bar h1 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -0.5px; color: var(--c45-v2-text-primary); }
+.t5ol-bar span { font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5ol-tools { display: flex; gap: 8px; padding: 0 16px 8px; }
+.t5ol-tools .t5-search { flex: 1; height: 40px; border-color: transparent; border-radius: 10px; background: var(--c45-v2-neutral-100); }
+.t5ol-tools .t5-search:focus-within { border-color: var(--c45-v2-action-primary-default); background: var(--c45-v2-surface-default); }
+.t5ol-filter { position: relative; flex: 0 0 40px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--c45-v2-neutral-100); color: var(--c45-v2-text-primary); font-size: 18px; cursor: pointer; }
+.t5ol-filter.is-on { background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); }
+.t5ol-filter b { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--c45-v2-action-primary-default); color: #fff; font-size: 11px; line-height: 18px; font-weight: 700; }
+.t5ol-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 16px 10px; }
+.t5ol-chips::-webkit-scrollbar { display: none; }
+.t5ol-chips button { flex: 0 0 auto; height: 32px; padding: 0 14px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-default); font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t5ol-chips button.is-on { border-color: var(--c45-v2-text-primary); background: var(--c45-v2-text-primary); color: #fff; }
+.t5ol-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+.t5ol-body::-webkit-scrollbar { display: none; }
+.t5ol-list { margin: 0; padding: 0 0 88px; list-style: none; }
+.t5ol-row, .t5ol-more { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--c45-v2-surface-default); cursor: pointer; }
+.t5ol-list > li + li::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t5ol-l1, .t5ol-l2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.t5ol-l1 b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5ol-l1 em { flex: 0 0 auto; font-style: normal; font-size: 16px; line-height: 22px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5ol-l2 > span:first-child { font-size: var(--sh-fs-sm); line-height: 18px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5ol-tag { flex: 0 0 auto; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--c45-v2-radius-pill); font-size: 11px; font-weight: 600; }
+.t5ol-tag.is-warning { background: var(--c45-v2-surface-warning); color: var(--c45-v2-text-warning); }
+.t5ol-tag.is-danger { background: var(--c45-v2-surface-danger); color: var(--c45-v2-text-danger); }
+.t5ol-row.is-cancel em { color: var(--c45-v2-text-muted); text-decoration: line-through; }
+.t5ol-skel { cursor: default; gap: 8px; }
+.t5ol-more { flex-direction: row; align-items: center; justify-content: center; min-height: 52px; cursor: default; }
+.t5ol-more.is-error { justify-content: space-between; }
+.t5ol-more.is-error > span { font-size: var(--sh-fs-sm); color: var(--c45-v2-text-danger); }
+.t5ol-body > .t5-empty { flex: 1; }
+.t5ol-fab { right: 16px; }
+
+/* ---- SG-08 sheet Bộ lọc iPhone — chốt Impeccable Live 2026-12-04 ("chip đen", bản gọn) ---- */
+.t5fq { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; max-height: 640px; }
+.t5fq * { box-sizing: border-box; }
+.t5fq-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 2px; }
+.t5fq-head h2 { margin: 0; font-size: 17px; line-height: 22px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5fq-reset { height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5fq-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 16px 10px; }
+.t5fq-cap { margin: 10px 0 6px; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5fq-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.t5fq-chips button { height: 30px; padding: 0 12px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-default); font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t5fq-chips button.is-on { border-color: var(--c45-v2-text-primary); background: var(--c45-v2-text-primary); color: #fff; }
+.t5fq-foot { flex: 0 0 auto; padding: 10px 16px; border-top: 1px solid var(--c45-v2-border-default); background: var(--c45-v2-surface-default); }
+.t5fq-foot .t5-btn { height: 44px; }
+
+/* ---- SG-09 Chi tiết đơn hàng iPhone — chốt Impeccable Live 2026-12-04 ("giống Kết quả bán hàng", bản gọn) ---- */
+.t5dt { position: relative; display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); }
+.t5dt * { box-sizing: border-box; }
+.t5dt-tabs { flex: 0 0 auto; padding: 8px 16px; background: var(--c45-v2-surface-default); border-bottom: 1px solid var(--c45-v2-border-default); }
+.t5dt-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--c45-v2-neutral-100); }
+.t5dt-seg button { flex: 1; height: 30px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t5dt-seg button.is-on { background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); box-shadow: 0 1px 2px rgba(14, 17, 22, .12), 0 1px 1px rgba(14, 17, 22, .04); }
+.t5dt-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 10px 16px 16px; }
+.t5dt-scroll::-webkit-scrollbar { display: none; }
+.t5dt-band { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 2px 2px 10px; }
+.t5dt-no { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.3px; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5dt-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--c45-v2-radius-pill); font-size: 11px; font-weight: 600; }
+.t5dt-tag.is-ok { background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); }
+.t5dt-tag.is-danger { background: var(--c45-v2-surface-danger); color: var(--c45-v2-text-danger); }
+.t5dt-at { margin-left: auto; font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5dt-cancel { margin-bottom: 8px; padding: 10px 14px; border: 1px solid var(--c45-v2-surface-danger); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t5dt-ctitle { margin: 0 0 4px; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-danger); }
+.t5dt-reason { margin: 0; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5dt-sub { margin: 2px 0 0; font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5dt-card { padding: 2px 14px 4px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t5dt-card hr { margin: 0 0 6px; border: 0; border-top: 1px dashed var(--c45-v2-border-strong); }
+.t5dt-card.is-off .t5dt-l b { color: var(--c45-v2-text-muted); }
+.t5dt-cust { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; }
+.t5dt-av { flex: 0 0 36px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 13px; font-weight: 700; }
+.t5dt-av.is-walk { border: 1px solid var(--c45-v2-border-brand); background: var(--c45-v2-surface-default); font-size: 18px; }
+.t5dt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5dt-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5dt-t span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5dt-t span.t5-text-warning { color: var(--c45-v2-text-warning); }
+.t5dt-mini { flex: 0 0 auto; height: 28px; padding: 0 10px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-pill); background: none; font: inherit; font-size: var(--sh-fs-xs); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5dt-l { display: flex; justify-content: space-between; padding: 3px 0; font-size: var(--sh-fs-sm); line-height: 18px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5dt-l b { font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5dt-l.is-total b { font-size: 16px; font-weight: 700; }
+.t5dt-l.is-warn b { font-weight: 700; color: var(--c45-v2-text-warning); }
+.t5dt-link { display: flex; align-items: center; gap: 2px; height: 34px; margin-top: 2px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5dt-link svg { font-size: 16px; }
+.t5dt-msg { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 0; font-size: var(--sh-fs-sm); line-height: 18px; color: var(--c45-v2-text-secondary); }
+.t5dt-msg > span:not(.t5-spin) { flex: 1; }
+.t5dt-cap { margin: 14px 4px 6px; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5dt-grp { border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); overflow: hidden; }
+.t5dt-grp > * { position: relative; }
+.t5dt-grp > * + *::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t5dt-prod { display: flex; align-items: center; gap: 12px; padding: 9px 14px; }
+.t5dt-pt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5dt-pt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5dt-pt span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5dt-pt s { color: var(--c45-v2-text-muted); }
+.t5dt-prod em { flex: 0 0 auto; font-style: normal; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5dt-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 6px 10px 6px 14px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.t5dt-row .t5dt-t b { font-size: var(--sh-fs-sm); line-height: 18px; }
+.t5dt-ic { flex: 0 0 auto; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 16px; }
+.t5dt-chev { flex: 0 0 auto; display: grid; color: var(--c45-v2-text-muted); font-size: 16px; }
+.t5dt-rowmsg { padding: 4px 14px; }
+.t5dt-foot { flex: 0 0 auto; padding: 10px 16px; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); }
+.sh-app[data-device="iphone"] .t5dt-foot { padding-bottom: 34px; }
+.t5dt-foot .t5-btn { height: 44px; }
+
+/* ---- SG-09b Thanh toán & công nợ iPhone — chốt Impeccable Live 2026-12-04 ("số còn nợ làm điểm nhấn", bản gọn) ---- */
+.t5py { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); }
+.t5py * { box-sizing: border-box; }
+.t5py-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 10px 16px 16px; }
+.t5py-scroll::-webkit-scrollbar { display: none; }
+.t5py-ctx { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 10px; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t5py-ctx > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t5py-ctx b { font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5py-tag { flex: 0 0 auto; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--c45-v2-radius-pill); font-size: 11px; font-weight: 600; }
+.t5py-tag.is-ok { background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); }
+.t5py-tag.is-warning { background: var(--c45-v2-surface-warning); color: var(--c45-v2-text-warning); }
+.t5py-tag.is-neutral { background: var(--c45-v2-neutral-100); color: var(--c45-v2-text-secondary); }
+.t5py-hero { display: flex; flex-direction: column; margin-bottom: 8px; padding: 12px 14px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t5py-lab { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t5py-amt { margin: 2px 0 8px; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.5px; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5py-amt.is-warn { color: var(--c45-v2-text-warning); }
+.t5py-bar { height: 6px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-neutral-100); overflow: hidden; }
+.t5py-bar i { display: block; height: 100%; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-action-primary-default); }
+.t5py-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5py-meta b { color: var(--c45-v2-text-primary); }
+.t5py-due { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c45-v2-border-default); font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t5py-due svg { font-size: 14px; color: var(--c45-v2-text-warning); }
+.t5py-due b { color: var(--c45-v2-text-primary); }
+.t5py-cap { margin: 14px 4px 6px; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5py-grp { border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); overflow: hidden; }
+.t5py-grp > * { position: relative; }
+.t5py-grp > * + *::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t5py-kv { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 14px; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5py-kv b { font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5py-tx { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 6px 14px; border: 0; background: none; font: inherit; text-align: left; }
+button.t5py-tx { cursor: pointer; padding-right: 10px; }
+.t5py-ic { flex: 0 0 auto; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 16px; }
+.t5py-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5py-t b { font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5py-t span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5py-tx em { flex: 0 0 auto; font-style: normal; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-brand); font-variant-numeric: tabular-nums; }
+.t5py-tx.is-out .t5py-ic { background: var(--c45-v2-neutral-100); color: var(--c45-v2-text-secondary); }
+.t5py-tx.is-out em { color: var(--c45-v2-text-secondary); }
+.t5py-chev { flex: 0 0 auto; display: grid; color: var(--c45-v2-text-muted); font-size: 16px; }
+
+/* ---- SG-09c Lịch sử iPhone — chốt Impeccable Live 2026-12-04 ("dòng thời gian", bản gọn) ---- */
+.t5hy { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); }
+.t5hy * { box-sizing: border-box; }
+.t5hy-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 10px 16px 16px; }
+.t5hy-scroll::-webkit-scrollbar { display: none; }
+.t5hy-ctx { padding: 2px 2px 10px; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t5hy-ctx b { font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5hy-card { padding: 12px 14px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t5hy-ev { display: flex; gap: 10px; }
+.t5hy-rail { flex: 0 0 28px; display: flex; flex-direction: column; align-items: center; }
+.t5hy-dot { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 15px; }
+.t5hy-ev.is-danger .t5hy-dot { background: var(--c45-v2-surface-danger); color: var(--c45-v2-text-danger); }
+.t5hy-line { flex: 1; width: 2px; margin: 4px 0; border-radius: 1px; background: var(--c45-v2-border-default); }
+.t5hy-t { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 4px 0 14px; }
+.t5hy-ev.is-last .t5hy-t { padding-bottom: 0; }
+.t5hy-top { display: flex; justify-content: space-between; gap: 8px; }
+.t5hy-top b { font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5hy-top em { flex: 0 0 auto; font-style: normal; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5hy-t > span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5hy-t > .t5hy-desc { margin-top: 2px; color: var(--c45-v2-text-muted); }
+.t5hy-note { margin: 8px 4px 0; font-size: var(--sh-fs-xs); color: var(--c45-v2-text-muted); }
+
+/* ---- SG-09d Phiếu đổi/trả của đơn iPhone — chốt Impeccable Live 2026-12-04 ("tóm tắt trên đầu", bản gọn) ---- */
+.t5rq { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); }
+.t5rq * { box-sizing: border-box; }
+.t5rq-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 10px 16px 16px; }
+.t5rq-scroll::-webkit-scrollbar { display: none; }
+.t5rq-ctx { padding: 2px 2px 4px; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t5rq-ctx b { font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5rq-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 10px; }
+.t5rq-sum > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t5rq-sum span { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t5rq-sum b { font-size: 18px; line-height: 24px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5rq .is-in { color: var(--c45-v2-text-brand); }
+.t5rq .is-out { color: var(--c45-v2-text-warning); }
+.t5rq-grp { border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); overflow: hidden; }
+.t5rq-grp > * { position: relative; }
+.t5rq-grp > * + *::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t5rq-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px 8px 14px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.t5rq-row.is-off { opacity: .5; cursor: default; padding-right: 14px; }
+.t5rq-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t5rq-l1, .t5rq-l2 { display: flex; justify-content: space-between; gap: 8px; }
+.t5rq-l1 b { font-size: var(--sh-fs-md); line-height: 20px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5rq-l1 em { font-style: normal; font-size: var(--sh-fs-md); font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5rq-l2 { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5rq-chev { flex: 0 0 auto; display: grid; color: var(--c45-v2-text-muted); font-size: 16px; }
+
+/* ---- SG-10 sheet Hủy đơn iPhone — chốt Impeccable Live 2026-12-04 ("hộp cảnh báo", bản gọn) ---- */
+.t5hz { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; padding: 0 16px 34px; }
+.t5hz * { box-sizing: border-box; }
+.t5hz-ic { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 auto 8px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-danger); color: var(--c45-v2-text-danger); font-size: 22px; }
+.t5hz h2 { margin: 0; text-align: center; font-size: 17px; line-height: 22px; font-weight: 700; color: var(--c45-v2-text-danger); }
+.t5hz-p { margin: 4px 0 12px; text-align: center; font-size: var(--sh-fs-sm); line-height: 18px; color: var(--c45-v2-text-secondary); white-space: normal; }
+.t5hz-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.t5hz-tiles div { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 10px; background: var(--c45-v2-surface-canvas); }
+.t5hz-tiles span { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t5hz-tiles b { font-size: var(--sh-fs-md); font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5hz-f { display: flex; flex-direction: column; gap: 6px; }
+.t5hz-l { font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5hz-l small { font-weight: 400; color: var(--c45-v2-text-secondary); }
+.t5hz-f textarea { width: 100%; min-height: 56px; padding: 8px 12px; border: 1px solid var(--c45-v2-border-default); border-radius: 10px; background: var(--c45-v2-surface-default); font: inherit; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-primary); resize: none; }
+.t5hz-f textarea::placeholder { color: var(--c45-v2-text-muted); }
+.t5hz-btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 16px; }
+.t5hz-btns .t5-btn { width: 100%; height: 44px; white-space: normal; }
+.t5hz-danger { border: 0; background: var(--c45-v2-text-danger); color: #fff; font-weight: 600; }
+.t5hz-btns .t5-btn:disabled { opacity: .5; }
+
+/* ---- SG-12 Lập phiếu đổi/trả iPhone — chốt Impeccable Live 2026-12-04 ("thanh tóm tắt ở đáy", bản gọn) ---- */
+.t5rk { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); }
+.t5rk * { box-sizing: border-box; }
+.t5rk-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 10px 16px 16px; }
+.t5rk-scroll::-webkit-scrollbar { display: none; }
+.t5rk-ctx { padding: 2px 2px 0; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t5rk-ctx b { font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5rk-banner { margin-top: 10px; }
+.t5rk-cap { display: flex; align-items: center; gap: 4px; margin: 14px 4px 6px; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5rk-cap small { font-size: inherit; font-weight: 400; color: var(--c45-v2-text-muted); }
+.t5rk-grp { border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); overflow: hidden; }
+.t5rk-grp > * { position: relative; }
+.t5rk-grp > * + *::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t5rk-row { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 10px 8px 14px; }
+.t5rk-row.is-on { background: var(--c45-v2-surface-brand); }
+.t5rk-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t5rk-t b { font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5rk-t span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5rk-step { flex: 0 0 auto; display: inline-flex; align-items: center; height: 32px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-default); }
+.t5rk-step button { display: grid; place-items: center; width: 32px; height: 30px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5rk-step button:disabled { color: var(--c45-v2-text-muted); opacity: .5; cursor: default; }
+.t5rk-step b { min-width: 22px; text-align: center; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5rk-add { display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 14px; border: 0; background: none; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-brand); cursor: pointer; }
+.t5rk-add svg { font-size: 16px; }
+.t5rk-add:disabled { color: var(--c45-v2-text-muted); cursor: default; }
+.t5rk-foot { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 12px; border-top: 1px solid var(--c45-v2-border-default); background: var(--c45-v2-surface-default); }
+.sh-app[data-device="iphone"] .t5rk-foot { padding-bottom: 34px; }
+.t5rk-sum { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+.t5rk-sum > span:first-child { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5rk-diff { display: flex; flex-direction: column; align-items: flex-end; }
+.t5rk-diff small { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t5rk-diff b { font-size: 18px; line-height: 22px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5rk-diff b.is-warn { color: var(--c45-v2-text-warning); }
+.t5rk-diff b.is-ok { color: var(--c45-v2-text-brand); }
+.t5rk-go { width: 100%; height: 44px; }
+
+/* ---- SG-12 sheet Chọn hàng đổi iPhone — chốt Impeccable Live 2026-12-04 ("danh sách hàng", bản gọn) ---- */
+.t5pq { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0 16px; }
+.t5pq * { box-sizing: border-box; }
+.t5pq-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.t5pq-head h2 { margin: 0; font-size: 17px; line-height: 22px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5pq-x { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-secondary); font-size: 16px; cursor: pointer; }
+.t5pq-search { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 10px; background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-muted); font-size: 16px; }
+.t5pq-search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-primary); outline: none; }
+.t5pq-cap { margin: 12px 4px 6px; font-size: var(--sh-fs-xs); font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5pq-res { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 34px; }
+.t5pq-res::-webkit-scrollbar { display: none; }
+.t5pq-grp { border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); overflow: hidden; }
+.t5pq-grp > * { position: relative; }
+.t5pq-grp > * + *::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t5pq-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 12px 8px 14px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.t5pq-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.t5pq-t b { font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5pq-t > span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5pq .is-low { color: var(--c45-v2-text-warning); font-weight: 600; }
+.t5pq-row em { flex: 0 0 auto; font-style: normal; font-size: var(--sh-fs-sm); font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5pq-add { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font-size: 15px; }
+.t5pq-msg { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 40px 16px; text-align: center; }
+.t5pq-msg i { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-secondary); font-size: 22px; }
+.t5pq-msg i.is-warn { background: var(--c45-v2-surface-warning); color: var(--c45-v2-text-warning); }
+.t5pq-msg b { font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5pq-msg span { font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t5pq-msg .t5-btn { margin-top: 10px; }
+
+/* ---- SG-13 Quyết toán đổi/trả iPhone — chốt Impeccable Live 2026-12-04 ("biên lai", bản gọn) ---- */
+.t5sq { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); }
+.t5sq * { box-sizing: border-box; }
+.t5sq-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 10px 16px 16px; }
+.t5sq-scroll::-webkit-scrollbar { display: none; }
+.t5sq-ctx { padding: 2px 2px 10px; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t5sq-ctx b { font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5sq-banner { margin-bottom: 10px; }
+.t5sq-rcpt { padding: 6px 0; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t5sq-rcpt hr { margin: 4px 14px; border: 0; border-top: 1px dashed var(--c45-v2-border-default); }
+.t5sq-kv { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; padding: 0 14px; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5sq-kv b { font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5sq-kv.is-warn b { color: var(--c45-v2-text-warning); }
+.t5sq-tot span { font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5sq-tot b { font-size: 18px; font-weight: 700; color: var(--c45-v2-text-warning); }
+.t5sq-tot.is-zero b { color: var(--c45-v2-text-primary); }
+.t5sq-note { margin: 10px 4px 0; font-size: var(--sh-fs-sm); line-height: 18px; color: var(--c45-v2-text-secondary); }
+.t5sq-cap { margin: 14px 4px 6px; font-size: var(--sh-fs-xs); font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5sq-form { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t5sq-form > .t5sq-kv { padding: 0 4px; min-height: 28px; }
+.t5sq-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; border-radius: 10px; background: var(--c45-v2-border-default); }
+.t5sq-seg span { display: grid; place-items: center; height: 32px; border-radius: 8px; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t5sq-seg .is-on { background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); box-shadow: 0 1px 2px rgba(14,17,22,.12); }
+.t5sq-f { display: flex; flex-direction: column; gap: 6px; }
+.t5sq-l { padding-left: 4px; font-size: var(--sh-fs-xs); font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5sq-l i { font-style: normal; color: var(--c45-v2-text-danger); }
+.t5sq-f small { padding-left: 4px; font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t5sq-box { display: flex; align-items: center; height: 48px; padding: 0 14px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t5sq-box input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 20px; font-weight: 700; color: var(--c45-v2-text-primary); outline: none; font-variant-numeric: tabular-nums; }
+.t5sq-box em { font-style: normal; font-size: var(--sh-fs-md); color: var(--c45-v2-text-secondary); }
+.t5sq-box.is-off { background: var(--c45-v2-surface-canvas); }
+.t5sq-box.is-off input { color: var(--c45-v2-text-secondary); }
+.t5sq-date { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid var(--c45-v2-border-default); border-radius: 10px; background: var(--c45-v2-surface-default); font: inherit; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-muted); text-align: left; cursor: pointer; }
+.t5sq-date svg { font-size: 16px; color: var(--c45-v2-text-secondary); }
+.t5sq-date.has-value { color: var(--c45-v2-text-primary); font-weight: 600; }
+.t5sq-ent { margin: 0 -16px; }
+.t5sq-foot { display: flex; align-items: center; gap: 12px; padding: 10px 16px 12px; border-top: 1px solid var(--c45-v2-border-default); background: var(--c45-v2-surface-default); }
+.sh-app[data-device="iphone"] .t5sq-foot { padding-bottom: 34px; }
+.t5sq-sum { flex: 0 0 auto; display: flex; flex-direction: column; }
+.t5sq-sum small { font-size: var(--sh-fs-xs); color: var(--c45-v2-text-secondary); }
+.t5sq-sum b { font-size: 18px; line-height: 22px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5sq-sum b.is-warn { color: var(--c45-v2-text-warning); }
+.t5sq-go { flex: 1; height: 44px; }

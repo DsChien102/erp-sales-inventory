@@ -5,7 +5,7 @@
 //   sales_amount_highlight_row, sales_label_highlight_row, sales_compose_order_note_tile, sales_compose_summary_bar, sales_compose_leave_sheet}.dart,
 //   support/sales_barcode_search_hint.dart, models/sales_order_draft/{sales_compose_line_vm, compose_line_stock_hint}.dart.
 import {
-  appBar, banner, button, cardHeader, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, iconBox, keypadSheet, scaffold,
+  appBar, button, cardHeader, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, iconBox, keypadSheet, scaffold,
   searchBar, skeleton, smallLoading, textAreaCounter, toast,
 } from './ds.js';
 import { LINES, PRODUCTS, money, totals } from './data.js';
@@ -77,11 +77,14 @@ export function noteTile(note, open) {
   return `<div class="t5-card t5-notecard">${head}${open ? `<hr class="t5-divider">${gap(16)}<div class="t5-ccontent">${textAreaCounter({ value: note, hint: 'VD: Giao trước 16:00', lines: 3, max: 500 })}</div>` : ''}</div>`;
 }
 
-/** SalesComposeCustomerCard: tên bodyDefault w700 + phụ đề bodySmall; "Chọn KH" / "Đổi KH" | gạch dọc 20 | "Tạo KH" (tertiary small, khe 4). */
+/**
+ * iPhone (chốt Impeccable Live 2026-12-04): hàng khách phẳng trên dải trắng — ô tròn 40 icon người + tên 15 w600 / phụ đề 12;
+ * bên phải nút chữ "Chọn KH" / "Đổi KH" | gạch dọc 18 | "Tạo KH" (vùng chạm 44).
+ */
 function customerRow(c) {
   const sub = c.walkIn ? 'Không bắt buộc thông tin' : (c.phone || 'Chưa có số điện thoại');
-  return `<div class="t5-custrow"><div class="t5-custrow__t"><b>${esc(c.name)}</b><span>${esc(sub)}</span></div>
-    ${button(c.walkIn ? 'Chọn KH' : 'Đổi KH', { variant: 'tertiary', size: 'small' })}<i class="t5-gap-h4"></i><i class="t5-vrule"></i><i class="t5-gap-h4"></i>${button('Tạo KH', { variant: 'tertiary', size: 'small' })}</div>`;
+  return `<div class="t5cm-cust"><span class="t5cm-av">${icon('user')}</span><div class="t5cm-ct"><b>${esc(c.name)}</b><span>${esc(sub)}</span></div>
+    <button type="button" class="t5cm-tb">${c.walkIn ? 'Chọn KH' : 'Đổi KH'}</button><i class="t5cm-vr"></i><button type="button" class="t5cm-tb">Tạo KH</button></div>`;
 }
 
 /** _SuggestionTile: VCard đệm 12 không viền bo 8; ảnh 48 (icon ảnh 22 textMuted, surfaceAlt, bo 8); tên w700; khe 4; "tên TM · ĐV" bodySmall; khe 8; giá w700 … ĐV · khe 16 · tồn (chỉ con số). */
@@ -106,12 +109,12 @@ export function searchMenu(kind) {
   return `<div class="t5-menu${kind === 'results' ? ' t5-menu--scroll' : ''}">${inner}</div>`;
 }
 
-/** Ô tìm + nút quét: VSearchBar (hậu tố đang tải = VLoading 18 thay nút xoá) + khe 8 + VIconBox 44 (qrCode 22 textBrand, nền surface, viền borderDefault, bo 12). */
+/** Ô tìm (iPhone 2026-12-04: bỏ nút quét — máy quét / barcode gõ thẳng vào ô): VSearchBar (hậu tố đang tải = VLoading 18 thay nút xoá); menu gợi ý rộng bằng ô. */
 function searchRow(s) {
   const value = { results: '', loading: 'amox', empty: 'xyz', error: 'pate' }[s] ?? '';
   const sb = searchBar({ value, hint: 'Tìm tên, SKU hoặc barcode', clear: !!value && s !== 'loading', focused: !!s });
   const withLoad = s === 'loading' ? sb.replace('</label>', `<span class="t5-search__suffix">${smallLoading()}</span></label>`) : sb;
-  return `<div class="t5-searchwrap"><div class="t5-row">${withLoad}<span class="t5-scanbtn" role="button" aria-label="Quét mã vạch">${icon('qrCode')}</span></div>${s && s !== 'loading' ? searchMenu(s) : ''}</div>`;
+  return `<div class="t5-searchwrap"><div class="t5-row">${withLoad}</div>${s && s !== 'loading' ? searchMenu(s) : ''}</div>`;
 }
 
 export const CUST = {
@@ -141,27 +144,32 @@ export function composeState(state) {
   }
 }
 
-/** App bar SG-02: leading = VIconBox 40 (chevronLeft, nền trong) thay nút ← 48; actions: "Đơn nháp (N)" tertiary small (đệm phải 8) — đang đếm → khung 100 × 36. */
-function composeAppBar(st) {
-  const lead = `<span class="t5-iconbtn40" role="button" aria-label="Quay lại">${iconBox({ ic: 'chevronLeft', size: 40, iconSize: 20, cls: 't5-ibox--clear' })}</span>`;
-  const act = st.countLoading ? `<span class="t5-appact">${skeleton(36, { w: '100px', radius: 12 })}</span>` : `<span class="t5-appact">${button(`Đơn nháp (${st.draftCount})`, { variant: 'tertiary', size: 'small' })}</span>`;
-  return appBar('Tạo đơn hàng', { leading: lead, actions: act });
+/**
+ * Ghi chú iPhone (chốt Impeccable Live 2026-12-04): hàng ghim trên thanh đáy — icon ghi chú + "Ghi chú đơn hàng" / nội dung hoặc "Chưa có ghi chú" + ›;
+ * mở: chevron xoay xuống, mô tả ẩn, ô nhập 3 dòng có bộ đếm "n/500" ngay dưới (chiếm chỗ danh sách).
+ */
+function noteRow(note, open) {
+  const head = `<button type="button" class="t5cm-note${open ? ' is-open' : ''}" aria-expanded="${open}"><span class="t5cm-nic">${icon('stickyNote')}</span><span class="t5cm-nt"><b>Ghi chú đơn hàng</b>${open ? '' : `<span>${esc(note || 'Chưa có ghi chú')}</span>`}</span><i class="t5cm-chev">${icon('chevronRight')}</i></button>`;
+  return `<div class="t5cm-notebox">${head}${open ? `<div class="t5cm-noteedit">${textAreaCounter({ value: note, hint: 'VD: Giao trước 16:00', lines: 3, max: 500 })}</div>` : ''}</div>`;
 }
 
 /**
- * SalesComposeSummaryBar (bottomBar, VPagePadding dọc 12): "Khách phải trả" bodyDefault textSecondary … tổng bodyDefaultMono w700
- * (đang làm mới giá → khung 96 × 18); khe 8; "Lưu nháp" (secondary tone success) | "Thanh toán" (primary; làm mới giá → vòng xoay). Không có dòng lý do khi nút mờ.
+ * Thanh đáy iPhone (chốt 2026-12-04): "Khách phải trả" 13 xám … tổng 22 w700 số đều (làm mới giá → khung 96 × 22);
+ * khe 10; lưới "Lưu nháp" (viền) 1 : "Thanh toán" (nền xanh) 1.6, cao 48. Chưa có hàng / đang làm mới → hai nút mờ.
  */
 function summaryBar(st, t) {
   const empty = st.lines.length === 0;
   const busy = st.refreshing;
-  return `<div class="t5-sumbar"><div class="t5-sumbar__top"><span>Khách phải trả</span>${busy ? skeleton(18, { w: '96px', radius: 12 }) : `<b>${esc(money(t.net))}</b>`}</div>${gap(8)}
-    <div class="t5-row2 t5-row2--8">${button('Lưu nháp', { variant: 'secondary', full: true, disabled: empty || busy, cls: 't5-btn--sec-success' })}${button('Thanh toán', { full: true, disabled: empty || busy, loading: busy })}</div></div>`;
+  return `<footer class="t5cm-foot"><div class="t5cm-sum"><span>Khách phải trả</span>${busy ? skeleton(22, { w: '96px', radius: 6 }) : `<b>${esc(money(t.net))}</b>`}</div>
+    <div class="t5cm-btns">${button('Lưu nháp', { variant: 'secondary', full: true, disabled: empty || busy, cls: 't5-btn--sec-success' })}${button('Thanh toán', { full: true, disabled: empty || busy, loading: busy })}</div></footer>`;
 }
 
 /**
- * Thân: khe 12, hàng khách, [banner "Khách tổ chức chưa có mã số thuế"], [pricingMessage bodySmall warning], khe 8, ô tìm, khe 8,
- * Expanded(danh sách dòng + thẻ tóm tắt cuộn chung, hoặc VEmptyState có viền kéo hết chỗ), khe 8, thẻ ghi chú (luôn ghim dưới), khe 8.
+ * SG-02 iPhone (chốt Impeccable Live 2026-12-04, "nối tiếp Đơn nháp"): hàng ‹ 44 + "Đơn nháp (N)" chữ xanh (đang đếm → khung 100 × 32);
+ * tiêu đề lớn "Tạo đơn hàng" 28 w700; dải trắng: hàng khách, [câu MST gọn: ⚠ "Chưa có mã số thuế" vàng · phần sau xám 12 — chốt Live 2026-12-04, thay banner], [câu làm mới giá], ô tìm nền xám + nút quét nền xanh nhạt 44.
+ * Giữa (nền canvas): chưa có hàng → icon hộp tròn 56 + "Chưa có sản phẩm trong đơn" / "Tìm hoặc quét mã để thêm sản phẩm." (không hộp viền);
+ * có hàng → dải trắng các dòng phẳng (vuốt trái lộ Chiết khấu | Xóa) + khối "Tóm tắt thanh toán" phẳng, cuộn chung.
+ * Hàng ghi chú ghim dưới, rồi thanh đáy.
  */
 export function composePage(state, v, { toastHtml = '' } = {}) {
   if (state === 'loading') {
@@ -169,31 +177,36 @@ export function composePage(state, v, { toastHtml = '' } = {}) {
   }
   const st = composeState(state);
   const t = totals(st.lines);
-  const lines = st.lines.length === 0
-    ? `<div class="t5-lines t5-lines--empty">${emptyState({ header: [emptyMedia('info'), emptyTitle('Chưa có sản phẩm trong đơn'), emptyDesc('Tìm hoặc quét mã để thêm sản phẩm.')], cls: 't5-empty--bordered' })}</div>`
-    : `<div class="t5-lines"><div class="t5-card t5-linecard">${st.lines.map((l, i) => lineRow(l, { open: st.swipe && i === 1 })).join('<hr class="t5-divider">')}</div>${gap(8)}${summaryCard(t)}</div>`;
-  const body = `${gap(12)}<div class="t5-pad">${customerRow(st.customer)}</div>
-    ${st.customer.orgNoTax ? `${gap(8)}<div class="t5-pad">${banner('warning', 'Khách tổ chức chưa có mã số thuế', 'Vẫn có thể bán hàng nhưng chưa thể phát hành hóa đơn điện tử.')}</div>` : ''}
-    ${st.pricingMessage ? `${gap(8)}<div class="t5-pad"><p class="t5-small t5-text-warning">${esc(st.pricingMessage)}</p></div>` : ''}
-    ${gap(8)}<div class="t5-pad t5-pad--menu">${searchRow(st.search)}</div>${gap(8)}
-    <div class="t5-pad t5-pad--grow">${lines}</div>${gap(8)}
-    <div class="t5-pad">${noteTile(st.note, st.noteOpen)}</div>${gap(8)}${toastHtml}`;
-  return scaffold({ appbar: composeAppBar(st), body, bottomBar: summaryBar(st, t), placeWidth: v.width, windowWidth: v.width, cls: 't5-page--compose' });
+  const count = st.countLoading ? `<span class="t5cm-countsk">${skeleton(32, { w: '100px', radius: 8 })}</span>` : `<button type="button" class="t5cm-link">Đơn nháp (${st.draftCount})</button>`;
+  const mid = st.lines.length === 0
+    ? `<div class="t5cm-mid t5cm-mid--empty"><div class="t5cm-empty"><span class="t5cm-eic">${icon('package')}</span><b>Chưa có sản phẩm trong đơn</b><span>Tìm hoặc quét mã để thêm sản phẩm.</span></div></div>`
+    : `<div class="t5cm-mid"><div class="t5cm-lines">${st.lines.map((l, i) => lineRow(l, { open: st.swipe && i === 1 })).join('<hr class="t5-divider">')}</div>${summaryCard(t)}</div>`;
+  return `<div class="t5-page t5cm">
+    <div class="t5cm-nav"><button type="button" class="t5-appbar__back" aria-label="Quay lại">${icon('chevronLeft')}</button>${count}</div>
+    <div class="t5cm-bar"><h1>Tạo đơn hàng</h1></div>
+    <div class="t5cm-band">${customerRow(st.customer)}
+      ${st.customer.orgNoTax ? `<p class="t5cm-tax" role="status">${icon('alert')}<span><b>Chưa có mã số thuế</b> · Vẫn bán được, chưa thể phát hành hóa đơn điện tử.</span></p>` : ''}
+      ${st.pricingMessage ? `<p class="t5cm-msg">${esc(st.pricingMessage)}</p>` : ''}
+      <div class="t5cm-tools t5-pad--menu">${searchRow(st.search)}</div></div>
+    ${mid}
+    ${noteRow(st.note, st.noteOpen)}
+    ${summaryBar(st, t)}${toastHtml}
+  </div>`;
 }
 
-/** Toast nổi trên thanh tổng (SnackBar floating đặt trên bottomNavigationBar): thanh = 1 + 12 + 22 + 8 + 44 + 12 = 99 (+ 34 iPhone). */
-export const composeToast = (v, type, title, message) => toast(type, title, message, { bottom: 14 + 99 + (v.device === 'iphone' ? 34 : 0) });
+/** Toast nổi trên thanh đáy iPhone: thanh = 1 + 12 + 28 + 10 + 48 + 12 = 111 (+ 34 vùng an toàn). */
+export const composeToast = (v, type, title, message) => toast(type, title, message, { bottom: 14 + 111 + (v.device === 'iphone' ? 34 : 0) });
 
 /**
- * showSalesComposeLeaveSheet: showVBottomSheet không tiêu đề; "Đơn có thay đổi chưa lưu" H4 w700; khe 16; 3 thẻ lựa chọn (VCard đệm 12):
- * icon 22 + khe 12 + (tiêu đề bodyDefault w600, khe 4, phụ bodySmall) + khe 8 + › 20. Thẻ huỷ: nền dangerBg, viền danger 30%, chữ đỏ, phụ đỏ 70%. Khe 8 giữa thẻ + 8 cuối.
+ * Sheet rời màn iPhone (chốt Impeccable Live 2026-12-04, "danh sách nhóm"): tiêu đề "Đơn có thay đổi chưa lưu" 18 w700;
+ * nhóm 1 (viền nhạt bo 12, kẻ mảnh lề 60): "Lưu nháp và đóng" (ô icon nền xanh nhạt, chữ xanh — lựa chọn chính, đứng đầu) | "Tiếp tục soạn đơn";
+ * nhóm 2 tách riêng, khe 12: "Bỏ thay đổi và đóng" (ô icon nền đỏ nhạt, chữ đỏ). Mỗi hàng cao ≥ 60: tiêu đề 15 w600 + chữ phụ 12. Không chevron.
  */
 export function leaveSheet() {
-  const opt = (ic, title, sub, danger = false) => `<div class="t5-leaveopt${danger ? ' is-danger' : ''}"><i class="t5-leaveopt__ic">${icon(ic)}</i><span class="t5-leaveopt__t"><b>${esc(title)}</b><span>${esc(sub)}</span></span><i class="t5-leaveopt__chev">${icon('chevronRight')}</i></div>`;
-  return `<div class="t5-sheetbody16"><h2 class="t5-h4b">Đơn có thay đổi chưa lưu</h2>${gap(16)}
-    ${opt('edit', 'Tiếp tục soạn đơn', 'Giữ nguyên dữ liệu và quay lại đơn')}${gap(8)}
-    ${opt('save', 'Lưu nháp và đóng', 'Lưu thay đổi rồi thoát')}${gap(8)}
-    ${opt('trash', 'Bỏ thay đổi và đóng', 'Không lưu các thay đổi', true)}${gap(8)}</div>`;
+  const opt = (ic, title, sub, tone = '') => `<button type="button" class="t5lv-row${tone ? ` is-${tone}` : ''}"><span class="t5lv-ic">${icon(ic)}</span><span class="t5lv-t"><b>${esc(title)}</b><span>${esc(sub)}</span></span></button>`;
+  return `<div class="t5lv"><h2>Đơn có thay đổi chưa lưu</h2>
+    <div class="t5lv-grp">${opt('save', 'Lưu nháp và đóng', 'Lưu thay đổi rồi thoát', 'brand')}${opt('edit', 'Tiếp tục soạn đơn', 'Giữ nguyên dữ liệu và quay lại đơn')}</div>
+    <div class="t5lv-grp">${opt('trash', 'Bỏ thay đổi và đóng', 'Không lưu các thay đổi', 'danger')}</div></div>`;
 }
 
 /** Chạm ô số lượng → showVNumericKeypadSheet(quantity, "Nhập số lượng", "Đơn vị: <đv>", không thập phân → phím trái dưới trống). */

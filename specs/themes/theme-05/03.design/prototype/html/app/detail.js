@@ -10,7 +10,7 @@
 //   HD-06: OrderEInvoiceSection → features/einvoice/presentation/widgets/order_einvoice_row.dart — trạng thái + sheet HĐĐT vẽ ở prototype Theme 8 đợt 2.
 // Key Dart dùng "sg08" cho màn này (đánh số cũ); TH-05 / CHECKLIST gọi là SG-09.
 import {
-  appBar, badge, button, buttonLg, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, field, fieldDesc, gap, icon, iconBox, input, scaffold, tabs, toast,
+  appBar, badge, button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, scaffold, toast,
 } from './ds.js';
 import { money } from './data.js';
 
@@ -57,86 +57,79 @@ export function cancelImpact(order) {
 /** Thẻ "Lý do hủy": "<người> · <thời gian>" bỏ phần rỗng. */
 export const cancelSubtitle = (c) => [c.by.trim(), c.at].filter(Boolean).join(' · ');
 
-// ---------------------------------------------------------------- khối
+// ---------------------------------------------------------------- khối (iPhone — chốt Impeccable Live 2026-12-04, "giống Kết quả bán hàng", bản gọn)
 
-/** VCard đệm 16: [#số H3 mono w400 / khe 4 / "dd/MM/yyyy HH:mm" bodySmall / khe 8] | badge; tên khách bodyDefault bold; khe 4; SĐT; khe 16; "Tổng đơn" (SalesAmountHighlightRow primary). */
-function headerCard(o, total) {
-  return `<div class="t5-card t5-card--pad"><div class="t5-dhead"><div><p class="t5-dhead__no">#${esc(o.number)}</p>${gap(4)}<p class="t5-small">${esc(o.at)}</p>${gap(8)}</div>
-    ${o.cancelled ? badge('Đã hủy', { tone: 'danger' }) : badge('Hoàn tất', { tone: 'success' })}</div>
-    <p class="t5-bold">${esc(o.customer)}</p>${gap(4)}<p class="t5-small">${esc(o.phone || 'Không có số điện thoại')}</p>${gap(16)}
-    <div class="t5-hlr t5-hlr--primary"><span>Tổng đơn</span><b>${esc(money(total))}</b></div></div>`;
-}
+const chev = () => `<i class="t5dt-chev">${icon('chevronRight')}</i>`;
+const initials = (name) => name.trim().split(/\s+/).slice(-2).map((w) => w[0]).join('').toUpperCase();
 
-/** Vòng Material 20 nét 2 + khe 12 (hoặc 16) + chữ bodySmall đen — trạng thái đang tải của các khối. */
-const loadingCard = (text, { gapW = 12, light = false } = {}) => `<div class="t5-card t5-card--p12 t5-row t5-row--0${light ? ' t5-card--light' : ''}"><span class="t5-spin t5-spin--m20"></span><i class="t5-gap-h${gapW}"></i><span class="t5-small t5-small--ink">${esc(text)}</span></div>`;
+/** Dòng đầu: số đơn 20 w700 + nhãn "Hoàn tất" (xanh) | "Đã hủy" (đỏ) + ngày giờ "dd/MM/yyyy · HH:mm" bên phải. */
+const band = (o) => `<div class="t5dt-band"><span class="t5dt-no">${esc(o.number)}</span><span class="t5dt-tag ${o.cancelled ? 'is-danger' : 'is-ok'}">${o.cancelled ? 'Đã hủy' : 'Hoàn tất'}</span><span class="t5dt-at">${esc(o.at.replace(' ', ' · '))}</span></div>`;
 
-/** Thẻ thông báo của khối: tiêu đề w600, khe 4, câu bodySmall xám, [khe 4|8 + "Thử lại" secondary small canh trái]. */
-const messageCard = (title, message, { retry = false, retryGap = 4, light = false } = {}) => `<div class="t5-card t5-card--p12${light ? ' t5-card--light' : ''}"><p class="t5-w600">${esc(title)}</p>${gap(4)}<p class="t5-small">${esc(message)}</p>${retry ? `${gap(retryGap)}${button('Thử lại', { variant: 'secondary', size: 'small' })}` : ''}</div>`;
+/** Khối nội dung phụ: vòng 18 + chữ / tiêu đề + câu + [Thử lại]. */
+const loadingLine = (text) => `<div class="t5dt-msg"><span class="t5-spin t5-spin--18"></span><span>${esc(text)}</span></div>`;
+const messageLine = (text, retry) => `<div class="t5dt-msg"><span>${esc(text)}</span>${retry ? button('Thử lại', { variant: 'tertiary', size: 'small' }) : ''}</div>`;
 
 /**
- * SalesOrderDetailPaymentSummaryCard (VCard đệm 12, chạm → SG-09b): icon banknoteArrowDown 22 + khe 12 + ["Thanh toán & công nợ" w600 / khe 4 /
- * "Đã thanh toán …" bodySmall w600 VÀNG / khe 4 / "Còn phải thu …" bodySmall w600 VÀNG] + khe 8 + › 20. Cả hai dòng luôn vàng, kể cả khi đã trả đủ.
- * Đơn đã huỷ: VCard enabled false → cả thẻ mờ 0.4, viền borderDefault, chữ xám.
+ * Khung phiếu: hàng khách (ô tròn chữ cái đầu 36 / Khách lẻ icon người; có hồ sơ → nút viên "Công nợ ›" thay dòng "Xem công nợ của khách");
+ * ┄ Tổng đơn (16 w700), Đã thanh toán, Còn phải thu (> 0 → vàng); link "Chi tiết thanh toán & công nợ ›" (SG-09b).
+ * Khối thanh toán đang tải / lỗi / đồng bộ / không quyền → một dòng thông báo thay 3 dòng tiền. Đơn huỷ → số tiền xám, không link.
  */
-function paymentCard(kind, d) {
-  if (kind === 'loading') return loadingCard('Đang tải thanh toán & công nợ…');
-  if (kind === 'blocked') return messageCard('Thanh toán & công nợ', 'Bạn không có quyền xem thanh toán của đơn này.');
-  if (kind === 'pending') return messageCard('Thanh toán & công nợ', 'Thanh toán đang đồng bộ. Thử lại sau.', { retry: true });
-  if (kind === 'error') return messageCard('Thanh toán & công nợ', 'Không tải được thanh toán & công nợ.', { retry: true });
-  const off = d.disabled;
-  return `<div class="t5-card t5-card--p12 t5-entry t5-paycard${off ? ' is-off' : ''}" role="button"><i class="t5-entry__ic t5-entry__ic--22">${icon('banknoteArrowDown')}</i>
-    <span class="t5-entry__t"><b>Thanh toán &amp; công nợ</b>${gap(4)}<span class="t5-paycard__v">Đã thanh toán ${esc(money(d.paid))}</span>${gap(4)}<span class="t5-paycard__v t5-paycard__v--last">Còn phải thu ${esc(money(d.outstanding))}</span></span>
-    <i class="t5-gap-h8"></i><i class="t5-entry__chev">${icon('chevronRight')}</i></div>`;
-}
-
-/** _ViewCustomerReceivableRow: VCard viền borderDefault, đệm ngang 16, cao tối thiểu 44: "Xem công nợ của khách" w600 + › 20. Hiện khi đơn CÓ KHÁCH (không xét còn nợ). */
-const receivableRow = () => '<div class="t5-card t5-recvrow" role="button"><span>Xem công nợ của khách</span><i class="t5-entry__chev">' + icon('chevronRight') + '</i></div>';
-
-/** _ProductLineRow (cao 64, đệm 12 / 8): VIconBox 40 (nền surfaceAlt, bo 12) + khe 8 + [tên w600 1 dòng / khe 4 / "2 Hộp × " + giá (có giảm: giá gốc gạch textMuted + khe 4 + giá sau)] + khe 8 + thành tiền mono bold. */
-function productRow(l) {
-  const price = l.original
-    ? `<s>${esc(money(l.original))}</s><i class="t5-gap-h4"></i>${esc(money(l.price))}`
-    : esc(money(l.price));
-  return `<div class="t5-prow">${iconBox({ ic: productIcon(l.unit), size: 40, iconSize: 20, radius: 12, cls: 't5-ibox--altdark' })}<i class="t5-gap-h8"></i>
-    <span class="t5-prow__t"><b>${esc(l.name)}</b>${gap(4)}<span>${esc(`${l.qty} ${l.unit} ×`)}&nbsp;${price}</span></span><i class="t5-gap-h8"></i><em class="t5-prow__sum">${esc(money(l.total))}</em></div>`;
-}
-const productsSection = (lines) => `<p class="t5-bold">Sản phẩm</p>${gap(8)}<div class="t5-card t5-pgroup">${lines.map(productRow).join('<hr class="t5-divider">')}</div>`;
-
-/** SalesEntryRow (VCard đệm 16): icon 24 + khe 12 + (tiêu đề w600 / khe 4 / phụ bodySmall) + khe 12 + › 20. */
-const entryRow = (ic, title, sub) => `<div class="t5-card t5-card--pad t5-entry" role="button"><i class="t5-entry__ic">${icon(ic)}</i><span class="t5-entry__t"><b>${esc(title)}</b>${gap(4)}<span>${esc(sub)}</span></span><i class="t5-gap-h12"></i><i class="t5-entry__chev">${icon('chevronRight')}</i></div>`;
-
-/** OrderEInvoiceRow (HD-06) trạng thái mặc định "Chưa phát hành": icon 24 + khe 16, tiêu đề H4 w700, badge neutral + khe 8 + ›. */
-/** hd = { label, tone, buyerNotReady } (ca HĐĐT trên đơn — einvoice.js); mặc định "Chưa phát hành". */
-export const HD_DEFAULT = { label: 'Chưa phát hành', tone: 'neutral', buyerNotReady: false };
-const hdRow = (hd = HD_DEFAULT) => `<div class="t5-card t5-card--pad t5-entry t5-entry--hd" role="button"><i class="t5-entry__ic">${icon('fileCheck')}</i><span class="t5-entry__t"><b>Hóa đơn điện tử</b>${gap(4)}<span${hd.buyerNotReady ? ' class="t5-text-warning"' : ''}>${hd.buyerNotReady ? 'Chưa đủ thông tin' : 'Quản lý HĐĐT'}</span></span><i class="t5-gap-h8"></i>${badge(hd.label, { tone: hd.tone })}<i class="t5-gap-h8"></i><i class="t5-entry__chev">${icon('chevronRight')}</i></div>`;
-
-/**
- * "Chứng từ & hóa đơn" (bodyDefault w700, khe 8, các thẻ cách 8): [phiếu bán hàng, HĐĐT — chỉ khi chưa huỷ], [phiếu đổi/trả — khi có phiếu
- * (hoặc đơn huỷ chưa tải xong)], lịch sử. Phiếu đổi/trả và Lịch sử dùng CÙNG icon history.
- */
-function documentsSection(o, { history = 'loaded', returns = [], hd } = {}) {
-  const rows = [];
-  if (!o.cancelled) rows.push(entryRow('receiptText', 'Phiếu bán hàng', 'Xem, in hoặc gửi phiếu cho khách'), hdRow(hd));
-  const showReturns = (returns.length > 0 || o.cancelled) && (history !== 'loaded' || returns.length > 0);
-  if (showReturns) {
-    if (history === 'loading') rows.push(loadingCard('Đang tải phiếu đổi/trả…', { gapW: 16, light: true }));
-    else if (history === 'error') rows.push(messageCard('Phiếu đổi/trả', 'Không tải được phiếu đổi/trả.', { retry: true, retryGap: 8, light: true }));
-    else rows.push(entryRow('history', 'Phiếu đổi/trả', `${returns.length} phiếu · Mới nhất ${returns[0].at}`));
+function summaryCard(o, kind, d) {
+  const walk = !o.customerId;
+  const av = walk ? `<span class="t5dt-av is-walk">${icon('user')}</span>` : `<span class="t5dt-av">${esc(initials(o.customer))}</span>`;
+  const cust = `<div class="t5dt-cust">${av}<span class="t5dt-t"><b>${esc(o.customer)}</b><span>${esc(o.phone || 'Không có số điện thoại')}</span></span>${walk ? '' : '<button type="button" class="t5dt-mini">Công nợ ›</button>'}</div>`;
+  let money3;
+  if (kind === 'loading') money3 = loadingLine('Đang tải thanh toán & công nợ…');
+  else if (kind === 'blocked') money3 = `<div class="t5dt-l is-total"><span>Tổng đơn</span><b>${esc(money(d.total))}</b></div>${messageLine('Bạn không có quyền xem thanh toán của đơn này.', false)}`;
+  else if (kind === 'pending') money3 = `<div class="t5dt-l is-total"><span>Tổng đơn</span><b>${esc(money(d.total))}</b></div>${messageLine('Thanh toán đang đồng bộ. Thử lại sau.', true)}`;
+  else if (kind === 'error') money3 = `<div class="t5dt-l is-total"><span>Tổng đơn</span><b>${esc(money(d.total))}</b></div>${messageLine('Không tải được thanh toán & công nợ.', true)}`;
+  else {
+    money3 = `<div class="t5dt-l is-total"><span>Tổng đơn</span><b>${esc(money(d.total))}</b></div><div class="t5dt-l"><span>Đã thanh toán</span><b>${esc(money(d.paid))}</b></div>
+      <div class="t5dt-l${d.outstanding > 0 && !o.cancelled ? ' is-warn' : ''}"><span>Còn phải thu</span><b>${esc(money(d.outstanding))}</b></div>
+      ${o.cancelled ? '' : `<button type="button" class="t5dt-link">Chi tiết thanh toán &amp; công nợ ${icon('chevronRight')}</button>`}`;
   }
-  if (history === 'loading') rows.push(loadingCard('Đang tải lịch sử…', { gapW: 16, light: true }));
-  else if (history === 'error') rows.push(messageCard('Lịch sử', 'Không tải được lịch sử.', { retry: true, retryGap: 8, light: true }));
-  else rows.push(entryRow('history', 'Lịch sử', 'Thanh toán, chứng từ và nghiệp vụ sau bán'));
-  return `<p class="t5-bold">Chứng từ &amp; hóa đơn</p>${gap(8)}<div class="t5-stack8">${rows.join('')}</div>`;
+  return `<div class="t5dt-card${o.cancelled ? ' is-off' : ''}">${cust}<hr>${money3}</div>`;
 }
 
-/** SalesOrderDetailCancelReasonCard (VCard đệm 12): "Lý do hủy" w700, khe 8, lý do w600 / khe 4 / "<người> · <thời gian>". Lý do rỗng → không hiện thẻ. */
+/** "Lý do hủy" (khối viền đỏ nhạt): lý do w600 / "<người> · <thời gian>"; đang đồng bộ / lỗi / đang tải. Lý do rỗng → không hiện (y Flutter). */
 function cancelReasonCard(kind, c) {
   let content;
-  if (kind === 'loading') content = '<div class="t5-loadmore t5-loadmore--8"><span class="t5-spin t5-spin--material"></span></div>';
-  else if (kind === 'pending') content = '<p class="t5-small">Đang cập nhật kết quả hủy đơn...</p>';
-  else if (kind === 'error') content = `<div class="t5-row"><span class="t5-small t5-small--danger t5-grow">Không tải được kết quả hủy đơn.</span>${button('Thử lại', { variant: 'secondary', size: 'small' })}</div>`;
-  else content = `<p class="t5-w600">${esc(c.reason)}</p>${gap(4)}<p class="t5-small">${esc(cancelSubtitle(c))}</p>`;
-  return `<div class="t5-card t5-card--p12"><p class="t5-bold">Lý do hủy</p>${gap(8)}${content}</div>`;
+  if (kind === 'loading') content = loadingLine('Đang tải kết quả hủy đơn…');
+  else if (kind === 'pending') content = '<p class="t5dt-sub">Đang cập nhật kết quả hủy đơn...</p>';
+  else if (kind === 'error') content = messageLine('Không tải được kết quả hủy đơn.', true);
+  else content = `<p class="t5dt-reason">${esc(c.reason)}</p><p class="t5dt-sub">${esc(cancelSubtitle(c))}</p>`;
+  return `<div class="t5dt-cancel"><p class="t5dt-ctitle">Lý do hủy</p>${content}</div>`;
+}
+
+/** Sản phẩm: hàng phẳng 2 dòng trong khối — tên 13 w600 / "2 Hộp × giá" (có giảm: giá gốc gạch) | thành tiền w700. */
+function productRow(l) {
+  const price = l.original ? `<s>${esc(money(l.original))}</s> ${esc(money(l.price))}` : esc(money(l.price));
+  return `<div class="t5dt-prod"><span class="t5dt-pt"><b>${esc(l.name)}</b><span>${esc(`${l.qty} ${l.unit} ×`)} ${price}</span></span><em>${esc(money(l.total))}</em></div>`;
+}
+
+/** Hàng chứng từ: icon 30 nền xanh nhạt + tên 13 w600 / phụ 12 + [badge] + ›. */
+const docRow = (ic, title, sub, extra = '', subCls = '') => `<button type="button" class="t5dt-row"><i class="t5dt-ic">${icon(ic)}</i><span class="t5dt-t"><b>${esc(title)}</b><span${subCls ? ` class="${subCls}"` : ''}>${esc(sub)}</span></span>${extra}${chev()}</button>`;
+/** hd = { label, tone, buyerNotReady } (ca HĐĐT trên đơn — einvoice.js); mặc định "Chưa phát hành". */
+export const HD_DEFAULT = { label: 'Chưa phát hành', tone: 'neutral', buyerNotReady: false };
+const wrapMsg = (html) => `<div class="t5dt-rowmsg">${html}</div>`;
+
+/** "Chứng từ & hóa đơn" (một khối): [Phiếu bán hàng, HĐĐT — khi chưa huỷ], [Phiếu đổi/trả — khi có], Lịch sử; khối con đang tải / lỗi → dòng thông báo. */
+function documentsSection(o, { history = 'loaded', returns = [], hd = HD_DEFAULT } = {}) {
+  const rows = [];
+  if (!o.cancelled) {
+    rows.push(docRow('receiptText', 'Phiếu bán hàng', 'Xem, in hoặc gửi phiếu cho khách'));
+    rows.push(docRow('fileCheck', 'Hóa đơn điện tử', hd.buyerNotReady ? 'Chưa đủ thông tin' : 'Quản lý HĐĐT', badge(hd.label, { tone: hd.tone }), hd.buyerNotReady ? 't5-text-warning' : ''));
+  }
+  const showReturns = (returns.length > 0 || o.cancelled) && (history !== 'loaded' || returns.length > 0);
+  if (showReturns) {
+    if (history === 'loading') rows.push(wrapMsg(loadingLine('Đang tải phiếu đổi/trả…')));
+    else if (history === 'error') rows.push(wrapMsg(messageLine('Không tải được phiếu đổi/trả.', true)));
+    else rows.push(docRow('receiptText', 'Phiếu đổi/trả', `${returns.length} phiếu · Mới nhất ${returns[0].at}`));
+  }
+  if (history === 'loading') rows.push(wrapMsg(loadingLine('Đang tải lịch sử…')));
+  else if (history === 'error') rows.push(wrapMsg(messageLine('Không tải được lịch sử.', true)));
+  else rows.push(docRow('history', 'Lịch sử', 'Thanh toán, chứng từ và nghiệp vụ sau bán'));
+  return `<p class="t5dt-cap">Chứng từ &amp; hóa đơn</p><div class="t5dt-grp">${rows.join('')}</div>`;
 }
 
 // ---------------------------------------------------------------- ca
@@ -160,10 +153,13 @@ export const CASES = {
 };
 export const DETAIL_STATES = Object.keys(CASES);
 
-/** Thanh dưới (VPagePadding dọc 12): "Thao tác" xanh large 52 đầy ngang + chevronUp trắng 16; mờ khi thao tác chưa tải. Đơn đã huỷ: không có thanh. */
-const actionBar = (ready) => `<button type="button" class="t5-btn t5-btn--primary t5-btn--full t5-btn--lg"${ready ? '' : ' disabled'}><span>Thao tác</span><i class="t5-btn__trail">${icon('chevronUp')}</i></button>`;
+/** Thanh đáy: "Thao tác" xanh 44 đầy ngang + chevronUp; mờ khi thao tác chưa tải. Đơn đã huỷ: không có thanh. */
+const actionBar = (ready) => `<footer class="t5dt-foot"><button type="button" class="t5-btn t5-btn--primary t5-btn--full"${ready ? '' : ' disabled'}><span>Thao tác</span><i class="t5-btn__trail">${icon('chevronUp')}</i></button></footer>`;
 
-/** Nội dung trang đã tải (có thể kèm toast). */
+/**
+ * SG-09 iPhone (chốt Impeccable Live 2026-12-04, "giống Kết quả bán hàng", bản gọn): app bar ← "Chi tiết đơn hàng"; [tab "Đơn gốc | Sau đổi/trả" ghim — thanh phân đoạn];
+ * thân cuộn: dòng số đơn + nhãn + ngày; [Lý do hủy]; khung phiếu (khách ┄ tiền + link); "Sản phẩm · N mặt hàng" khối hàng phẳng; "Chứng từ & hóa đơn" một khối.
+ */
 export function detailPage(state, v, { toastHtml = '', hd } = {}) {
   const c = CASES[state] || {};
   const o = DETAIL_ORDERS[c.order || 'o1'];
@@ -174,15 +170,12 @@ export function detailPage(state, v, { toastHtml = '', hd } = {}) {
   const paid = c.returned ? o.paid - 95000 : o.paid;
   const outstanding = showAfter ? Math.max(0, total - paid) : o.outstanding;
   const cancel = o.cancelled && !c.noReason ? cancelReasonCard(c.cancelKind || 'loaded', o.cancel) : '';
-  const scroll = `<div class="t5-rscroll"${c.scrollEnd ? ' data-scroll-end' : ''}><div class="t5-pad">${gap(16)}${headerCard(o, total)}${gap(8)}
-    ${cancel ? `${cancel}${gap(8)}` : ''}${paymentCard(c.payment || 'loaded', { paid: c.returned && !showAfter ? o.paid : paid, outstanding, disabled: o.cancelled })}
-    ${o.customerId ? `${gap(8)}${receivableRow()}` : ''}${gap(8)}${productsSection(lines)}${gap(12)}
-    ${documentsSection(o, { history: c.history || 'loaded', returns, hd })}${gap(12)}</div></div>`;
-  const body = `${c.returned ? `${gap(8)}<div class="t5-pad">${tabs(['Đơn gốc', 'Sau đổi/trả'], c.tab)}</div>` : ''}${scroll}${toastHtml}`;
-  return scaffold({
-    appbar: appBar('Chi tiết đơn hàng', { back: true }), body, bottomBar: o.cancelled ? '' : actionBar(c.actions !== false),
-    placeWidth: v.width, windowWidth: v.width, cls: 't5-page--compose',
-  });
+  const seg = c.returned ? `<div class="t5dt-tabs"><div class="t5dt-seg" role="tablist">${['Đơn gốc', 'Sau đổi/trả'].map((t, i) => `<button type="button" role="tab" class="${i === c.tab ? 'is-on' : ''}" aria-selected="${i === c.tab}">${t}</button>`).join('')}</div></div>` : '';
+  const scroll = `<div class="t5dt-scroll"${c.scrollEnd ? ' data-scroll-end' : ''}>${band(o)}${cancel}
+    ${summaryCard(o, c.payment || 'loaded', { total, paid: c.returned && !showAfter ? o.paid : paid, outstanding })}
+    <p class="t5dt-cap">Sản phẩm · ${lines.length} mặt hàng</p><div class="t5dt-grp">${lines.map(productRow).join('')}</div>
+    ${documentsSection(o, { history: c.history || 'loaded', returns, hd })}</div>`;
+  return `<div class="t5-page t5dt">${appBar('Chi tiết đơn hàng', { back: true })}${seg}${scroll}${o.cancelled ? '' : actionBar(c.actions !== false)}${toastHtml}</div>`;
 }
 
 /** Trạng thái cả trang: đang tải (CircularProgressIndicator 36 giữa màn) / 4 kiểu lỗi (VEmptyState giữa màn, nút primary theo tone). Không có thanh dưới. */
@@ -202,8 +195,8 @@ export function detailStatusPage(kind, v) {
   return scaffold({ appbar: appBar('Chi tiết đơn hàng', { back: true }), body, placeWidth: v.width, windowWidth: v.width });
 }
 
-/** VToast trên thanh "Thao tác": 14 + (1 + 12 + 52 + 12) + vùng an toàn iPhone 34. */
-export const detailToast = (v, type, title, message) => toast(type, title, message, { bottom: 14 + 77 + (v.device === 'iphone' ? 34 : 0) });
+/** VToast trên thanh "Thao tác": 14 + (1 + 10 + 44 + 10) + vùng an toàn iPhone 34. */
+export const detailToast = (v, type, title, message) => toast(type, title, message, { bottom: 14 + 65 + (v.device === 'iphone' ? 34 : 0) });
 
 // ---------------------------------------------------------------- sheet "Thao tác"
 
@@ -224,18 +217,17 @@ export function actionsSheet({ canReturn = true, canCancel = false, cancelReason
 // ---------------------------------------------------------------- SG-10 Hủy đơn
 
 /**
- * showSalesOrderCancelSheet: showVBottomSheet KHÔNG tiêu đề; đệm 16 / 8 / 16 / 16: "Hủy đơn hàng?" H3 bold đỏ; khe 4; "Đơn <mã> sẽ chuyển sang Đã hủy và không thể mở lại."
- * bodyDefault xám; khe 16; VField "Lý do hủy" + ô "Nhập lý do nếu cần" + "Không bắt buộc" (không có chip lý do — app gửi chữ trong ô làm lý do);
- * khe 16; thẻ nền surfaceAlt đệm 16 "Điều chỉnh dự kiến" (Tồn kho / Công nợ); khe 24; "Quay lại" secondary large; khe 8; "Hủy đơn hàng" secondary đỏ large.
+ * SG-10 iPhone (chốt Impeccable Live 2026-12-04, "hộp cảnh báo", bản gọn): sheet không tiêu đề; icon huỷ trong vòng tròn đỏ nhạt 44 giữa;
+ * "Hủy đơn <mã>?" 17 w700 đỏ canh giữa; "Đơn sẽ chuyển sang Đã hủy và không thể mở lại." 13 xám giữa;
+ * 2 ô xám "Tồn kho +N mặt hàng" | "Công nợ −<tổng đơn>"; ô "Lý do hủy · Không bắt buộc" (textarea 2 dòng, "Nhập lý do nếu cần");
+ * hai nút 44 cạnh nhau 1 : 1.6 "Quay lại" (viền) | "Hủy đơn hàng" (NỀN ĐỎ đặc). Đang huỷ → "Đang hủy..." + cả hai mờ.
  */
 export function cancelSheet({ reason = '', submitting = false } = {}) {
   const o = DETAIL_ORDERS.o2;
-  const impact = cancelImpact(o);
-  return `<div class="t5-sheetpad">
-    <h2 class="t5-h3b t5-text-danger">Hủy đơn hàng?</h2>${gap(4)}<p class="t5-body2">Đơn ${esc(o.number)} sẽ chuyển sang Đã hủy và không thể mở lại.</p>${gap(16)}
-    ${field({ label: 'Lý do hủy', control: `${input({ value: reason, hint: 'Nhập lý do nếu cần' })}${fieldDesc('Không bắt buộc')}` })}${gap(16)}
-    <div class="t5-card t5-card--pad t5-card--alt"><p class="t5-bold">Điều chỉnh dự kiến</p>${gap(8)}
-      <div class="t5-kv"><span>Tồn kho</span><b>${esc(impact.stock)}</b></div>${gap(8)}<div class="t5-kv"><span>Công nợ</span><b>${esc(impact.debt)}</b></div></div>${gap(24)}
-    ${buttonLg('Quay lại', { variant: 'secondary', full: true, disabled: submitting })}${gap(8)}
-    ${buttonLg(submitting ? 'Đang hủy...' : 'Hủy đơn hàng', { variant: 'secondary', tone: 'danger', full: true, disabled: submitting, cls: 't5-btn--sec-danger' })}</div>`;
+  const qty = o.lines.reduce((t, l) => t + l.qty, 0) || o.lines.length;
+  const dis = submitting ? ' disabled' : '';
+  return `<div class="t5hz"><span class="t5hz-ic">${icon('fileXCorner')}</span><h2>Hủy đơn ${esc(o.number)}?</h2><p class="t5hz-p">Đơn sẽ chuyển sang Đã hủy và không thể mở lại.</p>
+    <div class="t5hz-tiles"><div><span>Tồn kho</span><b>+${qty} mặt hàng</b></div><div><span>Công nợ</span><b>−${esc(money(o.total))}</b></div></div>
+    <label class="t5hz-f"><span class="t5hz-l">Lý do hủy <small>· Không bắt buộc</small></span><textarea rows="2" placeholder="Nhập lý do nếu cần"${dis}>${esc(reason)}</textarea></label>
+    <div class="t5hz-btns"><button type="button" class="t5-btn t5-btn--secondary"${dis}><span>Quay lại</span></button><button type="button" class="t5-btn t5hz-danger"${dis}><span>${submitting ? 'Đang hủy...' : 'Hủy đơn hàng'}</span></button></div></div>`;
 }

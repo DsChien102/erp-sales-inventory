@@ -11,10 +11,10 @@
 // Nhánh "khách được hưởng" dựng theo prototype Theme 6 `app/sg13.js` (thiết kế TH-06); ở đây vẽ theo Flutter.
 // Key Dart: "sg11" = lập phiếu, "sg12" = quyết toán (đánh số cũ); TH-05 / CHECKLIST: SG-12, SG-13.
 import {
-  appBar, banner, bottomSheet, button, buttonLg, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, input, scaffold, searchBar, segmented, skeleton, suffixText,
+  appBar, banner, bottomSheet, button, buttonLg, esc, gap, icon, scaffold, segmented, skeleton,
 } from './ds.js';
 import { money } from './data.js';
-import { qtyControls } from './compose.js';
+import { qrCard } from './checkout.js';
 
 // ---------------------------------------------------------------- dữ liệu
 
@@ -94,15 +94,6 @@ export function entitledLines(plan) {
 
 // ---------------------------------------------------------------- SG-12
 
-/** Ô sản phẩm 40 nền surfaceAlt bo 8, icon Material (inventory_2 / local_pharmacy / image) textMuted 24. */
-const matBox = (ic, size = 40) => `<span class="t5-matbox" style="width:${size}px;height:${size}px">${icon(ic)}</span>`;
-
-function returnRow(l, qty, disabled) {
-  return `<div class="t5-rrow"><div class="t5-row t5-row--top">${matBox('mInventory')}<span class="t5-rrow__t"><b>${esc(l.name)}</b>${gap(4)}<span>${esc(`${money(l.price)}/${l.unit}`)}</span></span>${qtyControls(qty, { disabled })}</div></div>`;
-}
-function exchangeRow(e, disabled) {
-  return `<div class="t5-rrow"><div class="t5-row">${matBox('mPharmacy')}<span class="t5-rrow__t"><b>${esc(e.name)}</b>${gap(4)}<span>${esc(`${money(e.price)}/${e.unit}`)}</span></span>${qtyControls(e.qty, { disabled })}</div></div>`;
-}
 
 const CREATE = {
   empty: { qty: {} },
@@ -120,35 +111,34 @@ const messagePanel = (title, messages, { retry = 'Tải lại', warn = true } = 
   ${messages.map((m) => `<p class="t5-body2">${esc(m)}</p>${gap(4)}`).join('')}${retry ? `${gap(16)}${button(retry, { variant: 'secondary', full: true })}` : ''}</div></div>`;
 
 /**
- * VPageScaffold "Đổi/trả hàng" (← IconButton 48). Thân cuộn đệm 16: "DH-000130 · Nguyễn Văn Hùng" bodySmall xám; khe 4; "Chọn hàng trả và số lượng."; [banner];
- * khe 16; "Hàng trả" bold; khe 4; thẻ (viền nhạt, đệm 8) các dòng trả (đệm 8; Divider); khe 16; "Hàng đổi" bold; khe 4; [thẻ dòng đổi + khe 8];
- * "Chọn hàng đổi" secondary đầy ngang (mờ khi chưa chọn dòng trả); khe 16; "Tóm tắt dự kiến"; khe 32.
- * Thanh dưới (Container đệm 16 + gạch trên): "Tiếp tục" / "Đang lưu..." xanh large đầy ngang.
+ * SG-12 iPhone (chốt Impeccable Live 2026-12-04, phương án 1 "thanh tóm tắt ở đáy", bản gọn): app bar ← "Đổi/trả hàng"; "**DH-000130** · khách";
+ * "Hàng trả · chọn số lượng trả": khối trắng, hàng = tên 13 w600 / "<giá>/<ĐVT> · Mua <tối đa>" + bước ± tròn 32 (− mờ ở 0, + mờ ở tối đa); dòng đang trả nền xanh nhạt.
+ * "Hàng đổi · không bắt buộc": dòng đổi (bước ±) + "+ Chọn hàng đổi" (mờ khi chưa có dòng trả). Giá đổi đã cập nhật: banner thông tin (không tô lỗi) + "Thử lại".
+ * Thanh đáy: "Trả … · Đổi …" | "Chênh lệch" ±số 18 (+ vàng = khách trả thêm, − xanh = hoàn lại) + "Tiếp tục" 44 (đang lưu → "Đang lưu...", mọi điều khiển mờ).
  */
 export function createPage(state, v) {
-  const bar = (label, enabled) => `<button type="button" class="t5-btn t5-btn--primary t5-btn--full t5-btn--lg"${enabled ? '' : ' disabled'}><span>${esc(label)}</span></button>`;
-  const page = (body, bottomBar = '') => scaffold({ appbar: appBar('Đổi/trả hàng', { back: true }), body, bottomBar, placeWidth: v.width, windowWidth: v.width });
+  const page = (body) => scaffold({ appbar: appBar('Đổi/trả hàng', { back: true }), body, placeWidth: v.width, windowWidth: v.width });
   if (state === 'loading') return page('<div class="t5-center"><span class="t5-spin t5-spin--material"></span></div>');
   if (state === 'blocked') return page(messagePanel('Không thể đổi/trả đơn DH-000130', ['Đơn đang có phiếu đổi/trả chưa hoàn tất.']));
   if (state === 'error') return page(messagePanel('Không thể tải phiên đổi/trả', ['Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.']));
   const c = CREATE[state] || CREATE.empty;
-  const dis = !!c.saving;
+  const off = !!c.saving;
   const returns = RETURNABLE.map((l) => ({ ...l, qty: c.qty[l.id] || 0 }));
   const exchanges = c.exchange ? [{ ...EXCHANGE_PRODUCT, qty: c.exchange }] : [];
   const sum = expectedSummary(returns, exchanges);
-  const hasReturn = returns.some((r) => r.qty > 0);
-  const summaryRow = (l, val, cls = '') => `<div class="t5-esrow ${cls}"><span>${esc(l)}</span><b>${esc(val)}</b></div>`;
-  const body = `<div class="t5-rscroll"><div class="t5-pad16">
-    <p class="t5-small">DH-000130 · Nguyễn Văn Hùng</p>${gap(4)}<p class="t5-small">Chọn hàng trả và số lượng.</p>
-    ${c.banner ? `${gap(16)}${banner('error', c.banner, '', { trailing: button('Thử lại', { variant: 'secondary', size: 'small' }) })}` : ''}
-    ${gap(16)}<p class="t5-bold">Hàng trả</p>${gap(4)}<div class="t5-card t5-card--light t5-card--p8">${returns.map((r) => returnRow(r, r.qty, dis)).join('<hr class="t5-divider">')}</div>
-    ${gap(16)}<p class="t5-bold">Hàng đổi</p>${gap(4)}
-    ${exchanges.length ? `<div class="t5-card t5-card--light t5-card--p8">${exchanges.map((e) => exchangeRow(e, dis)).join('')}</div>${gap(8)}` : ''}
-    ${button('Chọn hàng đổi', { variant: 'secondary', full: true, disabled: !hasReturn || dis })}${gap(16)}
-    <div class="t5-card t5-card--light t5-card--pad"><p class="t5-bold">Tóm tắt dự kiến</p>${gap(16)}
-      ${summaryRow('Giá trị hàng trả', money(sum.ret))}${gap(8)}${summaryRow('Giá trị hàng đổi', money(sum.exc))}${gap(16)}
-      <div class="t5-esdiff t5-esdiff--${sum.tone}">${summaryRow('Chênh lệch', money(sum.diff), 't5-esrow--diff')}</div></div>${gap(32)}</div></div>`;
-  return page(body, bar(dis ? 'Đang lưu...' : 'Tiếp tục', hasReturn && !dis));
+  const has = returns.some((r) => r.qty > 0);
+  const signed = (d) => (d > 0 ? `+${money(d)}` : d < 0 ? `−${money(-d)}` : money(0));
+  const tone = sum.diff > 0 ? 'is-warn' : sum.diff < 0 ? 'is-ok' : '';
+  const step = (q, max) => `<span class="t5rk-step"><button type="button" aria-label="Bớt"${!q || off ? ' disabled' : ''}>−</button><b>${q}</b><button type="button" aria-label="Thêm"${(max != null && q >= max) || off ? ' disabled' : ''}>${icon('plus')}</button></span>`;
+  const row = (name, sub, q, max, on) => `<div class="t5rk-row${on ? ' is-on' : ''}"><span class="t5rk-t"><b>${esc(name)}</b><span>${esc(sub)}</span></span>${step(q, max)}</div>`;
+  const retRows = returns.map((r) => row(r.name, `${money(r.price)}/${r.unit} · Mua ${r.max}`, r.qty, r.max, r.qty > 0)).join('');
+  const excRows = exchanges.map((e) => row(e.name, `${money(e.price)}/${e.unit}`, e.qty, null, false)).join('');
+  return `<div class="t5-page t5rk">${appBar('Đổi/trả hàng', { back: true })}<div class="t5rk-scroll"><div class="t5rk-ctx"><b>DH-000130</b> · Nguyễn Văn Hùng</div>
+    ${c.banner ? `<div class="t5rk-banner">${banner('info', c.banner, '', { trailing: button('Thử lại', { variant: 'secondary', size: 'small' }) })}</div>` : ''}
+    <p class="t5rk-cap">Hàng trả <small>· chọn số lượng trả</small></p><div class="t5rk-grp">${retRows}</div>
+    <p class="t5rk-cap">Hàng đổi <small>· không bắt buộc</small></p><div class="t5rk-grp">${excRows}<button type="button" class="t5rk-add"${has && !off ? '' : ' disabled'}>${icon('plus')}<span>Chọn hàng đổi</span></button></div></div>
+    <footer class="t5rk-foot"><div class="t5rk-sum"><span>Trả ${money(sum.ret)} · Đổi ${money(sum.exc)}</span><span class="t5rk-diff"><small>Chênh lệch</small><b class="${tone}">${signed(sum.diff)}</b></span></div>
+      <button type="button" class="t5-btn t5-btn--primary t5rk-go"${has && !off ? '' : ' disabled'}><span>${off ? 'Đang lưu...' : 'Tiếp tục'}</span></button></footer></div>`;
 }
 
 // ---------------------------------------------------------------- sheet SG-12
@@ -161,27 +151,29 @@ export const PICKER_ITEMS = [
 ];
 
 /**
- * showSalesExchangeProductPickerSheet: CÓ tiêu đề "Chọn hàng đổi" + gạch; SizedBox cao CỐ ĐỊNH 480, đệm 16: "Chạm sản phẩm để thêm vào phiếu." bodySmall;
- * khe 8; VSearchBar "Tìm tên, SKU hoặc barcode"; khe 16; khung viền nhạt đệm 8 chứa thẻ (đệm 12, ô ảnh Material 48, khe 16,
- * [tên bold / khe 4 / "<tên> · <đơn vị>" (lặp tên) / khe 8 / giá bold (3) | đơn vị (2, giữa) | tồn (2, phải)]).
+ * SG-12 sheet Chọn hàng đổi iPhone (chốt Impeccable Live 2026-12-04, phương án 1 "danh sách hàng", bản gọn); sheet giữ cao 480, tự vẽ đầu:
+ * "Chọn hàng đổi" 17 w700 + ✕ tròn 30; ô tìm nền xám 40 "Tìm tên, SKU hoặc barcode"; "Chạm sản phẩm để thêm vào phiếu" 12 xám;
+ * khối trắng: hàng = tên 13 w600 / "<ĐVT> · Tồn N" (≤ 5: "Còn N" vàng) + giá đậm + nút + tròn xanh nhạt. Bỏ ô ảnh trống, bỏ dòng lặp tên.
+ * Đang tải: 3 hàng khung; không có: "Không tìm thấy sản phẩm"; lỗi: câu dễ hiểu (không chuỗi lỗi thô) + "Thử lại".
  */
 export function pickerSheet(kind = 'ready') {
   let results;
   if (kind === 'loading') {
-    const sk = () => `<div class="t5-card t5-card--light t5-card--p12 t5-row t5-row--top t5-row--16">${skeleton(48, { radius: 8, w: '48px' })}<span class="t5-grow t5-stack0">${skeleton(16, { radius: 4, w: '140px' })}${gap(4)}${skeleton(12, { radius: 4, w: '180px' })}${gap(8)}<span class="t5-pk__cols"><span>${skeleton(16, { radius: 4, w: '80px' })}</span><span class="t5-tc">${skeleton(12, { radius: 4, w: '40px' }).replace('display:block', '')}</span><span class="t5-pk__right">${skeleton(12, { radius: 4, w: '30px' })}</span></span></span></div>`;
-    results = `<div class="t5-pkbox">${sk()}${gap(8)}${sk()}${gap(8)}${sk()}</div>`;
+    const sk = `<div class="t5pq-row"><span class="t5pq-t">${skeleton(14, { radius: 4, w: '160px' })}${skeleton(12, { radius: 4, w: '90px' })}</span>${skeleton(14, { radius: 4, w: '64px' })}</div>`;
+    results = `<div class="t5pq-grp">${sk}${sk}${sk}</div>`;
   } else if (kind === 'empty') {
-    results = `<div class="t5-center">${emptyState({ header: [emptyMedia('mSearchOff'), emptyTitle('Không tìm thấy sản phẩm'), emptyDesc('Thử tìm kiếm với từ khóa khác')], fill: false })}</div>`;
+    results = `<div class="t5pq-msg"><i>${icon('search')}</i><b>Không tìm thấy sản phẩm</b><span>Thử tìm kiếm với từ khóa khác.</span></div>`;
   } else if (kind === 'error') {
-    results = `<div class="t5-center">${emptyState({ header: [emptyMedia('mError'), emptyTitle('Không thể tải sản phẩm'), emptyDesc('Exception: Failed host lookup: \'pzlsjedtsntkarkivhve.supabase.co\'')], content: button('Thử lại'), fill: false })}</div>`;
+    results = `<div class="t5pq-msg"><i class="is-warn">${icon('alert')}</i><b>Không thể tải sản phẩm</b><span>Kiểm tra kết nối mạng rồi thử lại.</span>${button('Thử lại', { variant: 'secondary', size: 'small' })}</div>`;
   } else {
-    results = `<div class="t5-pkbox">${PICKER_ITEMS.map((it) => {
+    results = `<div class="t5pq-grp">${PICKER_ITEMS.map((it) => {
       const st = pickerStockLabel(it.stock);
-      return `<div class="t5-card t5-card--light t5-card--p12 t5-row t5-row--top t5-row--16" role="button">${matBox('mImage', 48)}<span class="t5-pk__t"><b>${esc(it.name)}</b>${gap(4)}<span>${esc(`${it.name} · ${it.unit}`)}</span>${gap(8)}
-        <span class="t5-pk__cols"><b>${esc(money(it.price))}</b><span class="t5-tc">${esc(it.unit)}</span><span class="t5-pk__right${st.low ? ' is-low' : ''}">${esc(st.text)}</span></span></span></div>`;
-    }).join(gap(8))}</div>`;
+      return `<button type="button" class="t5pq-row"><span class="t5pq-t"><b>${esc(it.name)}</b><span>${esc(it.unit)} · <span class="${st.low ? 'is-low' : ''}">${esc(st.low ? st.text : `Tồn ${st.text}`)}</span></span></span><em>${esc(money(it.price))}</em><span class="t5pq-add" aria-hidden="true">${icon('plus')}</span></button>`;
+    }).join('')}</div>`;
   }
-  return `<div class="t5-pk"><p class="t5-small">Chạm sản phẩm để thêm vào phiếu.</p>${gap(8)}${searchBar({ hint: 'Tìm tên, SKU hoặc barcode' })}${gap(16)}<div class="t5-pk__res">${results}</div></div>`;
+  return `<div class="t5pq"><div class="t5pq-head"><h2>Chọn hàng đổi</h2><button type="button" class="t5pq-x" aria-label="Đóng">${icon('close')}</button></div>
+    <label class="t5pq-search">${icon('search')}<input placeholder="Tìm tên, SKU hoặc barcode"></label>
+    ${kind === 'ready' || kind === 'loading' ? '<p class="t5pq-cap">Chạm sản phẩm để thêm vào phiếu</p>' : ''}<div class="t5pq-res">${results}</div></div>`;
 }
 
 /** showSalesReturnDiscardDialog: sheet không tiêu đề, VPagePadding (không đệm dọc): "Bỏ thay đổi?" H3 đỏ; khe 4; câu; khe 24; "Tiếp tục đổi/trả" (secondary) TRÊN "Bỏ thay đổi" (viền đỏ). */
@@ -215,30 +207,6 @@ export function settlePlan(c) {
   return planReturnSettlement({ reduceOwnDebt: c.reduceOwnDebt, distributable: c.distributable ?? c.entitled - c.reduceOwnDebt, candidates: c.candidates, selected: c.selected || [] });
 }
 
-/** Thẻ số nổi bật (_highlightAmount): VCard nền successBg đệm 12, nhãn bodyDefault bold | số bold xanh (MoneyFormatter "23.000đ"). */
-const highlight = (label, amount) => `<div class="t5-card t5-card--p12 t5-hlbox"><b>${esc(label)}</b><em>${esc(money(amount))}</em></div>`;
-
-/** _amountRow secondary: nhãn bodySmall xám | số bodyDefault w600. */
-const amountRow = (label, value) => `<div class="t5-arow"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
-
-function collectCard(c) {
-  const outstanding = Math.max(0, c.collect - c.settled);
-  const due = outstanding > 0 ? `${gap(16)}<p class="t5-bold t5-row t5-row--4">Ngày hẹn thanh toán<span class="t5-text-danger">*</span></p>${gap(8)}
-    <button type="button" class="t5-due48${c.due ? ' has-value' : ''}">${icon('calendar')}<span>${esc(c.due || 'Chọn ngày hẹn')}</span></button>` : '';
-  return `${highlight('Phải thu thêm', c.collect)}${gap(16)}<p class="t5-bold">Khách thanh toán ngay</p>${gap(8)}
-    ${input({ value: money(c.settled).replace('đ', ''), suffix: suffixText('đ'), disabled: !!c.walkIn })}
-    ${c.walkIn ? `${gap(4)}<p class="t5-small">Thu đủ, không phát sinh công nợ.</p>` : ''}${gap(16)}
-    <p class="t5-bold">Phương thức thu</p>${gap(8)}${segmented(['Tiền mặt', 'Chuyển khoản'], c.method === 'bank' ? 1 : 0)}${gap(24)}
-    ${amountRow('Công nợ phát sinh', money(outstanding))}${due}`;
-}
-
-/** Khối "Tóm tắt đổi/trả" thu gọn (chạm mở): tiêu đề bold + "Chênh lệch +23.000đ" bodySmall + chevron 24; mở → 3 hàng. */
-function planCard(c) {
-  const diff = c.exc - c.ret;
-  return `<div class="t5-card t5-card--light t5-card--pad"><div class="t5-row" role="button"><span class="t5-grow"><b class="t5-bold">Tóm tắt đổi/trả</b>${gap(4)}<span class="t5-small">Chênh lệch ${esc(signedMoney(diff))}</span></span><i class="t5-planchev">${icon(c.expanded ? 'chevronUp' : 'chevronDown')}</i></div>
-    ${c.expanded ? `${gap(16)}${amountRow('Giá trị hàng trả', money(c.ret))}${gap(8)}${amountRow('Giá trị hàng đổi', money(c.exc))}${gap(8)}${amountRow('Chênh lệch', signedMoney(diff))}` : ''}</div>`;
-}
-
 /** SalesReturnEntitledSettlement (TH-06 EP-03): dòng phụ labelDefault w600 (đệm 16/12), "Khách được hưởng" + số 28 xanh + meta; khối chia (thanh 8 + dòng chấm); [CẤN TRỪ VÀO ĐƠN KHÁC]. */
 export function entitledBody(c, plan) {
   const segs = [['own', plan.reduceOwnDebt], ['offset', plan.offsetTotal], ['refund', plan.refund]].filter(([, val]) => val > 0);
@@ -261,32 +229,48 @@ export function entitledBody(c, plan) {
 }
 
 /**
- * VPageScaffold "Quyết toán đổi/trả" (←, tắt khi đang xác nhận). Thu thêm / không chênh lệch: đệm 16, dòng phụ bodySmall, [banner vàng + "Tải lại"],
- * khe 16, thẻ chính (viền nhạt đệm 16), khe 16, "Tóm tắt đổi/trả" thu gọn, khe 32. Hoàn (chênh lệch < 0): LUÔN là nhánh "Khách được hưởng"
- * (thẻ "Cần hoàn tiền" cũ không còn tới được). Thanh dưới (đệm 16 + gạch): [nhãn xám | số bold, khe 8 — chỉ khi không phải nhánh hưởng] + "Xác nhận đổi/trả".
+ * SG-13 iPhone (chốt Impeccable Live 2026-12-04, phương án 2 "biên lai", bản gọn): app bar ← "Quyết toán đổi/trả" (mờ khi đang xử lý); "**DH-…** · khách";
+ * [banner giá đổi vàng + "Tải lại"]; biên lai: Giá trị hàng đổi / Giá trị hàng trả (−), gạch đứt, "Phải thu thêm" 18 vàng (không chênh lệch: "Chênh lệch 0đ" + câu);
+ * "Thu tiền": thẻ = nút gạt Tiền mặt | Chuyển khoản, ô "Khách thanh toán ngay" 48 (khách lẻ: mờ + "Thu đủ, không phát sinh công nợ."),
+ * [CK: khung QR như SG-06], "Công nợ phát sinh" (> 0 vàng) + [ô "Ngày hẹn thanh toán *" 44]. Thanh đáy: "Phải thu thêm" ± số | "Xác nhận đổi/trả" 44.
+ * Nhánh "Khách được hưởng" (TH-06) giữ nội dung entitledBody, đặt trong khung mới; thanh đáy chỉ có nút.
  */
 export function settlePage(state, v) {
-  const page = (body, bottomBar = '', backDisabled = false) => scaffold({
-    appbar: appBar('Quyết toán đổi/trả', { leading: `<button type="button" class="t5-appbar__back"${backDisabled ? ' disabled' : ''} aria-label="Quay lại">${icon('chevronLeft')}</button>` }), body, bottomBar, placeWidth: v.width, windowWidth: v.width,
-  });
+  const appbar = (off) => appBar('Quyết toán đổi/trả', { leading: `<button type="button" class="t5-appbar__back"${off ? ' disabled' : ''} aria-label="Quay lại">${icon('chevronLeft')}</button>` });
+  const page = (body) => scaffold({ appbar: appbar(false), body, placeWidth: v.width, windowWidth: v.width });
   if (state === 'loading') return page('<div class="t5-center"><span class="t5-spin t5-spin--material"></span></div>');
   if (state === 'blocked') return page(messagePanel('Không thể quyết toán', ['Đơn đang có phiếu đổi/trả chưa hoàn tất.'], { retry: '', warn: false }));
   if (state === 'error') return page(messagePanel('Không tải được quyết toán', ['Không quyết toán được phiếu đổi/trả. Vui lòng thử lại.'], { retry: 'Thử lại', warn: false }));
   const c = SETTLE[state] || SETTLE.collect;
   const plan = settlePlan(c);
+  const kv = (l, val, cls = '') => `<div class="t5sq-kv ${cls}"><span>${esc(l)}</span><b>${esc(val)}</b></div>`;
   let body;
-  if (plan) body = `<div class="t5-rscroll">${entitledBody(c, plan)}</div>`;
+  let sum = '';
+  if (plan) body = `<div class="t5sq-ent">${entitledBody(c, plan)}</div>`;
   else {
-    const card = c.kind === 'zero' ? `${highlight('Không phát sinh chênh lệch', 0)}${gap(16)}<p class="t5-bodyp">Không cần thu thêm, hoàn tiền hoặc ghi nhận công nợ.</p>` : collectCard(c);
-    body = `<div class="t5-rscroll"><div class="t5-pad16"><p class="t5-small">${esc(c.walkIn ? 'DH-000127 · Khách lẻ' : 'DH-000130 · Nguyễn Văn Hùng')}</p>
-      ${c.banner ? `${gap(16)}${banner('warning', c.banner, '', { trailing: button('Tải lại', { variant: 'secondary', size: 'small' }) })}` : ''}
-      ${gap(16)}<div class="t5-card t5-card--light t5-card--pad">${card}</div>${gap(16)}${planCard(c)}${gap(32)}</div></div>`;
+    const zero = c.kind === 'zero';
+    const rcpt = `<div class="t5sq-rcpt">${kv('Giá trị hàng đổi', money(c.exc))}${kv('Giá trị hàng trả', `−${money(c.ret)}`)}<hr>
+      ${zero ? kv('Chênh lệch', money(0), 't5sq-tot is-zero') : kv('Phải thu thêm', money(c.collect), 't5sq-tot')}</div>`;
+    let form = '';
+    if (zero) form = `<p class="t5sq-note">Không cần thu thêm, hoàn tiền hoặc ghi nhận công nợ.</p>`;
+    else {
+      const outstanding = Math.max(0, c.collect - c.settled);
+      const bank = c.method === 'bank';
+      const due = outstanding > 0 ? `<label class="t5sq-f"><span class="t5sq-l">Ngày hẹn thanh toán <i>*</i></span><button type="button" class="t5sq-date${c.due ? ' has-value' : ''}">${icon('calendar')}<span>${esc(c.due || 'Chọn ngày hẹn')}</span></button></label>` : '';
+      form = `<p class="t5sq-cap">Thu tiền</p><div class="t5sq-form">
+        <div class="t5sq-seg" role="radiogroup"><span class="${bank ? '' : 'is-on'}">Tiền mặt</span><span class="${bank ? 'is-on' : ''}">Chuyển khoản</span></div>
+        <label class="t5sq-f"><span class="t5sq-l">Khách thanh toán ngay</span><span class="t5sq-box${c.walkIn ? ' is-off' : ''}"><input type="text" readonly value="${esc(money(c.settled).replace('đ', ''))}"${c.walkIn ? ' disabled' : ''}><em>đ</em></span>${c.walkIn ? '<small>Thu đủ, không phát sinh công nợ.</small>' : ''}</label>
+        ${bank ? `<div class="t5sq-qr">${qrCard({ bank: c.settled, customer: { phone: '0912345678' } })}</div>` : ''}
+        ${kv('Công nợ phát sinh', money(outstanding), outstanding > 0 ? 'is-warn' : '')}${due}</div>`;
+    }
+    body = `${c.banner ? `<div class="t5sq-banner">${banner('warning', c.banner, '', { trailing: button('Tải lại', { variant: 'secondary', size: 'small' }) })}</div>` : ''}${rcpt}${form}`;
+    sum = `<span class="t5sq-sum"><small>${zero ? 'Không chênh lệch' : 'Phải thu thêm'}</small><b class="${zero ? '' : 'is-warn'}">${esc(money(zero ? 0 : c.collect))}</b></span>`;
   }
   const outstanding = c.kind === 'collect' ? Math.max(0, c.collect - c.settled) : 0;
   const canConfirm = !(outstanding > 0 && !c.due) && !c.confirming;
-  const head = plan ? '' : `<div class="t5-sbar"><span>${c.kind === 'collect' ? 'Phải thu thêm' : 'Không chênh lệch'}</span><b>${esc(money(c.kind === 'collect' ? c.collect : 0))}</b></div>${gap(8)}`;
-  const bar = `${head}<button type="button" class="t5-btn t5-btn--primary t5-btn--full t5-btn--lg"${canConfirm ? '' : ' disabled'}><span>${c.confirming ? 'Đang xử lý...' : 'Xác nhận đổi/trả'}</span></button>`;
-  return page(body, bar, !!c.confirming);
+  const ctx = c.walkIn ? '<b>DH-000127</b> · Khách lẻ' : plan ? '' : '<b>DH-000130</b> · Nguyễn Văn Hùng';
+  return `<div class="t5-page t5sq">${appbar(!!c.confirming)}<div class="t5sq-scroll">${ctx ? `<div class="t5sq-ctx">${ctx}</div>` : ''}${body}</div>
+    <footer class="t5sq-foot">${sum}<button type="button" class="t5-btn t5-btn--primary t5sq-go"${canConfirm ? '' : ' disabled'}><span>${c.confirming ? 'Đang xử lý...' : 'Xác nhận đổi/trả'}</span></button></footer></div>`;
 }
 
 /** Thanh dưới SG-13 = 16 + [22 + 8] + 52 + 16 + 1 (+ 34 iPhone); dùng đặt toast nếu cần. */

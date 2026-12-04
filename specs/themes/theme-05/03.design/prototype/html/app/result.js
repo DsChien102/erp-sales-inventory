@@ -8,7 +8,7 @@
 //   HD-06: features/einvoice/presentation/widgets/order_einvoice_row.dart — các trạng thái + sheet HĐĐT vẽ ở prototype Theme 8 (đợt 2).
 // Key Dart dùng "sg06" cho màn này (đánh số cũ); TH-05 / CHECKLIST gọi là SG-07.
 import {
-  appBar, badge, banner, button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, iconBox, scaffold, toast,
+  appBar, badge, banner, button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, scaffold, toast,
 } from './ds.js';
 import { money } from './data.js';
 
@@ -37,60 +37,54 @@ const RESULT = {
 };
 export const resultState = (state) => ({ ...BASE, ...(RESULT[state] || {}) });
 
-const RECEIPT_SUB = {
-  idle: 'Xem, in hoặc gửi phiếu cho khách', generating: 'Đang tạo phiếu bán hàng', error: 'Không thể tạo phiếu, hãy thử lại',
-};
-
-/** SalesEntryRow: VCard đệm 16; icon 24 + khe 12 + (tiêu đề bodyDefault w600, khe 4, phụ bodySmall) + [khe 12 + badge] + khe 12 + › 20 textMuted. */
-const entryRow = (ic, title, sub, badgeHtml = '') => `<div class="t5-card t5-card--pad t5-entry"><i class="t5-entry__ic">${icon(ic)}</i><span class="t5-entry__t"><b>${esc(title)}</b>${gap(4)}<span>${esc(sub)}</span></span>${badgeHtml ? `<i class="t5-gap-h12"></i>${badgeHtml}` : ''}<i class="t5-gap-h12"></i><i class="t5-entry__chev">${icon('chevronRight')}</i></div>`;
-
-/** OrderEInvoiceRow (HD-06, trạng thái mặc định): VCard đệm 16; icon 24 + khe 16 + "Hóa đơn điện tử" H4 w700 / khe 4 / "Quản lý HĐĐT" (hoặc "Chưa đủ thông tin" vàng) + khe 8 + badge + khe 8 + ›. */
 const HD_BADGE = { notIssued: ['Chưa phát hành', 'neutral'] };
-function hdRow(r) {
-  if (r.hd === 'fallback') return entryRow('fileCheck', 'Hóa đơn điện tử', 'Quản lý hóa đơn', badge('Chưa tải được', { tone: 'warning' }));
-  const [label, tone] = HD_BADGE[r.hd];
-  return `<div class="t5-card t5-card--pad t5-entry t5-entry--hd"><i class="t5-entry__ic">${icon('fileCheck')}</i><span class="t5-entry__t"><b>Hóa đơn điện tử</b>${gap(4)}<span${r.buyerNotReady ? ' class="t5-text-warning"' : ''}>${r.buyerNotReady ? 'Chưa đủ thông tin' : 'Quản lý HĐĐT'}</span></span><i class="t5-gap-h8"></i>${badge(label, { tone })}<i class="t5-gap-h8"></i><i class="t5-entry__chev">${icon('chevronRight')}</i></div>`;
-}
+/** Chữ cái đầu (2 từ cuối) cho ô tròn khách. */
+const initials = (name) => name.trim().split(/\s+/).slice(-2).map((w) => w[0]).join('').toUpperCase();
 
 /**
- * SalesAmountHighlightRow trong thẻ tóm tắt: "Tổng đơn" tone primary (nền xanh nhạt, nhãn labelDefault + số headingH4Mono xanh);
- * "Đã thanh toán" / "Tiền thừa" tone neutral (nền trắng → trông như dòng thường; nhãn bodySmall đen); "Còn phải thu" tone warning nền trong (chữ vàng).
- * Các hàng không có khe giữa (mỗi hàng tự đệm 12). "Hẹn thanh toán": đệm 12 / 12 / 12 / 8, nhãn bodySmall w600 | ngày bodyDefault w600.
+ * SG-07 iPhone (chốt Impeccable Live 2026-12-04, "dải xác nhận + phiếu thu"). Thân cuộn lề 16, khe trên 12:
+ * dải xanh nhạt viền xanh: ✓ tròn 36 nền xanh đậm + "Đã hoàn tất đơn" 17 w700 xanh / "<số đơn> · <ngày giờ>" + nút viên "Chi tiết";
+ * [banner đồng bộ một phần / lỗi phiếu]; khung phiếu: hàng khách (ô tròn chữ cái đầu / Khách lẻ icon người) ┄ Tổng đơn (17 w700),
+ * từng phương thức đã trả (Tiền mặt / Chuyển khoản — chỉ dòng > 0), Đã thanh toán, [Tiền thừa], [Còn phải thu vàng], [Hẹn thanh toán];
+ * "Chứng từ & hóa đơn" + "Xem phiếu" chữ xanh bên phải; 2 ô "In phiếu" | "Gửi phiếu" (đang tạo → mờ + "Đang tạo phiếu…"; lỗi → 1 hàng "Tạo lại phiếu bán hàng");
+ * hàng HĐĐT (icon nền xanh nhạt, badge, ›).
  */
-function paymentCard(r) {
+function resultBody(r) {
+  const cust = r.customer;
   const paid = r.cash + r.bank;
   const out = r.total > paid ? r.total - paid : 0;
   const change = paid > r.total ? paid - r.total : 0;
-  const row = (label, value, tone, small = true) => `<div class="t5-hlr t5-hlr--${tone}"><span${small ? ' class="is-small"' : ''}>${esc(label)}</span><b>${esc(money(value))}</b></div>`;
-  return `<div class="t5-card t5-card--pad"><p class="t5-bold">Tóm tắt thanh toán</p>${gap(8)}
-    ${row('Tổng đơn', r.total, 'primary', false)}${row('Đã thanh toán', paid, 'neutral')}${out > 0 ? row('Còn phải thu', out, 'warning') : ''}${change > 0 ? row('Tiền thừa', change, 'neutral') : ''}
-    ${r.due ? `<div class="t5-dueline"><span>Hẹn thanh toán</span><b>${esc(r.due)}</b></div>` : ''}</div>`;
+  const line = (l, v, cls = '') => `<div class="t5rs-l${cls}"><span>${esc(l)}</span><b>${esc(v)}</b></div>`;
+  const chev = `<i class="t5rs-chev">${icon('chevronRight')}</i>`;
+  const av = cust ? `<span class="t5rs-av">${esc(initials(cust.name))}</span>` : `<span class="t5rs-av is-walk">${icon('user')}</span>`;
+  const meta = `${r.number || 'Đang đồng bộ'}${r.at ? ` · ${r.at}` : ''}`;
+  const hdSub = r.hd === 'fallback' ? 'Quản lý hóa đơn' : (r.buyerNotReady ? 'Chưa đủ thông tin' : 'Quản lý HĐĐT');
+  const hdBadge = r.hd === 'fallback' ? badge('Chưa tải được', { tone: 'warning' }) : badge(HD_BADGE[r.hd][0], { tone: HD_BADGE[r.hd][1] });
+  let receipt;
+  if (r.receipt === 'error') {
+    receipt = `<div class="t5rs-grp"><button type="button" class="t5rs-row"><i class="t5rs-ic">${icon('receiptText')}</i><span class="t5rs-t"><b>Tạo lại phiếu bán hàng</b><span>Không thể tạo phiếu, hãy thử lại</span></span>${chev}</button></div>`;
+  } else {
+    const busy = r.receipt === 'generating';
+    const tile = (ic, t, sub) => `<button type="button" class="t5rs-tile"${busy ? ' disabled' : ''}>${busy ? '<span class="t5-spin t5-spin--18"></span>' : icon(ic)}<b>${t}</b><span>${busy ? 'Đang tạo phiếu…' : sub}</span></button>`;
+    receipt = `<div class="t5rs-tiles">${tile('printer', 'In phiếu', 'Phiếu bán hàng')}${tile('share', 'Gửi phiếu', 'Qua ứng dụng khác')}</div>`;
+  }
+  return `<div class="t5rs-scroll">
+    <div class="t5rs-ok"><span class="t5rs-okic">${icon('check')}</span><span class="t5rs-t"><b>Đã hoàn tất đơn</b><span>${esc(meta)}</span></span><button type="button" class="t5rs-det">Chi tiết</button></div>
+    ${r.partial ? banner('warning', 'Một số dữ liệu liên quan đang chờ đồng bộ. Đơn hàng vẫn đã hoàn tất.') : ''}
+    ${r.receipt === 'error' ? banner('warning', 'Đơn hàng đã hoàn tất. Chưa thể tạo phiếu bán hàng. Không thanh toán hoặc tạo lại đơn.') : ''}
+    <div class="t5rs-rcpt"><div class="t5rs-cust">${av}<span class="t5rs-t"><b>${esc(cust ? cust.name : 'Khách lẻ')}</b><span>${esc(cust && cust.phone ? cust.phone : 'Không có số điện thoại')}</span></span></div><hr>
+      ${line('Tổng đơn', money(r.total), ' is-total')}${r.cash > 0 ? line('Tiền mặt', money(r.cash)) : ''}${r.bank > 0 ? line('Chuyển khoản', money(r.bank)) : ''}
+      ${line('Đã thanh toán', money(paid))}${change > 0 ? line('Tiền thừa', money(change)) : ''}${out > 0 ? line('Còn phải thu', money(out), ' is-warn') : ''}${r.due ? line('Hẹn thanh toán', r.due) : ''}</div>
+    <div class="t5rs-cap"><span>Chứng từ &amp; hóa đơn</span>${r.receipt === 'idle' ? '<button type="button">Xem phiếu</button>' : ''}</div>
+    ${receipt}
+    <div class="t5rs-grp"><button type="button" class="t5rs-row"><i class="t5rs-ic">${icon('fileCheck')}</i><span class="t5rs-t"><b>Hóa đơn điện tử</b><span${r.buyerNotReady ? ' class="t5-text-warning"' : ''}>${hdSub}</span></span>${hdBadge}${chev}</button></div>
+  </div>`;
 }
 
-/**
- * Thân (cuộn, lề 16): khe 8; thẻ đầu (đệm 16): icon ✓ 22 xanh (không nền), khe 8, "Đã hoàn tất đơn" H3 bold, khe 4, "Đơn <số>" H4 w600, khe 4,
- * "<ngày giờ> · <phương thức>" bodySmall, khe 8, "Xem chi tiết đơn" tertiary small xanh; khe 16; thẻ khách (đệm 12, ô người 40); khe 16;
- * [banner đồng bộ một phần]; [banner lỗi phiếu]; thẻ tóm tắt; khe 16; "Chứng từ & hóa đơn" bodyDefault w700; khe 8; phiếu bán hàng; khe 8; HĐĐT; khe 32.
- */
-function resultBody(r) {
-  const meta = `${r.at || 'Đang đồng bộ'} · ${methodText(r)}`;
-  const cust = r.customer;
-  return `<div class="t5-rscroll"><div class="t5-pad">${gap(8)}
-    <div class="t5-card t5-card--pad t5-rhead"><i class="t5-rhead__ic">${icon('checkCircle')}</i>${gap(8)}<h2 class="t5-rhead__t">Đã hoàn tất đơn</h2>${gap(4)}
-      <p class="t5-rhead__no">Đơn ${esc(r.number || '5b1f0c2e-8a4d-4c71-9f3e-2d6a7b8c9e01')}</p>${gap(4)}<p class="t5-small t5-tc">${esc(meta)}</p>${gap(8)}
-      ${button('Xem chi tiết đơn', { variant: 'tertiary', size: 'small', full: true, cls: 't5-btn--fg-primary' })}</div>${gap(16)}
-    <div class="t5-card t5-card--p12 t5-rcust">${iconBox({ ic: 'user', size: 40, iconSize: 20, radius: 12, cls: 't5-ibox--altdark' })}<i class="t5-gap-h8"></i><span class="t5-entry__t"><b>${esc(cust ? cust.name : 'Khách lẻ')}</b>${gap(4)}<span>${esc(cust && cust.phone ? cust.phone : 'Không có số điện thoại')}</span></span></div>${gap(16)}
-    ${r.partial ? `${banner('warning', 'Một số dữ liệu liên quan đang chờ đồng bộ. Đơn hàng vẫn đã hoàn tất.')}${gap(16)}` : ''}
-    ${r.receipt === 'error' ? `${banner('warning', 'Đơn văn đã hoàn tất. Chưa thể tạo phiếu bán hàng. Không thanh toán hoặc tạo lại đơn.')}${gap(16)}` : ''}
-    ${paymentCard(r)}${gap(16)}
-    <p class="t5-bold">Chứng từ &amp; hóa đơn</p>${gap(8)}
-    ${entryRow('receiptText', r.receipt === 'error' ? 'Tạo lại phiếu bán hàng' : 'Phiếu bán hàng', RECEIPT_SUB[r.receipt])}${gap(8)}${hdRow(r)}${gap(32)}</div></div>`;
-}
+/** Thanh đáy: "Về trang chủ" (viền xanh) | "Tạo đơn mới" (xanh), 48, tỉ lệ 1 : 1.6; lỗi tải → nút 2 "Thử tải lại" nền đỏ. */
+const actionBar = (failure) => `<footer class="t5rs-foot">${button('Về trang chủ', { variant: 'secondary', full: true, cls: 't5-btn--sec-success' })}${button(failure ? 'Thử tải lại' : 'Tạo đơn mới', { full: true, tone: failure ? 'danger' : '' })}</footer>`;
 
-/** SalesTransactionResultActionBar (đệm dọc 12): "Về trang chủ" (secondary viền xanh) | "Tạo đơn mới" (xanh); lỗi tải → "Thử tải lại" nền ĐỎ. */
-const actionBar = (failure) => `<div class="t5-row2 t5-row2--8">${button('Về trang chủ', { variant: 'secondary', full: true, cls: 't5-btn--sec-success' })}${button(failure ? 'Thử tải lại' : 'Tạo đơn mới', { full: true, tone: failure ? 'danger' : '' })}</div>`;
-
-/** VPageScaffold "Kết quả bán hàng" — không nút ← (showBackButton: false), không thanh bên / thanh dưới. */
+/** "Kết quả bán hàng" iPhone — app bar không ←; thân resultBody; đang tải / lỗi giữ khối giữa màn. */
 export function resultPage(state, v, { toastHtml = '' } = {}) {
   let body;
   const failure = state === 'failure';
@@ -98,11 +92,11 @@ export function resultPage(state, v, { toastHtml = '' } = {}) {
   else if (failure) {
     body = emptyState({ header: [emptyMedia('close'), emptyTitle('Không tải được chi tiết kết quả'), emptyDesc('Đơn đã được tạo. Thử tải lại và không thanh toán lại.')], tone: 'danger', content: `${gap(8)}${button('Thử tải lại', { variant: 'tertiary' })}`, cls: 't5-empty--media56' });
   } else body = resultBody(resultState(state));
-  return scaffold({ appbar: appBar('Kết quả bán hàng'), body: body + toastHtml, bottomBar: actionBar(failure), placeWidth: v.width, windowWidth: v.width, cls: 't5-page--compose' });
+  return `<div class="t5-page t5rs">${appBar('Kết quả bán hàng')}<div class="t5rs-body">${body}</div>${actionBar(failure)}${toastHtml}</div>`;
 }
 
-/** Thanh dưới = 1 + 12 + 44 + 12 = 69 (+ 34 iPhone). */
-export const resultToast = (v, type, title, message) => toast(type, title, message, { bottom: 14 + 69 + (v.device === 'iphone' ? 34 : 0) });
+/** Thanh đáy = 1 + 12 + 48 + 12 = 73 (+ 34 iPhone). */
+export const resultToast = (v, type, title, message) => toast(type, title, message, { bottom: 14 + 73 + (v.device === 'iphone' ? 34 : 0) });
 
 /**
  * showSalesDocumentActionSheet: showVBottomSheet CÓ tiêu đề ("Phiếu bán hàng" H3 w700 + VDivider); đệm 16 / 12; 3 thẻ VCard đệm 16:
@@ -111,10 +105,13 @@ export const resultToast = (v, type, title, message) => toast(type, title, messa
 const RECEIPT_COPY = [['Xem phiếu', 'Kiểm tra phiếu trước khi in hoặc gửi'], ['In phiếu', 'Chọn máy in và số bản cần in'], ['Chia sẻ phiếu', 'Gửi qua ứng dụng khác']];
 /** SalesDocumentActionSheetCopy của phiếu đổi/trả (showSalesReturnExchangeSlipSheet). */
 export const RETURN_SLIP_COPY = [['Xem trước phiếu', 'Kiểm tra nội dung trước khi in hoặc chia sẻ'], ['In phiếu', 'In phiếu đổi/trả cho khách'], ['Chia sẻ phiếu', 'Gửi qua ứng dụng khác']];
-export function receiptActionSheet(copy = RECEIPT_COPY) {
-  const tile = (ic, t, s) => `<div class="t5-card t5-card--pad t5-entry t5-entry--22"><i class="t5-entry__ic">${icon(ic)}</i><span class="t5-entry__t"><b>${esc(t)}</b>${gap(4)}<span>${esc(s)}</span></span><i class="t5-gap-h8"></i><i class="t5-entry__chev">${icon('chevronRight')}</i></div>`;
-  const [v, p, sh] = copy;
-  return `<div class="t5-docsheet">${tile('eye', v[0], v[1])}${gap(8)}${tile('printer', p[0], p[1])}${gap(8)}${tile('share', sh[0], sh[1])}${gap(8)}</div>`;
+/**
+ * iPhone (chốt Impeccable Live 2026-12-04, "danh sách nhóm"): tiêu đề 20 w700 + dòng phụ số phiếu; khối r12 ba hàng 60
+ * (icon 32 nền xanh nhạt, tên 15 w600 / câu phụ xám, ›; vạch ngăn thụt sau icon); không nút Đóng (vuốt / chạm nền để đóng). Dùng chung phiếu bán hàng + phiếu đổi/trả.
+ */
+export function receiptActionSheet(copy = RECEIPT_COPY, { title = 'Phiếu bán hàng', sub = 'PBH-000130 · Đơn DH-000130' } = {}) {
+  const row = (ic, [t, s]) => `<button type="button" class="t5ra-row"><i>${icon(ic)}</i><span><b>${esc(t)}</b><small>${esc(s)}</small></span>${icon('chevronRight')}</button>`;
+  return `<div class="t5ra"><h2>${esc(title)}</h2>${sub ? `<p class="t5ra-sub">${esc(sub)}</p>` : ''}<div class="t5ra-grp">${row('eye', copy[0])}${row('printer', copy[1])}${row('share', copy[2])}</div></div>`;
 }
 
 // ---------------------------------------------------------------- SG-16 phiếu bán hàng (PDF A5)
@@ -163,22 +160,25 @@ export function receiptPaper(d) {
 }
 
 /**
- * SalesReceiptPreviewPage: VPageScaffold "Phiếu bán hàng" (←) + 2 IconButton 48 (máy in, chia sẻ) — không có chữ. Thân PdfPreview: nền background,
- * trang có bóng (0, 3, mờ 5), lề trang 20 / 8 / 20 / 12, rộng ≤ 700. PdfPreview nằm trong cột 720 của VPageScaffold → web: trang 680;
- * iPhone: trang 350 (chữ 10,5 pt còn ~8,8 px).
+ * SG-16 iPhone (chốt Impeccable Live 2026-12-04, "thanh đáy"): app bar ← + "Phiếu bán hàng" 17 w700 / "PBH-000130 · Đơn DH-000130" (bỏ 2 icon trơn);
+ * thân: trang A5 350 có bóng trên nền xám neutral-100; thanh đáy 48 tỉ lệ 1 : 1.6 "Chia sẻ" (viền) | "In phiếu" (xanh), icon + chữ.
+ * Đang tạo PDF → vòng 40 + câu, hai nút mờ. Thiếu dữ liệu → câu giữa màn, không dòng phụ, không thanh đáy.
  */
 export function receiptPreviewPage(state, v) {
-  const actions = `<button type="button" class="t5-icon-btn" aria-label="In">${icon('printer')}</button><button type="button" class="t5-icon-btn" aria-label="Chia sẻ">${icon('share')}</button>`;
+  const d = receiptDoc(state);
+  const bar = (sub) => `<header class="t5rp-bar"><button type="button" class="t5-appbar__back" aria-label="Quay lại">${icon('chevronLeft')}</button><span class="t5rp-t"><b>Phiếu bán hàng</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></header>`;
   if (state === 'invalid') {
-    return scaffold({ appbar: appBar('Phiếu bán hàng', { back: true }), body: '<div class="t5-center"><p class="t5-bodyp">Thiếu dữ liệu phiếu bán hàng hợp lệ để xem trước.</p></div>', placeWidth: v.width, windowWidth: v.width });
+    return `<div class="t5-page t5rp">${bar('')}<div class="t5-center"><p class="t5-bodyp">Thiếu dữ liệu phiếu bán hàng hợp lệ để xem trước.</p></div></div>`;
   }
+  const busy = state === 'loading';
   let body;
-  if (state === 'loading') body = `<div class="t5-center t5-center--col"><span class="t5-spin t5-spin--40"></span>${gap(8)}<p class="t5-small">Đang tạo bản xem trước PDF...</p></div>`;
+  if (busy) body = `<div class="t5-center t5-center--col"><span class="t5-spin t5-spin--40"></span>${gap(8)}<p class="t5-small">Đang tạo bản xem trước PDF...</p></div>`;
   else {
-    const col = Math.min(v.width, v.width >= 1024 ? 720 : v.width >= 600 ? 640 : v.width);
-    const pageW = Math.min(700, col - 40);
+    const pageW = Math.min(700, v.width - 40);
     const scale = pageW / 419.53;
-    body = `<div class="t5-pdfview"><div class="t5-pdfview__slot" style="width:${pageW}px;height:${Math.round(595.28 * scale)}px"><div class="t5-pdf" style="transform:scale(${scale.toFixed(4)})">${receiptPaper(receiptDoc(state))}</div></div></div>`;
+    body = `<div class="t5rp-view"><div class="t5-pdfview__slot" style="width:${pageW}px;height:${Math.round(595.28 * scale)}px"><div class="t5-pdf" style="transform:scale(${scale.toFixed(4)})">${receiptPaper(d)}</div></div></div>`;
   }
-  return scaffold({ appbar: appBar('Phiếu bán hàng', { back: true, actions }), body, placeWidth: v.width, windowWidth: v.width });
+  const dis = busy ? ' disabled' : '';
+  return `<div class="t5-page t5rp">${bar(`${d.no} · Đơn ${d.order}`)}${body}
+    <footer class="t5rp-foot"><button type="button" class="t5-btn t5-btn--secondary"${dis}><span>${icon('share')} Chia sẻ</span></button><button type="button" class="t5-btn t5-btn--primary"${dis}><span>${icon('printer')} In phiếu</span></button></footer></div>`;
 }

@@ -18,7 +18,7 @@ import {
   customerSheet, customerSheetHeight, duplicateSheet, priceAdjustSheet, priceConfirmSheet, priceKeypad, quickCreateSheet, quickDiscardSheet,
   unitSheet, unitSheetHeight,
 } from './sheets.js';
-import { cashKeypad, checkoutInvalidPage, checkoutPage, finalizeSheet } from './checkout.js';
+import { cashKeypad, checkoutInvalidPage, checkoutPage, finalizeSheetMobile } from './checkout.js';
 import { webCheckoutInvalidPage, webCheckoutPage, webCheckoutToast, webFinalizeDialog } from './checkout-web.js';
 import { receiptActionSheet, receiptPreviewPage, resultPage, resultToast } from './result.js';
 import { webReceiptDialog, webResultPage, webResultToast } from './result-web.js';
@@ -154,7 +154,7 @@ export function renderView(v) {
         break;
       }
       page = checkoutPage(v.state === 'finalize-debt' ? 'debt-dated' : 'cash', v);
-      overlay = v.state === 'keypad' ? cashKeypad() : bottomSheet(finalizeSheet(), { label: 'Xác nhận hoàn tất đơn' });
+      overlay = v.state === 'keypad' ? cashKeypad() : bottomSheet(finalizeSheetMobile(), { label: 'Xác nhận hoàn tất đơn' });
       break;
     case 'result':
       // SG-07 web ≥ 1024: phiếu giữa trang (result-web.js, chốt 2026-12-01); iPhone giữ result.js.
@@ -170,7 +170,7 @@ export function renderView(v) {
       // Web: không còn sheet "Phiếu bán hàng" — 3 nút Xem / In / Chia sẻ hiện sẵn trên dòng phiếu.
       if (v.width >= DESKTOP) { page = webResultPage('paid'); break; }
       page = resultPage('paid', v);
-      overlay = bottomSheet(receiptActionSheet(), { title: 'Phiếu bán hàng' });
+      overlay = bottomSheet(receiptActionSheet(), { label: 'Phiếu bán hàng' });
       break;
     case 'receipt':
       // Web: không có trang xem trước (chỉ điện thoại) — hộp 900 trên trang Kết quả (result-web.js, chốt 2026-12-01).
@@ -197,7 +197,7 @@ export function renderView(v) {
       // Web: không còn sheet "Thao tác" (nút hiện sẵn ở chân hộp); "Phiếu bán hàng" → hộp xem phiếu chồng lên.
       if (v.width >= DESKTOP) { page = webDetailPage(v.state === 'actions-unpaid' ? 'unpaid' : 'paid', { over: v.state === 'receipt' ? webReceiptDialog('paid').replace('t5pv-scrim', 't5pv-scrim t5qc-scrim--top') : '' }); break; }
       page = detailPage(v.state === 'actions-unpaid' ? 'unpaid' : 'paid', v);
-      if (v.state === 'receipt') overlay = bottomSheet(receiptActionSheet(), { title: 'Phiếu bán hàng' });
+      if (v.state === 'receipt') overlay = bottomSheet(receiptActionSheet(), { label: 'Phiếu bán hàng' });
       else overlay = bottomSheet(actionsSheet({ canCancel: v.state === 'actions-unpaid' }), { title: 'Thao tác' });
       break;
     // HĐĐT trên đơn (HD-07…12, chuyển từ Theme 8 2026-12-03): showVAdaptiveSheet trên SG-09 đơn o1 — iPhone sheet đáy trên trang detail.js,
@@ -223,8 +223,8 @@ export function renderView(v) {
         page = webDetailPage('paid', { hd, over: `${snack ? materialSnack(0, snack) : ''}${webSheet}` });
         break;
       }
-      // SnackBar của màn chủ nằm trên thanh "Thao tác" (52 + đệm 12 × 2 + gạch 1 = 77) + vùng an toàn 34, dưới lớp phủ sheet.
-      page = detailPage('paid-end', v, { hd, toastHtml: c.snack ? materialSnack(77 + 34, c.snack) : '' });
+      // SnackBar của màn chủ nằm trên thanh "Thao tác" iPhone (44 + đệm 10 × 2 + gạch 1 = 65) + vùng an toàn 34, dưới lớp phủ sheet.
+      page = detailPage('paid-end', v, { hd, toastHtml: c.snack ? materialSnack(65 + 34, c.snack) : '' });
       overlay = sheet;
       break;
     }
@@ -276,7 +276,7 @@ export function renderView(v) {
       page = createPage(v.state === 'discard' ? 'exchange' : 'return-only', v);
       overlay = v.state === 'discard'
         ? bottomSheet(returnDiscardSheet(), { label: 'Bỏ thay đổi?' })
-        : bottomSheet(pickerSheet(v.state.replace('picker-', '').replace('picker', 'ready')), { title: 'Chọn hàng đổi', height: 480 });
+        : bottomSheet(pickerSheet(v.state.replace('picker-', '').replace('picker', 'ready')), { label: 'Chọn hàng đổi', height: 480 });
       break;
     // SG-13 web ≥ 1024: hai cột (returns-web.js, chốt 2026-12-01); xác nhận / công nợ thay đổi là hộp chồng lên. iPhone giữ returns.js.
     case 'return-settle': page = v.width >= DESKTOP ? webSettlePage(v.state) : settlePage(v.state, v); break;
@@ -303,7 +303,7 @@ export function renderView(v) {
       // Web: không còn sheet "Phiếu đổi/trả" — 3 nút hiện sẵn ở chân hộp chi tiết phiếu.
       if (v.width >= DESKTOP) { page = webDetailPage('returned-after', { over: webReturnDetailDialog('collect') }); break; }
       page = returnDetailPage('collect', v);
-      overlay = bottomSheet(receiptActionSheet(RETURN_SLIP_COPY), { title: 'Phiếu đổi/trả' });
+      overlay = bottomSheet(receiptActionSheet(RETURN_SLIP_COPY, { title: 'Phiếu đổi/trả', sub: 'DT-000014 · 26/11/2026 · 14:02' }), { label: 'Phiếu đổi/trả' });
       break;
     case 'return-slip':
       // SG-16b web: không có trang xem trước (chỉ điện thoại) — hộp 900 chồng lên Chi tiết phiếu đổi/trả (returnview-web.js, chốt 2026-12-01).

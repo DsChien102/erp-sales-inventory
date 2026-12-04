@@ -6,7 +6,7 @@
 // Giữ chữ của checkout.js. Hoàn tất đơn? → hộp nhỏ chồng lên (giữ chữ finalizeSheet). Toast giữa đáy.
 import { button, datePicker, esc, icon, initials, toast } from './ds.js';
 import { LINES, money, totals } from './data.js';
-import { checkoutState, digitsDot, finalizeSheet, percentIndex } from './checkout.js';
+import { checkoutState, digitsDot, finalizeSheet, percentIndex, qrSvg } from './checkout.js';
 
 
 // ---------------------------------------------------------------- QR chuyển khoản (chốt Impeccable Live 2026-12-01, phương án 1)
@@ -14,16 +14,6 @@ import { checkoutState, digitsDot, finalizeSheet, percentIndex } from './checkou
 // Số tiền (= phần chuyển khoản), Ngân hàng, Số tài khoản (sao chép), Chủ tài khoản, Nội dung (sao chép) — nhãn trên giá trị.
 // MỚI, ngoài đặc tả TH-05: cần cài đặt tài khoản nhận tiền của cửa hàng + sinh VietQR theo số tiền. QR dưới đây là hình mẫu (không quét được),
 // ngân hàng / số TK / nội dung là số mẫu.
-function qrSvg(size) {
-  const n = 29; let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  const corner = (x, y) => x < 7 && y < 7;
-  const inF = (x, y) => corner(x, y) || corner(n - 1 - x, y) || corner(x, n - 1 - y);
-  let r = '';
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if (!inF(x, y) && rnd() > 0.52) r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }
-  const f = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
-  return `<svg class="t5qr" width="${size}" height="${size}" viewBox="-2 -2 33 33" role="img" aria-label="Mã QR chuyển khoản"><rect x="-2" y="-2" width="33" height="33" fill="#fff"/><g fill="#0E1116">${r}${f(0, 0)}${f(n - 7, 0)}${f(0, n - 7)}</g></svg>`;
-}
-
 /** Khung QR dùng chung (Thanh toán + Quyết toán đổi/trả web): amount = số tiền chuyển khoản, note = nội dung CK. */
 export function qrPanel({ amount, note }) {
   const copy = '<button type="button" class="t5qr-copy" aria-label="Sao chép">' + icon('copy') + '</button>';

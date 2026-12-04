@@ -4,8 +4,7 @@
 //   sales_draft_discard_dialog}.dart, models/sales_order_draft/sales_draft_list_item_vm.dart.
 // Route nằm trong TypedShellRoute riêng của Sales (SalesDraftListScope), KHÔNG thuộc StoreShell → không thanh bên / thanh dưới.
 import {
-  appBar, badge, button, buttonLg, cardContent, cardHeader, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, fab, icon, gap,
-  scaffold, searchBar, skeleton, tabs, toast,
+  button, buttonLg, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, fab, icon, gap, searchBar, skeleton, toast,
 } from './ds.js';
 import { DRAFTS, draftTimestamp, money, phoneLabel } from './data.js';
 
@@ -28,24 +27,26 @@ export function phoneLine(d, showCreatedBy) {
 export const draftSummary = (d) => `${d.lines} mặt hàng · ${money(d.total)}`;
 
 /**
- * SalesDraftListCard: VSwipeReveal (vuốt trái lộ 100: khe 8 + VButton primary danger "Xóa" cao cả thẻ) bọc VCard
- * (đệm 0, viền 1 borderDefault — không phải borderStrong mặc định của VCard, bo 12).
- * VCardHeader: tên khách (H4 14/20 w600) + mô tả phoneLine; action = badge nhỏ warning "Cần kiểm tra".
- * VCardContent: ghi chú (bodySmall textPrimary 1 dòng …) + khe 8, rồi hàng "N mặt hàng · tiền" | mốc giờ.
+ * iPhone (chốt Impeccable Live 2026-12-04, "danh sách gọn"): hàng phẳng trên nền trắng, kẻ mảnh lề trái 16, không khung thẻ.
+ * Dòng 1: tên khách 15 w600 | tổng tiền 15 w700 số đều. Dòng 2: SĐT (+ "Tạo bởi" ở tab Tất cả) · "N mặt hàng" | mốc giờ.
+ * Dòng 3 (khi có): chấm vàng "Cần kiểm tra" + ghi chú 1 dòng. Vẫn vuốt trái lộ nút đỏ "Xóa" 88 cao cả hàng (không nút xoá hiện sẵn).
  */
 export function draftCard(d, { showCreatedBy = false, open = false } = {}) {
   const note = (d.note || '').trim();
-  const content = `${note ? `<p class="t5-dcard__note">${esc(note)}</p>${gap(8)}` : ''}<div class="t5-dcard__foot"><span>${esc(draftSummary(d))}</span><time>${esc(draftTimestamp(d.at))}</time></div>`;
-  const card = `<div class="t5-card t5-dcard" role="button" aria-label="${esc(d.customer)}">${cardHeader({ title: d.customer, desc: phoneLine(d, showCreatedBy), action: d.needsCheck ? badge('Cần kiểm tra', { tone: 'warning', small: true }) : '' })}${cardContent(content)}</div>`;
-  return `<div class="t5-swipe${open ? ' is-open' : ''}" style="--reveal:100px"><div class="t5-swipe__actions t5-swipe__actions--draft"><i class="t5-gap-h8"></i>${button('Xóa', { tone: 'danger', full: true })}</div><div class="t5-swipe__child">${card}</div></div>`;
+  const l3 = note || d.needsCheck
+    ? `<div class="t5dm-l3">${d.needsCheck ? '<span class="t5dm-warn"><i></i>Cần kiểm tra</span>' : ''}${note ? `<span class="t5dm-note">${esc(note)}</span>` : ''}</div>`
+    : '';
+  const row = `<div class="t5dm-row" role="button" aria-label="${esc(d.customer)}">
+    <div class="t5dm-l1"><b>${esc(d.customer)}</b><span class="t5dm-amt">${esc(money(d.total))}</span></div>
+    <div class="t5dm-l2"><span>${esc(phoneLine(d, showCreatedBy))} · ${d.lines} mặt hàng</span><time>${esc(draftTimestamp(d.at))}</time></div>${l3}</div>`;
+  return `<li class="t5-swipe t5dm-swipe${open ? ' is-open' : ''}" style="--reveal:88px"><div class="t5-swipe__actions t5dm-del">${button('Xóa', { tone: 'danger', full: true })}</div><div class="t5-swipe__child">${row}</div></li>`;
 }
 
-/** SalesDraftListCardSkeleton: hộp đệm 16, bo 12, viền borderDefault; vạch 160×18 | 72×18; 90×12 + 72×12; 120×12; 120×12 | 40×12 (bo 4). */
-const draftSkeleton = () => `<div class="t5-dskel">
-  <div class="t5-dskel__row t5-dskel__row--between">${skeleton(18, { w: '160px', radius: 4 })}${skeleton(18, { w: '72px', radius: 4 })}</div>
-  <div class="t5-dskel__row">${skeleton(12, { w: '90px', radius: 4 })}${skeleton(12, { w: '72px', radius: 4 })}</div>
-  ${skeleton(12, { w: '120px', radius: 4 })}
-  <div class="t5-dskel__row t5-dskel__row--between">${skeleton(12, { w: '120px', radius: 4 })}${skeleton(12, { w: '40px', radius: 4 })}</div></div>`;
+/** Khung chờ theo hàng phẳng: 150×16 | 72×16; 180×12 | 36×12; 120×12. */
+const draftSkeleton = () => `<li class="t5dm-skel">
+  <div class="t5dm-l1">${skeleton(16, { w: '150px', radius: 4 })}${skeleton(16, { w: '72px', radius: 4 })}</div>
+  <div class="t5dm-l1">${skeleton(12, { w: '180px', radius: 4 })}${skeleton(12, { w: '36px', radius: 4 })}</div>
+  ${skeleton(12, { w: '120px', radius: 4 })}</li>`;
 
 /** VEmptyState(filled, nền surface, viền borderDefault, đệm 24) trong VPagePadding(vertical 16) — cao theo nội dung, không kéo hết thân. */
 function boxedEmpty({ media, title, desc, action, tone = '', titleHtml = '' }) {
@@ -63,7 +64,7 @@ export function draftListState(state) {
 }
 
 function listBody(state, st) {
-  if (state === 'loading') return `<div class="t5-dlist">${Array.from({ length: 8 }, draftSkeleton).join('')}</div>`;
+  if (state === 'loading') return `<div class="t5dm-scroll"><ul class="t5dm-list">${Array.from({ length: 8 }, draftSkeleton).join('')}</ul></div>`;
   if (state === 'error') {
     return boxedEmpty({
       media: 'close', tone: 'danger', titleHtml: '<h2 class="t5-empty__title t5-danger-title">Không thể tải đơn nháp</h2>', desc: 'Không thể tải danh sách đơn nháp',
@@ -86,25 +87,27 @@ function listBody(state, st) {
   let footer = '';
   if (state === 'more') footer = '<div class="t5-loadmore"><span class="t5-spin t5-spin--material"></span></div>';
   if (state === 'more-error') footer = `<div class="t5-loadmore t5-loadmore--8"><button type="button" class="t5-tbicon">${icon('refresh')}<span>Không thể tải thêm đơn nháp · Thử lại</span></button></div>`;
-  return `<div class="t5-dlist"${state.startsWith('more') ? ' data-scroll-end' : ''}>${cards}${footer}</div>`;
+  return `<div class="t5dm-scroll"${state.startsWith('more') ? ' data-scroll-end' : ''}><ul class="t5dm-list">${cards}</ul>${footer}</div>`;
 }
 
 /**
- * VPageScaffold "Đơn nháp" (← 48, tiêu đề trái), FAB xanh "+" (tone success, nền success).
- * Thân: khe 8, ô tìm (VPagePadding), khe 8, VTabs (danh sách tab trong VPagePadding) "Đơn của tôi" | "Tất cả đơn nháp", nội dung tab.
+ * iPhone (chốt Impeccable Live 2026-12-04): hàng ← 44; tiêu đề lớn "Đơn nháp" 28 w700 + dòng đếm "n đơn nháp" (ẩn khi đang tải / lỗi / không quyền);
+ * ô tìm nền xám không viền cao 40; thanh phân đoạn kiểu iOS "Đơn của tôi" | "Tất cả đơn nháp" (rãnh xám, ô chọn trắng);
+ * danh sách hàng phẳng trên nền canvas; FAB xanh "+" giữ nguyên.
  */
 export function draftListPage(state, v, { toastHtml = '' } = {}) {
   const st = draftListState(state);
-  const body = `${gap(8)}<div class="t5-pad">${searchBar({ value: st.query, hint: 'Tìm theo khách hàng, SĐT, ghi chú', clear: !!st.query })}</div>${gap(8)}
-    <div class="t5-pad">${tabs(['Đơn của tôi', 'Tất cả đơn nháp'], st.tab)}</div>
-    <div class="t5-tabbody">${listBody(state, st)}</div>${toastHtml}`;
-  return scaffold({
-    appbar: appBar('Đơn nháp', { back: true }),
-    body,
-    fabHtml: fab('plus', 'Tạo đơn mới'),
-    placeWidth: v.width,
-    windowWidth: v.width,
-  });
+  const counted = !['loading', 'error', 'blocked'].includes(state);
+  const n = state === 'search' ? st.items.filter((d) => d.customer.toLowerCase().includes('hùng')).length : ['empty', 'no-result'].includes(state) ? 0 : st.items.length;
+  const seg = ['Đơn của tôi', 'Tất cả đơn nháp'].map((t, i) => `<button type="button" role="tab" class="${i === st.tab ? 'is-on' : ''}" aria-selected="${i === st.tab}">${t}</button>`).join('');
+  return `<div class="t5-page t5dm">
+    <div class="t5dm-nav"><button type="button" class="t5-appbar__back" aria-label="Quay lại">${icon('chevronLeft')}</button></div>
+    <div class="t5dm-bar"><h1>Đơn nháp</h1>${counted && n ? `<p>${n} đơn nháp</p>` : ''}</div>
+    <div class="t5dm-tools">${searchBar({ value: st.query, hint: 'Tìm theo khách hàng, SĐT, ghi chú', clear: !!st.query })}</div>
+    <div class="t5dm-segwrap"><div class="t5dm-seg" role="tablist">${seg}</div></div>
+    <div class="t5dm-body">${listBody(state, st)}</div>${toastHtml}
+    <div class="t5-fabpos" style="right:16px">${fab('plus', 'Tạo đơn mới')}</div>
+  </div>`;
 }
 
 /** SnackBar floating đặt TRÊN nút nổi endFloat: đỉnh FAB = 16 + 56 (+ 34 vùng an toàn iPhone), cộng lề 14 của VToast. */

@@ -7,7 +7,7 @@
 // Key Dart dùng "sg07" / "e03_u01" cho màn này (đánh số cũ); TH-05 / CHECKLIST gọi là SG-08.
 import { DESKTOP, SIDE_WIDTH } from '../shared/shell.js';
 import {
-  appBar, badge, button, chip, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, fab, gap, icon, scaffold, searchBar, skeleton,
+  button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, fab, gap, icon, searchBar, skeleton,
 } from './ds.js';
 import { ORDERS, money, orderMetaLine } from './data.js';
 
@@ -50,71 +50,69 @@ export const listState = (state) => {
   return { preset: 0, filters: {}, query: '', ...s, items };
 };
 
-/**
- * SalesOrderListCard (VCard đệm 16, viền borderStrong): hàng 1 = [tên H4 w600 1 dòng / khe 4 / "SĐT · cửa hàng" bodySmall / khe 8 / tổng bodyDefaultMono w600]
- * + khe 8 + badge "Hoàn tất" (success) | "Đã hủy" (danger); khe 8; hàng 2 = số đơn bodySmall | giờ HH:mm bodySmall. Không có nhãn thanh toán / HĐĐT.
- */
-function orderCard(o) {
-  const meta = orderMetaLine(o.phone);
-  const cancelled = o.status === 'cancelled';
-  return `<div class="t5-card t5-card--pad t5-ocard" role="button" aria-label="${esc(o.number)}">
-    <div class="t5-ocard__top"><div class="t5-ocard__main"><b class="t5-ocard__name">${esc(listCustomerLabel(o))}</b>${meta ? `${gap(4)}<span class="t5-ocard__meta">${esc(meta)}</span>` : ''}${gap(8)}<em class="t5-ocard__total">${esc(money(o.total))}</em></div>
-      <i class="t5-gap-h8"></i>${badge(cancelled ? 'Đã hủy' : 'Hoàn tất', { tone: cancelled ? 'danger' : 'success' })}</div>${gap(8)}
-    <div class="t5-ocard__foot"><span>${esc(o.number)}</span><span>${esc(o.time)}</span></div></div>`;
+/** Nhãn thanh toán trên hàng (MỚI 2026-12-04 — đặc tả cũ không cho biết đơn nào còn nợ): hủy → đỏ "Đã hủy"; chưa thu / thu một phần → vàng; đã thu đủ → không nhãn. */
+export function orderTag(o) {
+  if (o.status === 'cancelled') return ['Đã hủy', 'danger'];
+  if (o.settlement === 'unpaid') return ['Chưa thu', 'warning'];
+  if (o.settlement === 'partiallyPaid') return ['Còn phải thu', 'warning'];
+  return null;
 }
 
-/** _OrderCardSkeleton: Container đệm 16 viền borderDefault; Expanded(VSkeleton 140) bị kéo đầy hàng → vạch 1 rộng gần hết thẻ. */
-const cardSkeleton = () => `<div class="t5-oskel"><div class="t5-row">${skeleton(24, { radius: 4, w: 'auto' }).replace('class="t5-skel"', 'class="t5-skel t5-skel--grow"')}${skeleton(24, { radius: 4, w: '72px' })}</div>${gap(4)}
-  ${skeleton(20, { radius: 4, w: '180px' })}${gap(8)}${skeleton(22, { radius: 4, w: '110px' })}${gap(8)}<div class="t5-row t5-row--0">${skeleton(20, { radius: 4, w: 'auto' }).replace('class="t5-skel"', 'class="t5-skel t5-skel--grow"')}${skeleton(20, { radius: 4, w: '44px' })}</div></div>`;
+/**
+ * Hàng đơn iPhone (chốt Impeccable Live 2026-12-04, "hai dòng gọn"): hàng phẳng nền trắng, đệm 12 / 16, vạch mảnh thụt 16.
+ * Dòng 1: tên khách 16 w600 (1 dòng, "Khách lẻ") | tổng 16 w700 (đơn hủy: xám, gạch ngang). Dòng 2: "DH-… · HH:mm" 13 xám | nhãn thanh toán. Bỏ badge "Hoàn tất" và tên cửa hàng.
+ */
+function orderRow(o) {
+  const t = orderTag(o);
+  const name = o.customer || 'Khách lẻ';
+  return `<li class="t5ol-row${o.status === 'cancelled' ? ' is-cancel' : ''}" role="button" aria-label="${esc(o.number)}"><div class="t5ol-l1"><b>${esc(name)}</b><em>${esc(money(o.total))}</em></div>
+    <div class="t5ol-l2"><span>${esc(o.number)} · ${esc(o.time)}</span>${t ? `<span class="t5ol-tag is-${t[1]}">${t[0]}</span>` : ''}</div></li>`;
+}
 
-/** VEmptyState bordered nền surface, cao theo nội dung (Column min), trong VPagePadding; khe 8 giữa header và nút. */
-const boxed = ({ media, title, desc, action, tone = '' }) => `<div class="t5-pad">${emptyState({ header: [emptyMedia(media), emptyTitle(title), emptyDesc(desc)], content: `${gap(8)}${action}`, tone, fill: false, cls: 't5-empty--boxed' })}</div>`;
+const rowSkeleton = () => `<li class="t5ol-row t5ol-skel"><div class="t5ol-l1">${skeleton(20, { radius: 4, w: '160px' })}${skeleton(20, { radius: 4, w: '80px' })}</div><div class="t5ol-l2">${skeleton(16, { radius: 4, w: '120px' })}</div></li>`;
 
 function listBody(state, st) {
-  if (state === 'loading') return `<div class="t5-olist t5-olist--skel">${Array.from({ length: 4 }, cardSkeleton).join('')}</div>`;
+  if (state === 'loading') return `<ul class="t5ol-list">${Array.from({ length: 8 }, rowSkeleton).join('')}</ul>`;
   if (state === 'error') {
-    return boxed({ media: 'circleX', title: 'Không thể tải danh sách', desc: 'Không thể tải danh sách đơn hàng.', tone: 'danger', action: button('Thử lại', { variant: 'tertiary', cls: 't5-btn--fg-danger' }) });
+    return emptyState({ header: [emptyMedia('circleX'), emptyTitle('Không thể tải danh sách'), emptyDesc('Kiểm tra kết nối rồi thử lại.')], tone: 'danger', content: `${gap(8)}${button('Thử lại', { variant: 'tertiary', cls: 't5-btn--fg-danger' })}` });
   }
-  if (state === 'empty') {
-    return boxed({ media: 'info', title: 'Chưa có đơn hàng', desc: 'Đơn hàng hoàn tất sẽ xuất hiện tại đây.', action: button('Tạo đơn bán hàng', { variant: 'tertiary' }) });
-  }
+  if (state === 'empty') return emptyState({ header: [emptyMedia('receiptText'), emptyTitle('Chưa có đơn hàng'), emptyDesc('Đơn hàng hoàn tất sẽ xuất hiện tại đây. Bấm + để tạo đơn.')] });
   if (state.startsWith('no-result')) {
-    return boxed({ media: 'search', title: 'Không tìm thấy đơn hàng', desc: noResultDescription(st.query), action: button('Xóa tìm kiếm', { variant: 'tertiary' }) });
+    const byQuery = !!(st.query || '').trim();
+    return emptyState({ header: [emptyMedia('search'), emptyTitle('Không tìm thấy đơn hàng'), emptyDesc(noResultDescription(st.query).replace('\n', ' '))], content: `${gap(8)}${button(byQuery ? 'Xóa tìm kiếm' : 'Xóa bộ lọc', { variant: 'tertiary' })}` });
   }
   let footer = '';
-  if (st.more === 'loading') footer = `<div class="t5-loadmore t5-loadmore--8"><span class="t5-spin t5-spin--40"></span></div>`;
-  if (st.more === 'error') {
-    footer = `<div class="t5-card t5-card--p12 t5-row"><span class="t5-omore">Không thể tải thêm đơn hàng. Vui lòng thử lại.</span>${button('Thu lai', { size: 'small' })}</div>`;
-  }
-  return `<div class="t5-olist"${st.more ? ' data-scroll-end' : ''}>${st.items.map(orderCard).join('')}${footer}</div>`;
+  if (st.more === 'loading') footer = '<li class="t5ol-more"><span class="t5-spin t5-spin--18"></span></li>';
+  if (st.more === 'error') footer = `<li class="t5ol-more is-error"><span>Không thể tải thêm đơn hàng.</span>${button('Thử lại', { variant: 'tertiary', size: 'small' })}</li>`;
+  return `<ul class="t5ol-list"${st.more ? ' data-scroll-end' : ''}>${st.items.map(orderRow).join('')}${footer}</ul>`;
 }
 
-/** _FilterButton: VIconBox 44 (icon tune 20) bo nút; đang lọc → nền successBg, viền + icon success, badge strong success nhỏ ở (phải −8, trên −6). Viền thường borderDefault (ô tìm borderInput). */
+/** Nút lọc 40 xám không viền (icon tune 18); đang lọc → nền xanh nhạt, icon xanh + badge số. */
 function filterButton(count) {
   const on = count > 0;
-  return `<span class="t5-ofilter"><span class="t5-ibox t5-ofilter__box${on ? ' is-on' : ''}" role="button" aria-label="Lọc đơn hàng">${icon('tune')}</span>${on ? `<b class="t5-ofilter__badge">${count}</b>` : ''}</span>`;
+  return `<button type="button" class="t5ol-filter${on ? ' is-on' : ''}" aria-label="Lọc đơn hàng">${icon('tune')}${on ? `<b>${count}</b>` : ''}</button>`;
 }
 
 /**
- * VPageScaffold "Đơn hàng" (tiêu đề trái, phụ đề "<N> đơn hàng" / "Đang tải…", không ←), FAB xanh "+" (Tạo đơn bán hàng).
- * Thân: khe 8, [ô tìm | khe 8 | nút lọc] (VPagePadding), khe 8, chip nhanh cuộn ngang (chọn → tone success), khe 8, danh sách.
- * Khung: route trong StoreShell → web: chỗ đặt = 1040 (cột 720), nhưng gutter nút nổi tính theo cửa sổ 1280 → FAB lọt vào trong cột.
- * sheet: HTML sheet lọc — showVBottomSheet mở ở navigator lồng của ShellRoute → chỉ phủ vùng nội dung (cả iPhone và web).
+ * SG-08 iPhone (chốt Impeccable Live 2026-12-04, "hai dòng gọn") — trong StoreShell (thanh dưới), không ←.
+ * Khối trắng trên: tiêu đề lớn "Đơn hàng" 28 w700 | "<N> đơn hàng" bên phải (đang tải / lỗi: ẩn số); ô tìm xám không viền 40 + nút lọc 40;
+ * chip nhanh cuộn ngang (chọn → nền đen chữ trắng); viền dưới. Thân: hàng phẳng (orderRow), FAB "+" Tạo đơn bán hàng.
+ * Sửa luôn: lỗi không ghi "0 đơn hàng"; "Thu lai" → "Thử lại"; chỉ lọc → "Xóa bộ lọc"; trống bỏ nút trùng FAB.
  */
 export function orderListPage(state, v, { sheet = '' } = {}) {
-  const placeWidth = contentWidth(v.width);
   if (state === 'blocked') {
     const body = emptyState({ header: [emptyMedia('alert'), emptyTitle('Không có quyền xem đơn hàng'), emptyDesc('Tài khoản của bạn không có quyền truy cập danh sách đơn hàng trong phạm vi này.')], tone: 'warning', content: `${gap(8)}${button('Quay lại', { variant: 'tertiary', cls: 't5-btn--fg-warning' })}`, cls: 't5-empty--twarning' });
-    return `<div class="t5-area">${scaffold({ appbar: appBar('Đơn hàng'), body, placeWidth, windowWidth: v.width })}</div>`;
+    return `<div class="t5-area"><div class="t5-page t5ol"><div class="t5ol-head"><div class="t5ol-bar"><h1>Đơn hàng</h1></div></div><div class="t5ol-body">${body}</div></div></div>`;
   }
   const st = listState(state);
-  const sub = state === 'loading' ? 'Đang tải…' : `${st.total} đơn hàng`;
   const count = activeFilterCount({ preset: st.preset, ...st.filters });
-  const chips = `<div class="t5-hscroll"><div class="t5-chiprow">${PRESETS.map((p, i) => chip(p, { tone: i === st.preset ? 'success' : 'neutral' })).join('')}</div></div>`;
-  const body = `${gap(8)}<div class="t5-pad t5-row">${searchBar({ value: st.query, hint: 'Tìm đơn hàng, khách hàng, SĐT', clear: !!st.query })}${filterButton(count)}</div>${gap(8)}
-    <div class="t5-pad">${chips}</div>${gap(8)}<div class="t5-tabbody">${listBody(state, st)}</div>`;
-  const page = scaffold({ appbar: appBar('Đơn hàng', { subtitle: sub }), body, fabHtml: fab('plus', 'Tạo đơn bán hàng'), placeWidth, windowWidth: v.width });
-  return `<div class="t5-area">${page}${sheet}</div>`;
+  const total = state === 'loading' || state === 'error' || st.total === 0 ? '' : `<span>${st.total} đơn hàng</span>`;
+  const chips = PRESETS.map((p, i) => `<button type="button" class="${i === st.preset ? 'is-on' : ''}">${esc(p)}</button>`).join('');
+  return `<div class="t5-area"><div class="t5-page t5ol"><div class="t5ol-head">
+    <div class="t5ol-bar"><h1>Đơn hàng</h1>${total}</div>
+    <div class="t5ol-tools">${searchBar({ value: st.query, hint: 'Tìm đơn, khách hàng, SĐT', clear: !!st.query })}${filterButton(count)}</div>
+    <div class="t5ol-chips">${chips}</div></div>
+    <div class="t5ol-body">${listBody(state, st)}</div><div class="t5-fabpos t5ol-fab">${fab('plus', 'Tạo đơn bán hàng')}</div></div>${sheet}</div>`;
 }
 
 // ---------------------------------------------------------------- sheet bộ lọc
@@ -128,11 +126,12 @@ export const FILTER_GROUPS = [
 ];
 
 /**
- * SalesOrderFilterBottomSheet (showVBottomSheet KHÔNG tiêu đề): VPagePadding[khe 16, mỗi nhóm: tiêu đề bodyDefault bold, khe 8, Wrap chip (khe 8; chọn → tone PRIMARY,
- * khác chip nhanh tone success), khe 16] rồi VPagePadding[Row "Đặt lại" (secondary, chữ textPrimary) | khe 8 | "Áp dụng" (xanh)] — KHÔNG có đệm đáy dưới hàng nút.
- * "Đặt lại" đóng sheet ngay (không chỉ xoá lựa chọn). Không có mục chip nhanh (preset) dù nó được đếm vào badge.
+ * Sheet lọc iPhone (chốt Impeccable Live 2026-12-04, "chip đen", bản gọn): đầu "Bộ lọc" 17 w700 | "Đặt lại" chữ xanh (chỉ xoá lựa chọn, không đóng sheet);
+ * mỗi nhóm: nhãn 12 w600 xám (khe trên 10) + chip 30 bọc dòng khe 6 (chọn → nền đen chữ trắng, giống chip nhanh danh sách);
+ * đáy viền trên: nút xanh 44 "Xem <N> đơn hàng" (N = số đơn khớp bộ lọc đang chọn — cần đếm trước, MỚI).
  */
-export function filterSheet(selected = [0, 0, 0, 0, 0]) {
-  const groups = FILTER_GROUPS.map(([title, opts], g) => `${gap(16)}<p class="t5-bold">${esc(title)}</p>${gap(8)}<div class="t5-wrap">${opts.map((o, i) => chip(o, { tone: i === selected[g] ? 'primary' : 'neutral' })).join('')}</div>`).join('');
-  return `<div class="t5-pad">${groups}${gap(16)}</div><div class="t5-pad t5-row">${button('Đặt lại', { variant: 'secondary', full: true })}${button('Áp dụng', { full: true })}</div>`;
+export function filterSheet(selected = [0, 0, 0, 0, 0], matches = selected.some((x) => x) ? 4 : 128) {
+  const groups = FILTER_GROUPS.map(([title, opts], g) => `<p class="t5fq-cap">${esc(title)}</p><div class="t5fq-chips">${opts.map((o, i) => `<button type="button" class="${i === selected[g] ? 'is-on' : ''}" aria-pressed="${i === selected[g]}">${esc(o)}</button>`).join('')}</div>`).join('');
+  return `<div class="t5fq"><div class="t5fq-head"><h2>Bộ lọc</h2><button type="button" class="t5fq-reset">Đặt lại</button></div>
+    <div class="t5fq-scroll">${groups}</div><footer class="t5fq-foot">${button(`Xem ${matches} đơn hàng`, { full: true })}</footer></div>`;
 }
