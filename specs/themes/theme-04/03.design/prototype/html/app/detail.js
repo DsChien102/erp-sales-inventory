@@ -5,7 +5,7 @@
 //     price_rule_history_shared, price_rule_action_sheet, price_rule_disable_sheet, price_rule_reenable_sheet}.dart
 //   logic/price_rule_detail_cubit.dart (messageForPrecheckBlocked, recentActivities = trang đầu lịch sử)
 import {
-  appBar, badge, banner, button, card, checkbox, esc, field, icon, iconBox, scaffold, skeleton, textAreaPlain, toast,
+  banner, button, card, checkbox, esc, field, icon, iconBox, skeleton, textAreaPlain, toast,
 } from './ds.js';
 import { legacyEmpty } from './list.js';
 import { ACTIVITIES, DETAIL, STATUS, money } from './data.js';
@@ -71,90 +71,89 @@ export function detailState(state) {
 
 // ---------------------------------------------------------------- PR-08
 
-/** PriceRuleIconDetailRow: icon 18 xanh trong ô 20 | khe 8 | nhãn 128 bodySmall xám | giá trị canh phải bodySmall (số → bodySmallMono); đệm dưới 16 (trừ hàng cuối). */
-const row = (ic, label, value, { mono = false, tone = '', weight = 0, raw = false } = {}) => `<div class="t4-drow"><i class="t4-drow__icon">${icon(ic)}</i><span class="t4-drow__label">${esc(label)}</span><span class="t4-drow__val${mono ? ' t4-mono' : ''}${tone ? ` is-${tone}` : ''}"${weight ? ` style="font-weight:${weight}"` : ''}>${raw ? value : esc(value)}</span></div>`;
+// ---------------------------------------------------------------- PR-08 iPhone (thiết kế lại, chốt qua Impeccable Live 2026-12-04)
+// Phương án "ô giá + dòng thời gian" (CSS .t4md-*): ← "Giá riêng" + "Sửa" (chữ, khi được sửa) trên thanh; khối đầu: trạng thái + nguồn,
+// tên khách, SP · ĐV, SĐT; ba ô Giá riêng | Niêm yết (+ %) | Giá sàn; nhóm "Hiệu lực" là thanh Từ → Đến có mốc "Hôm nay";
+// "Lịch sử gần đây" (3 dòng + "Xem tất cả lịch sử"); "Tắt giá riêng" để trong "Nâng cao" gập ở cuối (không bày sẵn).
+// Không còn nút "Thao tác" + sheet Thao tác. Đã tắt: chân "Bật lại giá riêng" (nút chính) + nhóm "Thông tin tắt". Web (detail-web.js) không đổi.
+// Lệch Flutter cũ: mã lỗi thô (product_unit_reference_inactive) đổi ra câu; thiếu giá sàn → "—" (không ghi "Ẩn theo quyền"); chênh lệch có dấu đủ.
 
-/** PriceRuleDetailSectionCard: VCard đệm 16; tiêu đề H4 w700, khe 16, gạch, khe 16, các hàng. */
-const sectionCard = (title, inner) => card(`<h3 class="t4-dsec__title">${esc(title)}</h3><i class="t4-gap" style="height:16px"></i><hr class="t4-divider"><i class="t4-gap" style="height:16px"></i>${inner}`, { cls: 't4-dsec' });
+const ISSUE_TEXT = { product_unit_reference_inactive: 'Đơn vị bán của sản phẩm đã ngừng sử dụng' };
+const TODAY = '04/12/2026';
+const toDay = (dmy) => { const [d, m, y] = dmy.split('/').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
 
-/** PriceRuleRecentHistoryItem: VIconBox tròn 32 | khe 8 | [nhãn chi tiết w600 … ngày bodySmall muted] / "người · nguồn" / tóm tắt. */
-function recentItem(a) {
-  return `<div class="t4-recent">${actIcon(a, 32, 16)}<div class="t4-recent__text">
-    <div class="t4-recent__head"><b>${esc(ACT_LABEL_DETAIL[a.type])}</b><span>${esc(a.at)}</span></div>
-    <span class="t4-recent__who">${esc(a.actor)} · ${esc(SOURCE_LABEL[a.source])}</span>
-    ${summaryLine(a) || `<p class="t4-hsum">Giá áp dụng: ${a.newPrice != null ? money(a.newPrice) : '—'}</p>`}
-  </div></div>`;
+/** Vị trí 0–100 của "Hôm nay" trên thanh hiệu lực; không có ngày đến → coi đầu mút là hôm nay + 1/3 quãng đã qua (thanh mở). */
+export function todayPosition(from, to, today = TODAY) {
+  const f = toDay(from); const t0 = toDay(today);
+  const end = to ? toDay(to) : Math.max(t0, f) + Math.max(30, (t0 - f) / 2);
+  if (t0 <= f) return 0;
+  if (t0 >= end) return 100;
+  return Math.round(((t0 - f) / (end - f)) * 100);
 }
 
-export function detailContent(r) {
-  const below = r.below;
-  const diff = r.list == null ? null : r.price - r.list;
-  const banners = [];
-  if (r.status === 'needsReview' || below) {
-    const issues = [...(below ? ['Giá riêng đang thấp hơn giá sàn hiện tại'] : []), ...r.issues];
-    banners.push(banner('warning', 'Cần kiểm tra', issues.map((i) => `• ${i}`).join('\n')));
-  }
-  if (r.persisted === 'disabled') banners.push(banner('info', 'Giá riêng đã tắt', 'Không áp dụng cho đơn hàng mới.'));
+function recentRow(a) {
+  const sum = a.type === 'updated' && a.oldPrice != null ? `${money(a.oldPrice)} → ${money(a.newPrice)}` : a.reason ? a.reason : a.newPrice != null ? `Giá ${money(a.newPrice)}` : '';
+  return `<li class="t4md-hrow"><span class="t4md-hdot is-${ACT_TONE[a.type]}">${icon(ACT_ICON[a.type])}</span><span class="t4md-hmain"><b>${esc(ACT_LABEL_DETAIL[a.type])}</b>${sum ? `<span>${esc(sum)}</span>` : ''}</span><span class="t4md-hwhen">${esc(a.at.slice(0, 10))}<small>${esc(a.actor)}</small></span></li>`;
+}
+
+export function detailContent(r, { advOpen = false } = {}) {
   const [stLabel, stTone] = STATUS[r.status];
+  const below = r.below;
+  const off = r.persisted === 'disabled';
+  const pct = r.list ? (((r.price - r.list) / r.list) * 100) : null;
+  const pctText = pct == null ? '' : `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct).toFixed(1).replace('.', ',')}%`;
+  const floorVal = r.floorHidden ? 'Ẩn' : r.floor != null ? money(r.floor) : '—';
+  const issues = [...(below ? ['Giá riêng đang thấp hơn giá sàn hiện tại'] : []), ...r.issues.map((c) => ISSUE_TEXT[c] ?? c)];
+  const warn = (r.status === 'needsReview' || below) && issues.length
+    ? `<div class="t4md-warn">${icon('alert')}<div><b>Cần kiểm tra</b>${issues.map((i) => `<span>${esc(i)}</span>`).join('')}</div></div>` : '';
+  const hero = `<section class="t4md-hero">
+    ${warn}
+    <div class="t4md-row"><span class="t4md-stat is-${stTone}"><i></i>${esc(stLabel)}</span><span class="t4md-src">${esc(SOURCE_LABEL[r.source])}</span></div>
+    <b class="t4md-name">${esc(r.customer)}</b><span class="t4md-sub">${esc(r.product)} · ${esc(r.unit)}</span>
+    ${r.phone ? `<span class="t4md-phone">${icon('phone')}${esc(r.phone)}</span>` : ''}
+    <div class="t4md-tiles">
+      <div class="t4md-tile is-main${below ? ' is-danger' : ''}${off ? ' is-off' : ''}"><small>Giá riêng</small><b>${money(r.price)}</b></div>
+      <div class="t4md-tile"><small>Niêm yết</small><b>${r.list != null ? money(r.list) : '—'}</b>${pctText ? `<em>${pctText}</em>` : ''}</div>
+      <div class="t4md-tile${below ? ' is-floor-danger' : ''}"><small>Giá sàn</small><b>${floorVal}</b></div>
+    </div>
+  </section>`;
+  const offInfo = off ? `<p class="t4md-cap">Thông tin tắt</p><div class="t4md-group">
+    <div class="t4md-kv"><span>Người tắt</span><b>${esc(r.disabledBy ?? '—')}</b></div>
+    <div class="t4md-kv"><span>Thời gian</span><b class="is-num">${esc(r.disabledAt ?? '—')}</b></div>
+    <div class="t4md-kv"><span>Lý do</span><b>${esc(r.disabledReason || 'Không có')}</b></div></div>` : '';
+  const pos = todayPosition(r.from, r.to);
+  const timeline = `<p class="t4md-cap">Hiệu lực</p><div class="t4md-group t4md-pad"><div class="t4md-tl${off ? ' is-off' : ''}">
+    <div class="t4md-tlbar${r.to ? '' : ' is-open'}"><i class="t4md-tlfill" style="width:${pos}%"></i><span class="t4md-tlnow" style="left:${pos}%"><em>Hôm nay</em></span></div>
+    <div class="t4md-tllab"><span><small>Từ</small>${esc(r.from)}</span><span class="is-r"><small>Đến</small>${esc(r.to ?? 'Không giới hạn')}</span></div></div></div>`;
   const recent = r.recent ?? ACTIVITIES.slice(0, 3);
-  const head = card(`
-    ${row('users', 'Khách hàng', r.customer)}
-    ${row('phone', 'Số điện thoại', r.phone ?? '—', { mono: true })}
-    ${row('inventory', 'Sản phẩm', r.product)}
-    ${row('store', 'Đơn vị bán', r.unit)}
-    <div class="t4-drow t4-drow--last t4-drow--center"><i class="t4-drow__icon">${icon('info')}</i><span class="t4-drow__label">Trạng thái</span><span class="t4-drow__val">${badge(stLabel, { tone: stTone, small: true })}</span></div>`, { cls: 't4-dsec' });
-  const floorShown = !r.floorHidden && r.floor != null;
-  const price = sectionCard('Thông tin giá', `
-    ${row('tag', 'Giá riêng', money(r.price), { mono: true, tone: below ? 'danger' : '', weight: 700 })}
-    ${row('receipt', 'Giá niêm yết', r.list != null ? money(r.list) : '—', { mono: true })}
-    ${row('shield', 'Giá sàn', floorShown ? money(r.floor) : 'Ẩn theo quyền', { mono: floorShown })}
-    <div class="t4-drow--last">${row('swapVert', 'Chênh lệch', diff == null ? '—' : detailDiff(diff, r.list), { mono: diff != null, tone: diff == null ? '' : diff < 0 ? 'danger' : 'success', weight: 600 })}</div>`);
-  const eff = sectionCard('Hiệu lực & nguồn', `
-    ${row('calendar', 'Từ ngày', r.from, { mono: true })}
-    ${row('calendar', 'Đến ngày', r.to ?? 'Không giới hạn', { mono: r.to != null })}
-    <div class="t4-drow--last">${row('download', 'Nguồn tạo', SOURCE_LABEL[r.source])}</div>`);
-  const off = r.persisted === 'disabled' ? sectionCard('Thông tin tắt', `
-    ${row('user', 'Người tắt', r.disabledBy ?? '—')}
-    ${row('calendar', 'Thời gian', r.disabledAt ?? '—', { mono: r.disabledAt != null })}
-    <div class="t4-drow--last">${row('edit', 'Lý do', r.disabledReason || 'Không có')}</div>`) : '';
-  const recentHtml = recent.length
-    ? `${recent.map((a, i) => `${recentItem(a)}<i class="t4-gap" style="height:16px"></i>${i < recent.length - 1 ? '<hr class="t4-divider"><i class="t4-gap" style="height:16px"></i>' : ''}`).join('')}<hr class="t4-divider"><i class="t4-gap" style="height:16px"></i>`
-    : '';
-  const hist = sectionCard('Lịch sử gần đây', `${recentHtml}<button type="button" class="t4-viewall">Xem tất cả lịch sử ${icon('chevronRight')}</button>`);
-  const gap16 = '<i class="t4-gap" style="height:16px"></i>';
-  return `<div class="t4-formscroll">
-    ${banners.map((b) => `${b}<i class="t4-gap" style="height:8px"></i>`).join('')}
-    ${head}${gap16}${price}${gap16}${eff}${off ? gap16 + off : ''}${gap16}${hist}
-    <i class="t4-gap" style="height:32px"></i>
-  </div>`;
+  const hist = `<p class="t4md-cap">Lịch sử gần đây</p><div class="t4md-group">${recent.length ? `<ul class="t4md-hist">${recent.map(recentRow).join('')}</ul>` : '<p class="t4md-none">Chưa có hoạt động nào.</p>'}
+    ${r.actions.includes('history') || r.actions.length === 0 ? `<button type="button" class="t4md-link">Xem tất cả lịch sử${icon('chevronRight')}</button>` : ''}</div>`;
+  const adv = r.actions.includes('disable')
+    ? `<details class="t4md-adv"${advOpen ? ' open' : ''}><summary>Nâng cao${icon('chevronDown')}</summary><button type="button" class="t4md-danger">${icon('powerOff')}<span><b>Tắt giá riêng</b><small>Không áp dụng cho đơn hàng mới. Lịch sử vẫn được giữ.</small></span></button></details>` : '';
+  return `<div class="t4md-scroll">${hero}${offInfo}${timeline}${hist}${adv}</div>`;
 }
 
-/** Nút ← của chi tiết: IconButton(arrowBack) 48 (form dùng VIconBox 40; màn chọn dùng ‹). */
-const backBtn = () => `<button type="button" class="t4-icon-btn" aria-label="Quay lại">${icon('arrowLeft')}</button>`;
+const detailSkeleton = () => `<div class="t4md-scroll t4md-skel">${skeleton(220, { radius: 12 })}${skeleton(96, { radius: 12 })}${skeleton(180, { radius: 12 })}</div>`;
 
-/** Khung tải: đệm 16, 3 VSkeleton ∞ × 120 / 160 / 100 bo 4, khe 16. */
-const detailSkeleton = () => `<div class="t4-pickskel t4-pickskel--16">${skeleton(120, { radius: 4 })}${skeleton(160, { radius: 4 })}${skeleton(100, { radius: 4 })}</div>`;
-
-export function detailPage(state, v, { toastHtml = '' } = {}) {
+export function detailPage(state, v, { toastHtml = '', advOpen = false } = {}) { // eslint-disable-line no-unused-vars
   const loaded = !['loading', 'not-found', 'no-permission', 'error'].includes(state);
   const r = loaded ? detailState(state) : null;
   let body;
   if (state === 'loading') body = detailSkeleton();
-  else if (state === 'not-found') body = legacyEmpty({ ic: 'search', title: 'Không tìm thấy', desc: 'Mức giá riêng này không tồn tại hoặc đã bị xóa.' });
+  else if (state === 'not-found') body = legacyEmpty({ ic: 'search', title: 'Không tìm thấy', desc: 'Mức giá riêng này không tồn tại hoặc đã bị xóa.', action: 'Về danh sách' });
   else if (state === 'no-permission') body = legacyEmpty({ ic: 'lock', title: 'Không có quyền truy cập', desc: 'Bạn không có quyền xem mức giá riêng này.' });
   else if (state === 'error') body = legacyEmpty({ ic: 'error', title: 'Đã xảy ra lỗi', desc: 'Không thể tải dữ liệu. Vui lòng thử lại.', action: 'Thử lại' });
-  else body = detailContent(r);
-  const page = scaffold({
-    appbar: appBar('Chi tiết giá riêng', { subtitle: r ? r.customer : '', leading: backBtn() }),
-    body,
-    bottomBar: r && r.actions.length ? button('Thao tác', { full: true }) : '',
-    placeWidth: v.width, windowWidth: v.width, cls: 't4-detailpage',
-  });
-  return toastHtml ? page.replace(/<\/div>\s*$/, `${toastHtml}</div>`) : page;
+  else body = detailContent(r, { advOpen });
+  const edit = r && r.actions.includes('edit') ? '<button type="button" class="t4md-text">Sửa</button>' : '';
+  const foot = r && r.actions.includes('reenable') ? `<footer class="t4md-foot">${button('Bật lại giá riêng', { full: true })}</footer>` : '';
+  return `<div class="t4-page t4md">
+    <header class="t4md-bar"><button type="button" class="t4md-back" aria-label="Quay lại">${icon('arrowLeft')}</button><h1>Giá riêng</h1>${edit}</header>
+    ${body}${foot}${toastHtml}
+  </div>`;
 }
 
-/** Toast nổi trên thanh "Thao tác" (bottomNavigationBar cao 77, iPhone thêm 34). Chỉ hiện message, không hiện title. */
-export const detailToast = (v, type, message, { bar = true } = {}) => toast(type, '', message, { bottom: 14 + (bar ? 77 : 0) + (v.device === 'iphone' ? 34 : 0) });
+/** Toast iPhone: nổi trên chân "Bật lại" (69) nếu có, không thì sát vùng Home (34). */
+export const detailToast = (v, type, message, { bar = false } = {}) => toast(type, '', message, { bottom: 14 + (bar ? 69 : 0) + (v.device === 'iphone' ? 34 : 0) });
 
 // ---------------------------------------------------------------- sheet
 

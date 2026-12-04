@@ -1,23 +1,35 @@
 // Trang xem prototype (index.html không có ?screen=): chọn màn / trạng thái ở cột trái,
 // xem trong khung iPhone / Web / cả hai, hoặc lưới mọi trạng thái của một màn.
 // Mỗi khung là iframe tới đúng URL chụp ảnh (?screen=&state=&device=), nên ảnh và trang xem luôn giống nhau.
-import { GROUPS, SCREENS } from './cases.js';
+import { GROUPS, SCREENS, screenDevices } from './cases.js';
 import { render } from './main.js';
 
 const DEV = { iphone: { w: 390, h: 844, label: 'iPhone 390' }, web: { w: 1280, h: 800, label: 'Web 1280' } };
 const FLAT = SCREENS.flatMap((s) => s.states.map(([id]) => [s.id, id]));
+/** Màn có khổ đang chọn không ("Cả hai" → mọi màn). PR-07 chỉ web → ẩn khi xem iPhone. */
+const shows = (s, device) => device === 'both' || screenDevices(s.id).includes(device);
+/** Danh sách ca theo khổ đang chọn — dùng cho bộ đếm, ‹ › và j / k. */
+const flatFor = (device) => SCREENS.filter((s) => shows(s, device)).flatMap((s) => s.states.map(([id]) => [s.id, id]));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const url = (screen, state, device) => `index.html?screen=${screen}&state=${state}&device=${device}`;
 
 function readHash() {
   const [sc, st, dv, md] = location.hash.slice(1).split('/');
-  const scr = SCREENS.find((s) => s.id === sc) || SCREENS[0];
+  const device = ['iphone', 'web', 'both'].includes(dv) ? dv : 'both';
+  let scr = SCREENS.find((x) => x.id === sc) || SCREENS[0];
+  // Màn không có khổ đang chọn (PR-07 khi xem iPhone) → về màn trước nó có khổ đó.
+  if (!shows(scr, device)) scr = SCREENS.slice(0, SCREENS.indexOf(scr)).reverse().find((x) => shows(x, device)) || SCREENS.find((x) => shows(x, device));
   const state = scr.states.some(([id]) => id === st) ? st : scr.states[0][0];
-  return { screen: scr.id, state, device: ['iphone', 'web', 'both'].includes(dv) ? dv : 'both', mode: ['grid', 'edit'].includes(md) ? md : 'single' };
+  return { screen: scr.id, state, device, mode: ['grid', 'edit'].includes(md) ? md : 'single' };
 }
 const hashOf = (v) => `#${v.screen}/${v.state}/${v.device}/${v.mode}`;
 const go = (patch) => { location.hash = hashOf({ ...readHash(), ...patch }); };
-const devicesOf = (d) => (d === 'both' ? ['iphone', 'web'] : [d]);
+/** Khổ hiện cho màn đang xem: theo nút iPhone / Web / Cả hai, bỏ khổ màn không có (PR-07 chỉ web); lọc hết thì hiện khổ màn có. */
+const devicesOf = (d, screen) => {
+  const has = screenDevices(screen);
+  const want = (d === 'both' ? ['iphone', 'web'] : [d]).filter((x) => has.includes(x));
+  return want.length ? want : has;
+};
 
 function seg(name, value, options) {
   return `<div class="vw-seg" role="group" aria-label="${name}">${options.map(([v, label]) => `<button type="button" data-${name}="${v}" aria-pressed="${v === value}">${label}</button>`).join('')}</div>`;
@@ -29,7 +41,7 @@ function screenGroup(v, s) {
   return `
     <section class="vw-group">
       <button type="button" class="vw-group__head${v.mode === 'grid' && v.screen === s.id ? ' is-active' : ''}" data-grid="${s.id}" title="Xem mọi trạng thái của màn này">
-        <span class="vw-code">${esc(s.code)}</span><span class="vw-group__title">${esc(s.title)}</span><span class="vw-count">${s.states.length}</span>
+        <span class="vw-code">${esc(s.code)}</span><span class="vw-group__title">${esc(s.title)}${s.devices && v.device === 'both' ? ` <small>· chỉ ${s.devices.map((d) => DEV[d].label.split(' ')[0]).join(', ')}</small>` : ''}</span><span class="vw-count">${s.states.length}</span>
       </button>
       <ul>${s.states.map(([id, label]) => `
         <li><a class="vw-item${active(v, s.id, id)}" href="${hashOf({ ...v, screen: s.id, state: id, mode: v.mode === 'grid' ? 'single' : v.mode })}">
@@ -41,7 +53,7 @@ function screenGroup(v, s) {
 // Cột trái chia theo đợt (GROUPS); đợt chưa có màn ghi "chưa làm".
 function sidebar(v) {
   return GROUPS.map((g) => {
-    const list = SCREENS.filter((s) => s.group === g.id);
+    const list = SCREENS.filter((s) => s.group === g.id && shows(s, v.device));
     return `<h2 class="vw-batch">${esc(g.title)}</h2>${list.length ? list.map((s) => screenGroup(v, s)).join('') : '<p class="vw-batch__empty">Chưa làm</p>'}`;
   }).join('');
 }
@@ -59,7 +71,8 @@ function frame(screen, state, device, scale) {
 function head(v, extra = '') {
   const scr = SCREENS.find((s) => s.id === v.screen);
   const [, label, note] = scr.states.find(([id]) => id === v.state);
-  const i = FLAT.findIndex(([a, b]) => a === v.screen && b === v.state);
+  const flat = flatFor(v.device);
+  const i = flat.findIndex(([a, b]) => a === v.screen && b === v.state);
   return `
     <header class="vw-head">
       <div>
@@ -69,14 +82,14 @@ function head(v, extra = '') {
       </div>
       <div class="vw-pager">
         <button type="button" data-step="-1" ${i === 0 ? 'disabled' : ''} aria-label="Ca trước">‹</button>
-        <span>${i + 1} / ${FLAT.length}</span>
-        <button type="button" data-step="1" ${i === FLAT.length - 1 ? 'disabled' : ''} aria-label="Ca sau">›</button>
+        <span>${i + 1} / ${flat.length}</span>
+        <button type="button" data-step="1" ${i === flat.length - 1 ? 'disabled' : ''} aria-label="Ca sau">›</button>
       </div>
     </header>`;
 }
 
 function single(v, box) {
-  const devs = devicesOf(v.device);
+  const devs = devicesOf(v.device, v.screen);
   // Một tỉ lệ chung cho mọi khung đang hiện: vừa chiều ngang và chiều cao vùng xem.
   const gap = 32;
   const W = box.width - 48; const H = box.height - 150;
@@ -90,7 +103,7 @@ function single(v, box) {
 // Sửa trực tiếp: vẽ màn thẳng vào trang (không iframe, cỡ thật) để /impeccable live chọn được phần tử.
 // Chỉ để xem / chọn; tương tác của màn (gõ tiền, lọc…) chạy ở chế độ Từng ca hoặc URL màn trần.
 function edit(v) {
-  const devs = devicesOf(v.device);
+  const devs = devicesOf(v.device, v.screen);
   const tip = '<p class="vw-tip">Cỡ thật: dùng ⊕ của Impeccable để chọn phần tử; Shift+↑ để chọn khung lớn hơn (tới cả màn), Enter để chốt. Chuyển ca bằng cột trái hoặc phím j / k. Màn ở đây không bấm được; thử tương tác ở nút ↗ (mở màn trần).</p>';
   return `${head(v, tip)}
     <div class="vw-live-stage">${devs.map((d) => `
@@ -103,7 +116,7 @@ function edit(v) {
 
 function grid(v) {
   const scr = SCREENS.find((s) => s.id === v.screen);
-  const devs = devicesOf(v.device);
+  const devs = devicesOf(v.device, v.screen);
   const scale = { iphone: 0.42, web: 0.3 };
   return `
     <header class="vw-head">
@@ -161,8 +174,9 @@ export function mountViewer(root) {
   });
   const step = (n) => {
     const v = readHash();
-    const i = FLAT.findIndex(([a, b]) => a === v.screen && b === v.state);
-    const next = FLAT[Math.min(FLAT.length - 1, Math.max(0, i + n))];
+    const flat = flatFor(v.device);
+    const i = flat.findIndex(([a, b]) => a === v.screen && b === v.state);
+    const next = flat[Math.min(flat.length - 1, Math.max(0, i + n))];
     go({ screen: next[0], state: next[1], mode: v.mode === 'grid' ? 'single' : v.mode });
   };
   document.addEventListener('keydown', (e) => {

@@ -5,7 +5,7 @@
 //     price_rule_filter_bottom_sheet, price_rule_sort_bottom_sheet}.dart
 //   logic/{price_rule_list_cubit, price_rule_list_state, price_rule_list_filters}.dart
 // Route /pricing nằm ngoài ShellRoute(StoreShell) → không thanh bên / thanh dưới; web: app bar hết ngang, thân cột 720 canh giữa.
-import { appBar, icon, avatar, badge, button, card, chip, emptyMedia, emptyState, emptyTitle, emptyDesc, esc, fab, gap, radioList, scaffold, searchBar, skeleton } from './ds.js';
+import { icon, avatar, button, emptyMedia, emptyState, emptyTitle, emptyDesc, esc, gap, searchBar, skeleton } from './ds.js';
 import { RULES, STATUS, money } from './data.js';
 
 // ---------------------------------------------------------------- hàm thuần (đối chiếu Dart)
@@ -64,53 +64,6 @@ export function listState(state) {
   }
 }
 
-/** _FilterButton: VIconBox 44 (tune 20) bo 8; đang lọc → nền primary 10%, viền + icon primary; Badge Material số đếm lệch (4, −4). */
-function filterButton(count) {
-  const on = count > 0;
-  return `<button type="button" class="t4-filterbtn${on ? ' is-active' : ''}" aria-label="Lọc quy tắc giá">${icon('tune')}${on ? `<b class="t4-filterbtn__badge">${count}</b>` : ''}</button>`;
-}
-
-/** PriceRuleListSearchAndFilter: hàng tìm (đệm 16/12/16/8), chip cuộn ngang (khe 8), khe 8, hàng "Sắp xếp: …" canh phải, khe 8. */
-function searchAndFilter(s) {
-  const chips = [['all', 'Tất cả'], ['applying', 'Đang áp dụng'], ['belowFloor', 'Dưới giá sàn']]
-    .map(([id, label]) => chip(label, { tone: s.quick === id ? 'primary' : 'neutral' })).join('');
-  return `<div class="t4-searchblock">
-    <div class="t4-searchrow">${searchBar({ value: s.query, hint: 'Tìm theo khách hàng, SĐT, sản phẩm...', clear: !!s.query })}${filterButton(activeCount(s.filter))}</div>
-    <div class="t4-chiprow">${chips}</div>
-    <div class="t4-sortrow"><button type="button" class="t4-sortbtn"><span>Sắp xếp: ${esc(sortLabel(s.sort))}</span>${icon('chevronRight')}</button></div>
-  </div>`;
-}
-
-/**
- * PriceRuleCard: VCard đệm 16 / 12. Avatar 40 | cột: [tên KH (w600, 2 dòng) / tên SP (w600, 2 dòng) / "Đơn vị: …" bodySmall] + cột badge (IntrinsicWidth),
- * khe 8, hàng giá (Giá riêng flex 3 | khe 16 | Giá niêm yết flex 2: caption muted + monoNumeric w700; dưới sàn → giá riêng đỏ), khe 8,
- * "Hiệu lực: …" bodySmall muted + chevronRight 18 muted.
- */
-export function ruleCard(r) {
-  const [label, tone] = STATUS[r.status];
-  const badges = `<span class="t4-rcard__badges">${badge(label, { tone, small: true })}${r.below ? badge('Dưới giá sàn', { tone: 'danger', small: true }) : ''}</span>`;
-  return card(`<div class="t4-rcard">
-    ${avatar(r.customer)}
-    <div class="t4-rcard__main">
-      <div class="t4-rcard__top">
-        <div class="t4-rcard__names"><b>${esc(r.customer)}</b><b>${esc(r.product)}</b><span>Đơn vị: ${esc(r.unit)}</span></div>
-        ${badges}
-      </div>
-      <div class="t4-rcard__prices">
-        <div class="t4-pricecol" style="flex:3"><small>Giá riêng</small><b class="${r.below ? 'is-danger' : ''}">${money(r.price)}</b></div>
-        <div class="t4-pricecol" style="flex:2"><small>Giá niêm yết</small><b>${r.list != null ? money(r.list) : '—'}</b></div>
-      </div>
-      <div class="t4-rcard__eff"><span>Hiệu lực: ${esc(effectiveText(r.from, r.to))}</span>${icon('chevronRight')}</div>
-    </div>
-  </div>`, { cls: 't4-rcard-wrap', pad: false });
-}
-
-/** _PriceRuleListSkeleton: 6 VCard (đệm 12): tròn 40 | khe 16 | vạch 160×14, 120×12, ∞×14, 100×12 (khe 8). */
-function listSkeleton() {
-  const one = card(`<div class="t4-skelcard">${skeleton(40, { radius: 20, w: '40px' })}<div class="t4-skelcard__lines">${skeleton(14, { w: '160px', radius: 4 })}${skeleton(12, { w: '120px', radius: 4 })}${skeleton(14, { radius: 4 })}${skeleton(12, { w: '100px', radius: 4 })}</div></div>`, { pad: false, cls: 't4-skelcard-wrap' });
-  return `<div class="t4-listscroll">${one.repeat(6)}</div>`;
-}
-
 /** Legacy VEmptyState (icon, title, description, actionLabel): canh giữa; nút VButton medium cách 32. tone primary / warning / danger đổi hộp icon. */
 export function legacyEmpty({ ic, title, desc = '', action = '', tone = '' }) {
   const head = [emptyMedia(ic), emptyTitle(title)];
@@ -118,50 +71,146 @@ export function legacyEmpty({ ic, title, desc = '', action = '', tone = '' }) {
   return emptyState({ header: head, tone, content: action ? `${gap(32)}${button(action)}` : '' });
 }
 
-function listBody(s) {
-  const branch = bodyBranch({ kind: s.kind, items: s.items.length });
-  if (branch === 'skeleton') return listSkeleton();
-  if (branch === 'no-permission') return legacyEmpty({ ic: 'lock', title: 'Không có quyền truy cập', desc: 'Bạn không có quyền xem danh sách giá riêng.' });
-  if (branch === 'empty') return legacyEmpty({ ic: 'tag', title: 'Chưa có giá riêng nào', desc: 'Tạo giá riêng để bắt đầu.', action: s.canCreate ? 'Thêm giá riêng' : '' });
-  // PriceRuleListView: đệm 16 / 8, khe 8; chưa hết trang → ô VSkeleton 120×12 giữa (đệm 16) cuối danh sách.
-  const loader = s.reachedMax ? '' : `<div class="t4-loadmore">${skeleton(12, { w: '120px', radius: 4 })}</div>`;
-  return `<div class="t4-listscroll"${s.scrollEnd ? ' data-scroll-end' : ''}>${s.items.map(ruleCard).join('')}${loader}</div>`;
+// ---------------------------------------------------------------- PR-01 iPhone (thiết kế lại, chốt qua Impeccable Live 2026-12-04)
+// Phương án "hàng phẳng" cùng kiểu SP-01 iPhone TH-02 (.t2l-*): tiêu đề lớn + số, ô tìm + nút "Lọc" có chữ, chip có số,
+// dòng "Hiển thị n / tổng" + nút sắp xếp, danh sách hàng phẳng (avatar | khách, SP · ĐV, chấm trạng thái + hiệu lực | giá riêng,
+// giá niêm yết gạch + % hoặc "Dưới giá sàn" đỏ), nút + vuông bo 16. Web (list-web.js) không đổi.
+// Lệch Flutter cũ (sửa khi làm Flutter): chip có số; đang lọc nâng cao hiện dòng "Đang lọc: …" + "Xóa lọc"; tìm không ra có trạng thái
+// riêng + "Xóa từ khóa"; cuối danh sách có "Đã ở cuối danh sách"; lỗi tải thêm có dòng "Thử lại"; danh sách rỗng chỉ một lối "Thêm giá riêng".
+
+/** Số trên chip (RPC đếm theo nhóm nhanh). Chưa tải xong → không số. */
+const QUICK_COUNTS = { all: 24, applying: 15, belowFloor: 1 };
+const QUICK = [['all', 'Tất cả'], ['applying', 'Đang áp dụng'], ['belowFloor', 'Dưới giá sàn']];
+const FILTER_LABELS = {
+  status: { applying: 'Đang áp dụng', disabled: 'Đã tắt', expired: 'Hết hiệu lực', needsReview: 'Cần kiểm tra' },
+  warning: { belowFloor: 'Dưới giá sàn' },
+  source: { manual: 'Tạo thủ công', excelImport: 'Nhập Excel' },
+  updatedWithin: { last7Days: '7 ngày gần đây', last30Days: '30 ngày gần đây' },
+};
+/** Nhãn các bộ lọc nâng cao đang bật, theo thứ tự nhóm. */
+export const activeFilterLabels = (f) => Object.keys(FILTER_LABELS).filter((k) => f[k] != null).map((k) => FILTER_LABELS[k][f[k]]);
+
+/** % so với giá niêm yết, làm tròn; không có giá niêm yết → null. */
+export const percentVsList = (price, list) => (list ? Math.round(((price - list) / list) * 100) : null);
+/** Hiệu lực gọn trên dòng (đủ "từ – đến" ở màn chi tiết): có ngày đến → "Đến dd/mm/yyyy"; không → "Từ dd/mm/yyyy". */
+export const effectiveShort = (from, to) => (to ? `Đến ${to}` : `Từ ${from}`);
+/** "Hiển thị n / tổng" (đã tải hết → "Hiển thị n"). */
+export const shownText = (n, total, reachedMax) => `Hiển thị <b>${n}</b>${reachedMax ? '' : ` / ${total}`}`;
+
+function toolsRow(s) {
+  const n = activeCount(s.filter);
+  return `<div class="t4m-tools">${searchBar({ value: s.query, hint: 'Tìm khách hàng, sản phẩm...', clear: !!s.query })}<button type="button" class="t4m-filter${n ? ' is-on' : ''}" aria-label="Lọc giá riêng${n ? `, đang lọc ${n}` : ''}">${icon('tune')}<span>${n ? `Lọc · ${n}` : 'Lọc'}</span></button></div>`;
 }
 
-export function listPage(s, v) {
+function quickChips(s, showCounts) {
+  return `<div class="t4m-chips">${QUICK.map(([id, label]) => {
+    const on = s.quick === id;
+    return `<button type="button" class="t4m-chip${on ? ' is-on' : ''}${id === 'belowFloor' ? ' is-danger' : ''}" aria-pressed="${on}">${label}${showCounts ? `<span>${QUICK_COUNTS[id]}</span>` : ''}</button>`;
+  }).join('')}</div>`;
+}
+
+const activeFilterRow = (s) => {
+  const labels = activeFilterLabels(s.filter);
+  return labels.length ? `<div class="t4m-active"><span>Đang lọc: <b>${labels.map(esc).join(' · ')}</b></span><button type="button" class="t4m-link">Xóa lọc</button></div>` : '';
+};
+
+const metaRow = (s) => `<div class="t4m-meta"><span>${shownText(s.items.length, s.total, s.reachedMax)}</span><button type="button" class="t4m-sort">${icon('swapVert')}<span>${esc(sortLabel(s.sort))}</span></button></div>`;
+
+const statusDot = (r) => {
+  const [label, tone] = STATUS[r.status];
+  return `<span class="t4m-stat is-${tone}"><i></i>${esc(label)}</span>`;
+};
+
+/** Một dòng giá riêng (iPhone). Đã tắt / hết hiệu lực → avatar, tên khách, giá mờ 60%. */
+export function ruleRow(r) {
+  const off = r.status === 'disabled' || r.status === 'expired';
+  const p = percentVsList(r.price, r.list);
+  const below = `<span class="t4m-below">${icon('alert')}Dưới giá sàn</span>`;
+  const was = p != null ? `<span class="t4m-was"><s>${money(r.list)}</s> ${p > 0 ? '+' : ''}${p}%</span>` : '<span class="t4m-was">Chưa có giá niêm yết</span>';
+  return `<li class="t4m-row${off ? ' is-off' : ''}">
+    ${avatar(r.customer)}
+    <span class="t4m-main"><b class="t4m-cus">${esc(r.customer)}</b><span class="t4m-prod">${esc(r.product)} · ${esc(r.unit)}</span><span class="t4m-foot">${statusDot(r)}<span class="t4m-eff">${esc(effectiveShort(r.from, r.to))}</span></span></span>
+    <span class="t4m-side"><b class="t4m-money${r.below ? ' is-danger' : ''}">${money(r.price)}</b>${r.below ? below : was}</span>
+  </li>`;
+}
+
+const skelRow = () => `<li class="t4m-row" aria-hidden="true">${skeleton(40, { w: '40px', radius: 20 })}
+  <span class="t4m-main">${skeleton(14, { w: '170px', radius: 4 })}${gap(6)}${skeleton(12, { w: '130px', radius: 4 })}${gap(8)}${skeleton(12, { w: '96px', radius: 4 })}</span>
+  <span class="t4m-side">${skeleton(14, { w: '76px', radius: 4 })}${gap(6)}${skeleton(12, { w: '56px', radius: 4 })}</span></li>`;
+
+function listBody(s) {
+  const branch = bodyBranch({ kind: s.kind, items: s.items.length });
+  if (branch === 'skeleton') return `<div class="t4m-scroll"><ul class="t4m-list">${Array.from({ length: 7 }, skelRow).join('')}</ul></div>`;
+  if (branch === 'no-permission') return legacyEmpty({ ic: 'lock', title: 'Không có quyền truy cập', desc: 'Bạn không có quyền xem danh sách giá riêng.' });
+  if (branch === 'empty' && (s.query || s.quick !== 'all' || activeCount(s.filter))) {
+    return emptyState({ header: [emptyMedia('searchOff'), emptyTitle('Không tìm thấy giá riêng'), emptyDesc('Thử từ khóa khác hoặc bỏ bộ lọc.')], content: `${gap(24)}${button(s.query ? 'Xóa từ khóa' : 'Xóa lọc', { variant: 'secondary' })}` });
+  }
+  if (branch === 'empty') return legacyEmpty({ ic: 'tag', title: 'Chưa có giá riêng nào', desc: 'Tạo giá riêng để bắt đầu.', action: s.canCreate ? 'Thêm giá riêng' : '' });
+  const errMore = s.kind === 'error';
+  const tail = errMore
+    ? `<div class="t4m-tail is-error"><span>Không tải thêm được.</span><button type="button" class="t4m-link">Thử lại</button></div>`
+    : s.reachedMax ? '<p class="t4m-tail">Đã ở cuối danh sách</p>' : '';
+  const more = !errMore && !s.reachedMax ? Array.from({ length: 2 }, skelRow).join('') : '';
+  return `<div class="t4m-scroll"${s.scrollEnd ? ' data-scroll-end' : ''}>${metaRow(s)}<ul class="t4m-list">${s.items.map(ruleRow).join('')}${more}</ul>${tail}</div>`;
+}
+
+export function listPage(s, v) { // eslint-disable-line no-unused-vars
   const isInitialError = s.kind === 'error' && s.items.length === 0;
+  const loading = s.kind === 'loading-first';
   const body = isInitialError
     ? legacyEmpty({ ic: 'cloudOff', tone: 'danger', title: 'Không tải được danh sách', desc: 'Vui lòng kiểm tra kết nối internet\nhoặc thử lại sau.', action: 'Thử lại' })
-    : `<div class="t4-list">${searchAndFilter(s)}${listBody(s)}</div>`;
-  const showFab = !isInitialError && s.canCreate;
-  return scaffold({
-    appbar: appBar('Giá riêng', { subtitle: `${s.total} giá riêng` }),
-    body,
-    fabHtml: showFab ? fab('plus', 'Thêm giá riêng') : '',
-    placeWidth: v.width, windowWidth: v.width,
-  });
+    : `${toolsRow(s)}${quickChips(s, !loading && s.kind !== 'no-permission')}${activeFilterRow(s)}${listBody(s)}`;
+  const emptyWithAction = !isInitialError && s.kind === 'loaded' && s.items.length === 0;
+  const showFab = !isInitialError && s.canCreate && !emptyWithAction;
+  return `<div class="t4-page t4m">
+    <header class="t4m-bar"><h1>Giá riêng</h1><p>${s.total} giá riêng</p></header>
+    ${body}
+    ${showFab ? `<button type="button" class="t4m-fab" aria-label="Thêm giá riêng">${icon('plus')}</button>` : ''}
+  </div>`;
 }
 
 // ---------------------------------------------------------------- PR-02 sheet
 
-/** PriceRuleFilterBottomSheet: chip đặt cứng tone primary → mọi chip xanh như đang chọn, kể cả chip không chọn. */
-export function filterSheet(f = DEFAULT_FILTER) {
-  const group = (title, items) => `<p class="t4-fs-title">${esc(title)}</p><div class="t4-fs-wrap">${items.map(([label]) => chip(label, { tone: 'primary' })).join('')}</div>`;
-  return `<div class="t4-fs">
-    ${group('Trạng thái', [['Tất cả', f.status == null], ['Đang áp dụng', f.status === 'applying'], ['Đã tắt', f.status === 'disabled'], ['Hết hiệu lực', f.status === 'expired'], ['Cần kiểm tra', f.status === 'needsReview']])}
-    ${group('Cảnh báo', [['Tất cả', f.warning == null], ['Dưới giá sàn', f.warning === 'belowFloor']])}
-    ${group('Nguồn tạo', [['Tất cả', f.source == null], ['Tạo thủ công', f.source === 'manual'], ['Nhập Excel', f.source === 'excelImport']])}
-    ${group('Thời gian cập nhật', [['7 ngày gần đây', f.updatedWithin === 'last7Days'], ['30 ngày gần đây', f.updatedWithin === 'last30Days']])}
-    <p class="t4-fs-count">Đang chọn ${activeCount(f)} bộ lọc</p>
-  </div>
-  <div class="t4-sheet-actions t4-row2">${button('Đặt lại', { variant: 'secondary', full: true })}${button('Áp dụng', { full: true })}</div>`;
+/**
+ * PR-02 Bộ lọc giá riêng — iPhone (thiết kế lại, chốt qua Impeccable Live 2026-12-04; web dùng webFilterPanel, không đổi).
+ * Sheet: tay nắm, đầu "Đặt lại" (mờ khi chưa lọc) | "Bộ lọc" | ×; mỗi nhóm một thanh phân đoạn chọn một (đang chọn nền trắng chữ xanh);
+ * Trạng thái 6 lựa chọn chia 2 hàng; chân "Xem n giá riêng" (n = số khớp bộ lọc đang chọn, cần RPC đếm trước khi áp).
+ * Lệch Flutter cũ: bỏ "Nhập Excel" (6-A); mọi nhóm có "Tất cả" / "Mọi lúc"; thêm trạng thái "Chưa hiệu lực"; bỏ dòng "Đang chọn n bộ lọc"
+ * (số hiện trên nút "Lọc · n" ở danh sách); "Đặt lại" chỉ xoá lựa chọn trong sheet, chưa áp.
+ */
+export function filterSheet(f = DEFAULT_FILTER, { matches = 24 } = {}) {
+  const seg = (items, cur) => `<div class="t4mf-seg">${items.map(([val, label]) => {
+    const on = cur === val;
+    return `<button type="button" class="${on ? 'is-on' : ''}" aria-pressed="${on}">${esc(label)}</button>`;
+  }).join('')}</div>`;
+  const grp = (title, rows) => `<div class="t4mf-grp" role="group" aria-label="${esc(title)}"><p>${esc(title)}</p>${rows}</div>`;
+  const any = activeCount(f) > 0;
+  return `<div class="sh-scrim sh-scrim--sheet t4-m3scrim"><section class="t4-sheet t4-m3sheet t4mf" role="dialog" aria-modal="true" aria-label="Bộ lọc giá riêng"><div class="sh-sheet__handle" aria-hidden="true"></div>
+    <header class="t4mf-head"><button type="button" class="t4mf-text"${any ? '' : ' disabled'}>Đặt lại</button><h2>Bộ lọc</h2><button type="button" class="t4mf-x" aria-label="Đóng">${icon('close')}</button></header>
+    <div class="t4mf-body">
+      ${grp('Trạng thái', seg([[null, 'Tất cả'], ['applying', 'Đang áp dụng'], ['notYetEffective', 'Chưa hiệu lực']], f.status) + seg([['disabled', 'Đã tắt'], ['expired', 'Hết hiệu lực'], ['needsReview', 'Cần kiểm tra']], f.status))}
+      ${grp('Cảnh báo', seg([[null, 'Tất cả'], ['belowFloor', 'Dưới giá sàn']], f.warning))}
+      ${grp('Nguồn tạo', seg([[null, 'Tất cả'], ['manual', 'Tạo thủ công']], f.source))}
+      ${grp('Thời gian cập nhật', seg([[null, 'Mọi lúc'], ['last7Days', '7 ngày'], ['last30Days', '30 ngày']], f.updatedWithin))}
+    </div>
+    <div class="t4mf-foot">${button(`Xem ${matches} giá riêng`, { full: true })}</div>
+  </section></div>`;
 }
 
-/** PriceRuleSortBottomSheet: không tiêu đề sheet; VChoiceList title (VFieldLabel) "Sắp xếp danh sách" + 7 lựa chọn; khe 8; "Áp dụng" đầy ngang (đệm 16). */
-export function sortSheet(sel = 'updatedAtDesc') {
-  return `<div class="t4-pad"><span class="t4-label">Sắp xếp danh sách</span>${radioList(SORTS.map(([, l]) => l), sortLabel(sel))}</div>
-    <div class="t4-gap" style="height:8px"></div>
-    <div class="t4-sheet-actions">${button('Áp dụng', { full: true })}</div>`;
+/**
+ * PR-02 Sắp xếp — iPhone (thiết kế lại, chốt qua Impeccable Live 2026-12-04; web dùng webSortMenu, không đổi).
+ * Menu thả xuống 268 ngay dưới nút sắp xếp của danh sách (canh phải), không phủ tối; nhãn "Sắp xếp theo"; 7 lựa chọn chia 4 nhóm bằng
+ * đường kẻ; đang dùng có ✓ trái; "Cảnh báo cần xử lý trước" có icon cảnh báo. Chạm là áp ngay — không có "Áp dụng" (Flutter cũ là sheet radio + Áp dụng).
+ */
+export function sortMenu(sel = 'updatedAtDesc') {
+  const groups = [['updatedAtDesc', 'updatedAtAsc'], ['customerNameAsc', 'customerNameDesc'], ['priceDesc', 'priceAsc'], ['warningsFirst']];
+  const item = (id) => {
+    const on = id === sel;
+    return `<button type="button" class="t4ms-item" role="menuitemradio" aria-checked="${on}"><span class="t4ms-ck">${on ? icon('check') : ''}</span><span>${esc(sortLabel(id))}</span>${id === 'warningsFirst' ? icon('alert') : ''}</button>`;
+  };
+  return `<div class="sh-scrim t4ms-scrim"><section class="t4ms" role="menu" aria-label="Sắp xếp danh sách"><p class="t4ms-cap">Sắp xếp theo</p>${groups.map((g) => g.map(item).join('')).join('<hr>')}</section></div>`;
 }
 
 export const filterSheetState = (state) => (state === 'selected' ? { status: 'disabled', warning: null, source: 'manual', updatedWithin: 'last30Days' } : DEFAULT_FILTER);
+/** Số giá riêng khớp bộ lọc trong sheet (ca "selected" khớp 1, như ca danh sách "Đang lọc nâng cao"). */
+export const filterSheetMatches = (state) => (state === 'selected' ? 1 : 24);

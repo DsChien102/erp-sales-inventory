@@ -106,46 +106,77 @@ export function warnings(f) {
   return out.length ? `<div class="t4-warnings">${out.join('')}</div>` : '';
 }
 
+// ---------------------------------------------------------------- PR-04 iPhone (thiết kế lại, chốt qua Impeccable Live 2026-12-04)
+// Phương án "gọn, giá nổi bật" (CSS .t4mfm-*): ← + tiêu đề; khối chọn Khách hàng / Sản phẩm & đơn vị (nhãn nhỏ + giá trị, ›; một ô mở sheet gộp);
+// khối giá: ô số mono 28 + "đ", dưới là Giá hiện tại | Giá sàn và hai dòng chênh lệch; Từ ngày | Đến ngày cạnh nhau; Ghi chú; chân "Hủy | Lưu".
+// Web (form-web.js) không đổi. Lệch Flutter cũ (sửa khi làm Flutter):
+//  - cảnh báo dưới sàn nằm trong khối giá (viền đỏ + câu), không còn banner vàng đầu form; ghi đè giá trùng nằm ngay trên ô ngày;
+//  - chênh lệch có dấu đủ ("−10.741đ (−9,3%)"); so với giá hiện tại chữ xám (thấp hơn giá niêm yết là bình thường), chỉ dưới sàn mới đỏ;
+//  - ô tiền dùng dấu chấm "105.000" như mọi chỗ khác; sửa: khối khách / SP / ĐV chỉ đọc, không hiện mã UUID;
+//  - "Cập nhật gần nhất" thành một dòng chữ xám cuối form.
+
+/** Chênh lệch có dấu đủ cho iPhone: "−10.741đ (−9,3%)", "+14.259đ (+15,7%)"; base 0 → chỉ tiền. */
+export function signedDiff(diff, base) {
+  const sign = diff > 0 ? '+' : diff < 0 ? '−' : '';
+  const label = `${sign}${money(Math.abs(diff))}`;
+  if (!base) return label;
+  const pct = Math.abs((diff / base) * 100).toFixed(1).replace('.', ',');
+  return `${label} (${sign}${pct}%)`;
+}
+
+const dotted = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+function pickLine(label, value, hint, { disabled = false, readonly = false } = {}) {
+  const tag = readonly ? 'div' : 'button';
+  return `<${tag}${readonly ? '' : ' type="button"'} class="t4mfm-line${readonly ? ' is-readonly' : ''}"${disabled ? ' disabled' : ''}><small>${esc(label)}${readonly ? '' : ' *'}</small><span class="${value ? 'has-value' : ''}">${esc(value || hint)}</span>${readonly ? '' : icon('chevronRight')}</${tag}>`;
+}
+
+function priceBlock(f) {
+  const floor = f.floorHidden ? null : f.floor;
+  const below = isBelowFloor(f);
+  const cmp = (label, val) => `<span>${label}<b>${val != null ? money(val) : '—'}</b></span>`;
+  const diffs = [];
+  if (f.price > 0 && f.list != null) diffs.push(`<div class="t4mfm-diff"><span>So với giá hiện tại</span><b>${esc(signedDiff(f.price - f.list, f.list))}</b></div>`);
+  if (f.price > 0 && floor != null) diffs.push(`<div class="t4mfm-diff${below ? ' is-danger' : ' is-ok'}"><span>So với giá sàn</span><b>${esc(signedDiff(f.price - floor, floor))}</b></div>`);
+  const warn = below ? `<p class="t4mfm-warn">${icon('alert')}<span><b>Thấp hơn giá sàn.</b> Bạn vẫn có thể lưu nếu có quyền ghi đè giá sàn.</span></p>` : '';
+  return `<div class="t4mfm-price${below ? ' is-below' : ''}"><small>Giá riêng cho khách *</small>
+    <label><input inputmode="numeric" value="${f.price != null ? dotted(f.price) : ''}" placeholder="0" aria-label="Giá riêng cho khách"><span>đ</span></label>
+    <div class="t4mfm-cmp">${cmp('Giá hiện tại', f.list)}${cmp('Giá sàn', floor)}</div>${diffs.join('')}${warn}</div>`;
+}
+
+function conflictNote(f) {
+  if (!(f.conflict || f.conflictId)) return '';
+  const link = f.conflictId ? '<button type="button" class="t4mfm-link">Xem giá riêng hiện có</button>' : '';
+  return `<div class="t4mfm-note-info">${icon('info')}<div><b>Lưu ý tự động ghi đè giá trùng</b><span>Thời gian hiệu lực trùng với giá riêng đang áp dụng khác. Khi lưu, giá riêng cũ sẽ bị ghi đè.</span>${link}</div></div>`;
+}
+
 function formBody(f) {
   const edit = f.mode === 'edit';
-  const unitEnabled = !!f.product && !edit;
-  const apply = edit
-    ? section('Thông tin áp dụng', identityCard(f))
-    : section('Thông tin áp dụng', `<div class="t4-stack16">
-        ${pickerField({ label: 'Khách hàng', required: true, value: f.customer, hint: 'Tìm và chọn khách hàng...' })}
-        ${pickerField({ label: 'Sản phẩm', required: true, value: f.product, hint: 'Tìm và chọn sản phẩm...' })}
-        ${pickerField({ label: 'Đơn vị bán', required: true, value: f.unit, hint: f.product ? 'Chọn đơn vị bán...' : 'Chọn sản phẩm trước', disabled: !unitEnabled })}
-      </div>`);
-  const priceText = f.price != null ? String(f.price).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
-  return `<div class="t4-formscroll">
-    ${warnings(f)}
-    ${apply}
-    <i class="t4-gap" style="height:24px"></i>
-    ${section('Mức giá áp dụng', moneyField({ label: 'Giá riêng cho khách', required: true, value: priceText }))}
-    ${showSummary(f) ? `<i class="t4-gap" style="height:24px"></i>${summaryCard(f)}` : ''}
-    <i class="t4-gap" style="height:24px"></i>
-    ${section('Thời gian hiệu lực', `<div class="t4-stack16">${datePicker({ label: 'Từ ngày', required: true, value: f.from, hint: 'Chọn ngày' })}${datePicker({ label: 'Đến ngày', value: f.to, hint: 'Không giới hạn' })}</div>`)}
-    <i class="t4-gap" style="height:16px"></i>
-    ${field({ label: 'Ghi chú', control: textAreaCounter({ value: f.note, lines: 2, max: 500 }) })}
-    ${edit ? `<i class="t4-gap" style="height:24px"></i>${lastUpdatedCard(f)}` : ''}
-    <i class="t4-gap" style="height:32px"></i>
+  // Một ô "Sản phẩm & đơn vị" (mở sheet gộp PR-06 + PR-07): "Amoxicillin 500mg · Hộp"; có SP chưa có ĐV → "… · chưa chọn đơn vị".
+  const pu = f.product ? `${f.product} · ${f.unit || 'chưa chọn đơn vị'}` : '';
+  const box = edit
+    ? `${pickLine('Khách hàng', f.customer, '', { readonly: true })}${pickLine('Sản phẩm & đơn vị', pu, '', { readonly: true })}`
+    : `${pickLine('Khách hàng', f.customer, 'Chọn khách hàng')}${pickLine('Sản phẩm & đơn vị', pu, 'Chọn sản phẩm và đơn vị bán')}`;
+  const date = (label, value, hint) => `<button type="button" class="t4mfm-date"><small>${label}</small><span class="${value ? 'has-value' : ''}">${icon('calendar')}${esc(value || hint)}</span></button>`;
+  const noteLen = [...(f.note || '')].length;
+  return `<div class="t4mfm-scroll">
+    <div class="t4mfm-box">${box}</div>
+    ${priceBlock(f)}
+    ${conflictNote(f)}
+    <div class="t4mfm-dates">${date('Từ ngày *', f.from, 'Chọn ngày')}${date('Đến ngày', f.to, 'Không giới hạn')}</div>
+    <label class="t4mfm-notefield"><small>Ghi chú</small><textarea rows="${noteLen > 60 ? 3 : 2}" placeholder="Không bắt buộc">${esc(f.note)}</textarea><span>${noteLen}/500</span></label>
+    ${edit ? `<p class="t4mfm-upd">Cập nhật gần nhất bởi ${esc(f.updatedBy)} · <span>${esc(f.updatedAt)}</span></p>` : ''}
   </div>`;
 }
 
-/** _BottomBar: SafeArea + đệm 16: "Hủy" (secondary) | khe 16 | "Lưu" / "Đang lưu..." (tắt khi chưa hợp lệ hoặc đang lưu). */
-function formBottomBar(f) {
-  return `<div class="t4-row2">${button('Hủy', { variant: 'secondary', full: true, disabled: f.submitting })}${button(f.submitting ? 'Đang lưu...' : 'Lưu', { full: true, disabled: f.submitting || !isValid(f) })}</div>`;
-}
-
-export function formPage(f, v, { toastHtml = '' } = {}) {
+export function formPage(f, v, { toastHtml = '' } = {}) { // eslint-disable-line no-unused-vars
   const edit = f.mode === 'edit';
-  const page = scaffold({
-    appbar: appBar(edit ? 'Sửa giá riêng' : 'Tạo giá riêng', { subtitle: edit ? f.customer : '', leading: backArrow() }),
-    body: formBody(f),
-    bottomBar: formBottomBar(f),
-    placeWidth: v.width, windowWidth: v.width, cls: 't4-formpage',
-  });
-  return toastHtml ? page.replace(/<\/div>\s*$/, `${toastHtml}</div>`) : page;
+  return `<div class="t4-page t4mfm">
+    <header class="t4mfm-bar"><button type="button" class="t4mfm-back" aria-label="Quay lại">${icon('arrowLeft')}</button><h1>${edit ? 'Sửa giá riêng' : 'Tạo giá riêng'}</h1></header>
+    ${formBody(f)}
+    <footer class="t4mfm-foot">${button('Hủy', { variant: 'secondary', disabled: f.submitting })}${button(f.submitting ? 'Đang lưu...' : 'Lưu', { disabled: f.submitting || !isValid(f) })}</footer>
+    ${toastHtml}
+  </div>`;
 }
 
 /** F-08: PriceRuleFormNoPermissionState (VEmptyState tone primary, khoá) — nút ‹ mặc định của VAppBar. */
@@ -217,71 +248,84 @@ export function saveConfirmSheet({ oldPrice, newPrice, oldTo, newTo, reason = ''
  * VToast lỗi khi lưu (chỉ hiện message). bottomBar của VPageScaffold là bottomNavigationBar → SnackBar nổi NGAY TRÊN hàng "Hủy | Lưu"
  * (thanh cao 1 + 16 + 44 + 16 = 77, iPhone thêm 34 vùng an toàn).
  */
-export const saveErrorToast = (v) => toast('danger', 'Lỗi', 'Không thể lưu giá riêng. Vui lòng thử lại.', { bottom: 14 + 77 + (v.device === 'iphone' ? 34 : 0) });
+/** Toast lỗi lưu nổi ngay trên chân "Hủy | Lưu" của form iPhone (chân cao 69 + vùng Home 34). */
+export const saveErrorToast = (v) => toast('danger', 'Lỗi', 'Không thể lưu giá riêng. Vui lòng thử lại.', { bottom: 12 + 69 + (v.device === 'iphone' ? 34 : 0) });
 
 // ---------------------------------------------------------------- PR-05 / 06 / 07
 
-/**
- * PricingSelectableEntityCard: VCard đệm 16; chưa chọn → viền borderStrong + bóng e1; chọn → nền successBg, viền success, bóng e2.
- * avatar: leading + khe 8 + chữ + khe 8 + radio; listRow: radio + khe 8 + chữ. Chữ: tiêu đề w600 1 dòng, phụ bodySmall 2 dòng, chú thích bodySmall 1 dòng.
- */
-function entityCard({ leading = '', title, sub = '', caption = '', selected = false, listRow = false }) {
-  const text = `<div class="t4-ecard__text"><b>${esc(title)}</b>${sub ? `<span>${sub}</span>` : ''}${caption ? `<span>${esc(caption)}</span>` : ''}</div>`;
-  const inner = listRow ? `${radio(selected)}${text}` : `${leading}${text}${radio(selected)}`;
-  return `<div class="t4-ecard${selected ? ' is-selected' : ''}${listRow ? ' t4-ecard--row' : ''}">${inner}</div>`;
-}
-
-/** PricingPickInitialsLeading: VIconBox 52 bo 16 vuông tròn góc, tone success, chữ tắt 13. */
-const initialsBox = (name) => {
-  const w = name.trim().split(/\s+/);
-  const ini = (w.length === 1 ? w[0][0] : w[0][0] + w[w.length - 1][0]).toUpperCase();
-  return iconBox({ label: ini, size: 52, iconSize: 13, radius: 16, cls: 't4-ibox--success' });
-};
-
-/** Khung tải chung 3 màn chọn: đệm 16, 3 VSkeleton ∞ × 72 bo 4, khe 8 (không phải khung thẻ). */
-const pickSkeleton = () => `<div class="t4-pickskel">${skeleton(72, { radius: 4 }).repeat(3)}</div>`;
-
-function pickPage(v, { title, search = null, body, canConfirm }) {
-  const top = search ? `<div class="t4-picksearch">${searchBar(search)}</div>` : '';
-  return scaffold({
-    appbar: appBar(title, { back: true }),
-    body: `<div class="t4-list">${top}${body}</div>`,
-    bottomBar: button('Chọn', { full: true, disabled: !canConfirm }),
-    placeWidth: v.width, windowWidth: v.width, cls: 't4-pickpage',
-  });
-}
-
 const pickError = (msg) => legacyEmpty({ ic: 'error', title: 'Đã xảy ra lỗi', desc: msg, action: 'Thử lại' });
 
-export function customerPick(state, v) {
-  const sel = state === 'selected' ? 'c1' : null;
-  const query = state === 'empty' ? 'hoàng long' : state === 'selected' ? '' : '';
-  let body;
-  if (state === 'loading') body = pickSkeleton();
-  else if (state === 'error') body = pickError('Không tải được danh sách khách hàng.');
-  else if (state === 'empty') body = legacyEmpty({ ic: 'user', title: 'Không tìm thấy khách hàng', desc: 'Thử từ khóa khác hoặc kiểm tra chính tả.' });
-  else body = `<div class="t4-listscroll">${CUSTOMERS.map((c) => entityCard({ leading: initialsBox(c.name), title: c.name, sub: esc(c.sub), caption: c.role, selected: c.id === sel })).join('')}</div>`;
-  return pickPage(v, { title: 'Chọn khách hàng', search: { value: query, hint: 'Tìm tên hoặc số điện thoại khách hàng...', clear: !!query, focused: true }, body, canConfirm: !!sel });
+/** Khung sheet chọn iPhone dùng chung PR-05 / PR-06 (chốt 2026-12-04): sheet 88% đè lên form, tiêu đề + ×, ô tìm tự focus, danh sách hàng phẳng. */
+function pickSheet({ title, sub = '', hint, query = '', body }) {
+  return `<div class="sh-scrim sh-scrim--sheet t4-m3scrim"><section class="t4-sheet t4mk" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh-sheet__handle" aria-hidden="true"></div>
+    <header class="t4mk-head"><div class="t4mk-titles"><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div><button type="button" class="t4mk-x" aria-label="Đóng">${icon('close')}</button></header>
+    <div class="t4mk-search">${searchBar({ value: query, hint, clear: !!query, focused: true })}</div>
+    <div class="t4mk-scroll">${body}</div>
+  </section></div>`;
 }
 
-export function productPick(state, v) {
-  const sel = state === 'selected' ? 'sp1' : null;
-  const query = state === 'empty' ? 'xyz' : '';
+const pickSkelRows = (n = 5) => `<ul class="t4mk-list">${`<li class="t4mk-row" aria-hidden="true">${skeleton(40, { w: '40px', radius: 20 })}<span class="t4mk-main">${skeleton(14, { w: '180px', radius: 4 })}<i class="t4-gap" style="height:6px"></i>${skeleton(12, { w: '110px', radius: 4 })}</span></li>`.repeat(n)}</ul>`;
+
+/**
+ * PR-05 Chọn khách hàng — iPhone (thiết kế lại, chốt qua Impeccable Live 2026-12-04; web dùng pick-web.js, không đổi).
+ * Sheet cao 88% đè lên form (form mờ phía sau): tay nắm, "Chọn khách hàng" + ×, ô tìm tự focus, danh sách hàng phẳng (chữ tắt tròn 40,
+ * tên, SĐT / email, KH & NCC → "· Cũng là NCC"); chạm là chọn và đóng sheet — không có nút "Chọn"; đang chọn nền xanh nhạt + ✓. CSS .t4mk-*.
+ */
+export function customerPickSheet(state) {
+  const sel = state === 'selected' ? 'c1' : null;
+  const query = state === 'empty' ? 'hoàng long' : '';
+  const row = (c) => {
+    const on = c.id === sel;
+    return `<li><button type="button" class="t4mk-row${on ? ' is-sel' : ''}" aria-pressed="${on}">${avatar(c.name)}<span class="t4mk-main"><b>${esc(c.name)}</b><span>${esc(c.sub)}${c.role === 'KH & NCC' ? ' · Cũng là NCC' : ''}</span></span>${on ? icon('check', 't4mk-ck') : ''}</button></li>`;
+  };
   let body;
-  if (state === 'loading') body = pickSkeleton();
+  if (state === 'loading') body = pickSkelRows();
+  else if (state === 'error') body = pickError('Không tải được danh sách khách hàng.');
+  else if (state === 'empty') body = legacyEmpty({ ic: 'user', title: 'Không tìm thấy khách hàng', desc: 'Thử từ khóa khác hoặc kiểm tra chính tả.' });
+  else body = `<ul class="t4mk-list">${CUSTOMERS.map(row).join('')}</ul>`;
+  return pickSheet({ title: 'Chọn khách hàng', hint: 'Tìm tên hoặc số điện thoại', query, body });
+}
+
+/** Form nền khi mở sheet chọn khách: ca "Đã chọn" mở lại sheet sau khi đã chọn An Phát. */
+export const customerPickBackground = (state) => (state === 'selected' ? { ...EMPTY, customer: 'Công ty TNHH Thú y An Phát' } : EMPTY);
+
+/**
+ * PR-06 + PR-07 Chọn sản phẩm & đơn vị — iPhone (thiết kế lại, chốt qua Impeccable Live 2026-12-04; web dùng pick-web.js, không đổi).
+ * Một sheet thay hai màn chọn: cùng khung .t4mk-* với PR-05; tiêu đề "Chọn sản phẩm & đơn vị" + câu "Chạm một dòng để chọn cả sản phẩm
+ * và đơn vị"; danh sách gộp nhóm theo sản phẩm (đầu nhóm: ô hộp 28, tên, "n đơn vị"), mỗi dòng là một đơn vị bán: tên + nhãn "Cơ bản",
+ * giá sàn (ẩn → bỏ dòng; thiếu → "Không có giá sàn") | giá mono + "giá hiện tại" (trước VAT; thiếu → "Chưa có giá"); chạm là chọn cả hai và đóng.
+ * Sản phẩm chưa có đơn vị: "Chưa có đơn vị bán — không chọn được". Form iPhone chỉ còn một ô "Sản phẩm & đơn vị" mở sheet này.
+ * Cần khi làm Flutter: tải danh sách sản phẩm kèm đơn vị bán + giá (hiện là hai RPC riêng). CSS .t4mk-* + .t4mp-* + .t4mu-*.
+ */
+const UNITS_OF = (p) => (p.id === 'sp1' ? UNITS : p.baseUnit ? [{ id: `${p.id}-base`, name: p.baseUnit, base: true, list: p.listBeforeVat, floor: null, floorHidden: false }] : []);
+
+export function productUnitPickSheet(state) {
+  const sel = state === 'selected' ? 'u1' : null;
+  const query = state === 'empty' ? 'xyz' : '';
+  const urow = (u) => {
+    const on = u.id === sel;
+    // Giá sàn ẩn (không có quyền xem) → không có dòng; thiếu giá sàn → "Không có giá sàn".
+    const floor = u.floorHidden ? '' : u.floor != null ? `Giá sàn ${dong(u.floor)}` : 'Không có giá sàn';
+    const side = u.list != null ? `<b>${dong(u.list)}</b><small>giá hiện tại</small>` : '<small>Chưa có giá</small>';
+    return `<li><button type="button" class="t4mk-row t4mu-row${on ? ' is-sel' : ''}" aria-pressed="${on}"><span class="t4mk-main"><b>${esc(u.name)}${u.base ? '<i class="t4mu-base">Cơ bản</i>' : ''}</b>${floor ? `<span>${floor}</span>` : ''}</span><span class="t4mp-side">${side}</span>${on ? icon('check', 't4mk-ck') : ''}</button></li>`;
+  };
+  const group = (p) => {
+    const units = UNITS_OF(p);
+    return `<li class="t4mu-grp"><p class="t4mu-gh"><span class="t4mp-box">${icon('package')}</span><b>${esc(p.name)}</b><span>${units.length ? `${units.length} đơn vị` : ''}</span></p>${units.length ? `<ul>${units.map(urow).join('')}</ul>` : '<p class="t4mu-none">Chưa có đơn vị bán — không chọn được</p>'}</li>`;
+  };
+  let body;
+  if (state === 'loading') body = pickSkelRows();
   else if (state === 'error') body = pickError('Không tải được danh sách sản phẩm.');
   else if (state === 'empty') body = legacyEmpty({ ic: 'inventory', title: 'Không tìm thấy sản phẩm', desc: 'Thử từ khóa khác hoặc kiểm tra chính tả.' });
-  else {
-    body = `<div class="t4-listscroll">${PRODUCTS.map((p) => entityCard({
-      leading: iconBox({ ic: 'inventory', size: 52, iconSize: 20, radius: 16 }),
-      title: p.name,
-      sub: p.listBeforeVat == null ? '' : `Giá hiện tại: <i class="t4-mono">${dong(p.listBeforeVat)}</i>`,
-      caption: p.baseUnit ? `Đơn vị cơ bản: ${p.baseUnit}` : '',
-      selected: p.id === sel,
-    })).join('')}</div>`;
-  }
-  return pickPage(v, { title: 'Chọn sản phẩm', search: { value: query, hint: 'Tìm tên sản phẩm...', clear: !!query, focused: true }, body, canConfirm: !!sel });
+  else body = `<ul class="t4mk-list t4mu-groups">${PRODUCTS.map(group).join('')}</ul>`;
+  return pickSheet({ title: 'Chọn sản phẩm & đơn vị', sub: 'Chạm một dòng để chọn cả sản phẩm và đơn vị', hint: 'Tìm tên sản phẩm', query, body });
 }
+
+/** Form nền khi mở sheet sản phẩm & đơn vị: đã chọn khách; ca "Đã chọn" mở lại sau khi đã chọn Amoxicillin · Hộp. */
+export const productUnitPickBackground = (state) => ({
+  ...EMPTY, customer: 'Công ty TNHH Thú y An Phát',
+  ...(state === 'selected' ? { product: 'Amoxicillin 500mg', unit: 'Hộp', list: 115741, floor: 90741, floorHidden: false } : {}),
+});
 
 /** _priceSubtitle: "Giá hiện tại: X • Giá sàn: Y"; thiếu giá hiện tại → "--"; sàn ẩn / thiếu → bỏ phần sàn; thiếu cả hai → không có dòng. */
 export function unitSubtitle(u) {
@@ -290,13 +334,4 @@ export function unitSubtitle(u) {
   return `Giá hiện tại: <i class="t4-mono">${u.list == null ? '--' : dong(u.list)}</i>${showFloor ? ` • Giá sàn: <i class="t4-mono">${dong(u.floor)}</i>` : ''}`;
 }
 
-export function unitPick(state, v) {
-  const sel = state === 'selected' ? 'u1' : null;
-  let body;
-  if (state === 'loading') body = pickSkeleton();
-  else if (state === 'error') body = pickError('Không tải được danh sách đơn vị bán.');
-  else if (state === 'empty') body = legacyEmpty({ ic: 'ruler', title: 'Chưa có đơn vị bán', desc: 'Sản phẩm này chưa được cấu hình đơn vị bán.' });
-  else body = `<div class="t4-listscroll t4-listscroll--top8">${UNITS.map((u) => entityCard({ title: u.name, sub: unitSubtitle(u), caption: u.base ? 'Đơn vị cơ bản' : '', selected: u.id === sel, listRow: true })).join('')}</div>`;
-  return pickPage(v, { title: 'Chọn đơn vị bán', body, canConfirm: !!sel });
-}
 
