@@ -318,26 +318,28 @@
 .t8-info__val b.t8-tone-info { color: var(--c45-v2-text-info); }
 .t8-info__val b.t8-tone-danger { color: var(--c45-v2-text-danger); }
 
-/* ================================================ HD-01 */
-/* ReadinessSummary: VCard nền warningBg / successBg, viền warning / success, đệm 16 */
-.t8-ready { padding: var(--c45-v2-space-4); border: 1px solid; border-radius: var(--c45-v2-radius-card); }
-.t8-ready--warn { background: var(--c45-v2-surface-warning); border-color: var(--c45-v2-text-warning); }
-.t8-ready--ok { background: var(--c45-v2-surface-success); border-color: var(--c45-v2-action-primary-default); }
-.t8-ready__eyebrow { display: block; margin-bottom: 4px; font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-warning); }
-.t8-ready__title { margin: 0; font-size: var(--sh-fs-h3); line-height: 26px; font-weight: 600; color: var(--c45-v2-text-primary); }
-.t8-ready__desc { margin: 4px 0 0; font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }
-.t8-ready__act { display: flex; justify-content: flex-end; margin-top: 8px; }
-.t8-ready__link { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 600; color: var(--c45-v2-action-primary-default); cursor: pointer; }
-.t8-ready__link .icon { font-size: 16px; }
-
-/* SettingsNavigationItem */
-.t8-nav { display: flex; align-items: center; width: 100%; padding: var(--c45-v2-space-4); border: 1px solid var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); text-align: left; cursor: pointer; }
-.t8-nav.is-disabled { border-color: var(--c45-v2-border-default); opacity: var(--c45-v2-opacity-disabled); cursor: default; }
-.t8-nav__ibox { background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-secondary); }
-.t8-nav__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; margin: 0 8px 0 16px; }
-.t8-nav__text b { font-size: var(--sh-fs-md); line-height: 20px; font-weight: 700; color: var(--c45-v2-text-primary); }
-.t8-nav__text span { font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); overflow-wrap: anywhere; }
-.t8-nav__chev { flex: 0 0 auto; font-size: 20px; color: var(--c45-v2-text-secondary); }
+/* ================================================ HD-01 iPhone — chốt Impeccable Live 2026-12-06, PA1 "Nhóm iOS" (setup.js overviewPage) */
+.t8ovm { display: flex; flex-direction: column; gap: 20px; }
+.t8ovm .t8ovm-alert { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 8px 12px 14px; border: 1px solid var(--c45-v2-text-warning); border-radius: 12px; background: var(--c45-v2-surface-warning); font: inherit; text-align: left; }
+.t8ovm .t8ovm-alert--tap { cursor: pointer; }
+.t8ovm .t8ovm-alert--ok { padding-right: 14px; border-color: var(--c45-v2-action-primary-default); background: var(--c45-v2-surface-success); }
+.t8ovm .t8ovm-alert__ic { flex: 0 0 28px; align-self: flex-start; display: grid; place-items: center; height: 28px; border-radius: 8px; background: var(--c45-v2-surface-default); color: var(--c45-v2-text-warning); font-size: 16px; }
+.t8ovm .t8ovm-alert--ok .t8ovm-alert__ic { color: var(--c45-v2-action-primary-default); }
+.t8ovm .t8ovm-alert__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t8ovm .t8ovm-alert__txt > b { font-size: 15px; line-height: 20px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t8ovm .t8ovm-alert__txt > span { font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t8ovm .t8ovm-alert__txt > em { margin-top: 4px; font-style: normal; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-brand); }
+.t8ovm .t8ovm-group { display: flex; flex-direction: column; border: 1px solid var(--c45-v2-border-default); border-radius: 12px; background: var(--c45-v2-surface-default); overflow: hidden; }
+.t8ovm .t8ovm-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 8px 12px 16px; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.t8ovm .t8ovm-row + .t8ovm-row::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t8ovm .t8ovm-row.is-disabled { cursor: default; }
+.t8ovm .t8ovm-row.is-disabled > * { opacity: var(--c45-v2-opacity-disabled); }
+.t8ovm .t8ovm-ico { flex: 0 0 32px; display: grid; place-items: center; height: 32px; border-radius: 8px; background: var(--c45-v2-surface-brand); color: var(--c45-v2-action-primary-default); font-size: 18px; }
+.t8ovm .t8ovm-ico--warn { background: var(--c45-v2-surface-warning); color: var(--c45-v2-text-warning); }
+.t8ovm .t8ovm-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t8ovm .t8ovm-txt > b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t8ovm .t8ovm-txt > span { font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 500; color: var(--c45-v2-text-secondary); overflow-wrap: anywhere; }
+.t8ovm .t8ovm-chev { flex: 0 0 auto; font-size: 18px; color: var(--c45-v2-icon-muted, var(--c45-v2-text-muted)); }
 
 /* ================================================ HD-03: nội dung sheet đệm 16 / 12 / 16 / 16 */
 .t8-dsheet { display: flex; flex-direction: column; padding: 12px 16px 16px; }
@@ -358,3 +360,45 @@
 .t8-divider--16 { margin: 7.5px 0; }
 
 /* Đợt 2 (HĐĐT trên đơn, HD-06…13, màn Sales chủ) đã chuyển sang Theme 5 ngày 2026-12-03 — CSS ở theme-05 styles/einvoice.css. */
+
+
+/* ================================================ HD-02 iPhone — chốt Impeccable Live 2026-12-06, PA1 "Nhóm iOS" (setup.js connectionForm / connectionInfo) */
+.t8cn { display: flex; flex-direction: column; }
+.t8cn .t8cn-sec { margin: 4px 4px 8px; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t8cn .t8cn-group { display: flex; flex-direction: column; border: 1px solid var(--c45-v2-border-default); border-radius: 12px; background: var(--c45-v2-surface-default); overflow: hidden; }
+.t8cn .t8cn-group--form { gap: 16px; margin-top: 20px; padding: 16px; }
+.t8cn .t8cn-group > .t8-info { position: relative; min-height: 48px; padding: 12px 16px; }
+.t8cn .t8cn-group > .t8-info + .t8-info::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t8cn .t8cn-group > .t8-info .t8-info__label { font-size: var(--sh-fs-md); }
+.t8cn .t8cn-note { display: flex; gap: 6px; margin: 8px 4px 0; font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t8cn .t8cn-note .icon { flex: 0 0 auto; margin-top: 2px; font-size: 13px; }
+
+/* ================================================ HD-03 iPhone — chốt Impeccable Live 2026-12-06, PA1 "Cảnh báo giữa" (setup.js disconnectSheet) */
+.t8ds .t8ds-c { display: flex; flex-direction: column; align-items: center; padding: 12px 20px 16px; text-align: center; }
+.t8ds .t8ds-c__ic { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 14px; border-radius: 999px; background: var(--c45-v2-surface-danger); color: var(--c45-v2-text-danger); font-size: 26px; }
+.t8ds .t8ds-c h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: -0.2px; color: var(--c45-v2-text-primary); }
+.t8ds .t8ds-c p { margin: 6px 0 24px; font-size: var(--sh-fs-md); line-height: 22px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t8ds .t8ds-btns { align-self: stretch; display: flex; flex-direction: column; gap: 8px; }
+
+/* ================================================ HD-04 iPhone — chốt Impeccable Live 2026-12-06, PA2 "Ô chọn trong nhóm" (setup.js issuancePage) */
+.t8is { display: flex; flex-direction: column; }
+.t8is .t8is-sec { margin: 24px 4px 8px; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t8is .t8is-group { display: flex; flex-direction: column; border: 1px solid var(--c45-v2-border-default); border-radius: 12px; background: var(--c45-v2-surface-default); overflow: hidden; }
+.t8is .t8is-group--pad { padding: 16px; overflow: visible; }
+.t8is .t8is-group--pad .t8-menu { left: 16px; right: 16px; top: calc(16px + 28px + 44px + 4px); }
+.t8is .t8is-group > .t8-info { position: relative; min-height: 48px; padding: 12px 16px; }
+.t8is .t8is-group > .t8-info .t8-info__label { font-size: var(--sh-fs-md); }
+.t8is .t8is-group > .t8-info + .t8-info::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t8is .t8is-note { margin: 8px 4px 0; font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+
+/* ================================================ HD-05 iPhone — chốt Impeccable Live 2026-12-06, PA1 "Nhóm iOS" (setup.js automationPage) */
+.t8au { display: flex; flex-direction: column; }
+.t8au .t8au-sec { margin: 4px 4px 8px; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t8au .t8au-group { display: flex; flex-direction: column; border: 1px solid var(--c45-v2-border-default); border-radius: 12px; background: var(--c45-v2-surface-default); overflow: hidden; }
+.t8au .t8au-row { position: relative; display: flex; gap: 12px; padding: 14px 16px; }
+.t8au .t8au-row + .t8au-row::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; border-top: 1px solid var(--c45-v2-border-default); }
+.t8au .t8au-ico { flex: 0 0 32px; display: grid; place-items: center; height: 32px; border-radius: 8px; background: var(--c45-v2-surface-brand); color: var(--c45-v2-action-primary-default); font-size: 18px; }
+.t8au .t8au-txt { flex: 1; min-width: 0; }
+.t8au .t8au-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+.t8au .t8au-head b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t8au .t8au-txt p { margin: 4px 0 0; font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }

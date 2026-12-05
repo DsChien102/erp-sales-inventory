@@ -101,28 +101,26 @@ export function overviewState(kind) {
 }
 
 /**
- * ReadinessSummary: VCard nền warningBg / successBg, viền warning / success, đệm 16.
- * Chưa sẵn sàng: "Cần hoàn tất" bodySmall w600 warning + khe 4; tiêu đề headingH3 (18/26 w600) textPrimary; khe 4; mô tả bodySmall textSecondary;
- * khe 8 + Align phải: InkWell bo 8 đệm 4 [chữ bodySmall w600 primary + khe 4 + chevronRight 16 primary].
+ * HD-01 iPhone — chốt Impeccable Live 2026-12-06, PA1 "Nhóm iOS" (CSS .t8ovm ở t8.css); khối sẵn sàng thu gọn cùng ngày (PA1 "Dòng chạm được").
+ * Khối mức sẵn sàng: viền + nền wash theo tone, đệm 12/14; ô icon 28 trắng (cảnh báo / dấu ✓) | tiêu đề 15 w700 + mô tả 13;
+ * chưa sẵn sàng: cả khối là một nút (mở mục cần làm), dưới mô tả là chữ xanh "Xem và hoàn tất", › bên phải; bỏ nhãn "Cần hoàn tất".
+ * Ba mục gộp một nhóm trắng (viền Hairline, bo 12): ô icon 32 nền xanh nhạt (mục đang thiếu: nền vàng nhạt, icon vàng),
+ * tên 15 w600, phụ đề 13 xám, ›; gạch ngăn thụt 60. Mục tắt: nội dung mờ 0.4.
  */
 function readinessSummary(s) {
   if (s.isReady) {
-    return `<div class="t8-ready t8-ready--ok"><h2 class="t8-ready__title">Sẵn sàng phát hành</h2><p class="t8-ready__desc">Đã đủ điều kiện phát hành hóa đơn điện tử từ đơn hàng Hoàn tất.</p></div>`;
+    return `<section class="t8ovm-alert t8ovm-alert--ok"><span class="t8ovm-alert__ic">${icon('checkCircle')}</span>
+      <span class="t8ovm-alert__txt"><b>Sẵn sàng phát hành</b><span>Đã đủ điều kiện phát hành hóa đơn điện tử từ đơn hàng Hoàn tất.</span></span></section>`;
   }
-  return `<div class="t8-ready t8-ready--warn"><span class="t8-ready__eyebrow">Cần hoàn tất</span>
-    <h2 class="t8-ready__title">Chưa sẵn sàng phát hành</h2><p class="t8-ready__desc">${esc(notReadyDescription(s.blockerCount))}</p>
-    <div class="t8-ready__act"><button type="button" class="t8-ready__link"><span>Xem và hoàn tất</span>${icon('chevronRight')}</button></div></div>`;
+  return `<button type="button" class="t8ovm-alert t8ovm-alert--tap"><span class="t8ovm-alert__ic">${icon('alert')}</span>
+    <span class="t8ovm-alert__txt"><b>Chưa sẵn sàng phát hành</b><span>${esc(notReadyDescription(s.blockerCount))}</span><em>Xem và hoàn tất</em></span>${icon('chevronRight', 't8ovm-chev')}</button>`;
 }
 
-/**
- * SettingsNavigationItem: VCard (subtle: viền borderStrong, bo 12) đệm 16; Row[VIconBox 40 (icon 20, nền surfaceAlt, icon textSecondary, bo 12), khe 16,
- * Expanded(Column[tiêu đề headingH4 ép w700, khe 4, phụ đề bodySmall textSecondary]), khe 8, chevronRight 20 textSecondary].
- * enabled false → viền borderDefault + cả thẻ mờ 0.4 (vDisabledOpacity), không bấm được.
- */
-function navItem(ic, title, subtitle, { enabled = true } = {}) {
-  return `<button type="button" class="t8-nav${enabled ? '' : ' is-disabled'}"${enabled ? '' : ' disabled'}>
-    ${iconBox({ ic, size: 40, iconSize: 20, cls: 't8-nav__ibox', radius: 12 })}
-    <span class="t8-nav__text"><b>${esc(title)}</b><span>${esc(subtitle)}</span></span>${icon('chevronRight', 't8-nav__chev')}</button>`;
+/** Một dòng trong nhóm: enabled false → không bấm được, nội dung mờ 0.4; warn → mục đang thiếu (ô icon vàng). */
+function navItem(ic, title, subtitle, { enabled = true, warn = false } = {}) {
+  return `<button type="button" class="t8ovm-row${enabled ? '' : ' is-disabled'}"${enabled ? '' : ' disabled'}>
+    <span class="t8ovm-ico${warn ? ' t8ovm-ico--warn' : ''}">${icon(ic)}</span>
+    <span class="t8ovm-txt"><b>${esc(title)}</b><span>${esc(subtitle)}</span></span>${icon('chevronRight', 't8ovm-chev')}</button>`;
 }
 
 export function overviewPage(v, kind) {
@@ -130,14 +128,20 @@ export function overviewPage(v, kind) {
   const st = commonState(kind);
   if (st) return page(v, { title, content: st });
   const s = overviewState(kind);
-  const list = `${readinessSummary(s)}
-    ${navItem('key', 'Kết nối MISA', connectionSubtitle(s.connection))}
-    ${navItem('fileCheck', 'Cấu hình phát hành', issuanceSubtitle(s.templateId, s.templates), { enabled: s.connection === 'connected' })}
-    ${navItem('tune', 'Tự động hóa', automationSubtitle(s.isReady, s.policy))}`;
-  return page(v, { title, list: `<div class="t8-stack16">${list}</div>` });
+  const connected = s.connection === 'connected';
+  const list = `<div class="t8ovm">${readinessSummary(s)}
+    <div class="t8ovm-group">
+    ${navItem('key', 'Kết nối MISA', connectionSubtitle(s.connection), { warn: !connected })}
+    ${navItem('fileCheck', 'Cấu hình phát hành', issuanceSubtitle(s.templateId, s.templates), { enabled: connected, warn: connected && !s.templateId })}
+    ${navItem('tune', 'Tự động hóa', automationSubtitle(s.isReady, s.policy))}
+    </div></div>`;
+  return page(v, { title, list });
 }
 
 // ---------------------------------------------------------------- HD-02
+// iPhone — chốt Impeccable Live 2026-12-06, PA1 "Nhóm iOS" (CSS .t8cn ở t8.css): nhãn nhóm "Thông tin kết nối" 13 w600 xám;
+// nhóm trắng (viền Hairline, bo 12) các dòng nhãn | giá trị canh phải, gạch ngăn thụt 16; chú thích 12 dưới nhóm;
+// form: hai ô nhập trong khối trắng riêng (đệm 16, khe 16); câu mật khẩu có icon khoá. Trạng thái đã kết nối: "Cập nhật gần nhất" ngay dưới nhóm.
 
 /** Ca HD-02 → trạng thái. */
 export function connectionState(kind) {
@@ -162,12 +166,13 @@ export function connectionState(kind) {
 }
 
 function connectionForm(v, s) {
-  const list = `<h2 class="t8-h4b">Thông tin kết nối</h2>
-    ${card(`${infoRow('Nhà cung cấp', PROVIDER_NAME)}<hr class="t8-divider">${infoRow('Mã số thuế đơn vị phát hành', LEGAL.taxCode)}`)}
-    <p class="t8-small t8-mt8">Mã số thuế được lấy từ Hồ sơ pháp lý của Tổ chức.</p>
-    <div class="t8-mt16">${field({ label: 'Tài khoản MISA', required: true, control: input({ value: s.account, hint: 'Nhập tài khoản MISA', invalid: !!s.accountError, disabled: s.submitting }), error: s.accountError })}</div>
-    <div class="t8-mt16">${fieldWithDesc({ label: 'Mật khẩu MISA', required: true, control: passwordInput({ value: s.password, hint: 'Nhập mật khẩu MISA', invalid: !!s.passwordError, disabled: s.submitting }), error: s.passwordError })}</div>
-    <p class="t8-small t8-mt8">Mật khẩu được bảo mật và không hiển thị lại sau khi kết nối.</p>`;
+  const list = `<div class="t8cn"><h2 class="t8cn-sec">Thông tin kết nối</h2>
+    <div class="t8cn-group">${infoRow('Nhà cung cấp', PROVIDER_NAME)}${infoRow('Mã số thuế đơn vị phát hành', LEGAL.taxCode)}</div>
+    <p class="t8cn-note">Mã số thuế được lấy từ Hồ sơ pháp lý của Tổ chức.</p>
+    <div class="t8cn-group t8cn-group--form">
+    ${field({ label: 'Tài khoản MISA', required: true, control: input({ value: s.account, hint: 'Nhập tài khoản MISA', invalid: !!s.accountError, disabled: s.submitting }), error: s.accountError })}
+    ${fieldWithDesc({ label: 'Mật khẩu MISA', required: true, control: passwordInput({ value: s.password, hint: 'Nhập mật khẩu MISA', invalid: !!s.passwordError, disabled: s.submitting }), error: s.passwordError })}</div>
+    <p class="t8cn-note">${icon('lock')}Mật khẩu được bảo mật và không hiển thị lại sau khi kết nối.</p></div>`;
   const bar = editorBar({ submit: s.reconnectMode ? 'Kết nối lại' : 'Kết nối', loading: s.submitting });
   return page(v, { title: 'Kết nối MISA', list, bar, toastHtml: s.toast ? pageToast(v, ...s.toast) : '' });
 }
@@ -180,11 +185,11 @@ function connectionInfo(v, s) {
     infoRow('Nhà cung cấp', PROVIDER_NAME),
     s.masked ? infoRow('Tài khoản', s.masked) : '',
     infoRow('MST đơn vị phát hành', LEGAL.taxCode),
-  ].filter(Boolean).join('<hr class="t8-divider">');
-  const list = `<h2 class="t8-h4b">Thông tin kết nối</h2>${card(rows)}
+  ].filter(Boolean).join('');
+  const list = `<div class="t8cn"><h2 class="t8cn-sec">Thông tin kết nối</h2><div class="t8cn-group">${rows}</div>
+    ${s.lastChecked ? `<p class="t8cn-note">${esc(updatedAt(s.lastChecked))}</p>` : ''}
     ${kind === 'pending' ? `<div class="t8-mt16">${banner('info', 'Đang chờ kết nối', 'Hệ thống đang tự động hoàn tất kết nối với MISA meInvoice.')}</div>` : ''}
-    ${kind === 'error' ? `<div class="t8-mt16">${banner('error', 'Không thể kết nối với MISA meInvoice', 'Hãy kết nối lại để hệ thống thử lại bằng thông tin hiện có.')}</div>` : ''}
-    ${s.lastChecked ? `<p class="t8-small t8-mt16">${esc(updatedAt(s.lastChecked))}</p>` : ''}`;
+    ${kind === 'error' ? `<div class="t8-mt16">${banner('error', 'Không thể kết nối với MISA meInvoice', 'Hãy kết nối lại để hệ thống thử lại bằng thông tin hiện có.')}</div>` : ''}</div>`;
   const dis = (full) => button('Ngắt kết nối', { variant: 'secondary', tone: 'danger', full, disabled: s.submitting });
   const bar = plainBar(kind === 'error'
     ? `<div class="t8-row2">${dis(false)}${button('Kết nối lại', { disabled: s.submitting })}</div>`
@@ -207,10 +212,17 @@ export function connectionPage(v, kind) {
  * khe 24; VButton primary danger đầy ngang "Ngắt kết nối"; khe 8; VButton secondary đầy ngang "Giữ kết nối".
  * < 1024: sheet đáy (tay kéo, tiêu đề + gạch); ≥ 1024: hộp thoại 480 (tiêu đề + nút Đóng + gạch).
  */
-export function disconnectSheet(v) {
-  const body = `<div class="t8-dsheet"><p class="t8-body2">Sau khi ngắt kết nối, không thể phát hành hóa đơn điện tử mới. Hóa đơn và lịch sử đã phát sinh vẫn được giữ nguyên.</p>
-    <i class="t8-gap" style="height:24px"></i>${button('Ngắt kết nối', { tone: 'danger', full: true })}<i class="t8-gap" style="height:8px"></i>${button('Giữ kết nối', { variant: 'secondary', full: true })}</div>`;
-  return adaptiveSheet(v.width, body, { title: 'Ngắt kết nối MISA?' });
+/**
+ * HD-03 iPhone — chốt Impeccable Live 2026-12-06, PA1 "Cảnh báo giữa" (CSS .t8ds ở t8.css): sheet đáy không thanh tiêu đề;
+ * tay kéo, vòng 56 nền đỏ nhạt + icon nguồn đỏ, tiêu đề 20 w700 giữa, mô tả 14 xám giữa, khe 24, "Ngắt kết nối" đỏ đặc + "Giữ kết nối" viền (khe 8).
+ * Web dùng hộp thoại riêng (overview-web.js webDisconnectDialog).
+ */
+export function disconnectSheet() {
+  const title = 'Ngắt kết nối MISA?';
+  return `<div class="sh-scrim sh-scrim--sheet"><section class="t8-sheet t8ds" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh-sheet__handle" aria-hidden="true"></div>
+    <div class="t8ds-c"><span class="t8ds-c__ic">${icon('power')}</span><h2>${esc(title)}</h2>
+    <p>Sau khi ngắt kết nối, không thể phát hành hóa đơn điện tử mới. Hóa đơn và lịch sử đã phát sinh vẫn được giữ nguyên.</p>
+    <div class="t8ds-btns">${button('Ngắt kết nối', { tone: 'danger', full: true })}${button('Giữ kết nối', { variant: 'secondary', full: true })}</div></div></section></div>`;
 }
 
 // ---------------------------------------------------------------- HD-04
@@ -246,10 +258,12 @@ export function issuancePage(v, kind) {
     label: 'Mẫu hóa đơn', required: true, value: sel ? templateOptionLabel(sel) : '', hint: 'Chọn mẫu hóa đơn',
     error: s.error, desc: s.synced ? syncedAt(s.synced) : null, disabled: s.submitting,
   });
-  const info = sel ? `<div class="t8-mt16">${card(`<h3 class="t8-h4b">Thông tin mẫu</h3><i class="t8-gap" style="height:8px"></i>
-    ${infoRow('Ký hiệu', templateSymbolValue(sel))}<hr class="t8-divider">${infoRow('Cấp mã', AUTHORITY_WITH_TAX_CODE)}<hr class="t8-divider">${infoRow('Loại hóa đơn', sel.name)}`)}</div>` : '';
-  const list = `<p class="t8-body2">Chọn mẫu hóa đơn và hình thức ký số mặc định khi phát hành hóa đơn điện tử.</p>
-    <div class="t8-mt16 t8-selwrap${s.menu ? ' is-open' : ''}">${select}${s.menu ? selectMenu(TEMPLATES.map(templateOptionLabel)) : ''}</div>${info}`;
+  // iPhone — chốt Impeccable Live 2026-12-06, PA2 "Ô chọn trong nhóm" (CSS .t8is ở t8.css): ô chọn (+ dòng đồng bộ / lỗi) trong khối trắng đệm 16;
+  // câu giới thiệu thành chú thích 12 dưới khối; nhãn nhóm "Thông tin mẫu" + nhóm trắng Ký hiệu · Cấp mã · Loại hóa đơn (gạch thụt 16).
+  const info = sel ? `<h2 class="t8is-sec">Thông tin mẫu</h2>
+    <div class="t8is-group">${infoRow('Ký hiệu', templateSymbolValue(sel))}${infoRow('Cấp mã', AUTHORITY_WITH_TAX_CODE)}${infoRow('Loại hóa đơn', sel.name)}</div>` : '';
+  const list = `<div class="t8is"><div class="t8is-group t8is-group--pad t8-selwrap${s.menu ? ' is-open' : ''}">${select}${s.menu ? selectMenu(TEMPLATES.map(templateOptionLabel)) : ''}</div>
+    <p class="t8is-note">Chọn mẫu hóa đơn và hình thức ký số mặc định khi phát hành hóa đơn điện tử.</p>${info}</div>`;
   return page(v, { title, list, bar: editorBar({ loading: s.submitting }), toastHtml: s.toast ? pageToast(v, ...s.toast) : '' });
 }
 
@@ -271,11 +285,13 @@ export function automationState(kind) {
 }
 
 /**
- * SwitchSettingRow: đệm dọc 8; Row[Expanded(nhãn bodyDefault ép w700 textPrimary), khe 16, VSwitch]; khe 4; mô tả bodySmall textSecondary.
- * enabled false → chỉ công tắc mờ (VSwitch tắt), nhãn / mô tả giữ nguyên màu.
+ * HD-05 iPhone — chốt Impeccable Live 2026-12-06, PA1 "Nhóm iOS" (CSS .t8au ở t8.css): nhãn nhóm "Quy tắc tự động" 13 w600 xám;
+ * nhóm trắng (viền Hairline, bo 12), mỗi quy tắc: ô icon 32 xanh nhạt | [tên 15 w600 + công tắc phải; mô tả 13 xám bên dưới]; gạch thụt 60.
+ * Đang lưu: chỉ công tắc mờ.
  */
-export function switchRow(label, supporting, on, enabled) {
-  return `<div class="t8-swrow"><div class="t8-swrow__head"><b>${esc(label)}</b><i class="t8-gap-h16"></i>${vswitch(on, { disabled: !enabled })}</div><p class="t8-small t8-mt4">${esc(supporting)}</p></div>`;
+export function switchRow(ic, label, supporting, on, enabled) {
+  return `<div class="t8au-row"><span class="t8au-ico">${icon(ic)}</span>
+    <div class="t8au-txt"><div class="t8au-head"><b>${esc(label)}</b>${vswitch(on, { disabled: !enabled })}</div><p>${esc(supporting)}</p></div></div>`;
 }
 
 export function automationPage(v, kind) {
@@ -283,9 +299,8 @@ export function automationPage(v, kind) {
   const st = commonState(kind === 'load-error' ? 'error' : kind);
   if (st) return page(v, { title, content: st });
   const s = automationState(kind);
-  const list = card(`<h2 class="t8-h4b">Quy tắc tự động</h2><i class="t8-gap" style="height:16px"></i>
-    ${switchRow('Tự động phát hành', 'Khi bật, hệ thống phát hành hóa đơn điện tử khi đơn hàng Hoàn tất và đủ điều kiện.', s.autoIssue, !s.submitting)}
-    <hr class="t8-divider t8-divider--16">
-    ${switchRow('Tự động gửi email', 'Khi bật, hệ thống gửi hóa đơn điện tử đến email khách hàng sau khi phát hành thành công (chỉ áp dụng với khách hàng có email hợp lệ trong hồ sơ khách hàng).', s.autoSend, !s.submitting)}`);
+  const list = `<div class="t8au"><h2 class="t8au-sec">Quy tắc tự động</h2><div class="t8au-group">
+    ${switchRow('fileCheck', 'Tự động phát hành', 'Khi bật, hệ thống phát hành hóa đơn điện tử khi đơn hàng Hoàn tất và đủ điều kiện.', s.autoIssue, !s.submitting)}
+    ${switchRow('mail', 'Tự động gửi email', 'Khi bật, hệ thống gửi hóa đơn điện tử đến email khách hàng sau khi phát hành thành công (chỉ áp dụng với khách hàng có email hợp lệ trong hồ sơ khách hàng).', s.autoSend, !s.submitting)}</div></div>`;
   return page(v, { title, list, bar: editorBar({ loading: s.submitting }), toastHtml: s.toast ? pageToast(v, ...s.toast) : '' });
 }
