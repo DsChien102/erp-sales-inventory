@@ -2,6 +2,7 @@
 // Dùng: node tools/capture.mjs [tiền-tố-tên-ca]   (PROTO_URL đổi server, mặc định http://127.0.0.1:8772)
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,6 +13,7 @@ const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const BASE = process.env.PROTO_URL || 'http://127.0.0.1:8772';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'proto-final');
 const filter = process.argv[2] || '';
+const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 't2-capture-'));
 
 let n = 0; let bad = 0;
 for (const device of Object.keys(SIZE)) {
@@ -22,7 +24,8 @@ for (const device of Object.keys(SIZE)) {
     n++;
     const file = path.join(root, device, `${name}.png`);
     fs.rmSync(file, { force: true });
-    spawnSync(CHROME, ['--headless=new', '--hide-scrollbars', '--force-device-scale-factor=1', '--virtual-time-budget=1500', `--window-size=${SIZE[device]}`, `--screenshot=${file}`, `${BASE}/index.html?screen=${screen}&state=${state}&device=${device}`], { stdio: 'ignore' });
+    // --headless=new + --virtual-time-budget treo trên máy này (2026-12-06): dùng --headless + --timeout, hồ sơ Chrome riêng, giới hạn 40 s.
+    spawnSync(CHROME, ['--headless', `--user-data-dir=${PROFILE}`, '--no-first-run', '--disable-extensions', '--hide-scrollbars', '--force-device-scale-factor=1', '--timeout=3000', `--window-size=${SIZE[device]}`, `--screenshot=${file}`, `${BASE}/index.html?screen=${screen}&state=${state}&device=${device}`], { stdio: 'ignore', timeout: 40000 });
     const ok = fs.existsSync(file) && fs.statSync(file).size >= 2048;
     if (!ok) bad++;
     console.log(`${ok ? 'ok ' : 'lỗi'} ${device}/${name}`);
