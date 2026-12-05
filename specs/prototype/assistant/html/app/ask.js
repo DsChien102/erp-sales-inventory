@@ -6,7 +6,7 @@
 //   presentation/widgets/assistant_composer.dart          VTextField + VButton.icon(send)
 //   presentation/widgets/assistant_footer.dart            "Còn N câu hỏi hôm nay." (≤ 10) + câu nhắc
 //   presentation/assistant_cell_format.dart, assistant_open_target.dart, data/models/assistant_reply.dart, logic/ask_assistant_{cubit,state}.dart
-import { appBar, button, esc, iconButton, input, table, TABLET } from './ds.js';
+import { appBar, button, esc, icon, iconButton, input, table, TABLET } from './ds.js';
 
 // ---------------------------------------------------------------- chữ (nguyên văn Dart)
 export const GREETING = 'Chào bạn! Mình giúp bạn xem nhanh số liệu cửa hàng. Thử hỏi:';
@@ -130,19 +130,51 @@ function grid(block) {
   });
 }
 
-/** _Cards / _RowCard: thẻ đệm 12, bo 12, viền borderBrand khi mở được (không thì borderDefault); khe 8 sau MỖI thẻ (cả thẻ cuối). */
+/**
+ * iPhone (< 600) — chốt Impeccable Live 2026-12-06, PA1 "Danh sách gọn" (CSS .atb ở ai.css): bỏ thẻ viền riêng; các dòng sát mép bong bóng,
+ * gạch Hairline giữa dòng (và trên dòng đầu). Mỗi dòng: tên (cột đầu, 14 w600, 1 dòng "…"; chữ xanh khi mở được)
+ * + dòng phụ 12 xám "nhãn giá trị · …" (giá trị đậm đen) | cột số cuối cùng nổi bên phải (nhãn 11 xám trên, số 18 w700 xanh);
+ * dòng mở được thêm › 16 xám ở mép phải (chốt Live cùng ngày, PA1 "Thêm ›"; áp cả rankList).
+ */
 function cards(block) {
   const [first, ...rest] = block.columns;
-  return `<div class="ai-cards">${block.rows.map((row) => {
+  if (rest.length === 1 && isNumeric(rest[0].kind)) return rankList(block);
+  // Cột nổi bên phải = cột SỐ cuối cùng (tiền / số / phần trăm); không có cột số thì mọi cột vào dòng phụ.
+  const lastNum = rest.map((c) => isNumeric(c.kind)).lastIndexOf(true);
+  const last = lastNum >= 0 ? rest[lastNum] : null;
+  const mid = rest.filter((c) => c !== last);
+  const val = (c, row) => esc(formatCell(c.kind, row.cells[c.key]));
+  return `<div class="atb-list">${block.rows.map((row) => {
     const open = openLocation(row.open) != null;
-    const lines = rest.map((c) => `<div class="ai-card__line"><span class="ai-card__name">${esc(c.name)}</span><span class="ai-card__value">${esc(formatCell(c.kind, row.cells[c.key]))}</span></div>`).join('');
     const tag = open ? 'button type="button"' : 'div';
-    return `<${tag} class="ai-card${open ? ' is-open' : ''}"><b class="ai-card__title">${esc(formatCell(first.kind, row.cells[first.key]))}</b>${lines}</${open ? 'button' : 'div'}>`;
+    const sub = mid.length ? `<span>${mid.map((c) => `${esc(c.name)} <em>${val(c, row)}</em>`).join(' · ')}</span>` : '';
+    const end = last ? `<span class="atb-row__end"><small>${esc(last.name)}</small><strong>${val(last, row)}</strong></span>` : '';
+    return `<${tag} class="atb-row${open ? ' is-open' : ''}"><span class="atb-row__main"><b>${val(first, row)}</b>${sub}</span>${end}${open ? icon('chevronRight', 'atb-chev') : ''}</${open ? 'button' : 'div'}>`;
+  }).join('')}</div>`;
+}
+
+/**
+ * Bảng 2 cột (tên + một cột số, vd. "5 mặt hàng bán chạy") — chốt Impeccable Live 2026-12-06, PA1 "Xếp hạng" (CSS .atp ở ai.css):
+ * hàng đầu nền xám ghi tên hai cột (11 w600); mỗi dòng: số thứ tự trong vòng 24 (dòng 1 nền xanh nhạt chữ xanh) · tên 14 w600 (xuống dòng) · số 14 w700 phải.
+ * Thứ tự = thứ tự dòng server trả về.
+ */
+function rankList(block) {
+  const [first, num] = block.columns;
+  return `<div class="atb-list atp"><div class="atp-head"><span>${esc(first.name)}</span><span>${esc(num.name)}</span></div>${block.rows.map((row, i) => {
+    const open = openLocation(row.open) != null;
+    const tag = open ? 'button type="button"' : 'div';
+    return `<${tag} class="atp-row${open ? ' is-open' : ''}"><span class="atp-rank${i === 0 ? ' is-top' : ''}">${i + 1}</span><b>${esc(formatCell(first.kind, row.cells[first.key]))}</b><strong>${esc(formatCell(num.kind, row.cells[num.key]))}</strong>${open ? icon('chevronRight', 'atb-chev') : ''}</${open ? 'button' : 'div'}>`;
   }).join('')}</div>`;
 }
 
 /** _Bubble: đệm 12, viền 1, bo 12. */
 const bubble = (tone, inner, { full = false } = {}) => `<div class="ai-bubble ai-bubble--${tone}${full ? ' is-full' : ''}">${inner}</div>`;
+
+/**
+ * iPhone — chốt Impeccable Live 2026-12-06, PA1 "Bong bóng có avatar" (CSS .aim ở ai.css): mọi tin của trợ lý (lời chào, trả lời, chờ, lỗi)
+ * = avatar ⚡ 32 tròn xanh nhạt | [nhãn "Mosaic Retail" 12 w600 xám; bong bóng giữ tone, góc trên trái 4]. Có bảng → cột phải giãn hết.
+ */
+const assistantMsg = (tone, inner, { full = false } = {}) => `<div class="aim-msg"><span class="aim-av">${icon('zap')}</span><div class="aim-body${full ? ' is-full' : ''}"><b class="aim-who">Mosaic Retail</b>${bubble(tone, inner, { full })}</div></div>`;
 
 function message(m, { isLast, windowWidth }) {
   switch (m.kind) {
@@ -150,21 +182,24 @@ function message(m, { isLast, windowWidth }) {
       // ConstrainedBox(maxWidth: MediaQuery.width × 0.8) — theo CỬA SỔ, không theo cột 840.
       return `<div class="ai-row ai-row--end"><div class="ai-user" style="max-width:${windowWidth * 0.8}px">${esc(m.text)}</div></div>`;
     case 'error':
-      return `<div class="ai-row">${bubble('danger', `<p class="ai-text">${esc(m.offline ? OFFLINE_TEXT : ERROR_TEXT)}</p>${isLast ? `<div class="ai-retry">${button('Thử lại', { variant: 'secondary' })}</div>` : ''}`)}</div>`;
+      return assistantMsg('danger', `<p class="ai-text">${esc(m.offline ? OFFLINE_TEXT : ERROR_TEXT)}</p>${isLast ? `<div class="ai-retry">${button('Thử lại', { variant: 'secondary' })}</div>` : ''}`);
     case 'assistant': {
       const blocks = m.reply.blocks.filter(drawable);
       const inner = `${m.reply.text ? `<p class="ai-text">${esc(m.reply.text)}</p>` : ''}${blocks.map((b) => resultTable(b, windowWidth)).join('')}`;
       // Không có bảng → Align trái (co theo chữ); có bảng → bong bóng hết bề ngang cột.
-      return blocks.length ? bubble(replyTone(m.reply.status), inner, { full: true }) : `<div class="ai-row">${bubble(replyTone(m.reply.status), inner)}</div>`;
+      return assistantMsg(replyTone(m.reply.status), inner, { full: blocks.length > 0 });
     }
     default: return '';
   }
 }
 
-/** AssistantSuggestions: lời chào textSecondary, khe 12, 4 nút pill hết bề ngang (Container có alignment ⇒ giãn đủ chỗ), khe 8 dưới mỗi nút. */
-function suggestions() {
-  return `<div class="ai-suggest"><p class="ai-greeting">${esc(GREETING)}</p>${SUGGESTIONS.map((s) => `<button type="button" class="ai-chip" data-ask="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
-}
+/**
+ * iPhone — chốt Impeccable Live 2026-12-06, PA1 "Như web" (CSS .aim ở ai.css): màn trống có lời chào là tin đầu
+ * (avatar ⚡ 32 tròn xanh nhạt + nhãn "Mosaic Retail" 12 w600 xám + bong bóng trắng viền nhạt, góc trên trái 4);
+ * 4 câu gợi ý là nút pill xanh nhạt cao 36, cuộn ngang trong dải trắng ngay trên ô nhập (gạch Hairline phía trên). Hết trống thì bỏ cả hai.
+ */
+const greeting = () => assistantMsg('plain', `<p class="ai-text">${esc(GREETING)}</p>`);
+const suggestionChips = () => `<div class="aim-chips">${SUGGESTIONS.map((s) => `<button type="button" class="aim-chip" data-ask="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
 
 /**
  * Màn /ask. v: { width, messages, waiting, slow, draft, focused }.
@@ -174,16 +209,18 @@ export function askPage(v) {
   const { messages, waiting } = v;
   const locked = isLocked(messages);
   const remaining = remainingOf(messages);
+  const empty = messages.length === 0 && !waiting;
   const list = [
-    messages.length === 0 && !waiting ? suggestions() : '',
+    empty ? greeting() : '',
     ...messages.map((m, i) => `<div class="ai-item">${message(m, { isLast: i === messages.length - 1, windowWidth: v.width })}</div>`),
-    waiting ? `<div class="ai-row">${bubble('plain', `<p class="ai-text ai-text--secondary">${esc(v.slow ? WAITING_SLOW_TEXT : WAITING_TEXT)}</p>`)}</div>` : '',
+    waiting ? assistantMsg('plain', `<p class="ai-text ai-text--secondary">${esc(v.slow ? WAITING_SLOW_TEXT : WAITING_TEXT)}</p>`) : '',
   ].join('');
   const footer = `${showRemaining(remaining) ? `<p class="ai-footer__remaining">Còn ${remaining} câu hỏi hôm nay.</p>` : ''}<p class="ai-footer__note">${esc(FOOTER)}</p>`;
-  return `<div class="ai-page">
+  return `<div class="ai-page aim">
     ${appBar('Hỏi Mosaic Retail')}
     <div class="ai-scroll" data-scroll-end><div class="ai-col ai-list">${list}</div></div>
     <div class="ai-bottom"><div class="ai-col">
+      ${empty ? suggestionChips() : ''}
       <div class="ai-composer">${input({ value: v.draft || '', hint: locked ? LOCKED_HINT : HINT, disabled: locked, focused: v.focused })}${iconButton('send', 'Gửi', { disabled: waiting || locked })}</div>
       <div class="ai-footer">${footer}</div>
     </div></div>

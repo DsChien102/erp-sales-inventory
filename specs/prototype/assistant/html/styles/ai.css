@@ -98,3 +98,41 @@
 .ai-card__name, .ai-card__value { flex: 0 1 auto; min-width: 0; max-width: calc(50% - 4px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-card__name { color: var(--c45-v2-text-secondary); }
 .ai-card__value { text-align: right; color: var(--c45-v2-text-primary); }
+
+/* ================================================ Màn trống iPhone — chốt Impeccable Live 2026-12-06, PA1 "Như web" (ask.js greeting / suggestionChips) */
+.aim .aim-msg { display: flex; gap: 10px; align-items: flex-start; }
+.aim .aim-av { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: var(--c45-v2-surface-brand); color: var(--c45-v2-action-primary-default); font-size: 16px; }
+.aim .aim-who { display: block; margin: 5px 0 4px; font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+/* Tin trợ lý (chốt Live 2026-12-06, PA1 "Bong bóng có avatar"): áp cho lời chào, trả lời, chờ, lỗi */
+.aim .aim-body { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.aim .aim-body.is-full { flex: 1; }
+.aim .aim-msg .ai-bubble { padding: 10px 12px; border-radius: 4px 12px 12px 12px; }
+.aim .aim-chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 2px; scrollbar-width: none; background: var(--c45-v2-surface-default); border-top: 1px solid var(--c45-v2-border-default); }
+.aim .aim-chips::-webkit-scrollbar { display: none; }
+.aim .aim-chip { flex: 0 0 auto; min-height: 36px; padding: 0 14px; border: 1px solid var(--c45-v2-border-brand); border-radius: 999px; background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font: inherit; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+
+/* ================================================ Bảng kết quả iPhone (< 600) — chốt Impeccable Live 2026-12-06, PA1 "Danh sách gọn" (ask.js cards) */
+.atb-list { display: flex; flex-direction: column; margin: 0 -12px -10px; border-top: 1px solid var(--c45-v2-border-default); }
+.atb-row { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 0; background: transparent; font: inherit; text-align: left; color: var(--c45-v2-text-primary); }
+.atb-row + .atb-row { border-top: 1px solid var(--c45-v2-border-default); }
+.atb-row.is-open { cursor: pointer; }
+.atb-row.is-open .atb-row__main b { color: var(--c45-v2-text-brand); }
+.atb-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.atb-row__main b { font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atb-row__main span { font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.atb-row__main em { font-style: normal; font-weight: 600; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.atb-row__end { flex: 0 0 auto; max-width: 45%; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.atb-row__end small { font-size: 11px; line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.atb-row__end strong { font-size: 18px; line-height: 24px; font-weight: 700; color: var(--c45-v2-text-brand); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* Bảng 2 cột iPhone — chốt Impeccable Live 2026-12-06, PA1 "Xếp hạng" (ask.js rankList) */
+.atp .atp-head { display: flex; justify-content: space-between; padding: 6px 12px; background: var(--c45-v2-surface-canvas); border-bottom: 1px solid var(--c45-v2-border-default); font-size: 11px; line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.atp .atp-row { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 0; background: transparent; font: inherit; text-align: left; }
+.atp .atp-row + .atp-row { border-top: 1px solid var(--c45-v2-border-default); }
+.atp .atp-row.is-open { cursor: pointer; }
+.atp .atp-row.is-open b { color: var(--c45-v2-text-brand); }
+.atp b { flex: 1; min-width: 0; font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); overflow-wrap: anywhere; }
+.atp strong { flex: 0 0 auto; font-size: var(--sh-fs-md); line-height: 20px; font-weight: 700; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.atp .atp-rank { flex: 0 0 24px; display: grid; place-items: center; height: 24px; border-radius: 999px; background: var(--c45-v2-surface-canvas); font-size: var(--sh-fs-xs); line-height: 1; font-weight: 700; color: var(--c45-v2-text-secondary); }
+.atp .atp-rank.is-top { background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); }
+.atb-chev { flex: 0 0 auto; margin-right: -4px; font-size: 16px; color: var(--c45-v2-text-muted); } /* dòng mở được — chốt Live 2026-12-06 PA1 "Thêm ›" */
