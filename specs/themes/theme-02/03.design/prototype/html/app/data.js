@@ -26,10 +26,6 @@ export const PRODUCTS = [
   { id: 'sp7', name: 'Thuốc nhỏ gáy trị ve mèo dưới 4kg', tradeName: 'Spot-on Cat', img: 280, status: 'active', price: 1250000, unit: 'hộp', stock: 3, cf: [['Cân nặng áp dụng', 'Dưới 4kg']] },
   { id: 'sp8', name: 'Pate cho mèo vị cá ngừ 85g', tradeName: '', img: 12, status: 'active', price: 18000, unit: 'lon', stock: 120, cf: [] },
 ].map(withLabel);
-export const DELETED = [
-  { id: 'sp9', name: 'Vòng cổ chống ve (mẫu cũ)', tradeName: '', img: 120, status: 'deleted', price: 65000, unit: 'cái', stock: 0, cf: [] },
-  { id: 'sp10', name: 'Sữa tắm cho chó lông trắng', tradeName: 'White Coat', img: 300, status: 'deleted', price: 110000, unit: 'chai', stock: 0, cf: [] },
-].map(withLabel);
 
 /** Số trên chip (ProductListCubit): tổng, sẵn sàng, thiếu dữ liệu, ngừng KD — chỉ ghi khi tải danh sách không lọc. */
 export const COUNTS = { all: 48, ready: 31, incomplete: 17, inactive: 3 };

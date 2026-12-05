@@ -17,11 +17,13 @@ const stockCell = (item) => {
   const st = stockText(item);
   return st ? `<span class="t2w-stock is-${st.kind}">${esc(st.text)}</span>` : '';
 };
-const deletedBadge = (item) => (item.status === 'deleted' ? '<span class="t2-badge t2-badge--neutral t2-badge--sm">Đã xóa</span>' : '');
+/** Nhãn "Ngừng KD" cạnh tên (như iPhone, thêm 2026-12-06). */
+const statusTag = (item) => (item.status === 'inactive' ? '<span class="t2-badge t2-badge--neutral t2-badge--sm">Ngừng KD</span>' : '');
 
 /** Trạng thái không có dòng: lỗi / rỗng / không kết quả (giữ nguyên chữ của ProductCatalogEmptyState). */
 function emptyOrError(v) {
-  if (v.kind === 'error') return `<div class="t2w-center"><p class="t2-errtext">Lỗi: ${esc(v.error)}</p></div>`;
+  // L-07: "Lỗi: …" + "Thử lại" (sửa 2026-12-06; lỗi không có quyền thì không có nút).
+  if (v.kind === 'error') return `<div class="t2w-center"><div class="t2-retry"><p class="t2-errtext">Lỗi: ${esc(v.error)}</p>${v.retry ? button('Thử lại', { variant: 'secondary' }) : ''}</div></div>`;
   const [title, desc, act] = emptyCopy(v.filter, v.hasProducts);
   const head = [emptyMedia('inventory'), emptyTitle(title), ...(desc ? [emptyDesc(desc)] : [])];
   return `<div class="t2w-center">${emptyState({ header: head, content: act ? `${gap(32)}${button('Tạo sản phẩm', { cls: 't2-btn--lead' })}` : '' })}</div>`;
@@ -61,7 +63,7 @@ function toolsBar(v) {
 const tableHead = () => `<div class="t2b-tr t2b-tr--head" role="row">${COLS.map(([t, num]) => `<span${num ? ' class="is-num"' : ''} role="columnheader">${t}</span>`).join('')}</div>`;
 
 const tableRow = (item, selected) => `<div class="t2b-tr${selected ? ' is-selected' : ''}" role="row">
-  <span class="t2b-prod">${thumb(item, 40)}<span class="t2b-prod__text"><b>${esc(item.name)}</b>${deletedBadge(item)}${item.tradeName ? `<small>${esc(item.tradeName)}</small>` : ''}</span></span>
+  <span class="t2b-prod">${thumb(item, 40)}<span class="t2b-prod__text"><b>${esc(item.name)}</b>${statusTag(item)}${item.tradeName ? `<small>${esc(item.tradeName)}</small>` : ''}</span></span>
   <span>${item.cf.length ? `<span class="t2b-cfs">${item.cf.map(([k, val]) => `<span class="t2b-cf">${esc(k)}: ${esc(cfDisplay(val))}</span>`).join('')}</span>` : '<i class="t2w-none">—</i>'}</span>
   <span class="is-num">${item.price != null ? `<b class="t2b-money">${esc(money(item.price))}</b>` : '<i class="t2w-none">—</i>'}</span>
   <span class="t2b-unit">${item.unit ? esc(item.unit.toLowerCase()) : '<i class="t2w-none">—</i>'}</span>

@@ -16,16 +16,12 @@ test('formatCatalogCurrency', () => {
 test('ProductCatalogFilterChips: nhãn có / không số', () => {
   assert.equal(chipLabel('all', { all: 48 }), 'Tất cả (48)');
   assert.equal(chipLabel('inStock', { all: 48 }), 'Còn hàng');
-  assert.equal(chipLabel('deleted', { deleted: 0 }), 'Đã xóa (0)');
 });
 
 test('_ProductCatalogEmptyState: câu theo chip, không xét từ khoá', () => {
-  assert.deepEqual(emptyCopy('deleted', true), ['Không có sản phẩm đã xóa.', null, false]);
   assert.deepEqual(emptyCopy('all', false), ['Chưa có sản phẩm nào được tạo', null, true]);
   assert.equal(emptyCopy('incomplete', true)[0], 'Không có sản phẩm "Thiếu dữ liệu"');
   assert.equal(emptyCopy('all', true)[0], 'Không tìm thấy sản phẩm');
-  // chip "Đã xóa" thắng cả khi chưa có sản phẩm nào
-  assert.equal(emptyCopy('deleted', false)[0], 'Không có sản phẩm đã xóa.');
   assert.equal(filterLabel('inactive'), 'Ngừng KD');
 });
 
@@ -83,7 +79,8 @@ test('ProductReadinessEvaluator + nhãn PCC', () => {
   assert.deepEqual(noImg.blockers, ['missing_image']); // vẫn đếm vào "Cần bổ sung (1)"
   assert.deepEqual(evaluate({ images: 0, basePrice: null }).blockers, ['missing_base_unit', 'missing_image', 'missing_price', 'missing_price_band']);
   assert.deepEqual(statusBadge({ deleted: false, ready: false }), ['Thiếu dữ liệu', 'danger']);
-  assert.deepEqual(statusBadge({ deleted: true, ready: true }), ['Đã xóa', 'neutral']);
+  assert.deepEqual(statusBadge({ inactive: true, ready: true }), ['Ngừng KD', 'neutral']);
+  assert.equal(statusBadge({ ready: true, loaded: false }), null);
 });
 
 test('Chữ phụ thẻ PCC + lịch sử', () => {
@@ -120,4 +117,26 @@ test('Cài đặt: tỉ lệ khung giá cửa hàng, dòng phụ trường', () 
   assert.equal(deltaText(null, 0.2), null);
   assert.equal(fieldMeta({ type: 'singleSelect', required: true, search: true, filter: true, list: true }), 'Single select • Bắt buộc • Tìm kiếm • Lọc • Hiển thị');
   assert.equal(fieldMeta({ type: 'text' }), 'Text');
+});
+
+test('Sửa 2026-12-06: trạng thái PCC, thử lại, nút lưu iPhone, ô đơn vị web, bỏ khôi phục', () => {
+  for (const d of ['iphone', 'web']) {
+    const inactive = render('pcc', 'inactive', d);
+    assert.ok(inactive.includes('Ngừng KD') && inactive.includes('Kinh doanh lại · Xoá sản phẩm'), `inactive ${d}`);
+    const ld = render('pcc', 'loading', d);
+    const pane = d === 'web' ? ld.slice(ld.indexOf('t2d-pane')) : ld;
+    assert.ok(!pane.includes('Thiếu dữ liệu') && pane.includes('t2-skel'), `loading ${d}`);
+    assert.ok(render('pcc', 'error', d).includes('Thử lại'), `pcc error ${d}`);
+    assert.ok(render('list', 'error', d).includes('Thử lại'), `list error ${d}`);
+    assert.ok(!render('list', 'error-permission', d).includes('Thử lại'), `permission ${d}`);
+    assert.ok(!/Khôi phục/.test(render('pcc', 'danger-open', d)), `no restore ${d}`);
+  }
+  assert.ok(!CASES.pcc.includes('deleted') && !CASES['pcc-sheet'].includes('restore'));
+  assert.ok(render('list', 'loaded', 'web').includes('>Ngừng KD<'));
+  const saveOff = (h) => /<button[^>]*disabled[^>]*><span>Lưu thay đổi/.test(h);
+  for (const [s, st] of [['note', 'default'], ['custom-fields', 'default'], ['base-price', 'default'], ['images', 'default'], ['edit-band', 'store']]) {
+    assert.ok(saveOff(render(s, st, 'iphone')), `${s}/${st} iPhone: Lưu phải mờ`);
+  }
+  const web = render('create', 'unit-dropdown', 'web');
+  assert.ok(!web.includes('Giá cơ sở (h)') && web.includes('Cần thiết lập đơn vị cơ sở ở bước trước'));
 });

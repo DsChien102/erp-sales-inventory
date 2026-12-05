@@ -12,7 +12,7 @@ import { groupDetailWebBody, groupsWebBody, propChips, ruleHistoryDialog, settin
 import { basePriceBody, checklistDialog, editBandBody, priceBandsBody, formDialog, historyDialog, imagesBody, lifecycleDialog, unitsBody, pccPane, webPccArea } from './pcc-web.js';
 import { createPage, createState, imageAddSheet } from './create.js';
 import {
-  LC_TEXT, PCC, checklistPage, withProduct, warnList, deactivateSheet, deleteBlockedSheet, deleteSheet, evaluate, historyPage, loadingRow, pccPage, reactivateSheet, restoreSheet, BLOCKER_MSG,
+  LC_TEXT, PCC, checklistPage, withProduct, warnList, deactivateSheet, deleteBlockedSheet, deleteSheet, evaluate, historyPage, loadingRow, pccPage, reactivateSheet, BLOCKER_MSG,
 } from './pcc.js';
 import { toast } from './ds.js';
 import {
@@ -61,11 +61,10 @@ function productArea(v, lv, { sheet = '', detail = null, webDetail = null, toast
 
 /** Ca PCC → (sản phẩm, tuỳ chọn, sheet, toast). Toast VToast: iPhone trên thanh dưới (đáy vùng tab), web trong cột phải. */
 const PCC_STATES = {
-  ready: ['sp1'], 'ready-no-image': ['sp8'], incomplete: ['sp3'], 'no-unit': ['sp5'], inactive: ['sp6'], deleted: ['sp9'],
+  ready: ['sp1'], 'ready-no-image': ['sp8'], incomplete: ['sp3'], 'no-unit': ['sp5'], inactive: ['sp6'],
   loading: ['sp1', { loading: true }], 'loading-deeplink': ['sp1', { loading: true, noTitle: true }],
   error: ['sp1', { error: 'Sản phẩm không tồn tại hoặc đã bị xoá.' }],
   'danger-open': ['sp1', { dangerOpen: true, scrollEnd: true }], 'danger-open-inactive': ['sp6', { dangerOpen: true, scrollEnd: true }],
-  'danger-open-deleted': ['sp9', { dangerOpen: true, scrollEnd: true }],
   'toast-status': ['sp6', {}, ['success', 'Đã cập nhật trạng thái kinh doanh của sản phẩm.']],
   'toast-created': ['sp1', {}, ['success', 'Sản phẩm đã được khởi tạo!']],
 };
@@ -79,13 +78,10 @@ const PCC_SHEETS = {
   'delete-warning': ['sp1', 'Xoá sản phẩm này?', () => deleteSheet(STOCK_WARN)],
   'delete-blocked': ['sp1', 'Xoá sản phẩm này?', () => deleteBlockedSheet(PCC.sp1.name, ['Sản phẩm đang có trong đơn hàng chưa hoàn tất.'])],
   deleting: ['sp1', 'Xoá sản phẩm này?', () => loadingRow('Đang xóa...')],
-  restore: ['sp9', 'Khôi phục sản phẩm này?', (p) => restoreSheet(p.name, evaluate({ ...p, cfMissing: true }).blockers.map((c) => BLOCKER_MSG[c]))],
-  'restore-error': ['sp9', 'Khôi phục sản phẩm này?', (p) => restoreSheet(p.name, evaluate({ ...p, cfMissing: true }).blockers.map((c) => BLOCKER_MSG[c]), 'Không thể khôi phục sản phẩm.')],
 };
 
 /** Hộp thoại vòng đời trên web (pcc-web.js lifecycleDialog): [icon, tone, câu, phần thêm, nút chính | null, chỉ "Đóng", đang tải]. */
 const issueList = (items) => items.map((m) => `<span class="t2-issue">${icon('error')}<span>${m}</span></span>`).join('');
-const restoreBox = (p) => `<div class="t2-sheetwarn"><b class="t2-sheetwarn__title">Readiness hiện tại</b><i class="t2-gap" style="height:8px"></i>${evaluate({ ...p, cfMissing: true }).blockers.map((c) => `<span class="t2-sheetwarn__row"><span>${BLOCKER_MSG[c]}</span></span>`).join('')}</div>`;
 const WEB_LC = {
   deactivate: (p) => ({ ic: 'ban', text: LC_TEXT.deactivate, primary: ['Ngừng kinh doanh', true] }),
   'deactivate-warning': (p) => ({ ic: 'ban', text: LC_TEXT.deactivate, extra: warnList('Cần xác nhận', STOCK_WARN), primary: ['Ngừng kinh doanh', true] }),
@@ -95,8 +91,6 @@ const WEB_LC = {
   'delete-warning': (p) => ({ ic: 'trash', text: LC_TEXT.delete, extra: warnList('Lưu ý', STOCK_WARN), primary: ['Xoá sản phẩm', true] }),
   'delete-blocked': (p) => ({ ic: 'trash', text: LC_TEXT.blocked(p.name), extra: issueList(['Sản phẩm đang có trong đơn hàng chưa hoàn tất.']), closeOnly: true }),
   deleting: (p) => ({ ic: 'trash', loading: 'Đang xóa...' }),
-  restore: (p) => ({ ic: 'rotate', tone: 'brand', text: LC_TEXT.restore(p.name), extra: restoreBox(p), primary: ['Khôi phục', false] }),
-  'restore-error': (p) => ({ ic: 'rotate', tone: 'brand', text: LC_TEXT.restore(p.name), extra: `${restoreBox(p)}<p class="t2-sheeterr">Không thể khôi phục sản phẩm.</p>`, primary: ['Khôi phục', false] }),
 };
 
 function pccArea(v, sheet) {
@@ -111,12 +105,11 @@ function pccArea(v, sheet) {
     id = sid;
     // Web ≥ 1024: hộp thoại vòng đời mới (có thẻ sản phẩm); hẹp: sheet như Flutter.
     sh = v.width >= DESKTOP ? lifecycleDialog({ title, p: PCC[sid], ...WEB_LC[v.state](PCC[sid]) }) : sheet(withProduct(make(PCC[sid]), PCC[sid]), { title });
-    if (v.state === 'restore-error') t = ['danger', 'Không thể khôi phục sản phẩm.'];
   }
   const o = { p: PCC[id], ...opts };
   return productArea(v, { ...lv, selectedId: id }, {
     sheet: sh,
-    toastHtml: t ? toast(t[0], t[0] === 'danger' ? 'Không thể khôi phục' : 'Thành công', t[1]) : '',
+    toastHtml: t ? toast(t[0], 'Thành công', t[1]) : '',
     detail: (w, split) => pccPage(o, v, w, split),
     webDetail: (t) => pccPane(o, t),
   });

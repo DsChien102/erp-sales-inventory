@@ -7,7 +7,7 @@ Làm theo 4 đợt, mỗi đợt một commit (đủ 153 ca × 2 khổ, 112 đi�
 | Đợt | Màn | Trạng thái |
 |---|---|---|
 | 1 · Danh sách & tạo | SP-01 Danh sách, SP-02 Lọc thông tin bổ sung, SP-03 Tạo nhanh (7 bước) + sheet "Thêm ảnh sản phẩm" | ✅ 46 ca × 2 khổ |
-| 2 · PCC | SP-04 (thẻ Tồn kho chỉ xem → kho Theme 7), sheet vòng đời / xoá / khôi phục + toast, SP-21 Checklist, SP-22 Lịch sử thay đổi | ✅ 33 ca × 2 khổ |
+| 2 · PCC | SP-04 (thẻ Tồn kho chỉ xem → kho Theme 7), sheet vòng đời / xoá + toast (khôi phục bỏ 2026-12-06), SP-21 Checklist, SP-22 Lịch sử thay đổi | ✅ 33 ca × 2 khổ |
 | 3 · Màn con | SP-05 Hồ sơ (ô gạt "Quản lý theo lô" của Theme 7), SP-06 Ảnh (+ hộp thoại xoá, gallery), SP-07 Ghi chú, SP-08 Thông tin bổ sung, SP-09 Đơn vị (+ 4 sheet), SP-11 Giá cơ sở, SP-12 / 13 Khung giá (+ sheet ghi đè) | ✅ 46 ca × 2 khổ |
 | 4 · Cài đặt sản phẩm | SP-14 Cài đặt, SP-15 Nhóm, SP-16 Chi tiết / tạo / sửa nhóm (+ sheet tạm tắt, thoát không lưu), SP-17 Tạo / sửa trường (+ dialog bắt buộc, sheet tạm tắt), SP-18 Khung giá cửa hàng, SP-19 Sửa (+ sheet áp dụng), SP-20 Lịch sử | ✅ 28 ca × 2 khổ |
 

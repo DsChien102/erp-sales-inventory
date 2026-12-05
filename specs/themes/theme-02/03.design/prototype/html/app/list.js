@@ -60,7 +60,7 @@ export function cfDisplay(value) {
 //   thanh tiêu đề 56 "Sản phẩm" + "<n> sản phẩm" (bỏ ⋮ không làm gì, không nút quét mã);
 //   ô tìm + nút "Tồn kho" (gom chip Còn hàng / Hết hàng; đang lọc → nhãn bộ lọc, nền brand);
 //   hàng chip Trạng thái có số riêng (Thiếu dữ liệu số vàng), dòng "Hiển thị n / 48 sản phẩm";
-//   danh sách phẳng nền trắng, vạch ngăn thụt sau ảnh: ảnh 40 · tên 1 dòng (+ nhãn Ngừng KD / Đã xóa) ·
+//   danh sách phẳng nền trắng, vạch ngăn thụt sau ảnh: ảnh 40 · tên 1 dòng (+ nhãn Ngừng KD) ·
 //   dòng phụ "tên thương mại · Trường: giá trị" · bên phải giá đậm + chấm tồn "24 hộp" / "Hết hàng" / "Chưa TL tồn".
 // Web ≥ 1024 dùng list-web.js, không đổi.
 
@@ -104,8 +104,7 @@ const thumb = (item) => (item.img != null
 export function itemTile(item, { selected = false } = {}) {
   const st = stockMobile(item);
   const sub = [item.tradeName ? esc(item.tradeName) : '', item.cf.map(([k, val]) => `${esc(k)}: ${esc(cfDisplay(val))}`).join(' · ')].filter(Boolean).join(' · ');
-  const tag = item.status === 'deleted' ? '<span class="t2-badge t2-badge--neutral t2-badge--sm">Đã xóa</span>'
-    : item.status === 'inactive' ? '<span class="t2-badge t2-badge--neutral t2-badge--sm">Ngừng KD</span>' : '';
+  const tag = item.status === 'inactive' ? '<span class="t2-badge t2-badge--neutral t2-badge--sm">Ngừng KD</span>' : '';
   return `<li class="t2l-row${item.status !== 'active' ? ' is-off' : ''}${selected ? ' is-selected' : ''}">
     ${thumb(item)}
     <span class="t2l-main"><span class="t2l-line"><b class="t2l-name">${esc(item.name)}</b>${tag}</span>${sub ? `<span class="t2l-sub">${sub}</span>` : ''}</span>
@@ -122,7 +121,8 @@ const skelTile = () => `<li class="t2l-row" aria-hidden="true">${skeleton(40, { 
 function listBody(v) {
   if (v.kind === 'loading') return `<div class="t2l-scroll"><ul class="t2l-list">${Array.from({ length: 8 }, skelTile).join('')}</ul></div>`;
   // ProductListError: chữ đỏ canh giữa, không có nút thử lại.
-  if (v.kind === 'error') return `<div class="t2-center"><p class="t2-errtext">Lỗi: ${esc(v.error)}</p></div>`;
+  // L-07: "Lỗi: …" + "Thử lại" (sửa 2026-12-06; lỗi không có quyền thì không có nút).
+  if (v.kind === 'error') return `<div class="t2-center"><div class="t2-retry"><p class="t2-errtext">Lỗi: ${esc(v.error)}</p>${v.retry ? button('Thử lại', { variant: 'secondary' }) : ''}</div></div>`;
   const items = localStockFilter(v.items, v.filter);
   if (!items.length && v.kind !== 'more') {
     const [title, desc, act] = emptyCopy(v.filter, v.hasProducts);
@@ -170,7 +170,7 @@ export function listState(state) {
     case 'empty': Object.assign(v, { items: [], hasProducts: false, counts: { all: 0, readyToSell: 0, incomplete: 0, inactive: 0 } }); break;
     case 'empty-filter': Object.assign(v, { filter: 'incomplete', items: [] }); break;
     case 'no-result': Object.assign(v, { query: 'xyz', items: [], reachedMax: true }); break;
-    case 'error': Object.assign(v, { kind: 'error', error: 'Đã xảy ra lỗi. Vui lòng thử lại.' }); break;
+    case 'error': Object.assign(v, { kind: 'error', error: 'Đã xảy ra lỗi. Vui lòng thử lại.', retry: true }); break;
     case 'error-permission': Object.assign(v, { kind: 'error', error: 'Bạn không có quyền thực hiện thao tác này.', counts: {} }); break;
     default: break;
   }

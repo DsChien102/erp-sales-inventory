@@ -1541,3 +1541,6 @@
 .t2rh-main small { margin-top: 2px; font-size: var(--sh-fs-xs); color: var(--c45-v2-text-muted); }
 .t2rh-cur { margin-top: 6px; padding: 2px 8px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-success); font-size: var(--sh-fs-xs); font-style: normal; font-weight: 600; color: var(--c45-v2-text-success); }
 .t2rh-note { margin: 4px 4px 0; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+
+/* Lỗi tải + "Thử lại" (TH-02 L-07 / P-07, thêm 2026-12-06): chữ trên, nút dưới, căn giữa. */
+.t2-retry { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 24px; text-align: center; }

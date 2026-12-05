@@ -64,7 +64,7 @@ export function profilePage(s, v) {
     ${ident}${gap(16)}
     ${lots}
   </div>`;
-  return withToast(page(v, { title: 'Hồ sơ sản phẩm', body, bottomBar: formBar({ enabled: s.dirty, loading: s.saving }) }), v, s.toast);
+  return withToast(page(v, { title: 'Hồ sơ sản phẩm', body, bottomBar: formBar({ enabled: !!s.dirty, loading: s.saving }) }), v, s.toast);
 }
 export function profileState(k) {
   const base = { name: PRODUCT, trade: 'Amoxi-Vet 500', sku: 'AMX500', barcode: '8936012345678', lot: false, expiry: false, locked: false, dirty: false };
@@ -85,7 +85,7 @@ export function imagesPage(s, v) {
   const add = can ? `<span class="t2-imgtile t2-imgtile--add">${s.uploading ? '<span class="t2-spin t2-spin--material"></span>' : `${icon('plus')}${gap(4)}<b>Thêm</b>`}</span>` : '';
   const hint = can ? '<p class="t2-small">Chạm vào ảnh để đặt làm ảnh mặc định. Tối đa 8 ảnh.</p>' : '<p class="t2-small"><b class="t2-warn-b">Đã đạt tối đa 8 ảnh. </b>Xóa bớt ảnh nếu muốn thêm ảnh mới.</p>';
   const body = `<div class="t2-subscroll"><div class="t2-imggrid">${s.images.map(tile).join('')}${add}</div>${s.images.length ? `${gap(16)}<button type="button" class="t2-linkbold">Xem trước ảnh</button>` : ''}${gap(16)}${hint}</div>`;
-  return withToast(page(v, { title: 'Ảnh sản phẩm', body, bottomBar: formBar({ enabled: s.dirty }) }), v, s.toast);
+  return withToast(page(v, { title: 'Ảnh sản phẩm', body, bottomBar: formBar({ enabled: !!s.dirty }) }), v, s.toast);
 }
 const IMGS = [{ hue: 32, cover: true }, { hue: 160 }, { hue: 280 }];
 export function imagesState(k) {
@@ -118,7 +118,7 @@ export const noteFields = (s) => `<p class="t2-body2">Ghi chú riêng cho chính
 
 export function notePage(s, v) {
   const body = `<div class="t2-subscroll">${noteFields(s)}</div>`;
-  const html = `<div class="t2-page">${appBar('Ghi chú', { subtitle: PRODUCT, back: true })}<div class="t2-body">${body}</div>${formBar({ enabled: s.dirty, safe: true })}</div>`;
+  const html = `<div class="t2-page">${appBar('Ghi chú', { subtitle: PRODUCT, back: true })}<div class="t2-body">${body}</div>${formBar({ enabled: !!s.dirty, safe: true })}</div>`;
   return withToast(html, v, s.toast);
 }
 export const noteState = (k) => ({ default: { note: 'Hàng nhập từ NCC Thú y Sài Gòn.' }, empty: { note: '' }, dirty: { note: 'Hàng nhập từ NCC Thú y Sài Gòn. Khách hay hỏi tên cũ "Amoxi 500".', dirty: true } }[k]);
@@ -148,7 +148,7 @@ export function customFieldInputs(s) {
 export function customFieldsPage(s, v) {
   if (s.loading) return page(v, { title: 'Trường thông tin', body: '<div class="t2-center"><span class="t2-spin t2-spin--material"></span></div>', plainBack: true });
   const body = `<div class="t2-subscroll"><div class="t2-cfbox">${customFieldInputs(s).join('')}</div></div>`;
-  return withToast(page(v, { title: s.group, subtitle: PRODUCT, body, bottomBar: s.inactive ? '' : formBar({ enabled: s.dirty }) }), v, s.toast);
+  return withToast(page(v, { title: s.group, subtitle: PRODUCT, body, bottomBar: s.inactive ? '' : formBar({ enabled: !!s.dirty }) }), v, s.toast);
 }
 const CF = [
   { name: 'Dạng bào chế', type: 'singleSelect', required: true }, { name: 'Hàm lượng (mg)', type: 'number' },
@@ -288,7 +288,7 @@ export function basePricePage(s, v) {
   const inner = s.unit
     ? basePriceRows(s)
     : `<div class="t2-dashed"><p class="t2-body1">Cần thiết lập <b>đơn vị cơ sở</b> cho sản phẩm trước khi nhập giá cơ sở.</p>${gap(8)}<p class="t2-small">Giá cơ sở luôn gắn với đơn vị cơ sở của sản phẩm.</p></div>`;
-  const body = `<div class="t2-create"><div class="t2-subscroll">${inner}</div>${formBar({ enabled: !!s.unit && s.dirty, loading: s.saving, safe: true })}</div>`;
+  const body = `<div class="t2-create"><div class="t2-subscroll">${inner}</div>${formBar({ enabled: !!s.unit && !!s.dirty, loading: s.saving, safe: true })}</div>`;
   return withToast(page(v, { title: 'Giá cơ sở', subtitle: PRODUCT, body }), v, s.toast);
 }
 export const basePriceState = (k) => ({
@@ -382,7 +382,7 @@ function editBandMobile(s) {
 
 export function editBandPage(s, v) {
   const body = `<div class="t2-subscroll">${editBandMobile(s)}</div>`;
-  return withToast(page(v, { title: 'Khung giá bán', subtitle: PRODUCT, body, bottomBar: formBar({ enabled: s.dirty }) }), v, s.toast);
+  return withToast(page(v, { title: 'Khung giá bán', subtitle: PRODUCT, body, bottomBar: formBar({ enabled: !!s.dirty }) }), v, s.toast);
 }
 export const editBandState = (k) => ({
   store: { type: 'storeRule' }, custom: { type: 'customConfig', dirty: true }, manual: { type: 'manual', dirty: true }, overwrite: { type: 'storeRule', dirty: true },

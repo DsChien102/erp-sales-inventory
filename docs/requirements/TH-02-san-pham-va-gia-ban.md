@@ -59,7 +59,7 @@ Cửa hàng thú y bán vài trăm đến vài nghìn mã hàng: thuốc, vắc-
 | **Product Control Center (PCC)** | Màn chi tiết là nơi điều phối: mỗi thẻ có thao tác riêng, không có nút "Sửa" chung | `get_product_control_center`, route `/products/items/pcc` |
 | **Đang kinh doanh ≠ sẵn sàng bán** | Sản phẩm đang kinh doanh vẫn có thể chưa bán được vì thiếu giá | `business_status` và `is_ready_to_sell` tách riêng |
 | **Giá tự tính có nguồn gốc** | Mỗi khung giá ghi rõ được tính thế nào (nhập tay / theo cửa hàng / tỷ lệ riêng) để biết có tự cập nhật hay không | `product_unit_price_bands.source_type` |
-| **Không mất lịch sử** | Đơn vị đã dùng thì tắt chứ không xoá; sản phẩm xoá mềm, khôi phục được; mọi thay đổi quan trọng có lịch sử | `is_active`, `soft_deleted`, `product_change_history` |
+| **Không mất lịch sử** | Đơn vị đã dùng thì tắt chứ không xoá; sản phẩm xoá mềm (app không khôi phục, chốt 2026-12-06); mọi thay đổi quan trọng có lịch sử | `is_active`, `soft_deleted`, `product_change_history` |
 
 ### 1.4 Trong phạm vi
 
@@ -72,7 +72,7 @@ Cửa hàng thú y bán vài trăm đến vài nghìn mã hàng: thuốc, vắc-
 - Khung giá bán theo đơn vị với 3 cách tính: nhập thủ công, theo khung giá cửa hàng, tự động riêng theo cấu hình.
 - Khung giá cửa hàng (1 quy tắc mỗi tổ chức) và lịch sử thay đổi.
 - Nhóm và trường thông tin bổ sung: tạo, sửa, tạm tắt, sắp xếp, khởi tạo từ mẫu.
-- Ngừng kinh doanh / kinh doanh lại; xoá mềm / khôi phục.
+- Ngừng kinh doanh / kinh doanh lại; xoá mềm (bỏ khôi phục trên app, chốt 2026-12-06).
 - Cung cấp sản phẩm "bán được", đơn vị, khung giá và barcode cho TH-05 Bán hàng.
 
 ### 1.5 Ngoài phạm vi theme
@@ -157,7 +157,7 @@ Cấu hình cấp tổ chức
                               │
                               ▼
                        ┌──────────────┐
-                       │ soft_deleted │ ── Khôi phục ──▶ inactive
+                       │ soft_deleted │   (app không khôi phục — chốt 2026-12-06)
                        │    Đã xoá    │
                        └──────────────┘
 ```
@@ -166,7 +166,7 @@ Cấu hình cấp tổ chức
 |---|---|---|---|---|
 | `active` | Đang KD (thẻ readiness: "Sẵn sàng bán" / "Thiếu dữ liệu") | Có | Có | Có, nếu `is_ready_to_sell` |
 | `inactive` | Ngừng KD | Có | Có (lọc "Ngừng KD") | Không |
-| `soft_deleted` | Đã xóa | **Không** (hồ sơ, ảnh, trạng thái) | Chỉ ở bộ lọc "Đã xóa" (🔧 KI-13) | Không |
+| `soft_deleted` | Đã xóa | **Không** (hồ sơ, ảnh, trạng thái) | Không (bỏ chip "Đã xóa", chốt 2026-12-06) | Không |
 
 Enum `catalog.product_business_status` = `active`, `inactive`, `soft_deleted`; cột `deleted_at` ghi thời điểm xoá.
 
@@ -245,7 +245,7 @@ Số BR giữ ổn định giữa các bản (có khoảng trống để thêm).
 |---|---|---|
 | BR-01 | Tên nội bộ bắt buộc, không chỉ khoảng trắng | App + RPC tạo / sửa |
 | BR-02 | SKU và barcode tuỳ chọn; nếu có thì **không trùng với sản phẩm chưa xoá** trong tổ chức. Sản phẩm đã xoá mềm **không giữ mã**: mã đó dùng lại được. SKU được chuẩn hoá (trim, viết hoa) trước khi so | `check_duplicate_product_code`, `create_product`, `update_product_profile` |
-| BR-03 | Khôi phục sản phẩm bị chặn nếu SKU / barcode của nó đã thuộc một sản phẩm khác chưa xoá | `restore_product` (`duplicate sku/barcode`) |
+| BR-03 | (Chỉ RPC, app không gọi — bỏ khôi phục chốt 2026-12-06) Khôi phục sản phẩm bị chặn nếu SKU / barcode của nó đã thuộc một sản phẩm khác chưa xoá | `restore_product` (`duplicate sku/barcode`) |
 | BR-04 | Tối đa **8 ảnh**, mỗi ảnh ≤ 10 MB, định dạng JPEG / PNG / WebP; đúng 1 ảnh mặc định. 🔧 RPC lưu ảnh phải chặn quá 8 ảnh (KI-10) | App; `request_product_image_upload`; `update_product_images` |
 | BR-05 | Sản phẩm đã xoá không sửa được hồ sơ, ảnh hay trạng thái kinh doanh | RPC sửa |
 | BR-06 | Sửa hồ sơ, ảnh, trạng thái phải gửi `version`; lệch → `stale_product_version` | RPC sửa |
@@ -314,7 +314,7 @@ Số BR giữ ổn định giữa các bản (có khoảng trống để thêm).
 |---|---|
 | BR-50 | Ngừng kinh doanh: nếu có cảnh báo (còn tồn > 0) thì phải xác nhận (`product_business_status_warnings_require_acknowledgment`) |
 | BR-51 | Xoá: kiểm tra trước (`check_product_deletion_eligibility`). Còn tồn > 0 là **cảnh báo**, phải xác nhận. Đơn cũ giữ dữ liệu theo snapshot; nháp chứa sản phẩm sẽ bị chặn khi thanh toán (`PRODUCT_NOT_SELLABLE`, TH-05) |
-| BR-52 | Khôi phục đưa sản phẩm về **Ngừng KD** (`inactive`); muốn bán lại phải "Kinh doanh lại" |
+| BR-52 | (Chỉ RPC, app không gọi — bỏ khôi phục chốt 2026-12-06) Khôi phục đưa sản phẩm về **Ngừng KD** (`inactive`); muốn bán lại phải "Kinh doanh lại" |
 | BR-53 | Mọi thay đổi hồ sơ, ảnh, đơn vị, tồn, giá, khung giá, trường bổ sung, trạng thái ghi `product_change_history` (hành động, trước / sau, lý do, người, thời điểm) |
 | BR-54 | Sản phẩm đang KD rồi Ngừng KD giữ nguyên readiness; Kinh doanh lại không kiểm readiness (sản phẩm có thể đang KD nhưng "Thiếu dữ liệu") |
 
@@ -414,7 +414,7 @@ Ngoài ra có bảng outbox của module (sự kiện `catalog.product.*`); bỏ
 | EP-05 | Tồn kho cơ bản | US-05.1 Nhập tồn ban đầu; US-05.2 Điều chỉnh tồn | SP-10 |
 | EP-06 | Giá cơ sở & khung giá | US-06.1 Nhập giá cơ sở; US-06.2 Xem khung giá theo đơn vị; US-06.3 Thiết lập khung giá một đơn vị; US-06.4 Cấu hình khung giá cửa hàng; US-06.5 Xem lịch sử khung giá cửa hàng | SP-11…SP-13, SP-18…SP-20 |
 | EP-07 | Cấu hình thông tin bổ sung | US-07.1 Tạo từ mẫu mặc định; US-07.2 Tạo / sửa nhóm; US-07.3 Tạo / sửa trường; US-07.4 Sắp xếp; US-07.5 Tạm tắt nhóm / trường | SP-14…SP-17 |
-| EP-08 | Vòng đời & lịch sử | US-08.1 Ngừng kinh doanh; US-08.2 Kinh doanh lại; US-08.3 Xoá sản phẩm; US-08.4 Khôi phục; US-08.5 Xem lịch sử thay đổi | SP-04, SP-22 |
+| EP-08 | Vòng đời & lịch sử | US-08.1 Ngừng kinh doanh; US-08.2 Kinh doanh lại; US-08.3 Xoá sản phẩm; ~~US-08.4 Khôi phục~~ (bỏ chốt 2026-12-06); US-08.5 Xem lịch sử thay đổi | SP-04, SP-22 |
 
 ```text
 Danh sách (SP-01) ──"Tạo sản phẩm"──▶ Tạo có hướng dẫn (SP-03) ──lưu──▶ PCC (SP-04)
@@ -424,7 +424,7 @@ PCC ─┬─ Hồ sơ (SP-05) · Ảnh (SP-06) · Ghi chú (SP-07) · Nhóm b�
      ├─ Đơn vị (SP-09) · Tồn kho (SP-10)
      ├─ Giá cơ sở (SP-11) · Khung giá (SP-12) ─▶ Sửa khung giá (SP-13)
      ├─ Checklist (SP-21) · Lịch sử (SP-22)
-     └─ Nâng cao: Ngừng KD / Kinh doanh lại / Xoá / Khôi phục
+     └─ Nâng cao: Ngừng KD / Kinh doanh lại / Xoá
 Thêm ▸ Cài đặt sản phẩm (SP-14) ─┬─ Nhóm & trường (SP-15 → SP-16 → SP-17)
                                   └─ Khung giá cửa hàng (SP-18 → SP-19, SP-20)
 ```
@@ -545,7 +545,7 @@ Scenario: SC-02 — Tìm theo trường bổ sung
 
 **Yêu cầu chức năng**
 
-- FR-01: Thanh chip: "Tất cả", "Sẵn sàng bán", "Thiếu dữ liệu", "Ngừng KD", "Còn hàng", "Hết hàng", 🔧 "Đã xóa" (KI-13). Mỗi chip có số lượng.
+- FR-01: Thanh chip: "Tất cả", "Sẵn sàng bán", "Thiếu dữ liệu", "Ngừng KD", "Còn hàng", "Hết hàng". Mỗi chip có số lượng. Không có chip "Đã xóa" (KI-13 bỏ, chốt 2026-12-06).
 - FR-02: Ý nghĩa:
 
 | Chip | Điều kiện |
@@ -556,7 +556,6 @@ Scenario: SC-02 — Tìm theo trường bổ sung
 | Ngừng KD | `inactive` |
 | Còn hàng | Đang KD + Ngừng KD, tồn > 0 |
 | Hết hàng | Đang KD + Ngừng KD, có hồ sơ tồn và tồn = 0 (không tính "Chưa TL tồn") |
-| 🔧 Đã xóa | `soft_deleted` |
 
 - FR-03: 🔧 "Còn hàng" / "Hết hàng" lọc **ở server** và có số đếm đúng như các chip khác (KI-12).
 - FR-04: Rỗng theo bộ lọc → thông báo trống theo chip, không hiện nút tạo.
@@ -565,7 +564,7 @@ Scenario: SC-02 — Tìm theo trường bổ sung
 
 - AC-01: Số trên các chip trạng thái bằng số sản phẩm thực tế, không phụ thuộc số trang đã tải.
 - AC-02: 🔧 Có 30 sản phẩm còn hàng, mới tải trang đầu 20 dòng → chip "Còn hàng" vẫn ghi 30 và cuộn được đủ 30.
-- AC-03: 🔧 Chọn "Đã xóa" → thấy sản phẩm đã xoá, nhãn "Đã xóa"; chạm mở PCC chỉ đọc có nút "Khôi phục".
+- AC-03: Sản phẩm đã xoá không hiện ở chip nào (chốt 2026-12-06: bỏ chip "Đã xóa" và khôi phục).
 
 **Kịch bản**
 
@@ -875,7 +874,7 @@ Scenario: SC-03 — Gửi lại sau mất mạng
 
 **Yêu cầu chức năng**
 
-- FR-01: App bar: tên sản phẩm, nhãn trạng thái (Sẵn sàng bán / Thiếu dữ liệu / Ngừng KD / Đã xóa).
+- FR-01: App bar: tên sản phẩm, nhãn trạng thái (Sẵn sàng bán / Thiếu dữ liệu / Ngừng KD). Đang tải hoặc lỗi tải → **không** hiện nhãn (chốt 2026-12-06).
 - FR-02: Banner readiness khi còn blocker bắt buộc: "Cần bổ sung (N) — Bấm để xem checklist và bổ sung từng mục." → SP-21.
 - FR-03: Thẻ theo thứ tự:
 
@@ -890,9 +889,9 @@ Scenario: SC-03 — Gửi lại sau mất mạng
 | Mỗi nhóm bổ sung | "`<n>/<m>` trường đã điền", vài giá trị đầu | SP-08 |
 | Ghi chú | Nội dung / trống | SP-07 |
 | Lịch sử thay đổi | Lối vào | SP-22 |
-| Nâng cao | "Ngừng kinh doanh · Xoá sản phẩm" / "Kinh doanh lại" / "Khôi phục sản phẩm" | EP-08 |
+| Nâng cao | Đang KD: "Ngừng kinh doanh · Xoá sản phẩm"; Ngừng KD: "Kinh doanh lại · Xoá sản phẩm" | EP-08 |
 
-- FR-04: Sản phẩm **đã xoá**: mọi thẻ chỉ đọc; Nâng cao chỉ có "Khôi phục".
+- FR-04: Sản phẩm **đã xoá** không có lối vào từ app (chốt 2026-12-06: bỏ khôi phục).
 - FR-05: Thẻ cần đơn vị cơ sở (tồn, giá cơ sở, khung giá) khi chưa có đơn vị → mở màn hiện "Cần thiết lập đơn vị cơ sở cho sản phẩm trước khi …".
 
 **Quy tắc:** BR-05, 2.3.
@@ -1478,21 +1477,9 @@ Scenario: SC-01 — Xoá sản phẩm còn tồn
   And A không còn trong danh sách mặc định
 ```
 
-#### US-08.4 — Khôi phục sản phẩm
+#### ~~US-08.4 — Khôi phục sản phẩm~~
 
-**Yêu cầu chức năng**
-
-- FR-01: 🔧 Danh sách chip "Đã xóa" (KI-13) → mở PCC sản phẩm đã xoá → "Nâng cao" ▸ "Khôi phục sản phẩm".
-- FR-02: Hộp "Khôi phục sản phẩm này? — Sản phẩm "`<tên>`" sẽ được khôi phục ở trạng thái ngừng kinh doanh. Kiểm tra readiness trước khi kinh doanh lại." kèm "Readiness hiện tại".
-- FR-03: "Khôi phục" → `restore_product`, "Đang khôi phục..."; thành công "Sản phẩm đã được khôi phục.", PCC tải lại.
-- FR-04: Lỗi → "Không thể khôi phục" + lý do.
-
-**Quy tắc:** BR-03, BR-52.
-
-**Tiêu chí nghiệm thu**
-
-- AC-01: Khôi phục → Ngừng KD, `deleted_at` rỗng.
-- AC-02: SKU của nó đã được sản phẩm khác dùng → "Không thể khôi phục: SKU "`<mã>`" đã thuộc sản phẩm khác. Hãy đổi mã của sản phẩm kia trước."
+**Bỏ (chốt 2026-12-06).** App không có lối vào sản phẩm đã xoá (không có chip "Đã xóa", KI-13 bỏ), nên không có màn / hộp khôi phục. RPC `restore_product` giữ nguyên chữ ký, app không gọi. BR-03, BR-52 chỉ còn ở RPC.
 
 #### US-08.5 — Xem lịch sử thay đổi
 
@@ -1580,7 +1567,7 @@ Quy ước chung: lưu thành công → toast "Thành công" + nội dung, quay 
 | SP01-E01 | Header | "Sản phẩm", "`<N>` sản phẩm"; nút "Tạo sản phẩm" | mở SP-03 |
 | SP01-E02 | Ô tìm | "Tìm tên, SKU, barcode, thông tin bổ sung..." | US-01.2 |
 | SP01-E03 | Nút lọc | "Lọc sản phẩm"; chấm báo khi đang lọc | mở SP-02 |
-| SP01-E04 | Chip | Tất cả · Sẵn sàng bán · Thiếu dữ liệu · Ngừng KD · Còn hàng · Hết hàng · 🔧 Đã xóa | US-01.3 |
+| SP01-E04 | Chip | Tất cả · Sẵn sàng bán · Thiếu dữ liệu · Ngừng KD · Còn hàng · Hết hàng | US-01.3 |
 | SP01-E05 | Dòng sản phẩm | ảnh, tên, SKU, giá niêm yết / đơn vị cơ sở, tồn ("Chưa TL tồn" / "Hết" / số), nhãn trạng thái, trường hiển thị trên danh sách | chạm → SP-04 |
 
 ```text
@@ -1680,11 +1667,11 @@ Bước 6 mở:
 
 | Trạng thái | Khi nào | Nội dung / hành vi |
 |---|---|---|
-| P-01 Đang tải | mở | skeleton thẻ |
+| P-01 Đang tải | mở | skeleton thẻ; không nhãn trạng thái |
 | P-02 Sẵn sàng bán | không blocker bắt buộc | nhãn xanh, không banner |
 | P-03 Thiếu dữ liệu | còn blocker | banner "Cần bổ sung (N)" |
-| P-04 Ngừng KD | `inactive` | nhãn "Ngừng KD"; Nâng cao có "Kinh doanh lại" |
-| P-05 Đã xoá | `soft_deleted` | nhãn "Đã xóa"; thẻ chỉ đọc; Nâng cao chỉ "Khôi phục" |
+| P-04 Ngừng KD | `inactive` | nhãn "Ngừng KD"; dòng phụ Nâng cao "Kinh doanh lại · Xoá sản phẩm" |
+| ~~P-05 Đã xoá~~ | `soft_deleted` | bỏ — không mở được từ app (chốt 2026-12-06) |
 | P-06 Đang thực hiện vòng đời | sau xác nhận | sheet khoá nút |
 | P-07 Lỗi | lỗi tải | thông báo + thử lại |
 
@@ -1700,7 +1687,7 @@ Bước 6 mở:
 | SP04-E08 | Thẻ nhóm bổ sung | biểu tượng + tên nhóm, "`<n>/<m>` trường đã điền" | SP-08 |
 | SP04-E09 | Thẻ Ghi chú | nội dung / "Chưa có ghi chú" | SP-07 |
 | SP04-E10 | Lịch sử thay đổi | lối vào | SP-22 |
-| SP04-E11 | Nâng cao | "Ngừng kinh doanh · Xoá sản phẩm" / "Kinh doanh lại" / "Khôi phục sản phẩm" | EP-08 |
+| SP04-E11 | Nâng cao | "Ngừng kinh doanh · Xoá sản phẩm" / "Kinh doanh lại · Xoá sản phẩm" | EP-08 |
 
 ```text
 ┌──────────────────────────────────┐
@@ -2116,7 +2103,7 @@ Thông điệp dưới đây là **chuẩn**. 🔧 Hiện nhiều lỗi hiện t
 | KI-10 | Giới hạn 8 ảnh chỉ kiểm ở app | **Sửa**: `update_product_images` và `create_product` chặn > 8 (BR-04) | P5 |
 | KI-11 | Readiness không xét `business_status` | **Giữ nguyên**: "bán được" = `active` **và** `is_ready_to_sell` | — |
 | KI-12 | Chip "Còn hàng" / "Hết hàng" lọc ở client trên các trang đã tải; số đếm chỉ có khi tải hết | **Sửa**: thêm tham số lọc tồn vào `search_products` và đếm ở server (US-01.3 FR-03) | P5 |
-| KI-13 | Chip "Đã xóa" bị comment: không có đường vào sản phẩm đã xoá nên "Khôi phục" không dùng được | **Sửa**: bật lại chip (`p_business_statuses = {soft_deleted}`) | P5 |
+| KI-13 | Chip "Đã xóa" bị comment: không có đường vào sản phẩm đã xoá nên "Khôi phục" không dùng được | **Bỏ** (chốt 2026-12-06): không bật lại chip, bỏ hẳn khôi phục trên app; RPC `restore_product` giữ nguyên, app không gọi | — |
 | KI-14 | UI gọi "Giá vốn cơ sở", "Giá vốn mới", "Thiết lập giá vốn", "Xem Giá vốn" cho giá cơ sở; dễ nhầm với giá vốn của Theme 7 | **Sửa**: thống nhất "Giá cơ sở" | P5 |
 | KI-15 | Ô "Ghi chú" ở SP-11 và SP-19 không được lưu (RPC không có tham số) | **Bỏ** hai ô | P5 |
 | KI-16 | Code chết / chữ thừa ở giá: sheet "Xác nhận cảnh báo giá" (`WARNING_REQUIRE_ACK` không bao giờ phát sinh), câu "Thay đổi có áp dụng cho cửa hàng và kênh phân phối.", lỗi chính tả "khung giá của hàng" | **Bỏ / sửa** | P5 |
@@ -2177,7 +2164,7 @@ App **không có** các phần dưới đây: không màn, không nút, không t
 
 | PR | Nội dung | Mục |
 |---|---|---|
-| 5.1 | Sản phẩm cốt lõi: SP-01…SP-08, SP-21, SP-22, vòng đời; bật chip "Đã xóa"; lọc tồn ở server; RPC ảnh chặn 8; bỏ toast chết ở checklist | EP-01, EP-02, EP-03, EP-08; KI-10/12/13/18 |
+| 5.1 | Sản phẩm cốt lõi: SP-01…SP-08, SP-21, SP-22, vòng đời (không khôi phục); lọc tồn ở server; RPC ảnh chặn 8; bỏ toast chết ở checklist | EP-01, EP-02, EP-03, EP-08; KI-10/12/18 (KI-13 bỏ) |
 | 5.2 | Đơn vị: SP-09; sửa câu đơn vị cơ sở | EP-04; KI-17 |
 | 5.3 | Trường bổ sung: SP-14…SP-17, SP-02 | EP-07 |
 | 5.4 | Giá: SP-11…SP-13, SP-18…SP-20; đổi "Giá vốn cơ sở" → "Giá cơ sở"; bỏ ô ghi chú, sheet cảnh báo giá, chữ thừa | EP-06; KI-14/15/16 |
@@ -2193,7 +2180,7 @@ App **không có** các phần dưới đây: không màn, không nút, không t
 | 1 | Tạo tối thiểu (chỉ tên) rồi hoàn thiện qua checklist: đơn vị, tồn 0, giá cơ sở, khung giá cửa hàng | "Thiếu dữ liệu" → "Sẵn sàng bán"; xuất hiện trong `search_sellable_products` |
 | 2 | Tạo đầy đủ trong wizard với Tự động riêng 30% / 10% và 1 nhóm có trường bắt buộc | Khung giá đúng công thức; trường bắt buộc thiếu chặn lưu |
 | 3 | Thêm đơn vị "hộp" (10) → thiết lập khung → đổi giá cơ sở → đổi khung giá cửa hàng | Readiness đổi đúng từng bước; khung `ruleBased` tính lại 2 lần, khung `manual` không đổi; lịch sử có nguyên nhân tự động |
-| 4 | Ngừng KD sản phẩm còn tồn → Kinh doanh lại → Xoá → tạo sản phẩm mới cùng SKU → Khôi phục sản phẩm cũ | Cần xác nhận cảnh báo; SKU dùng lại được; khôi phục bị chặn vì SKU trùng |
+| 4 | Ngừng KD sản phẩm còn tồn → Kinh doanh lại → Xoá → tạo sản phẩm mới cùng SKU | Cần xác nhận cảnh báo; SKU dùng lại được |
 | 5 | Điều chỉnh tồn từ hai máy cùng lúc | Máy sau nhận `stale_stock_quantity`; biến động ghi đúng người |
 
 **SQL / RPC test**

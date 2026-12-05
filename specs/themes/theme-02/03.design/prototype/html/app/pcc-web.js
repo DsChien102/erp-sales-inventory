@@ -4,10 +4,10 @@
 // "Thông tin sản phẩm" (Hồ sơ, Ảnh, Đơn vị, nhóm thông tin bổ sung, Ghi chú), nhóm "Giá & tồn kho" (Giá cơ sở, Khung giá, Tồn kho),
 // Lịch sử thay đổi, khối Nâng cao. Chữ từng mục giữ như pcc.js. iPhone / cửa sổ hẹp giữ pccPage.
 import { icon } from '../shared/icons.js';
-import { badge, esc, input } from './ds.js';
+import { badge, button, esc, input, skeleton } from './ds.js';
 import { money, photo } from './data.js';
 import { webListPage } from './list-web.js';
-import { BLOCKER_MSG, HISTORY, ctaLabel, evaluate, historyDate, valueLine, priceBandSubtitle, profileStockText, readinessBanner, statusBadge } from './pcc.js';
+import { BLOCKER_MSG, HISTORY, ctaLabel, evaluate, historyDate, valueLine, priceBandSubtitle, profileStockText, readinessBanner, statusBadge, dangerSubtitle } from './pcc.js';
 
 /** Bề ngang ngăn chi tiết (tham số "Cột chi tiết" = Nửa khi chốt). */
 export const DETAIL_WIDTH = 560;
@@ -30,11 +30,9 @@ const group = (title, rows) => `<section class="t2d-group">${title ? `<h2>${titl
  * Mở: các hành động thành dòng 44 (icon 18 + nhãn) chữ đỏ như Flutter, kẻ mảnh giữa các dòng. Chữ giữ như dangerSection (pcc.js).
  */
 function webDanger(p, open) {
-  const deleted = p.status === 'deleted';
-  const sub = deleted ? 'Khôi phục sản phẩm' : 'Ngừng kinh doanh · Xoá sản phẩm';
+  const sub = dangerSubtitle(p);
   const item = (ic, l) => `<button type="button" class="t2dz-item">${icon(ic)}<span>${esc(l)}</span></button>`;
-  const items = deleted ? [item('rotate', 'Khôi phục')]
-    : [p.status === 'active' ? item('ban', 'Ngừng kinh doanh') : item('play', 'Kinh doanh lại'), item('trash', 'Xoá sản phẩm')];
+  const items = [p.status === 'active' ? item('ban', 'Ngừng kinh doanh') : item('play', 'Kinh doanh lại'), item('trash', 'Xoá sản phẩm')];
   return `<div class="t2dz${open ? ' is-open' : ''}"><button type="button" class="t2dz-head" aria-expanded="${!!open}"><b>Nâng cao</b><small>${esc(sub)}</small>${icon(open ? 'chevronUp' : 'chevronDown')}</button>${open ? `<div class="t2dz-body">${items.join('')}</div>` : ''}</div>`;
 }
 
@@ -42,31 +40,31 @@ function webDanger(p, open) {
 export function pccPane(o, toastHtml = '') {
   const p = o.p;
   const r = evaluate({ unit: p.unit, images: p.images, basePrice: p.basePrice, band: p.band, cfMissing: p.cfMissing });
-  const deleted = p.status === 'deleted';
   const loaded = !o.loading && !o.error;
-  const [bl, bt] = statusBadge({ deleted, ready: loaded && r.ready });
+  const st = statusBadge({ inactive: p.status === 'inactive', ready: r.ready, loaded });
   const name = o.noTitle ? '' : p.name;
   const facts = loaded
     ? `<p><span>${esc(p.band ? `Giá niêm yết: ${money(p.band.list)}` : 'Giá niêm yết: --')}</span><i>·</i><span>${esc(profileStockText(p.stock, p.unit))}</span></p>`
     : '';
-  const head = `<header class="t2d-head">${loaded ? thumb(p.img) : ''}<div class="t2d-head__t"><div class="t2d-head__name"><h1>${esc(name)}</h1>${badge(bl, { tone: bt, small: true })}</div>${facts}</div><button type="button" class="t2d-close" aria-label="Đóng">${icon('close')}</button></header>`;
+  const head = `<header class="t2d-head">${loaded ? thumb(p.img) : ''}<div class="t2d-head__t"><div class="t2d-head__name"><h1>${esc(name)}</h1>${st ? badge(st[0], { tone: st[1], small: true }) : ''}</div>${facts}</div><button type="button" class="t2d-close" aria-label="Đóng">${icon('close')}</button></header>`;
 
   let body;
-  if (o.error) body = `<div class="t2d-center"><p class="t2-centertext">${esc(o.error)}</p></div>`;
-  else if (o.loading) body = '<div class="t2d-center"><span class="t2-spin t2-spin--material"></span></div>';
+  // P-07 lỗi: thông báo + "Thử lại"; P-01 đang tải: khung xương (sửa 2026-12-06).
+  if (o.error) body = `<div class="t2d-center"><div class="t2-retry"><p class="t2-centertext">${esc(o.error)}</p>${button('Thử lại', { variant: 'secondary' })}</div></div>`;
+  else if (o.loading) body = `<div class="t2d-scroll" aria-busy="true">${[56, 168, 120, 56].map((h) => skeleton(h)).join('')}</div>`;
   else {
     const hist = p.history ? `${p.history.summary} · ${p.history.at.slice(0, 10)}` : 'Chưa có lịch sử';
     const info = [
-      row({ ic: 'clipboard', title: 'Hồ sơ sản phẩm', sub: `${p.sku ?? 'Chưa có mã SKU'} · ${p.barcode ?? 'Chưa có mã vạch'}`, disabled: deleted }),
-      row({ ic: 'camera', title: 'Ảnh sản phẩm', sub: `${p.images} ảnh`, disabled: deleted }),
-      row({ ic: 'ruler', title: 'Đơn vị đo lường', sub: p.unit || 'Thiếu đơn vị cơ sở', disabled: deleted }),
+      row({ ic: 'clipboard', title: 'Hồ sơ sản phẩm', sub: `${p.sku ?? 'Chưa có mã SKU'} · ${p.barcode ?? 'Chưa có mã vạch'}` }),
+      row({ ic: 'camera', title: 'Ảnh sản phẩm', sub: `${p.images} ảnh` }),
+      row({ ic: 'ruler', title: 'Đơn vị đo lường', sub: p.unit || 'Thiếu đơn vị cơ sở' }),
       ...p.groups.map((g) => row({ emoji: g.emoji, title: g.name, sub: `${g.filled}/${g.total} trường đã điền`, error: !!g.missing })),
       row({ ic: 'fileText', title: 'Ghi chú', sub: p.note ? 'Đã điền ghi chú' : 'Chưa có ghi chú' }),
     ];
     const price = [
-      row({ ic: 'coins', title: 'Giá cơ sở', sub: p.basePrice != null ? money(p.basePrice) : 'Thiếu Giá cơ sở định giá', disabled: deleted }),
-      row({ ic: 'tag', title: 'Khung giá', sub: priceBandSubtitle(p.band, p.unit), disabled: deleted }),
-      row({ ic: 'inventory', title: 'Tồn kho', sub: `${p.stock ?? 0}${p.unit ? ` ${p.unit}` : ''}`, action: 'Xem tồn kho', disabled: deleted }),
+      row({ ic: 'coins', title: 'Giá cơ sở', sub: p.basePrice != null ? money(p.basePrice) : 'Thiếu Giá cơ sở định giá' }),
+      row({ ic: 'tag', title: 'Khung giá', sub: priceBandSubtitle(p.band, p.unit) }),
+      row({ ic: 'inventory', title: 'Tồn kho', sub: `${p.stock ?? 0}${p.unit ? ` ${p.unit}` : ''}`, action: 'Xem tồn kho' }),
     ];
     body = `<div class="t2d-scroll"${o.scrollEnd ? ' data-scroll-end' : ''}>
       ${r.blockers.length ? readinessBanner(r.blockers.length) : ''}

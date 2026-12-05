@@ -29,6 +29,9 @@ export function stepTitles(groups) {
   ];
 }
 
+/** Đơn vị cơ sở đã chốt: có chữ và không còn đang gõ trong ô gợi ý (sửa 2026-12-06: chữ gõ dở không chảy sang bước giá). */
+export const unitSet = (s) => !!s.baseUnit.trim() && !s.unitFocus;
+
 /** hasAnyData: tên, tên TM, SKU, barcode, ảnh, ĐVT, giá cơ sở, ghi chú (không xét khung giá, trường bổ sung, ô gạt lô). */
 export function hasAnyData(s) {
   return ['name', 'tradeName', 'sku', 'barcode', 'baseUnit', 'baseCost', 'note'].some((k) => (s[k] || '').trim() !== '') || (s.images || []).length > 0;
@@ -123,7 +126,7 @@ function stepBaseUnit(s, nav = true, mobile = false) {
 
 function stepBaseCost(s, nav = true) {
   const tail = nav ? `${gap(16)}${navButtons()}` : '';
-  if (!s.baseUnit.trim()) return `${warnBox('Cần thiết lập đơn vị cơ sở ở bước trước rồi mới nhập được giá cơ sở.')}${tail}`;
+  if (!unitSet(s)) return `${warnBox('Cần thiết lập đơn vị cơ sở ở bước trước rồi mới nhập được giá cơ sở.')}${tail}`;
   return `<p class="t2-small">Nhập giá cơ sở của sản phẩm. Giá này dùng để tính gợi ý giá bán.</p>${gap(12)}
     ${guidedLabel(`Giá cơ sở (${s.baseUnit})`)}${input({ value: s.baseCost, hint: 'Nhập giá cơ sở', suffix: suffixText('đ') })}
     ${tail}`;
@@ -140,7 +143,7 @@ function calculated(base, markup, floor) {
 
 function stepPriceBands(s, nav = true, mobile = false) {
   const tail = nav ? `${gap(16)}${navButtons()}` : '';
-  if (!s.baseUnit.trim()) return `${warnBox('Cần thiết lập đơn vị cơ sở ở bước trước rồi mới nhập được khung giá bán.')}${tail}`;
+  if (!unitSet(s)) return `${warnBox('Cần thiết lập đơn vị cơ sở ở bước trước rồi mới nhập được khung giá bán.')}${tail}`;
   const base = Number(String(s.baseCost).replace(/\./g, '')) || 0;
   if (mobile) return priceBandsMobile(s, base);
   let body = '';
@@ -301,9 +304,9 @@ function sectionStatus(s) {
   return [
     s.nameError || s.skuError || s.barcodeError ? ['Cần sửa', 'error'] : s.name.trim() ? [s.name, 'done'] : ['Bắt buộc: tên nội bộ', ''],
     s.images.length ? [`${s.images.length} ảnh`, 'done'] : ['Chưa nhập', ''],
-    s.baseUnit.trim() && !s.unitFocus ? [s.baseUnit, 'done'] : ['Chưa nhập', ''],
-    !s.baseUnit.trim() ? ['Cần đơn vị cơ sở', ''] : s.baseCost ? [`${s.baseCost} đ`, 'done'] : ['Chưa nhập', ''],
-    !s.baseUnit.trim() ? ['Cần đơn vị cơ sở', ''] : s.manualError ? ['Cần sửa', 'error'] : [METHOD_LABEL[s.method], ''],
+    unitSet(s) ? [s.baseUnit, 'done'] : ['Chưa nhập', ''],
+    !unitSet(s) ? ['Cần đơn vị cơ sở', ''] : s.baseCost ? [`${s.baseCost} đ`, 'done'] : ['Chưa nhập', ''],
+    !unitSet(s) ? ['Cần đơn vị cơ sở', ''] : s.manualError ? ['Cần sửa', 'error'] : [METHOD_LABEL[s.method], ''],
     ...s.groups.map((g) => (cfErr ? ['Cần sửa', 'error'] : [`${filledCf(g)}/${g.fields.length} trường đã điền`, filledCf(g) ? 'done' : ''])),
     s.note.trim() ? ['Đã nhập', 'done'] : ['Chưa nhập', ''],
   ];

@@ -4,13 +4,13 @@
 //     product_control_center_profile_card, product_control_center_readiness_banner, product_control_center_section_card,
 //     product_control_center_identity_section, product_control_center_operational_section, product_control_center_custom_fields_section,
 //     product_control_center_meta_section, product_control_center_danger_section, product_lifecycle_bottom_sheets,
-//     product_delete_confirm_dialog, product_restore_confirm_dialog}.dart
+//     product_delete_confirm_dialog}.dart (bỏ khôi phục 2026-12-06)
 //   logic/product_readiness.dart (ProductReadinessEvaluator, assembler thẻ PCC), data/models/product_readiness.dart (câu blocker)
 //   pages/product_readiness_checklist_page.dart, widgets/product_readiness_checklist_body.dart
 //   pages/product_change_history_page.dart, widgets/{product_change_history_item, product_price_band_history_change}.dart,
 //   utils/product_change_history_formatters.dart
 import { icon } from '../shared/icons.js';
-import { appBar, badge, button, card, esc, gap, iconBox, scaffold, toast } from './ds.js';
+import { appBar, badge, button, card, esc, gap, iconBox, scaffold, skeleton, toast } from './ds.js';
 import { money, photo } from './data.js';
 
 // ---------------------------------------------------------------- hàm thuần (đối chiếu Dart)
@@ -35,11 +35,18 @@ export function evaluate(f) {
   return { ready: b.filter((c) => c !== 'missing_image').length === 0, blockers: b };
 }
 
-/** ProductControlCenterStatusBadge: đã xoá → "Đã xóa"; sẵn sàng → "Sẵn sàng bán"; còn lại (kể cả đang tải, ngừng KD) → "Thiếu dữ liệu". */
-export function statusBadge({ deleted, ready }) {
-  if (deleted) return ['Đã xóa', 'neutral'];
+/**
+ * ProductControlCenterStatusBadge (TH-02 P-01…P-04, sửa 2026-12-06): đang tải / lỗi → không có nhãn (null);
+ * ngừng KD → "Ngừng KD"; sẵn sàng → "Sẵn sàng bán"; còn lại → "Thiếu dữ liệu". Sản phẩm đã xoá không còn mở được (bỏ khôi phục 2026-12-06).
+ */
+export function statusBadge({ inactive = false, ready, loaded = true }) {
+  if (!loaded) return null;
+  if (inactive) return ['Ngừng KD', 'neutral'];
   return ready ? ['Sẵn sàng bán', 'success'] : ['Thiếu dữ liệu', 'danger'];
 }
+
+/** Dòng phụ của "Nâng cao": đang KD → "Ngừng kinh doanh · Xoá sản phẩm"; ngừng KD → "Kinh doanh lại · Xoá sản phẩm". */
+export const dangerSubtitle = (p) => (p.status === 'inactive' ? 'Kinh doanh lại · Xoá sản phẩm' : 'Ngừng kinh doanh · Xoá sản phẩm');
 
 /** _priceBandSubtitle (operational section). */
 export function priceBandSubtitle(band, unit) {
@@ -85,7 +92,6 @@ export const PCC = {
   sp5: { id: 'sp5', name: 'Men tiêu hoá Bio-Pet', img: null, images: 0, sku: null, barcode: null, unit: null, stock: 0, basePrice: null, band: null, groups: [], note: '', status: 'active', history: null },
   sp8: { id: 'sp8', name: 'Pate cho mèo vị cá ngừ 85g', img: null, images: 0, sku: 'PATE85', barcode: '8850006301234', unit: 'lon', stock: 120, basePrice: 12000, band: { list: 18000, floor: 15000, custom: true }, groups: [], note: '', status: 'active', history: { summary: 'Cập nhật khung giá', at: '2026-11-17T16:02' } },
   sp6: { id: 'sp6', name: 'Cát vệ sinh cho mèo 10L', img: 50, images: 1, sku: 'CAT10', barcode: '8936099887766', unit: 'bao', stock: 0, basePrice: 110000, band: { list: 145000, floor: 125000, rule: 'Khung giá mặc định' }, groups: [], note: '', status: 'inactive', history: { summary: 'Thay đổi trạng thái kinh doanh', at: '2026-11-10T08:30' } },
-  sp9: { id: 'sp9', name: 'Vòng cổ chống ve (mẫu cũ)', img: 120, images: 2, sku: 'VC-OLD', barcode: null, unit: 'cái', stock: 0, basePrice: 45000, band: { list: 65000, floor: 55000, rule: 'Khung giá mặc định' }, groups: [{ name: 'Thông tin dược', emoji: '💊', filled: 0, total: 4, missing: true }], cfMissing: true, note: 'Mẫu cũ, không nhập thêm.', status: 'deleted', history: { summary: 'Xóa mềm sản phẩm', at: '2026-11-08T17:45' } },
 };
 export const HISTORY = HIST;
 
@@ -109,11 +115,9 @@ export const readinessBanner = (n) => `<div class="t2-readybanner">${icon('error
 
 /** ProductControlCenterDangerSection: đầu (đệm 16, dangerBg, viền danger 30%, bo 12) + phần mở (nền surface, viền 3 cạnh) với dòng đệm 16: icon 20 + khe 16 + nhãn bodyDefault — tất cả chữ đỏ. */
 export function dangerSection(p, open) {
-  const deleted = p.status === 'deleted';
-  const sub = deleted ? 'Khôi phục sản phẩm' : 'Ngừng kinh doanh · Xoá sản phẩm';
+  const sub = dangerSubtitle(p);
   const item = (ic, l) => `<span class="t2-danger__item">${icon(ic)}<span>${esc(l)}</span></span>`;
-  const items = deleted ? item('rotate', 'Khôi phục')
-    : `${p.status === 'active' ? item('ban', 'Ngừng kinh doanh') : item('play', 'Kinh doanh lại')}<i class="t2-danger__div"></i>${item('trash', 'Xoá sản phẩm')}`;
+  const items = `${p.status === 'active' ? item('ban', 'Ngừng kinh doanh') : item('play', 'Kinh doanh lại')}<i class="t2-danger__div"></i>${item('trash', 'Xoá sản phẩm')}`;
   return `<div class="t2-danger${open ? ' is-open' : ''}"><button type="button" class="t2-danger__head">${iconBox({ ic: 'error', cls: 't2-ibox--dangerline' })}<span><b>Nâng cao</b>${gap(4)}<span>${esc(sub)}</span></span>${icon(open ? 'chevronUp' : 'chevronDown')}</button>${open ? `<div class="t2-danger__body">${items}</div>` : ''}</div>`;
 }
 
@@ -123,28 +127,27 @@ export function dangerSection(p, open) {
  * Đã xoá → dòng sửa bị mờ, không ›. "Ngừng kinh doanh" / "Xoá sản phẩm" KHÔNG hiện sẵn: nằm trong "Nâng cao" gập (viền nét đứt), mở mới thấy.
  */
 function pccMobileBody(p, r, o) {
-  const deleted = p.status === 'deleted';
   const row = (t, v, { sub = '', miss = false, lock = false } = {}) => `<li class="${lock ? 'is-lock' : ''}"><span class="t2pm-t">${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="t2pm-v${miss ? ' is-miss' : ''}">${esc(v)}</span>${lock ? '' : `<i class="t2pm-chev">${icon('chevronRight')}</i>`}</li>`;
   const group = (title, rows) => `<section class="t2pm-grp">${title ? `<h2>${esc(title)}</h2>` : ''}<ul>${rows.join('')}</ul></section>`;
   const thumb = p.img != null ? `<img src="${photo(p.img)}" alt="">` : `<span class="t2pm-noimg">${icon('image')}</span>`;
   const hero = `<div class="t2pm-hero">${thumb}<div><b>${esc(p.name)}</b><span>${esc(p.band ? `Giá niêm yết: ${money(p.band.list)}` : 'Giá niêm yết: --')}</span><small>${esc(profileStockText(p.stock, p.unit))}</small></div></div>`;
   const band = p.band ? [money(p.band.list), `Sàn ${money(p.band.floor)} · ${p.band.custom ? 'Giá riêng' : p.band.rule}`] : ['Thiếu', ''];
   const info = [
-    row('Hồ sơ sản phẩm', p.sku ?? 'Chưa có mã SKU', { miss: !p.sku, lock: deleted }),
-    row('Ảnh sản phẩm', `${p.images} ảnh`, { lock: deleted }),
-    row('Đơn vị đo lường', p.unit || 'Thiếu', { miss: !p.unit, lock: deleted }),
+    row('Hồ sơ sản phẩm', p.sku ?? 'Chưa có mã SKU', { miss: !p.sku }),
+    row('Ảnh sản phẩm', `${p.images} ảnh`),
+    row('Đơn vị đo lường', p.unit || 'Thiếu', { miss: !p.unit }),
     ...p.groups.map((g) => row(g.name, `${g.filled}/${g.total}`, { sub: g.missing ? 'Thiếu thông tin bắt buộc' : '', miss: !!g.missing })),
     row('Ghi chú', p.note ? 'Đã điền' : 'Chưa có'),
   ];
   const price = [
-    row('Giá cơ sở', p.basePrice != null ? money(p.basePrice) : 'Thiếu', { miss: p.basePrice == null, lock: deleted }),
-    row('Khung giá', band[0], { sub: band[1], miss: !p.band, lock: deleted }),
-    row('Tồn kho', `${p.stock ?? 0}${p.unit ? ` ${p.unit}` : ''}`, { lock: deleted }),
+    row('Giá cơ sở', p.basePrice != null ? money(p.basePrice) : 'Thiếu', { miss: p.basePrice == null }),
+    row('Khung giá', band[0], { sub: band[1], miss: !p.band }),
+    row('Tồn kho', `${p.stock ?? 0}${p.unit ? ` ${p.unit}` : ''}`),
   ];
   const hist = row('Lịch sử thay đổi', p.history ? `${p.history.at.slice(8, 10)}/${p.history.at.slice(5, 7)}` : 'Chưa có', { sub: p.history ? p.history.summary : '' });
-  const advSub = deleted ? 'Khôi phục sản phẩm' : 'Ngừng kinh doanh · Xoá sản phẩm';
-  const item = (ic, l) => `<button type="button" class="t2pm-advitem${ic === 'rotate' ? ' is-safe' : ''}">${icon(ic)}<span>${esc(l)}</span></button>`;
-  const items = deleted ? item('rotate', 'Khôi phục') : `${p.status === 'active' ? item('ban', 'Ngừng kinh doanh') : item('play', 'Kinh doanh lại')}${item('trash', 'Xoá sản phẩm')}`;
+  const advSub = dangerSubtitle(p);
+  const item = (ic, l) => `<button type="button" class="t2pm-advitem">${icon(ic)}<span>${esc(l)}</span></button>`;
+  const items = `${p.status === 'active' ? item('ban', 'Ngừng kinh doanh') : item('play', 'Kinh doanh lại')}${item('trash', 'Xoá sản phẩm')}`;
   const adv = `<div class="t2pm-adv${o.dangerOpen ? ' is-open' : ''}"><button type="button" class="t2pm-adv__head" aria-expanded="${!!o.dangerOpen}"><span><b>Nâng cao</b><small>${esc(advSub)}</small></span>${icon(o.dangerOpen ? 'chevronUp' : 'chevronDown')}</button>${o.dangerOpen ? `<div class="t2pm-adv__body">${items}</div>` : ''}</div>`;
   return `<div class="t2pm-scroll"${o.scrollEnd ? ' data-scroll-end' : ''}>${hero}${r.blockers.length ? `${readinessBanner(r.blockers.length)}${gap(16)}` : ''}${group('Thông tin', info)}${group('Giá & tồn kho', price)}${group('', [hist])}${adv}</div>`;
 }
@@ -157,15 +160,16 @@ function pccMobileBody(p, r, o) {
 export function pccPage(o, v, placeWidth, split) {
   const p = o.p;
   const r = evaluate({ unit: p.unit, images: p.images, basePrice: p.basePrice, band: p.band, cfMissing: p.cfMissing });
-  const deleted = p.status === 'deleted';
-  const [bl, bt] = statusBadge({ deleted, ready: !o.loading && !o.error && r.ready });
+  const st = statusBadge({ inactive: p.status === 'inactive', ready: r.ready, loaded: !o.loading && !o.error });
   const back = split ? '' : `<button type="button" class="t2-appbar__back" aria-label="Quay lại">${icon('arrowLeft')}</button>`;
-  const bar = appBar(o.noTitle ? '' : p.name, { leading: back, actions: `<span class="t2-pccbadge">${badge(bl, { tone: bt, small: true })}</span>` });
+  const bar = appBar(o.noTitle ? '' : p.name, { leading: back, actions: st ? `<span class="t2-pccbadge">${badge(st[0], { tone: st[1], small: true })}</span>` : '' });
   let body;
   if (o.error) {
-    body = `<div class="t2-center"><p class="t2-centertext">${esc(o.error)}</p></div>`;
+    // P-07: thông báo + "Thử lại" (sửa 2026-12-06).
+    body = `<div class="t2-center"><div class="t2-retry"><p class="t2-centertext">${esc(o.error)}</p>${button('Thử lại', { variant: 'secondary' })}</div></div>`;
   } else if (o.loading) {
-    body = `<div class="t2-pccscroll">${gap(48)}<div class="t2-pad32"><span class="t2-spin t2-spin--material"></span></div></div>`;
+    // P-01: khung xương thay vòng quay (sửa 2026-12-06).
+    body = `<div class="t2-pccscroll" aria-busy="true">${[96, 56, 168, 120, 56].map((h) => skeleton(h)).join(gap(12))}</div>`;
   } else if (!split) {
     body = pccMobileBody(p, r, o);
   } else {
@@ -173,12 +177,12 @@ export function pccPage(o, v, placeWidth, split) {
     const summary = card(`<div class="t2-sum">${bigThumb(p)}<span class="t2-sum__text"><span class="t2-sum__name">${esc(p.name)}</span>${gap(4)}<span>${esc(listText)}</span>${gap(4)}<small>${esc(profileStockText(p.stock, p.unit))}</small></span></div>`);
     const hist = p.history ? `${p.history.summary} · ${p.history.at.slice(0, 10)}` : 'Chưa có lịch sử';
     const cards = [
-      sectionCard({ ic: 'clipboard', title: 'Hồ sơ sản phẩm', sub: `${p.sku ?? 'Chưa có mã SKU'} · ${p.barcode ?? 'Chưa có mã vạch'}`, disabled: deleted }),
-      sectionCard({ ic: 'camera', title: 'Ảnh sản phẩm', sub: `${p.images} ảnh`, disabled: deleted }),
-      sectionCard({ ic: 'ruler', title: 'Đơn vị đo lường', sub: p.unit || 'Thiếu đơn vị cơ sở', disabled: deleted }),
-      sectionCard({ ic: 'inventory', title: 'Tồn kho', sub: `${p.stock ?? 0}${p.unit ? ` ${p.unit}` : ''}`, action: 'Xem tồn kho', disabled: deleted }),
-      sectionCard({ ic: 'coins', title: 'Giá cơ sở', sub: p.basePrice != null ? money(p.basePrice) : 'Thiếu Giá cơ sở định giá', disabled: deleted }),
-      sectionCard({ ic: 'tag', title: 'Khung giá', sub: priceBandSubtitle(p.band, p.unit), disabled: deleted }),
+      sectionCard({ ic: 'clipboard', title: 'Hồ sơ sản phẩm', sub: `${p.sku ?? 'Chưa có mã SKU'} · ${p.barcode ?? 'Chưa có mã vạch'}` }),
+      sectionCard({ ic: 'camera', title: 'Ảnh sản phẩm', sub: `${p.images} ảnh` }),
+      sectionCard({ ic: 'ruler', title: 'Đơn vị đo lường', sub: p.unit || 'Thiếu đơn vị cơ sở' }),
+      sectionCard({ ic: 'inventory', title: 'Tồn kho', sub: `${p.stock ?? 0}${p.unit ? ` ${p.unit}` : ''}`, action: 'Xem tồn kho' }),
+      sectionCard({ ic: 'coins', title: 'Giá cơ sở', sub: p.basePrice != null ? money(p.basePrice) : 'Thiếu Giá cơ sở định giá' }),
+      sectionCard({ ic: 'tag', title: 'Khung giá', sub: priceBandSubtitle(p.band, p.unit) }),
       ...p.groups.map((g) => sectionCard({ emoji: g.emoji, title: g.name, sub: `${g.filled}/${g.total} trường đã điền`, error: !!g.missing })),
       sectionCard({ ic: 'fileText', title: 'Ghi chú', sub: p.note ? 'Đã điền ghi chú' : 'Chưa có ghi chú' }),
       sectionCard({ ic: 'history', title: 'Lịch sử thay đổi', sub: hist, action: 'Xem' }),
@@ -202,7 +206,6 @@ export const LC_TEXT = {
   reactivate: 'Sản phẩm sẽ xuất hiện lại khi tạo đơn và nhập hàng.',
   delete: 'Sản phẩm sẽ được đánh dấu đã xoá và không xuất hiện trong danh sách. Đơn hàng cũ vẫn giữ nguyên dữ liệu tại thời điểm giao dịch.',
   blocked: (name) => `Sản phẩm "${name}" không thể xóa vì:`,
-  restore: (name) => `Sản phẩm "${name}" sẽ được khôi phục ở trạng thái ngừng kinh doanh. Kiểm tra readiness trước khi kinh doanh lại.`,
 };
 export { warnList };
 
@@ -228,11 +231,6 @@ export function deleteSheet(warnings = []) {
 /** Không xoá được: câu + từng lý do (icon error 16 + bodySmall đỏ, đệm dọc 4) + khe 24 + "Đóng" secondary đầy ngang. */
 export function deleteBlockedSheet(name, issues) {
   return `<div class="t2-lc">${sheetText(LC_TEXT.blocked(name))}${gap(12)}${issues.map((m) => `<span class="t2-issue">${icon('error')}<span>${esc(m)}</span></span>`).join('')}${gap(24)}${button('Đóng', { variant: 'secondary', full: true })}</div>`;
-}
-/** _RestoreContent: câu (có chữ "readiness") + [hộp "Readiness hiện tại" không icon, không gạch đầu dòng] + [lỗi bodySmall w600 đỏ] + "Huỷ" | "Khôi phục" (xanh). */
-export function restoreSheet(name, blockers, error = '') {
-  const box = blockers.length ? `${gap(16)}<div class="t2-sheetwarn"><b class="t2-sheetwarn__title">Readiness hiện tại</b>${gap(8)}${blockers.map((m) => `<span class="t2-sheetwarn__row"><span>${esc(m)}</span></span>`).join('')}</div>` : '';
-  return `<div class="t2-lc">${sheetText(LC_TEXT.restore(name))}${box}${error ? `${gap(16)}<p class="t2-sheeterr">${esc(error)}</p>` : ''}${twoButtons('Khôi phục', false)}</div>`;
 }
 
 // ---------------------------------------------------------------- SP-21 checklist
