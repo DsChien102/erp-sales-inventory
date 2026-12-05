@@ -1544,3 +1544,6 @@
 
 /* Lỗi tải + "Thử lại" (TH-02 L-07 / P-07, thêm 2026-12-06): chữ trên, nút dưới, căn giữa. */
 .t2-retry { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 24px; text-align: center; }
+/* PCC đang tải (TH-02 P-01, 2026-12-06): khối thẻ trắng có viền, vạch xám bên trong — nhìn ra trên nền canvas. */
+.t2-skelcard { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
+.t2-skelcard .t2-skel { background: var(--c45-v2-border-default); }

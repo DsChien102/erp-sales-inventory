@@ -169,7 +169,8 @@ export function pccPage(o, v, placeWidth, split) {
     body = `<div class="t2-center"><div class="t2-retry"><p class="t2-centertext">${esc(o.error)}</p>${button('Thử lại', { variant: 'secondary' })}</div></div>`;
   } else if (o.loading) {
     // P-01: khung xương thay vòng quay (sửa 2026-12-06).
-    body = `<div class="t2-pccscroll" aria-busy="true">${[96, 56, 168, 120, 56].map((h) => skeleton(h)).join(gap(12))}</div>`;
+    const blk = (rows) => `<div class="t2-skelcard">${rows.map((w) => skeleton(14, { w, radius: 4 })).join('')}</div>`;
+    body = `<div class="t2-pccscroll" aria-busy="true">${[['60%', '40%', '30%'], ['70%', '55%', '65%', '50%'], ['60%', '45%', '55%'], ['50%']].map(blk).join(gap(12))}</div>`;
   } else if (!split) {
     body = pccMobileBody(p, r, o);
   } else {

@@ -51,7 +51,7 @@ export function pccPane(o, toastHtml = '') {
   let body;
   // P-07 lỗi: thông báo + "Thử lại"; P-01 đang tải: khung xương (sửa 2026-12-06).
   if (o.error) body = `<div class="t2d-center"><div class="t2-retry"><p class="t2-centertext">${esc(o.error)}</p>${button('Thử lại', { variant: 'secondary' })}</div></div>`;
-  else if (o.loading) body = `<div class="t2d-scroll" aria-busy="true">${[56, 168, 120, 56].map((h) => skeleton(h)).join('')}</div>`;
+  else if (o.loading) body = `<div class="t2d-scroll" aria-busy="true">${[['35%', '70%', '60%', '65%', '55%'], ['35%', '60%', '70%', '50%'], ['45%']].map((rows) => `<div class="t2-skelcard">${rows.map((w) => skeleton(14, { w, radius: 4 })).join('')}</div>`).join('')}</div>`;
   else {
     const hist = p.history ? `${p.history.summary} · ${p.history.at.slice(0, 10)}` : 'Chưa có lịch sử';
     const info = [
