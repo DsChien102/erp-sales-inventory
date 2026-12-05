@@ -7,8 +7,8 @@
 import { DEVICE, renderShell } from '../shared/shell.js';
 import { SCREENS } from './cases.js';
 import { byId } from './data.js';
-import { areaPage, hubPage } from './hub.js';
-import { webAreaPage, webHubPage } from './hub-web.js';
+import { hubPage } from './hub.js';
+import { webHubPage } from './hub-web.js';
 import { webValuationPage } from './valuation-web.js';
 import { webCostResult } from './cost-result-web.js';
 import { webProgramsPage } from './programs-web.js';
@@ -36,13 +36,14 @@ import { webReportPage } from './report-web.js';
 import { webCostVersionsDialog, webStockDetail, webSupplierCompare } from './stock-detail-web.js';
 import { webPolicyPage, webThresholdSingle } from './policy-web.js';
 import { lotSheet, provenanceSheet, stockDetailPage, stockListPage } from './stock.js';
+import { mReceiptDetail, mReceiptEditor, mReceiptHeader, mReceiptLines, mReceiptResult, mReceiptReview } from './receipt-mobile.js';
 import { addProductSheet, impactSheet, leaveDialog, policyPage, singlePage, thresholdEditSheet } from './policy.js';
 import { confirmSheet, matchedSheet, scopeSheet, stocktakeCountPage, stocktakeCreatePage, stocktakeListPage, stocktakeRecountPage, stocktakeResultPage, unexpectedSheet } from './stocktake.js';
 import { costCompareSheet, costDetailSheet, costMethodSheet, costOverviewPage, costProductsSheet, costPublishSheet, costResultPage, costRunPage, costVersionsSheet } from './costing.js';
 import { movementDetailPage, periodSheet, stockCardPage, stockReportPage } from './report.js';
 import { productPickerSheet, programDetailPage, programEndSheet, programFilterSheet, programFormPage, programListPage, rebateConfirmSheet, rebateRecordPage, rebateResultPage, supplierComparePage } from './supplier.js';
 import { grossProfitPage, grossProfitSheet, supplierPurchasePage, supplierPurchaseSheet } from './profit.js';
-import { discardSheet, productSheet, receiptDetailPage, receiptEditorPage, receiptHeaderPage, receiptLinesPage, receiptListPage, receiptResultPage, receiptReviewPage, reviewLineSheet, supplierSheet, unitSheet } from './receipt.js';
+import { discardSheet, productSheet, receiptListPage, reviewLineSheet, unitSheet } from './receipt.js';
 
 /** Trạng thái ban đầu của một ca. */
 export function caseView(screen, state, device) {
@@ -63,11 +64,6 @@ export function renderView(v) {
   switch (v.screen) {
     // SCR-090 web ≥ 1024: chốt Impeccable Live 2026-12-01 (hub-web.js); iPhone giữ hub.js.
     case 'hub': page = wide ? webHubPage(v.state) : hubPage(v.state, v); break;
-    case 'area':
-      location = `/warehouse/area/${v.state.replace('-staff', '')}`;
-      // web ≥ 1024: chốt Impeccable Live 2026-12-01 (hub-web.js webAreaPage — tab khu + bảng); iPhone giữ areaPage.
-      page = wide ? webAreaPage(v.state.replace('-staff', ''), { staff: v.state.endsWith('-staff') }) : areaPage(v.state.replace('-staff', ''), v, { staff: v.state.endsWith('-staff') });
-      break;
     // SCR-001 web ≥ 1024: chốt Impeccable Live 2026-12-02 (stock-web.js, bảng đủ ngang); iPhone giữ stock.js.
     // staff: chuyển từ ca Nhân viên của Kho web (soát 2026-12-02) — web thanh tab không có Giá trị kho; iPhone như Danh sách.
     case 'stock':
@@ -112,35 +108,35 @@ export function renderView(v) {
     case 'receipt-header':
       // SCR-008 web: trang toàn màn "‹ Kho · Nhận hàng" (receipt-new-web.js, chốt Live 2026-12-02 PA2); iPhone giữ receipt.js.
       if (wide) { ({ page, overlay } = webReceiptHeaderPage(v.state)); break; }
-      if (v.state === 'supplier-sheet') { page = receiptHeaderPage('empty', v); overlay = supplierSheet(v.width); break; }
-      page = receiptHeaderPage(v.state, v);
+      // iPhone: luồng Nhận hàng "Từng bước" (receipt-mobile.js, chốt Live 2026-12-05 PA2) — chọn NCC ngay trong trang, không sheet.
+      page = mReceiptHeader(v.state);
       if (v.state === 'discard') overlay = discardSheet(v.width);
       break;
     // SCR-009 / 084 web: tờ phiếu như hoá đơn + ngăn sửa dòng (receipt-lines-web.js, chốt Live 2026-12-02 PA1); iPhone giữ receipt.js.
-    case 'receipt-lines': if (wide) { ({ page, overlay } = webReceiptLinesPage(v.state)); break; } page = receiptLinesPage(v.state, v); break;
-    case 'receipt-editor': if (wide) { ({ page, overlay } = webReceiptEditor(v.state)); break; } page = receiptEditorPage(v.state, v); break;
-    case 'receipt-sheet': if (wide) { ({ page, overlay } = webReceiptPicker(v.state)); break; } page = receiptLinesPage('several', v); overlay = v.state === 'unit' ? unitSheet(v.width) : productSheet(v.width); break;
+    case 'receipt-lines': if (wide) { ({ page, overlay } = webReceiptLinesPage(v.state)); break; } page = mReceiptLines(v.state); break;
+    case 'receipt-editor': if (wide) { ({ page, overlay } = webReceiptEditor(v.state)); break; } page = mReceiptEditor(v.state); break;
+    case 'receipt-sheet': if (wide) { ({ page, overlay } = webReceiptPicker(v.state)); break; } page = mReceiptLines('several'); overlay = v.state === 'unit' ? unitSheet(v.width) : productSheet(v.width); break;
     case 'receipt-review':
       // SCR-010 web: bước 3 "Tờ phiếu đầy đủ" (receipt-review-web.js, chốt Live 2026-12-02 PA1); web không sheet chi tiết dòng. iPhone giữ receipt.js.
       if (wide) { ({ page, overlay } = webReceiptReviewPage(v.state)); break; }
-      if (v.state === 'line-sheet') { page = receiptReviewPage('default', v); overlay = reviewLineSheet(v.width); break; }
-      page = receiptReviewPage(v.state, v);
+      if (v.state === 'line-sheet') { page = mReceiptReview('default'); overlay = reviewLineSheet(v.width); break; }
+      page = mReceiptReview(v.state);
       break;
     // SCR-012 / 011 web: không trang kết quả — tab Nhận hàng + toast + hộp "Tờ phiếu như hoá đơn" (receipt-view-web.js, chốt Live 2026-12-02 PA1); iPhone giữ receipt.js.
-    case 'receipt-result': if (wide) { ({ page, overlay } = webReceiptResult(v.state)); location = '/warehouse/receipts'; break; } page = receiptResultPage(v.state, v); break;
-    case 'receipt-detail': if (wide) { ({ page, overlay } = webReceiptDetail(v.state)); location = '/warehouse/receipts'; break; } page = receiptDetailPage(v.state, v); break;
+    case 'receipt-result': if (wide) { ({ page, overlay } = webReceiptResult(v.state)); location = '/warehouse/receipts'; break; } page = mReceiptResult(v.state); break;
+    case 'receipt-detail': if (wide) { ({ page, overlay } = webReceiptDetail(v.state)); location = '/warehouse/receipts'; break; } page = mReceiptDetail(v.state); break;
     // đợt 3 — Kiểm kê (vẽ đúng Flutter)
     // SCR-042 web ≥ 1024: tab "Kiểm kê" của trang Kho (stocktake-web.js, chốt Live 2026-12-02 lần 2 PA3 — nhóm Cần làm / Đã kết thúc, nút làm ngay); iPhone giữ stocktake.js.
     case 'stocktakes': page = wide ? webStocktakeListPage(v.state) : stocktakeListPage(v.state, v); break;
     case 'stocktake-create':
-      // SCR-043 web: trang toàn màn "‹ Kho · Kiểm kê" + thanh bước (stocktake-new-web.js, chốt Live 2026-12-02 PA1); web không sheet chọn phạm vi. iPhone giữ stocktake.js.
+      // SCR-043 web: trang toàn màn "‹ Kho · Kiểm kê" + thanh bước (stocktake-new-web.js, chốt Live 2026-12-02 PA1); web không sheet chọn phạm vi. iPhone stocktake.js mobileStocktakeCreate (chốt Live 2026-12-05 PA1).
       if (wide) { ({ page, overlay } = webStocktakeCreatePage(v.state)); break; }
       if (v.state === 'scope-sheet') { page = stocktakeCreatePage('product', v); overlay = scopeSheet(v.width); break; }
       if (v.state === 'confirm') { page = stocktakeCreatePage('all', v); overlay = confirmSheet(v.width, { title: 'Mở phiên kiểm kê?', desc: 'Phiên sẽ đếm 10 mặt hàng. Hàng vẫn bán, nhận bình thường trong lúc kiểm.', confirm: 'Mở phiên' }); break; }
       page = stocktakeCreatePage(v.state, v);
       break;
     case 'stocktake-count':
-      // SCR-044 web: bước 2 "Bảng đếm liền" (stocktake-count-web.js, chốt Live 2026-12-02 PA1); web không sheet thêm hàng thực tế. iPhone giữ stocktake.js.
+      // SCR-044 web: bước 2 "Bảng đếm liền" (stocktake-count-web.js, chốt Live 2026-12-02 PA1); web không sheet thêm hàng thực tế. iPhone stocktake.js mobileStocktakeCount (chốt Live 2026-12-05 PA1).
       if (wide) { ({ page, overlay } = webStocktakeCountPage(v.state)); break; }
       if (v.state === 'unexpected-sheet') { page = stocktakeCountPage('partial', v); overlay = unexpectedSheet(v.width); break; }
       if (v.state === 'confirm') { page = stocktakeCountPage('all-counted', v); overlay = confirmSheet(v.width, { title: 'Nộp lần đếm đầu?', desc: 'Sau khi nộp, số sổ và chênh lệch mới được hiển thị. Không sửa được lần đếm này.', confirm: 'Nộp kết quả' }); break; }
@@ -148,7 +144,7 @@ export function renderView(v) {
       page = stocktakeCountPage(v.state, v);
       break;
     case 'stocktake-recount':
-      // SCR-045 web: bước 3 "Nối tiếp bảng Đếm mù" (stocktake-recount-web.js, chốt Live 2026-12-02 PA1); web không sheet Mặt hàng khớp (lọc "Khớp"). iPhone giữ stocktake.js.
+      // SCR-045 web: bước 3 "Nối tiếp bảng Đếm mù" (stocktake-recount-web.js, chốt Live 2026-12-02 PA1); web không sheet Mặt hàng khớp (lọc "Khớp"). iPhone stocktake.js mobileStocktakeRecount (chốt Live 2026-12-05 PA3).
       if (wide) { ({ page, overlay } = webStocktakeRecountPage(v.state)); break; }
       if (v.state === 'matched-sheet') { page = stocktakeRecountPage('default', v); overlay = matchedSheet(v.width); break; }
       if (v.state === 'confirm') { page = stocktakeRecountPage('filled', v); overlay = confirmSheet(v.width, { title: 'Ghi nhận điều chỉnh?', desc: 'Kết quả đếm lại được lưu, không sửa được. Dòng còn lệch được điều chỉnh vào tồn kho theo số đếm.', confirm: 'Ghi nhận' }); break; }
@@ -177,7 +173,7 @@ export function renderView(v) {
     case 'cost-versions': {
       // Sheet mở từ thẻ Giá vốn của SCR-003: iPhone trang chi tiết (stock.js), web hộp 900 (stock-detail-web.js) — sheet đè lên.
       const host = v.state === 'empty' ? 'lots' : 'normal';
-      const sheet = costVersionsSheet(v.width, v.state, v.state === 'empty' ? 'hộp' : 'gói');
+      const sheet = costVersionsSheet(v.width, v.state, v.state === 'empty' ? 'hộp' : 'gói', byId(v.state === 'empty' ? 'nob' : 'rc'));
       location = `/warehouse/stock/${v.state === 'empty' ? 'nob' : 'rc'}`;
       // Web: hộp 640 "Bảng so sánh" (stock-detail-web.js webCostVersionsDialog, chốt Live 2026-12-02 PA1) đè lên hộp Chi tiết tồn.
       if (wide) { const d = webStockDetail(host); page = d.page; overlay = d.overlay + webCostVersionsDialog(v.state, byId(v.state === 'empty' ? 'nob' : 'rc')); break; }

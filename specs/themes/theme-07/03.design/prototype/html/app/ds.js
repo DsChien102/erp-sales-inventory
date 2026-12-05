@@ -190,6 +190,17 @@ export function appBar(title, { subtitle = '', back = false, leading = '', cente
 }
 
 /**
+ * Thanh chuyển mục iPhone (thay hàng tab của trang Kho web): dải trắng dưới app bar, viên cuộn ngang, viên đang mở nền đậm.
+ * Báo cáo: Nhập – xuất – tồn | Lãi gộp | Nhập hàng theo NCC (chỉ chủ); Giá trị kho: Giá vốn | Chương trình NCC.
+ */
+export const mobileSwitch = (items, on) => `<nav class="t7msw" role="tablist">${items.map((t, i) => `<button type="button" role="tab" aria-selected="${i === on}"${i === on ? ' class="is-on"' : ''}>${esc(t)}</button>`).join('')}</nav>`;
+/** Trang iPhone của mục có thanh chuyển, ca đang tải / lỗi / trống: app bar tên mục + ← "Quay về Kho" + thanh viên + thân (+ đáy). */
+export const mobileTabPage = (title, sw, body, { cls = '', bottom = '' } = {}) => `<div class="t7-page${cls ? ` ${cls}` : ''}">${appBar(title, { leading: `<button type="button" class="t7-appbar__back" aria-label="Quay về Kho">${icon('arrowLeft')}</button>` })}${sw}${body}${bottom}</div>`;
+export const closeBtn = () => `<button type="button" class="t7-appbar__back" aria-label="Đóng">${icon('close')}</button>`;
+export const REPORT_TABS = ['Nhập – xuất – tồn', 'Lãi gộp', 'Nhập hàng theo NCC'];
+export const VALUE_TABS = ['Giá vốn', 'Chương trình NCC'];
+
+/**
  * VPageScaffold: nền background (canvas), VAppBar hết bề ngang, thân trong cột columnMax(chỗ đặt) canh giữa.
  * fab: HTML nút nổi đặt góc dưới phải (Scaffold endFloat: lề 16) + đệm phải = gutter theo cửa sổ.
  */

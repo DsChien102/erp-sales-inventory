@@ -1,13 +1,13 @@
 // Trang xem prototype (index.html không có ?screen=): chọn màn / trạng thái ở cột trái,
 // xem trong khung iPhone / Web / cả hai, hoặc lưới mọi trạng thái của một màn.
 // Mỗi khung là iframe tới đúng URL chụp ảnh (?screen=&state=&device=), nên ảnh và trang xem luôn giống nhau.
-import { GROUPS, SCREENS, iphoneOnly } from './cases.js';
+import { GROUPS, SCREENS, iphoneOnly, webOnly } from './cases.js';
 import { render } from './main.js';
 
 const DEV = { iphone: { w: 390, h: 844, label: 'iPhone 390' }, web: { w: 1280, h: 800, label: 'Web 1280' } };
 const FLAT = SCREENS.flatMap((s) => s.states.map(([id]) => [s.id, id]));
 /** Ca hiện ở khổ đang chọn: chế độ Web ẩn ca chỉ iPhone (web đã gộp vào tab Kho); iPhone / Cả hai hiện đủ. */
-const statesFor = (s, device) => (device === 'web' ? s.states.filter(([id]) => !iphoneOnly(s.id, id)) : s.states);
+const statesFor = (s, device) => (device === 'web' ? s.states.filter(([id]) => !iphoneOnly(s.id, id)) : device === 'iphone' ? s.states.filter(([id]) => !webOnly(s.id, id)) : s.states);
 const flatFor = (device) => SCREENS.flatMap((s) => statesFor(s, device).map(([id]) => [s.id, id]));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const url = (screen, state, device) => `index.html?screen=${screen}&state=${state}&device=${device}`;
@@ -26,7 +26,7 @@ const hashOf = (v) => `#${v.screen}/${v.state}/${v.device}/${v.mode}`;
 const go = (patch) => { location.hash = hashOf({ ...readHash(), ...patch }); };
 const devicesOf = (d) => (d === 'both' ? ['iphone', 'web'] : [d]);
 /** Khung cần vẽ cho một ca: ca chỉ iPhone (web đã gộp vào tab Kho) luôn chỉ vẽ iPhone. */
-const devsFor = (v, state = v.state) => (v.device === 'both' && iphoneOnly(v.screen, state) ? ['iphone'] : devicesOf(v.device));
+const devsFor = (v, state = v.state) => (v.device === 'both' && iphoneOnly(v.screen, state) ? ['iphone'] : v.device === 'both' && webOnly(v.screen, state) ? ['web'] : devicesOf(v.device));
 
 function seg(name, value, options) {
   return `<div class="vw-seg" role="group" aria-label="${name}">${options.map(([v, label]) => `<button type="button" data-${name}="${v}" aria-pressed="${v === value}">${label}</button>`).join('')}</div>`;
@@ -42,7 +42,7 @@ function screenGroup(v, s) {
       </button>
       <ul>${statesFor(s, v.device).map(([id, label]) => `
         <li><a class="vw-item${active(v, s.id, id)}" href="${hashOf({ ...v, screen: s.id, state: id, mode: v.mode === 'grid' ? 'single' : v.mode })}">
-          <span>${esc(label)}${!s.only && iphoneOnly(s.id, id) ? ' <small class="vw-only">iPhone</small>' : ''}</span><code>${id}</code></a></li>`).join('')}
+          <span>${esc(label)}${!s.only && iphoneOnly(s.id, id) ? ' <small class="vw-only">iPhone</small>' : ''}${v.device === 'both' && webOnly(s.id, id) ? ' <small class="vw-only">Web</small>' : ''}</span><code>${id}</code></a></li>`).join('')}
       </ul>
     </section>`;
 }

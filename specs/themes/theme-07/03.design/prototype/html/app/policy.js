@@ -3,7 +3,7 @@
 //   threshold_edit_sheet, threshold_impact_sheet, near_expiry_add_sheet, stock_threshold_single_page}.dart
 // Thân bó 1024 (web), thanh đáy bó 1024. Tab "Ngưỡng tồn": web sửa tại ô (K7EditCell) + thanh đáy "Huỷ thay đổi | Lưu thay đổi (n)";
 // iPhone không có thanh đáy — bấm thẻ mở sheet sửa một sản phẩm (lưu ngay). Tab "Cận hạn": thanh đáy "Lưu thay đổi" ở cả hai khổ.
-import { adaptiveSheet, banner, bottomBarBox, button, confirmDialog, esc, filterChips, inventoryFooter, invDenied, invEmpty, invLoading, invLocked, invStale,
+import { adaptiveSheet, banner, icon, bottomBarBox, button, confirmDialog, esc, filterChips, inventoryFooter, invDenied, invEmpty, invLoading, invLocked, invStale,
   editCell, listRow, segmented, table, toast } from './ds.js';
 import { PRODUCTS, POLICY, byId, hasExpired, hasNear, stockIndicators } from './data.js';
 import { indicatorBadge, invPage } from './stock.js';
@@ -32,6 +32,25 @@ const DRAFTS = {
 const nameCell = (p, dirty) => `<div class="t7-cellname t7-cellname--dot">${dirty ? '<i class="t7-dirty" aria-label="Đã sửa"></i>' : ''}<span><b>${esc(p.name)}</b><small>${esc(p.code)}</small></span></div>`;
 const applied = (p, d) => (d ? { ...p, threshold: Number(d[0]), target: Number(d[1]) } : p);
 
+/**
+ * iPhone tab Ngưỡng tồn (chốt Impeccable Live 2026-12-05, PA1 "Thước ngưỡng" — CSS .t7thm): chip viên Tất cả n | Chưa có ngưỡng n; nhóm iOS mỗi sản phẩm:
+ * tên + nhãn chỉ báo; thước (vùng dưới ngưỡng vàng nhạt, khả dụng xanh / vàng khi ≤ ngưỡng, vạch đen = mục tiêu); "Khả dụng a · Ngưỡng t · Mục tiêu g đvt" mono.
+ * Chưa có ngưỡng → "Chưa có ngưỡng · Đặt ngưỡng". Bấm dòng mở sheet sửa (nhân viên: không ›, không "Đặt ngưỡng").
+ */
+function mobileThresholds(visible, total, unsetCount, filter, readOnly) {
+  const chip = (k, t, n) => `<button type="button" aria-pressed="${filter === k}"${filter === k ? ' class="is-on"' : ''}>${t} <b>${n}</b></button>`;
+  const chips = `<div class="t7thm-chips">${chip('all', 'Tất cả', total)}${chip('unset', 'Chưa có ngưỡng', unsetCount)}</div>`;
+  const nav = readOnly ? '' : icon('chevronRight');
+  const ruler = (p) => { const max = Math.max(p.target, p.available, 1) * 1.15; const pc = (n) => Math.min(100, n / max * 100).toFixed(1);
+    return `<div class="t7thm-rule" aria-hidden="true"><span class="t7thm-low" style="width:${pc(p.threshold)}%"></span><span class="t7thm-fill${p.available <= p.threshold ? ' is-low' : ''}" style="width:${pc(p.available)}%"></span><i style="left:${pc(p.target)}%"></i></div>`; };
+  const row = (p) => (p.threshold == null
+    ? `<li${readOnly ? '' : ' role="button"'}><div class="t7thm-t"><b>${esc(p.name)}</b><span class="t7thm-unset">Chưa có ngưỡng${readOnly ? '' : ' · <a>Đặt ngưỡng</a>'}</span></div>${nav}</li>`
+    : `<li${readOnly ? '' : ' role="button"'}><div class="t7thm-t"><div class="t7thm-l"><b>${esc(p.name)}</b>${indicatorBadge(p)}</div>${ruler(p)}<span class="t7-mono t7thm-nums">Khả dụng <b>${p.available}</b> · Ngưỡng ${p.threshold} · Mục tiêu ${p.target} ${esc(p.uom)}</span></div>${nav}</li>`);
+  const content = visible.length ? `<ul class="t7thm-group">${visible.map(row).join('')}</ul>`
+    : invEmpty({ title: 'Không còn sản phẩm nào chưa có ngưỡng', desc: 'Mọi sản phẩm đã có ngưỡng cảnh báo.', action: 'Xem tất cả', fill: false });
+  return `<div class="t7thm">${chips}${content}<p class="t7thm-note">Thay đổi chính sách không làm đổi số tồn.</p></div>`;
+}
+
 function thresholdTab(state, wide, readOnly) {
   const drafts = DRAFTS[state] || {};
   const allConfigured = state === 'unset-empty';
@@ -39,6 +58,7 @@ function thresholdTab(state, wide, readOnly) {
   const unsetCount = list.filter((p) => p.threshold == null).length;
   const filter = state === 'unset' || state === 'unset-empty' ? 'unset' : 'all';
   const visible = filter === 'all' ? list : list.filter((p) => p.threshold == null);
+  if (!wide) return mobileThresholds(visible, list.length, unsetCount, filter, readOnly);
   const chips = filterChips([['all', 'Tất cả', list.length], ['unset', 'Chưa có ngưỡng', unsetCount]], filter);
   let content;
   if (!visible.length) {
@@ -63,10 +83,27 @@ function thresholdTab(state, wide, readOnly) {
   return `${chips}<i class="t7-gap" style="height:12px"></i>${content}<i class="t7-gap" style="height:12px"></i><p class="t7-note12">Thay đổi chính sách không làm đổi số tồn.</p>`;
 }
 
+/**
+ * iPhone tab Cận hạn (chốt Impeccable Live 2026-12-05, PA1 "Nhóm iOS" — CSS .t7exm): nhóm "Mặc định cho mọi sản phẩm" — dòng Số ngày cận hạn + ô số "n ngày" bên phải;
+ * câu dưới ("Lô còn ≤ n ngày tới hạn dùng sẽ được đánh dấu cận hạn." / chưa đặt / lỗi đỏ). Nhóm "Sản phẩm có số ngày riêng n": tên, "mã · mặc định n ngày" | "x ngày" ›
+ * (bấm mở — "Dùng mặc định" nằm trong đó, không hiện sẵn), dòng cuối "+ Thêm sản phẩm". Nhân viên: ô xám, không ›, không thêm. Thanh đáy Lưu thay đổi giữ nguyên.
+ */
+function mobileExpiry(days, daysErr, overrides, readOnly) {
+  const set = !!days.trim();
+  const cap = daysErr ? `<p class="t7exm-cap is-err">${esc(daysErr)}</p>` : `<p class="t7exm-cap">${set ? `Lô còn ≤ ${esc(days)} ngày tới hạn dùng sẽ được đánh dấu cận hạn.` : 'Chưa đặt: không đánh dấu lô cận hạn.'}</p>`;
+  const def = `<h3 class="t7exm-sec">Mặc định cho mọi sản phẩm</h3><ul class="t7exm-group"><li><span class="t7exm-k">Số ngày cận hạn</span><span class="t7exm-in${daysErr ? ' is-err' : ''}${readOnly ? ' is-off' : ''}"><b class="t7-mono">${esc(days)}</b><small>ngày</small></span></li></ul>${cap}`;
+  const rows = overrides.map((o) => { const p = byId(o.id); return `<li${readOnly ? '' : ' role="button"'}><div class="t7exm-t"><b>${esc(p.name)}</b><span>${esc(p.code)}${set && !daysErr ? ` · mặc định ${esc(days)} ngày` : ''}</span></div><b class="t7-mono t7exm-v">${esc(o.days)} ngày</b>${readOnly ? '' : icon('chevronRight')}</li>`; }).join('');
+  const empty = overrides.length ? '' : '<li class="t7exm-none">Chưa có sản phẩm nào có chính sách riêng.</li>';
+  const add = readOnly ? '' : `<li role="button" class="t7exm-add">${icon('plus')}<span>Thêm sản phẩm</span></li>`;
+  const own = `<h3 class="t7exm-sec">Sản phẩm có số ngày riêng <span>${overrides.length}</span></h3>${rows || empty || add ? `<ul class="t7exm-group">${rows}${empty}${add}</ul>` : ''}`;
+  return `<div class="t7exm">${def}${own}<p class="t7exm-note">Thay đổi chính sách không làm đổi số tồn.</p></div>`;
+}
+
 function expiryTab(state, wide, readOnly) {
   const days = { 'expiry-dirty': '45', 'expiry-error': '0', 'expiry-unset': '' }[state] ?? POLICY.defaultDays;
   const overrides = state === 'expiry-empty' ? [] : POLICY.overrides;
   const daysErr = days.trim() && !(Number.isInteger(Number(days)) && Number(days) > 0) ? DAYS_ERR : '';
+  if (!wide) return mobileExpiry(days, daysErr, overrides, readOnly);
   const ovRows = overrides.map((o) => ({ p: byId(o.id), days: o.days }));
   const list = !ovRows.length
     ? '<p class="t7-note12 t7-padv8">Chưa có sản phẩm nào có chính sách riêng.</p>'
@@ -91,7 +128,7 @@ const EXPIRY_STATES = ['expiry', 'expiry-dirty', 'expiry-error', 'expiry-unset',
  */
 export function policyPage(state, v, { base } = {}) {
   const wide = v.width >= 1024;
-  const page = (body, bottom = '', toastHtml = '', center = false) => invPage({ title: 'Chính sách tồn & cận hạn', body, wide, maxW: 1024, bottom, toastHtml, center });
+  const page = (body, bottom = '', toastHtml = '', center = false) => invPage({ title: 'Chính sách tồn & cận hạn', backLabel: 'Quay về Kho', body, wide, maxW: 1024, bottom, toastHtml, center });
   if (state === 'loading') return page(invLoading(['card', 'row', 'row', 'row']));
   if (state === 'denied') return page(invDenied('xem hoặc thay đổi chính sách tồn', 'Liên hệ chủ cửa hàng nếu cần.'), '', '', true);
   if (state === 'error') return page(invEmpty({ title: 'Không thể tải chính sách', desc: 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.', action: 'Thử lại', fill: false }), '', '', true);
@@ -103,7 +140,8 @@ export function policyPage(state, v, { base } = {}) {
     s === 'conflict' ? invStale('Chính sách vừa được cập nhật', 'Tải lại giá trị hiện hành trước khi lưu thay đổi.', 'Tải lại') : '',
     s === 'save-error' ? banner('error', 'Chưa lưu được chính sách', 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.', { footer: button('Thử lại', { variant: 'secondary' }) }) : '',
   ].filter(Boolean).map((h) => `${h}<i class="t7-gap" style="height:12px"></i>`).join('');
-  const body = `${top}${segmented(['Ngưỡng tồn', 'Cận hạn'], tab)}<i class="t7-gap" style="height:12px"></i>${tab === 0 ? thresholdTab(s, wide, readOnly) : expiryTab(s, wide, readOnly)}`;
+  const seg = wide ? segmented(['Ngưỡng tồn', 'Cận hạn'], tab) : `<div class="t7thm-seg" role="tablist">${['Ngưỡng tồn', 'Cận hạn'].map((t, i) => `<button type="button" role="tab" aria-selected="${i === tab}"${i === tab ? ' class="is-on"' : ''}>${t}</button>`).join('')}</div>`;
+  const body = `${top}${seg}<i class="t7-gap" style="height:12px"></i>${tab === 0 ? thresholdTab(s, wide, readOnly) : expiryTab(s, wide, readOnly)}`;
 
   let bottom = '';
   if (!readOnly) {
@@ -121,6 +159,24 @@ export function policyPage(state, v, { base } = {}) {
 }
 
 // ---------------------------------------------------------------- sheet / hộp
+/**
+ * iPhone sheet sửa ngưỡng (chốt Impeccable Live 2026-12-05, PA1 "Thước + hai ô cạnh nhau" — CSS .t7tem): nền canvas, đầu tên SP + "mã · Khả dụng n đvt" + × tròn (thay Huỷ);
+ * thẻ thước (dưới ngưỡng vàng nhạt, chấm khả dụng có số, vạch đen mục tiêu) + chú thích; hai ô Ngưỡng cảnh báo | Mức tồn mục tiêu cạnh nhau (lỗi: ô đỏ + câu lỗi);
+ * dòng "Sau khi lưu: chỉ báo hiện tại → chỉ báo mới"; một nút Lưu (mờ khi trống / lỗi).
+ */
+function mobileThresholdSheet(p, t, g, err, blocked, preview) {
+  const tn = Number(t); const gn = Number(g);
+  const max = Math.max(gn || 0, tn || 0, p.available, 1) * 1.25; const pc = (n) => Math.min(100, n / max * 100).toFixed(1);
+  const rule = `<div class="t7tem-card"><div class="t7tem-rule" aria-hidden="true">${t.trim() ? `<span class="t7tem-low" style="width:${pc(tn)}%"></span>` : ''}<span class="t7tem-av" style="left:${pc(p.available)}%"><b class="t7-mono">${p.available}</b></span>${g.trim() && !err ? `<i class="t7tem-tg" style="left:${pc(gn)}%"></i>` : ''}</div>
+    <div class="t7tem-leg"><span><i class="is-low"></i>Dưới ngưỡng</span><span><i class="is-av"></i>Khả dụng</span><span><i class="is-tg"></i>Mục tiêu</span></div></div>`;
+  const field = (label, val, bad) => `<label><span>${label}</span><span class="t7tem-in${bad ? ' is-err' : ''}"><b class="t7-mono">${esc(val)}</b><small>${esc(p.uom)}</small></span></label>`;
+  const two = `<div class="t7tem-two">${field('Ngưỡng cảnh báo', t, false)}${field('Mức tồn mục tiêu', g, !!err)}</div>${err ? `<p class="t7tem-err">${esc(err)}</p>` : ''}`;
+  const after = preview ? `<div class="t7tem-after"><span>Sau khi lưu</span><span class="t7tem-chg">${indicatorBadge(p)}${icon('arrowRight')}<span class="${preview === 'Không có cảnh báo' ? 't7tem-ok' : 't7tem-warn'}">${esc(preview)}</span></span></div>` : '';
+  return `<div class="sh-scrim sh-scrim--sheet"><section class="t7-sheet t7tem" role="dialog" aria-modal="true" aria-label="${esc(p.name)}"><div class="sh-sheet__handle" aria-hidden="true"></div>
+    <div class="t7tem-head"><div><h2>${esc(p.name)}</h2><p>${esc(p.code)} · Khả dụng ${p.available} ${esc(p.uom)}</p></div><button type="button" class="t7tem-x" aria-label="Đóng">${icon('close')}</button></div>
+    <div class="t7tem-body">${rule}${two}${after}</div><div class="t7tem-act">${button('Lưu', { full: true, disabled: blocked })}</div></section></div>`;
+}
+
 /** ThresholdEditSheet (iPhone: bấm thẻ ở tab Ngưỡng tồn). */
 export function thresholdEditSheet(windowWidth, { id = 'amx', t = '20', g = '60' } = {}) {
   const p = byId(id);
@@ -129,6 +185,7 @@ export function thresholdEditSheet(windowWidth, { id = 'amx', t = '20', g = '60'
   const inds = stockIndicators({ available: p.available, threshold: Number(t), hasExpired: hasExpired(p), hasNearExpiry: hasNear(p) });
   const order = [['out', 'Hết hàng'], ['expired', 'Có lô hết hạn'], ['low', 'Tồn thấp'], ['nearExpiry', 'Có lô cận hạn']];
   const preview = blocked ? '' : (order.find(([k]) => inds.includes(k)) || [null, 'Không có cảnh báo'])[1];
+  if (windowWidth < 1024) return mobileThresholdSheet(p, t, g, err, blocked, preview);
   const body = `<div class="t7-pad16all">
     <p class="t7-body14">Khả dụng ${p.available} ${esc(p.uom)}</p><i class="t7-gap" style="height:12px"></i>
     <span class="t7-flabel13">Ngưỡng cảnh báo</span><i class="t7-gap" style="height:4px"></i>${editCell({ value: t, unit: p.uom, wide: windowWidth >= 1024 })}
@@ -157,9 +214,24 @@ export function impactSheet(windowWidth) {
 }
 
 /** NearExpiryAddSheet: sản phẩm theo lô chưa có chính sách riêng. */
+/** Hạn lô "dd/MM/yyyy" hoặc "MM/yyyy" → số ngày từ hôm nay 01/12/2026 (MM/yyyy tính từ mùng 1). */
+const expiryDays = (txt) => { const pp = txt.split('/').map(Number); const [d, m, y] = pp.length === 2 ? [1, pp[0], pp[1]] : pp; return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 1)) / 864e5); };
+/**
+ * iPhone sheet Thêm sản phẩm (chốt Impeccable Live 2026-12-05, PA1 "Tìm + nhóm iOS" — CSS .t7apm): nền canvas, "Thêm sản phẩm" + phụ đề + × tròn (bỏ Đóng);
+ * ô tìm "Tìm sản phẩm theo tên hoặc mã"; nhóm iOS: tên, "mã · n lô · hạn gần nhất dd/MM/yyyy" ›; câu "Chỉ hiện sản phẩm quản lý theo lô và chưa có số ngày riêng."
+ */
+function mobileAddProductSheet(options) {
+  const rows = options.map((p) => { const near = [...p.lots].sort((a, b) => expiryDays(a.expiry) - expiryDays(b.expiry))[0];
+    return `<li role="button"><div class="t7apm-t"><b>${esc(p.name)}</b><span>${esc(p.code)} · ${p.lots.length} lô${near ? ` · hạn gần nhất <span class="t7-mono">${esc(near.expiry)}</span>` : ''}</span></div>${icon('chevronRight')}</li>`; }).join('');
+  return `<div class="sh-scrim sh-scrim--sheet"><section class="t7-sheet t7apm" role="dialog" aria-modal="true" aria-label="Thêm sản phẩm"><div class="sh-sheet__handle" aria-hidden="true"></div>
+    <div class="t7apm-head"><div><h2>Thêm sản phẩm</h2><p>Chọn sản phẩm để đặt số ngày cận hạn riêng</p></div><button type="button" class="t7apm-x" aria-label="Đóng">${icon('close')}</button></div>
+    <div class="t7apm-body"><div class="t7apm-search">${icon('search')}<span>Tìm sản phẩm theo tên hoặc mã</span></div><ul class="t7apm-group">${rows}</ul>
+    <p class="t7apm-cap">Chỉ hiện sản phẩm quản lý theo lô và chưa có số ngày riêng.</p></div></section></div>`;
+}
 export function addProductSheet(windowWidth) {
   const taken = POLICY.overrides.map((o) => o.id);
   const options = PRODUCTS.filter((p) => p.lotTracked && !taken.includes(p.id));
+  if (windowWidth < 1024) return mobileAddProductSheet(options);
   const body = `<div class="t7-pad16all"><div class="t7-stack8">${options.map((p) => listRow({ title: p.name, subtitle: p.code })).join('')}</div>
     <i class="t7-gap" style="height:16px"></i><div class="t7-acts">${button('Đóng', { variant: 'secondary' })}</div></div>`;
   return adaptiveSheet(windowWidth, body, { title: 'Thêm sản phẩm' });
@@ -170,6 +242,25 @@ export const leaveDialog = (wide) => confirmDialog({ title: 'Bỏ thay đổi ch
 
 // ---------------------------------------------------------------- trang ngưỡng một sản phẩm (/warehouse/stock-policy/product/:id)
 const SINGLE = { default: ['oxy', '', ''], filled: ['oxy', '5', '20'], error: ['amx', '50', '30'], staff: ['amx', '50', '80'] };
+
+/**
+ * iPhone trang ngưỡng một SP (chốt Impeccable Live 2026-12-05, PA1 "Giống sheet sửa ngưỡng" — CSS .t7tem + .t7sgm): thẻ "Khả dụng n đvt" số lớn + chỉ báo hiện tại;
+ * thẻ thước (dưới ngưỡng vàng nhạt, chấm khả dụng, vạch mục tiêu) + chú thích; hai ô Ngưỡng cảnh báo | Mức tồn mục tiêu (trống "—" mờ; lỗi đỏ + câu lỗi; nhân viên xám);
+ * trống → câu "Nhập ngưỡng để được cảnh báo khi khả dụng xuống thấp."; có số hợp lệ → "Sau khi lưu: hiện tại → mới". Thanh đáy Lưu (nhân viên: banner chỉ xem, không thanh đáy).
+ */
+function mobileSingleBody(p, t, g, err, preview, readOnly) {
+  const tn = Number(t); const gn = Number(g);
+  const max = Math.max(gn || 0, tn || 0, p.available, 1) * (t.trim() || g.trim() ? 1.25 : 2); const pc = (n) => Math.min(100, n / max * 100).toFixed(1);
+  const top = `<div class="t7sgm-top"><div><small>Khả dụng</small><b class="t7-mono">${p.available} <span>${esc(p.uom)}</span></b></div>${indicatorBadge(p)}</div>`;
+  const rule = `<div class="t7tem-card"><div class="t7tem-rule" aria-hidden="true">${t.trim() ? `<span class="t7tem-low" style="width:${pc(tn)}%"></span>` : ''}<span class="t7tem-av" style="left:${pc(p.available)}%"><b class="t7-mono">${p.available}</b></span>${g.trim() && !err ? `<i class="t7tem-tg" style="left:${pc(gn)}%"></i>` : ''}</div>
+    <div class="t7tem-leg"><span><i class="is-low"></i>Dưới ngưỡng</span><span><i class="is-av"></i>Khả dụng</span><span><i class="is-tg"></i>Mục tiêu</span></div></div>`;
+  const field = (label, val, bad) => `<label><span>${label}</span><span class="t7tem-in${bad ? ' is-err' : ''}${readOnly ? ' is-off' : ''}${val.trim() ? '' : ' is-empty'}"><b class="t7-mono">${val.trim() ? esc(val) : '—'}</b><small>${esc(p.uom)}</small></span></label>`;
+  const two = `<div class="t7tem-two">${field('Ngưỡng cảnh báo', t, false)}${field('Mức tồn mục tiêu', g, !!err)}</div>${err ? `<p class="t7tem-err">${esc(err)}</p>` : ''}`;
+  const after = preview && !readOnly ? `<div class="t7tem-after"><span>Sau khi lưu</span><span class="t7tem-chg">${indicatorBadge(p)}${icon('arrowRight')}<span class="${preview === 'Không có cảnh báo' ? 't7tem-ok' : 't7tem-warn'}">${esc(preview)}</span></span></div>` : '';
+  const hint = !t.trim() && !g.trim() ? '<p class="t7sgm-cap">Nhập ngưỡng để được cảnh báo khi khả dụng xuống thấp.</p>' : '';
+  const lock = readOnly ? `${invLocked('Chỉ chủ cửa hàng thay đổi được chính sách.', 'Bạn có thể xem các mức hiện tại.')}<i class="t7-gap" style="height:12px"></i>` : '';
+  return `<div class="t7tem t7sgm">${lock}${top}${rule}${two}${hint}${after}<p class="t7sgm-note">Thay đổi chính sách không làm đổi số tồn.</p></div>`;
+}
 
 /** state: default | filled | error | staff | loading | denied | not-found (VAppBar showBackButton: nút ← mặc định chevronLeft). */
 export function singlePage(state, v) {
@@ -188,6 +279,10 @@ export function singlePage(state, v) {
   const inds = stockIndicators({ available: p.available, threshold: Number(t), hasExpired: hasExpired(p), hasNearExpiry: hasNear(p) });
   const order = [['out', 'Hết hàng'], ['expired', 'Có lô hết hạn'], ['low', 'Tồn thấp'], ['nearExpiry', 'Có lô cận hạn']];
   const preview = blocked ? '' : (order.find(([k]) => inds.includes(k)) || [null, 'Không có cảnh báo'])[1];
+  if (!wide) {
+    const bottom = readOnly ? '' : bottomBarBox(inventoryFooter([{ label: 'Lưu', primary: true, disabled: blocked }], false), null);
+    return invPage({ title: p.name, subtitle: 'Ngưỡng tồn', body: mobileSingleBody(p, t, g, err, preview, readOnly), wide, maxW: 560, bottom, backIcon: 'chevronLeft' });
+  }
   const body = `${readOnly ? `${invLocked('Chỉ chủ cửa hàng thay đổi được chính sách.', 'Bạn có thể xem các mức hiện tại.')}<i class="t7-gap" style="height:12px"></i>` : ''}
     <p class="t7-body14">Khả dụng ${p.available} ${esc(p.uom)}</p><i class="t7-gap" style="height:12px"></i>
     <span class="t7-flabel13">Ngưỡng cảnh báo</span><i class="t7-gap" style="height:4px"></i>${editCell({ value: t, unit: p.uom, disabled: readOnly, wide })}

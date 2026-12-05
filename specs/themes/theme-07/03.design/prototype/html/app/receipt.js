@@ -82,6 +82,7 @@ function recordTable(rows) {
 }
 /** state: loaded | supplier | search | no-result | empty | loading | error */
 export function receiptListPage(state, v) {
+  if (v.width < 1024) return mobileReceiptList(state);
   const sup = state === 'supplier' ? SUPPLIERS[0] : null;
   let rows = RECEIPTS;
   if (sup) rows = rows.filter((r) => r.supplier === sup.name);
@@ -101,6 +102,36 @@ export function receiptListPage(state, v) {
     actions: `<span class="t7rc-act">${button('Nhận hàng', { size: 'small' })}</span>`, wide1200: true,
     body: scroll(`${state === 'empty' ? `<div class="t7rc-filter">${searchBar({ hint: 'Tìm theo số phiếu, chứng từ, NCC...' })}</div><i class="t7-gap" style="height:16px"></i>` : head}${content}`), fabHtml: fab,
   });
+}
+
+/**
+ * SCR-007 iPhone (chốt Impeccable Live 2026-12-04, PA3 "Sổ nhận hàng"). App bar "Phiếu nhận hàng" (+ phụ đề "Nhà cung cấp: …" khi lọc)
+ * + nút tròn xanh "+" (Nhận hàng) — bỏ nút nổi. Dải trắng: chỉ ô tìm nền xám (người dùng bỏ bộ lọc NCC; lọc theo NCC chỉ khi mở từ hồ sơ NCC).
+ * Tên NCC rút gọn (bỏ "Công ty TNHH / CP", "Đại lý").
+ * Câu "n phiếu · mới nhất trước"; danh sách liền hết bề ngang: ô ngày (ngày mono 17 + "Th12") · NCC (tên rút gọn) / số phiếu mono / "n dòng · n lô · người nhận" · tổng mono.
+ */
+const shortSupplier = (s) => s.replace(/^Công ty (TNHH|CP) /, '').replace(/^Đại lý /, '');
+function mobileReceiptList(state) {
+  const sup = state === 'supplier' ? SUPPLIERS[0] : null;
+  let rows = RECEIPTS;
+  if (sup) rows = rows.filter((r) => r.supplier === sup.name);
+  if (state === 'search') rows = rows.filter((r) => r.no.includes('1128'));
+  if (state === 'no-result') rows = [];
+  const query = state === 'search' ? '1128' : state === 'no-result' ? 'xyz' : '';
+  const clear = query ? `<button type="button" class="t7rcm-clear" aria-label="Xóa tìm kiếm">${icon('close')}</button>` : '';
+  const tools = `<div class="t7rcm-tools"><label class="t7rcm-search">${icon('search')}<input type="search" value="${esc(query)}" placeholder="Số phiếu, chứng từ, nhà cung cấp">${clear}</label></div>`;
+  const msg = (t, extra = '') => `<div class="t7rcm-msg"><p>${esc(t)}</p>${extra}</div>`;
+  let content;
+  if (state === 'loading') content = '<div class="t7rcm-msg"><span class="t7-spin t7-spin--material"></span></div>';
+  else if (state === 'error') content = msg('Không tải được danh sách phiếu nhận.', button('Thử lại', { size: 'small' }));
+  else if (state === 'empty') content = msg('Chưa có phiếu nhận hàng nào.');
+  else if (!rows.length) content = msg('Không tìm thấy phiếu nhận phù hợp.');
+  else content = `<p class="t7rcm-cap">${rows.length} phiếu · mới nhất trước</p><ul class="t7rcm-list">${rows.map((r) => `<li role="button"><span class="t7rcm-date"><b class="t7-mono">${r.date.slice(0, 2)}</b><small>Th${+r.date.slice(3, 5)}</small></span>
+      <div class="t7rcm-txt"><b>${esc(shortSupplier(r.supplier))}</b><span class="t7-mono">${esc(r.no)}</span><span>${r.lines} dòng · ${r.lots} lô · ${esc(r.by)}</span></div>
+      <b class="t7rcm-amt t7-mono">${vnd(r.total)}</b></li>`).join('')}</ul>`;
+  const add = `<button type="button" class="t7rcm-add" aria-label="Nhận hàng">${icon('plus')}</button>`;
+  return `<div class="t7-page t7rcm">${appBar('Phiếu nhận hàng', { subtitle: sup ? `Nhà cung cấp: ${sup.name}` : '', leading: backArrow('Quay về Kho'), actions: add })}
+    ${tools}<div class="t7-scroll t7rcm-scroll">${content}</div></div>`;
 }
 
 // ---------------------------------------------------------------- SCR-008 thông tin nhận hàng

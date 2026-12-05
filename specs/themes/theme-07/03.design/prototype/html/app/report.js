@@ -4,6 +4,7 @@
 // Lãi gộp / nhập theo NCC (cùng thư mục Dart) để đợt 5; ReportPeriodBar + sheet "Chọn kỳ" export ở đây cho đợt 5 dùng lại.
 // Route /warehouse/reports/stock(/:productId), /warehouse/movements/:id trong StoreShell (web thanh bên, bó 1120), ngoài nhánh tab.
 // VPageScaffold: 055 + thẻ kho web fullWidth; 056 web contentMaxWidth 960 (tablet 640).
+import { mobileSwitch, mobileTabPage, REPORT_TABS } from './ds.js';
 import { adaptiveSheet, appBar, button, datePicker, esc, filterChips, icon, invDenied, invEmpty, invLoading,
   kvGroup, kvRow, listRow, scaffold, searchBar, table } from './ds.js';
 import { byId, formatQuantity, money, qty } from './data.js';
@@ -61,11 +62,27 @@ export function periodBar(p, { asOf = AS_OF } = {}) {
   return `<div class="t7rp-bar"><div class="t7-start">${btn}</div>${gap(8)}<p class="t7rp-note">${esc(asOf ? `${reportPeriodRange(p)} · Số liệu đến ${asOf}` : reportPeriodRange(p))}</p></div>`;
 }
 /**
+ * Sheet "Chọn kỳ" iPhone (chốt Impeccable Live 2026-12-05, PA1 "Nhóm iOS" — CSS .t7pkm; dùng chung mọi báo cáo): nền canvas, "Chọn kỳ" + phụ đề + nút × tròn.
+ * Nhóm 3 dòng Tháng này / Tháng trước (kèm khoảng ngày mono) / Tùy chọn, dòng chọn ✓ (bấm là áp, không nút). Tùy chọn → nhóm Từ ngày › · Đến ngày › + nút "Áp dụng"; ngày sai → nhóm viền đỏ + lỗi dưới.
+ */
+function mobilePeriodSheet(mode) {
+  const custom = mode === 'custom' || mode === 'custom-error';
+  const err = mode === 'custom-error';
+  const sel = custom ? 2 : mode === 'last' ? 1 : 0;
+  const pre = [['Tháng này', reportPeriodRange(THIS_MONTH)], ['Tháng trước', reportPeriodRange(LAST_MONTH)], ['Tùy chọn', '']];
+  const rows = pre.map(([t, r], i) => `<li role="radio" aria-checked="${i === sel}"><div><b>${t}</b>${r ? `<small class="t7-mono">${esc(r)}</small>` : ''}</div>${i === sel ? `<span class="t7pkm-ck">${icon('check')}</span>` : ''}</li>`).join('');
+  const dates = custom ? `<ul class="t7pkm-group t7pkm-dates${err ? ' is-invalid' : ''}"><li role="button"><span>Từ ngày</span><b class="t7-mono">${err ? '20/11/2026' : '01/11/2026'}</b>${icon('chevronRight')}</li><li role="button"><span>Đến ngày</span><b class="t7-mono${err ? ' is-err' : ''}">${err ? '10/11/2026' : '15/11/2026'}</b>${icon('chevronRight')}</li></ul>${err ? '<p class="t7pkm-err">Ngày bắt đầu phải trước ngày kết thúc</p>' : ''}` : '';
+  return `<div class="sh-scrim sh-scrim--sheet"><section class="t7-sheet t7pkm" role="dialog" aria-modal="true" aria-label="Chọn kỳ"><div class="sh-sheet__handle" aria-hidden="true"></div>
+    <div class="t7pkm-head"><div><h2>Chọn kỳ</h2><p>Báo cáo tính theo khoảng ngày này</p></div><button type="button" class="t7pkm-x" aria-label="Đóng">${icon('close')}</button></div>
+    <div class="t7pkm-body"><ul class="t7pkm-group">${rows}</ul>${dates}</div>${custom ? `<div class="t7pkm-act">${button('Áp dụng', { full: true })}</div>` : ''}</section></div>`;
+}
+/**
  * Sheet "Chọn kỳ": K7FilterChips Tháng này | Tháng trước | Tùy chọn; Tùy chọn → hai VDatePicker (khe 8) + lỗi; Quay lại (| Áp dụng).
  * Thân sheet KHÔNG có đệm 16 như các sheet khác (Column trần trong report_period_sheet.dart) — vẽ đúng như vậy.
  * mode: this | last | custom | custom-error
  */
 export function periodSheet(w, mode = 'this') {
+  if (w < 1024) return mobilePeriodSheet(mode);
   const custom = mode === 'custom' || mode === 'custom-error';
   const err = mode === 'custom-error' ? 'Ngày bắt đầu phải trước ngày kết thúc' : '';
   const chips = filterChips([['THIS', 'Tháng này'], ['LAST', 'Tháng trước'], ['CUSTOM', 'Tùy chọn']], custom ? 'CUSTOM' : mode === 'last' ? 'LAST' : 'THIS');
@@ -90,6 +107,30 @@ export function stockReportRows(month) {
 }
 
 // ---------------------------------------------------------------- SCR-055 Báo cáo nhập – xuất – tồn
+/**
+ * iPhone (chốt Impeccable Live 2026-12-05, PA1 "Dải số + nhóm iOS" — CSS .t7nxm): app bar "Nhập – xuất – tồn"; dải trắng trên: nút kỳ viên "📅 Tháng 12/2026 ▾" + "khoảng ngày · đến hh:mm" cùng dòng, ô tìm.
+ * Dải 3 ô Sản phẩm · Có biến động · Giá trị cuối kỳ (nhân viên: bỏ ô giá trị); nhóm trắng mỗi sản phẩm: tên, "Đầu a +nhập −xuất" mono (nhập xanh, xuất đỏ, 0 mờ),
+ * phải tồn cuối + đvt và giá trị cuối kỳ (nhân viên: không giá trị), ›. Câu "Không cộng các số lượng khác đơn vị thành một tổng giả."
+ */
+function mobileStockReport(state, month, p) {
+  const masked = state === 'staff';
+  const rows = state === 'search-empty' || state === 'empty' ? [] : stockReportRows(month);
+  const moved = rows.filter((r) => r.in || r.out).length;
+  const total = rows.reduce((t, r) => t + (r.value || 0), 0);
+  const period = `<button type="button" class="t7nxm-period">${icon('calendar')}<span>${esc(reportPeriodLabel(p))}</span>${icon('chevronDown')}</button>`;
+  const asof = `<span class="t7nxm-asof">${esc(reportPeriodRange(p))} · đến ${AS_OF.split(' · ')[1]}</span>`;
+  const search = state === 'empty' ? '' : `<div class="t7nxm-search">${icon('search')}${state === 'search-empty' ? '<span class="is-val">Bravecto</span><button type="button" aria-label="Xoá">' + icon('close') + '</button>' : '<span>Tìm sản phẩm</span>'}</div>`;
+  const io = (r) => `<span class="t7nxm-io"><span>Đầu ${formatQuantity(r.opening)}</span><span class="${r.in ? 'is-in' : 'is-zero'}">+${formatQuantity(r.in)}</span><span class="${r.out ? 'is-out' : 'is-zero'}">−${formatQuantity(r.out)}</span></span>`;
+  let content;
+  if (!rows.length) content = `<div class="t7nxm-empty">${invEmpty({ title: 'Không có biến động trong kỳ', desc: 'Đổi khoảng ngày hoặc sản phẩm để xem dữ liệu khác.', action: state === 'search-empty' ? 'Xem tất cả' : 'Xem tháng trước', fill: false })}</div>`;
+  else {
+    const strip = `<dl class="t7nxm-strip${masked ? ' is-masked' : ''}"><div><dt>Sản phẩm</dt><dd class="t7-mono">${rows.length}</dd></div><div><dt>Có biến động</dt><dd class="t7-mono">${moved}</dd></div>${masked ? '' : `<div><dt>Giá trị cuối kỳ</dt><dd class="t7-mono">${money(total)}</dd></div>`}</dl>`;
+    const list = `<ul class="t7nxm-group">${rows.map((r) => `<li role="button"><div class="t7nxm-t"><b>${esc(r.name)}</b>${io(r)}</div><div class="t7nxm-r"><b class="t7-mono">${formatQuantity(r.closing)} <small>${esc(r.uom)}</small></b>${masked || r.value == null ? '' : `<small class="t7-mono">${money(r.value)}</small>`}</div>${icon('chevronRight')}</li>`).join('')}</ul>`;
+    content = `${strip}${list}<p class="t7nxm-foot">Không cộng các số lượng khác đơn vị thành một tổng giả.</p>`;
+  }
+  const back = `<button type="button" class="t7-appbar__back" aria-label="Quay về Kho">${icon('arrowLeft')}</button>`;
+  return `<div class="t7-page t7nxm">${appBar(masked ? 'Nhập – xuất – tồn' : 'Báo cáo', { leading: back })}${masked ? '' : mobileSwitch(REPORT_TABS, 0)}<div class="t7nxm-top"><div class="t7nxm-prow">${period}${asof}</div>${search}</div><div class="t7-scroll t7nxm-scroll">${content}</div></div>`;
+}
 /** state: this-month | last-month | staff | search-empty | empty | loading | error | denied (+ sheet Chọn kỳ ở main.js) */
 export function stockReportPage(state, v) {
   const wide = v.width >= 1024;
@@ -97,6 +138,8 @@ export function stockReportPage(state, v) {
   if (state === 'denied') return page(v, { ...base, body: center(invDenied('xem báo cáo tồn', 'Liên hệ chủ cửa hàng để được cấp quyền xem Kho.')) });
   const month = state === 'last-month' ? 'last' : 'this';
   const p = month === 'last' ? LAST_MONTH : THIS_MONTH;
+  if (!wide && ['this-month', 'last-month', 'staff', 'search-empty', 'empty'].includes(state)) return mobileStockReport(state, month, p);
+  if (!wide) return mobileTabPage('Báo cáo', mobileSwitch(REPORT_TABS, 0), state === 'loading' ? scroll(invLoading(['search', 'row', 'row', 'row'])) : center(invEmpty({ title: 'Không tải được báo cáo nhập – xuất – tồn.', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })));
   const bar = periodBar(p, { asOf: state === 'loading' ? null : AS_OF });
   let content;
   if (state === 'loading') content = invLoading(['search', 'row', 'row', 'row']);
@@ -151,6 +194,32 @@ export function stockCard(id, lot = null) {
 }
 const cardTitle = (r) => movementLabel(r.kind, r.intent, r.reason);
 
+/**
+ * iPhone (chốt Impeccable Live 2026-12-05, PA1 "Nhóm iOS" — CSS .t7skm): dải trắng trên — nút kỳ viên + "khoảng ngày · đến 01/12" cùng dòng, chip lô (có số tồn) hoặc câu
+ * "Sản phẩm không quản lý theo lô."; thẻ 4 ô Đầu kỳ · Nhập +(xanh) · Xuất −(đỏ) · Cuối kỳ + dòng Giá trị cuối kỳ (nhân viên/không biến động: bỏ);
+ * nhóm trắng: Tồn đầu kỳ, mỗi biến động (diễn giải; "dd/MM · chứng từ"; "Lô · người"; phải ±sl màu + "Tồn n" ›), Tồn cuối kỳ.
+ */
+function mobileStockCard(state, id, p, subtitle) {
+  const lot = state === 'lot-filter' ? 'DH2507' : null;
+  const c = stockCard(id, lot);
+  if (state === 'empty') Object.assign(c, { in: 0, out: 0, closing: c.opening, rows: [] });
+  const tracked = p.lotTracked; const lots = CARD_LINES[id].lots;
+  const period = `<button type="button" class="t7skm-period">${icon('calendar')}<span>${esc(reportPeriodLabel(LAST_MONTH))}</span>${icon('chevronDown')}</button>`;
+  const asof = `<span class="t7skm-asof">${esc(reportPeriodRange(LAST_MONTH))} · đến ${AS_OF.slice(0, 5)}</span>`;
+  const chips = tracked ? `<div class="t7skm-chips">${[['ALL', 'Tất cả lô', lots.reduce((t, l) => t + l[2], 0)], ...lots.map(([k, , n]) => [k, `Lô ${k}`, n])].map(([k, t, n]) => `<button type="button" aria-pressed="${(lot || 'ALL') === k}"${(lot || 'ALL') === k ? ' class="is-on"' : ''}>${esc(t)} <b>${formatQuantity(n)}</b></button>`).join('')}</div>`
+    : '<p class="t7skm-nolot">Sản phẩm không quản lý theo lô.</p>';
+  const showVal = state !== 'staff' && state !== 'empty';
+  const cell = (k, val, cls = '', pre = '') => `<div><dt>${k}</dt><dd class="t7-mono${val ? cls : ''}">${val ? pre : ''}${formatQuantity(val)}</dd></div>`;
+  const strip = `<dl class="t7skm-strip${showVal ? '' : ' is-solo'}">${cell('Đầu kỳ', c.opening)}${cell('Nhập', c.in, ' is-in', '+')}${cell('Xuất', c.out, ' is-out', '−')}${cell('Cuối kỳ', c.closing)}</dl>`;
+  const value = showVal ? `<p class="t7skm-val"><span>Giá trị cuối kỳ</span><b class="t7-mono">${money(lot ? 70 * 185000 : CARD_LINES[id].value)}</b></p>` : '';
+  const edge = (t, n) => `<li class="t7skm-edge"><span>${t}</span><b class="t7-mono">${esc(qty(n, p.uom))}</b></li>`;
+  const row = (r) => `<li role="button"><div class="t7skm-t"><b>${esc(cardTitle(r))}</b><span><span class="t7-mono">${r.date.slice(0, 5)}</span> · ${esc(r.doc)}</span><span>${esc([tracked && r.lotCode ? `Lô ${r.lotCode}` : '', r.actor].filter(Boolean).join(' · '))}</span></div>
+    <div class="t7skm-n"><b class="t7-mono ${r.delta > 0 ? 'is-in' : 'is-out'}">${signedQty(r.delta)}</b><small class="t7-mono">Tồn ${formatQuantity(r.balance)}</small></div>${icon('chevronRight')}</li>`;
+  const list = c.rows.length ? `<ul class="t7skm-group">${edge('Tồn đầu kỳ', c.opening)}${c.rows.map(row).join('')}${edge('Tồn cuối kỳ', c.closing)}</ul>`
+    : `<div class="t7skm-empty">${invEmpty({ title: 'Không có biến động trong kỳ', desc: 'Đổi khoảng ngày hoặc sản phẩm để xem dữ liệu khác.', action: lot ? 'Xem tất cả' : 'Xem tháng trước', fill: false })}</div>`;
+  return `<div class="t7-page t7skm">${appBar('Thẻ kho', { subtitle, leading: back() })}<div class="t7skm-top"><div class="t7skm-prow">${period}${asof}</div>${chips}</div>
+    <div class="t7-scroll t7skm-scroll">${strip}${value}${list}</div></div>`;
+}
 /** state: lots | lot-filter | no-lot | staff | empty | loading | error | denied (+ sheet Chọn kỳ ở main.js) */
 export function stockCardPage(state, v) {
   const wide = v.width >= 1024;
@@ -159,6 +228,7 @@ export function stockCardPage(state, v) {
   const subtitle = state === 'loading' || state === 'error' || state === 'denied' ? '' : `${p.name} · ${p.code} · ${p.uom}`;
   const base = { title: 'Thẻ kho', subtitle };
   if (state === 'denied') return page(v, { ...base, body: center(invDenied('xem thẻ kho', 'Liên hệ chủ cửa hàng để được cấp quyền xem Kho.')) });
+  if (!wide && ['lots', 'lot-filter', 'no-lot', 'staff', 'empty'].includes(state)) return mobileStockCard(state, id, p, subtitle);
   const bar = periodBar(LAST_MONTH, { asOf: state === 'loading' ? null : AS_OF });
   let content;
   if (state === 'loading') content = invLoading(['search', 'card', 'row', 'row']);
@@ -197,6 +267,25 @@ export const MOVES = {
   count: { id: 'tylo', lot: 'TY2408', kind: 'COUNT_LOSS', intent: 'STOCKTAKE', reason: 'EXPIRED', doc: 'KK-261201-02', delta: -11, before: 11, date: '01/12/2026', at: '01/12/2026 · 08:30', actor: BAO, value: -11 * 74000 },
   staff: { id: 'amx', lot: null, kind: 'SALE', intent: 'SALE', doc: 'DH-261121-0040', delta: -9, before: 39, date: '21/11/2026', at: '21/11/2026 · 17:48', actor: HA, value: null },
 };
+/**
+ * iPhone (chốt Impeccable Live 2026-12-05, PA2 "Thanh tồn" — CSS .t7mvm): app bar "Chi tiết biến động"; thẻ đầu diễn giải + chứng từ | ±sl đvt (đỏ giảm / xanh tăng);
+ * thanh tồn — phần giữ nguyên đặc, phần đổi kẻ sọc (đỏ giảm / xanh tăng) + "Trước n · Sau n đvt"; nhóm iOS Sản phẩm · Lô (không lô: bỏ) · Ngày nghiệp vụ · Ghi nhận ·
+ * Người thực hiện · Tác động giá trị (nhân viên: bỏ); dòng bấm "Mở phiếu gốc" + "chứng từ · đã hoàn tất" ›. Không thanh đáy.
+ */
+function mobileMovement(m, p) {
+  const after = m.before + m.delta;
+  const max = Math.max(m.before, after) || 1;
+  const keep = Math.round((Math.min(m.before, after) / max) * 100);
+  const dir = m.delta < 0 ? 'is-out' : 'is-in';
+  const rows = [['Sản phẩm', esc(p.name), false], ...(p.lotTracked && m.lot ? [['Lô', m.lot, true]] : []), ['Ngày nghiệp vụ', m.date, true], ['Ghi nhận', m.at, true], ['Người thực hiện', esc(m.actor), false],
+    ...(m.value == null ? [] : [['Tác động giá trị', signedMoney(m.value), true]])];
+  const card = `<div class="t7mvm-card"><div class="t7mvm-ch"><div><b>${esc(movementLabel(m.kind, m.intent, m.reason))}</b><span class="t7-mono">${esc(m.doc)}</span></div><b class="t7-mono ${dir}">${signedQty(m.delta)} ${esc(p.uom)}</b></div>
+    <div class="t7mvm-meter ${dir}" role="img" aria-label="Tồn từ ${m.before} thành ${after} ${esc(p.uom)}"><span style="width:${keep}%"></span><i style="width:${100 - keep}%"></i></div>
+    <div class="t7mvm-mk"><span>Trước <b class="t7-mono">${formatQuantity(m.before)}</b></span><span>Sau <b class="t7-mono">${esc(qty(after, p.uom))}</b></span></div></div>`;
+  const group = `<dl class="t7mvm-group">${rows.map(([k, val, mono]) => `<div><dt>${k}</dt><dd${mono ? ' class="t7-mono"' : ''}>${val}</dd></div>`).join('')}</dl>`;
+  const link = `<ul class="t7mvm-link"><li role="button">${icon('box')}<div><b>Mở phiếu gốc</b><span class="t7-mono">${esc(m.doc)} · đã hoàn tất</span></div>${icon('chevronRight')}</li></ul>`;
+  return `<div class="t7-page t7mvm">${appBar('Chi tiết biến động', { leading: back() })}<div class="t7-scroll t7mvm-scroll">${card}${group}${link}</div></div>`;
+}
 /** state: sale | count | receipt | staff | loading | error | denied */
 export function movementDetailPage(state, v) {
   const wide = v.width >= 1024;
@@ -206,6 +295,7 @@ export function movementDetailPage(state, v) {
   if (state === 'error') return page(v, { ...opts, title: 'Chi tiết biến động', body: center(invEmpty({ title: 'Không tải được chi tiết biến động.', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
   const m = MOVES[state] || MOVES.sale;
   const p = byId(m.id);
+  if (!wide) return mobileMovement(m, p);
   const after = m.before + m.delta;
   const label = movementLabel(m.kind, m.intent, m.reason);
   const quantity = kvTitled('Số lượng', [kvRow('Trước', qty(m.before, p.uom), { mono: true }), kvRow('Biến động', m.delta === 0 ? `0 ${p.uom}` : `${signedQty(m.delta)} ${p.uom}`, { mono: true }), kvRow('Sau', qty(after, p.uom), { mono: true }),

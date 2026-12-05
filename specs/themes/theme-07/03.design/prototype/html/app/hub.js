@@ -3,7 +3,7 @@
 // Route /warehouse và /warehouse/area/:id nằm trong nhánh "Thêm" của ErpTabScaffold → iPhone có thanh dưới, web có thanh bên.
 // VPageScaffold: thân trong cột 720 (web) canh giữa; web không có nút ← (leading null, showBackButton false).
 import { appBar, banner, button, esc, icon, invEmpty, invLoading, listRow, quickAction, scaffold, searchBar, section } from './ds.js';
-import { HUB, hubProblems } from './data.js';
+import { HUB, PRODUCTS, hubProblems } from './data.js';
 
 export const AREAS = [
   { id: 'inventory', title: 'Tồn kho', subtitle: 'Số lượng, khả dụng, lô và tình trạng hàng', icon: 'warehouse' },
@@ -61,6 +61,7 @@ function hubBody(state, wide) {
   const areas = AREAS.filter((a) => isOwner || !a.ownerOnly);
   const management = section('Quản lý kho', `<div class="t7-stack12">${areas.map((a) => listRow({ title: a.title, subtitle: a.subtitle, lead: a.icon, bare: true, asCard: true })).join('')}</div>`);
 
+  if (!wide) return mobileHubBody(activated, isOwner, bannerHtml);
   if (wide) {
     return `<div class="t7-scroll t7-pad16"><div class="t7-stack16">${search}${quick}
       <div class="t7-hubcols"><div class="t7-stack16">${bannerHtml}${attention}</div><div class="t7-stack16">${management}</div></div></div></div>`;
@@ -68,26 +69,37 @@ function hubBody(state, wide) {
   return `<div class="t7-scroll t7-pad16"><div class="t7-stack16">${search}${bannerHtml}${quick}${attention}${management}</div></div>`;
 }
 
+/**
+ * iPhone Home Kho (chốt Impeccable Live 2026-12-05, PA3 "Lưới 2 cột" theo đúng web — CSS .t7hbm): bỏ nhóm "Cần chú ý" và 3 nút nhanh như web;
+ * ô tìm "Tên, mã sản phẩm hoặc mã vạch"; lưới 2 cột 6 thẻ khu đặt tên + icon như tab web (Tồn kho, Nhận hàng, Kiểm kê, Giá trị kho, Báo cáo, Chính sách tồn);
+ * số vàng ở góc như số trên tab web (Tồn kho = SP cần chú ý, Kiểm kê = phiên dở, Giá trị kho = chương trình đạt mốc + lần tính chờ công bố; "Kỳ chưa chốt" không đếm);
+ * dòng tình trạng dưới tên. Nhân viên: bỏ Giá trị kho, Báo cáo bỏ mục chỉ chủ. Kho chưa có hàng: banner + không số.
+ */
+function mobileHubBody(activated, isOwner, bannerHtml) {
+  const prob = activated ? hubProblems() : null;
+  const valN = (HUB.programsReached ? 1 : 0) + (HUB.costRunsPending ? 1 : 0);
+  const tiles = [
+    { t: 'Tồn kho', ic: 'warehouse', n: prob ? prob.count : 0, s: activated ? `${PRODUCTS.length} sản phẩm${prob ? ` · ${prob.count} cần chú ý` : ''}` : 'Chưa có hàng trong kho' },
+    { t: 'Nhận hàng', ic: 'cloudUpload', n: 0, s: 'Nhận hàng theo chứng từ nhà cung cấp' },
+    { t: 'Kiểm kê', ic: 'listCheck', n: activated ? HUB.openStocktakes : 0, s: activated && HUB.openStocktakes ? `${HUB.openStocktakes} phiên đang dở` : 'Đếm, rà soát và xử lý chênh lệch' },
+    isOwner && { t: 'Giá trị kho', ic: 'coins', n: activated ? valN : 0, s: activated && valN ? `${HUB.programsReached} chương trình đạt mốc · ${HUB.costRunsPending} lần tính chờ công bố` : 'Giá nhập, chi phí mua và giá vốn' },
+    { t: 'Báo cáo', ic: 'history', n: 0, s: isOwner ? 'Thẻ kho, biến động, lãi gộp, nhập hàng theo NCC' : 'Thẻ kho và biến động' },
+    { t: 'Chính sách tồn', ic: 'shield', n: 0, s: 'Ngưỡng tồn và số ngày cận hạn' },
+  ].filter(Boolean);
+  const grid = `<div class="t7hbm-grid">${tiles.map((x) => `<button type="button"><div class="t7hbm-top"><span class="t7hbm-ic">${icon(x.ic)}</span>${x.n ? `<b class="t7-mono">${x.n}</b>` : ''}</div><b>${esc(x.t)}</b><span>${esc(x.s)}</span></button>`).join('')}</div>`;
+  const search = `<div class="t7hbm-search">${icon('search')}<span>Tên, mã sản phẩm hoặc mã vạch</span></div>`;
+  return `<div class="t7-scroll t7hbm">${search}${bannerHtml ? `<div class="t7hbm-banner">${bannerHtml}</div>` : ''}${grid}</div>`;
+}
+const mobileHubSub = (state) => (state === 'not-activated' ? 'Kho chính · Chưa có biến động' : `Kho chính · ${PRODUCTS.length} sản phẩm · Dữ liệu đến 09:41, 01/12/2026`);
+
 /** SCR-090. state: loaded | not-activated | staff | loading | error */
 export function hubPage(state, v) {
   const wide = v.width >= 1024;
   return scaffold({
-    appbar: appBar('Kho', { leading: wide ? '' : backBtn() }),
+    appbar: appBar('Kho', wide ? { leading: '' } : { leading: backBtn(), subtitle: ['loading', 'error'].includes(state) ? '' : mobileHubSub(state) }),
     body: hubBody(state, wide),
     placeWidth: wide ? Math.min(1120, v.width - 84) : v.width,
     windowWidth: v.width,
   });
 }
 
-/** SCR-091…096. area: id khu; staff → lọc mục ownerOnly. */
-export function areaPage(areaId, v, { staff = false } = {}) {
-  const area = AREAS.find((a) => a.id === areaId);
-  const entries = ENTRIES[areaId].filter((e) => !staff || !e.ownerOnly);
-  const body = `<div class="t7-scroll t7-pad16"><section class="t7-section">${entries.map((e) => listRow({ title: e.title, subtitle: e.subtitle, lead: e.icon })).join('')}</section></div>`;
-  return scaffold({
-    appbar: appBar(area.title, { leading: backBtn() }),
-    body,
-    placeWidth: v.width >= 1024 ? v.width - 84 : v.width,
-    windowWidth: v.width,
-  });
-}

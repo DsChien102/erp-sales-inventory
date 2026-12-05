@@ -6,6 +6,7 @@
 // P1 danh sách · P2 tạo / sửa · P3 chi tiết · P4 ghi nhận chiết khấu (+ kết quả K4) · P5 so sánh NCC (/warehouse/stock/:id/suppliers).
 // Mọi route nằm trong StoreShell (web thanh bên, bó 1120), ngoài nhánh tab (iPhone không thanh dưới).
 // Khối "Chương trình ưu đãi" trên chi tiết NCC (supplier_programs_section.dart) thuộc trang đối tác Theme 3 — không vẽ ở đây.
+import { closeBtn, mobileSwitch, mobileTabPage, VALUE_TABS } from './ds.js';
 import { adaptiveSheet, appBar, badge, banner, button, checkbox, chip, datePicker, esc, fieldDesc, fieldLabel, filterChips, icon, input,
   invEmpty, invLoading, invLocked, invStale, kvGroup, kvRow, listRow, radio, scaffold, searchBar, select, suffixText, table, textArea } from './ds.js';
 import { byId } from './data.js';
@@ -53,7 +54,7 @@ export const prog = (id) => PROGRAMS.find((p) => p.id === id);
 const baseOf = (p) => (p.receipts || []).reduce((s, r) => s + r[2], 0);
 
 // ---------------------------------------------------------------- khung
-const back = (label = '') => `<button type="button" class="t7-appbar__back"${label ? ` aria-label="${esc(label)}"` : ''}>${icon('arrowLeft')}</button>`;
+const back = (label = 'Quay lại') => `<button type="button" class="t7-appbar__back" aria-label="${esc(label)}">${icon('arrowLeft')}</button>`;
 /** VPageScaffold. full: web fullWidth (kín cột 1120); không: mặc định (720 trên web). */
 function page(v, { title, subtitle = '', leading = back(), actions = '', body, bottom = '', full = false }) {
   const wide = v.width >= 1024;
@@ -89,10 +90,17 @@ export function programListPage(state, v) {
   const base = { title: 'Chương trình NCC', leading: back('Quay về Kho'), full: true };
   const create = wide ? button('Tạo chương trình').replace('<span>', `${icon('plus')}<span>`) : '';
   const foot = wide ? '' : footer([{ label: 'Tạo chương trình', primary: true }], false);
+  if (!wide && ['loading', 'error', 'empty'].includes(state)) {
+    const body = { loading: `<div class="t7-scroll t7-pad16">${invLoading(['search', 'row', 'row', 'row'])}</div>`,
+      error: center(invEmpty({ title: 'Không tải được danh sách', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })),
+      empty: center(invEmpty({ title: 'Chưa có chương trình nhà cung cấp', desc: 'Khai báo ưu đãi của nhà cung cấp để áp khi nhận hàng.', fill: false })) }[state];
+    return mobileTabPage('Giá trị kho', mobileSwitch(VALUE_TABS, 1), body, { cls: 't7pgm', bottom: state === 'empty' ? `<div class="t7pgm-bottom">${button('Tạo chương trình', { full: true })}</div>` : '' });
+  }
   if (state === 'loading') return page(v, { ...base, body: `<div class="t7-pad16">${invLoading(['search', 'row', 'row', 'row'])}</div>` });
   if (state === 'error') return page(v, { ...base, body: center(invEmpty({ title: 'Không tải được danh sách', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
   if (state === 'empty') return page(v, { ...base, actions: create, bottom: foot, body: center(invEmpty({ title: 'Chưa có chương trình nhà cung cấp', desc: 'Khai báo ưu đãi của nhà cung cấp để áp khi nhận hàng.', action: 'Tạo chương trình', fill: false })) });
   const supplier = state === 'supplier-filter' || state === 'filter-empty' ? (state === 'filter-empty' ? 'vm' : 'pn') : null;
+  if (!wide) return mobileProgramList(state, supplier);
   const filter = state === 'reached' ? 'REACHED' : 'ACTIVE';
   const dim = PROGRAMS.filter((p) => !supplier || p.sup === supplier);
   const rows = dim.filter((p) => p.status === filter);
@@ -106,6 +114,27 @@ export function programListPage(state, v) {
   else list = `<div class="t7-stack8">${rows.map((p) => listRow({ title: p.name, subtitle: `${SUPPLIERS[p.sup]} · ${KIND_SHORT[p.kind]}`, below: rowBelow(p), trailing: statusBadge(p) })).join('')}</div>`;
   const body = wide ? `<div class="t7sp-row">${search}${dims}</div>${gap(12)}${chips}${gap(12)}${list}` : `${search}${gap(12)}${dims}${gap(12)}${chips}${gap(12)}${list}`;
   return page(v, { ...base, actions: create, bottom: foot, body: scroll(body) });
+}
+/**
+ * iPhone (chốt Impeccable Live 2026-12-05, PA1 "Nhóm iOS" — CSS .t7pgm): dải trắng trên = ô tìm + nút lọc (gộp chip NCC / Sản phẩm; đang lọc → nút xanh + chip "NCC: … ×");
+ * dải viên trạng thái có số đếm (viên chọn nền đậm); nhóm trắng: biểu tượng loại, tên, "NCC · loại", ưu đãi chữ xanh hoặc thanh tích luỹ "a / b đvt", ›; bỏ badge trạng thái (đã lọc theo viên). Đáy "Tạo chương trình".
+ */
+const KIND_ICON = { TIER: 'tag', BXGY: 'box', REBATE: 'trendingUp' };
+function mobileProgramList(state, supplier) {
+  const filter = state === 'reached' ? 'REACHED' : 'ACTIVE';
+  const dim = PROGRAMS.filter((p) => !supplier || p.sup === supplier);
+  const rows = dim.filter((p) => p.status === filter);
+  const below = (p) => (p.kind === 'REBATE'
+    ? `<span class="t7pgm-prog"><span class="t7pgm-bar"><i style="width:${Math.round(Math.min(1, p.progress / p.target) * 100)}%"></i></span><small class="t7-mono">${formatProgramQuantity(p.progress)} / ${formatProgramQuantity(p.target)} ${esc(p.uom)}</small></span>`
+    : `<small class="t7pgm-sum">${esc(programSummary(p))}</small>`);
+  const tools = `<div class="t7pgm-tools"><div class="t7pgm-search">${icon('search')}<span>Tìm tên chương trình</span></div><button type="button" class="t7pgm-filter${supplier ? ' is-on' : ''}" aria-label="Lọc theo NCC, sản phẩm">${icon('filter')}</button></div>`;
+  const active = supplier ? `<div class="t7pgm-active"><button type="button" class="t7pgm-chip">NCC: ${esc(SUPPLIERS[supplier])} ${icon('close')}</button></div>` : '';
+  const pills = `<div class="t7pgm-pills" role="tablist">${Object.keys(STATUS).map((s) => `<button type="button" role="tab" aria-selected="${s === filter}"${s === filter ? ' class="is-on"' : ''}>${STATUS[s][0]} <b>${dim.filter((p) => p.status === s).length}</b></button>`).join('')}</div>`;
+  const list = rows.length
+    ? `<ul class="t7pgm-group">${rows.map((p) => `<li role="button"><span class="t7pgm-kic">${icon(KIND_ICON[p.kind])}</span><div class="t7pgm-t"><b>${esc(p.name)}</b><span>${esc(SUPPLIERS[p.sup])} · ${KIND_SHORT[p.kind]}</span>${below(p)}</div>${icon('chevronRight')}</li>`).join('')}</ul>`
+    : `<div class="t7pgm-empty">${invEmpty({ title: 'Không có chương trình phù hợp', desc: 'Thử bộ lọc khác.', action: 'Xóa bộ lọc', fill: false })}</div>`;
+  return `<div class="t7-page t7pgm">${appBar('Giá trị kho', { leading: back('Quay về Kho') })}${mobileSwitch(VALUE_TABS, 1)}<div class="t7pgm-top">${tools}${active}${pills}</div>
+    <div class="t7-scroll t7pgm-scroll">${list}</div><div class="t7pgm-bottom">${button('Tạo chương trình', { full: true })}</div></div>`;
 }
 /** Sheet lọc NCC / sản phẩm (showProgramFilterSheet): ô "Tìm kiếm" + "Tất cả" + VListRow selection. */
 export function programFilterSheet(w, kind = 'supplier') {
@@ -128,6 +157,46 @@ export const FORMS = {
   'mixed-uom': { sup: 'vm', kind: 'REBATE', name: 'Tích luỹ Vemedim 2027', products: ['nob', 'fro'], target: '500', pct: '2,5', submitted: true },
   edit: { edit: 'md-tier' },
 };
+/**
+ * iPhone (chốt Impeccable Live 2026-12-05, PA1 "Nhóm iOS" — CSS .t7pfm): nền canvas, mỗi trường một nhóm trắng có nhãn nhỏ (* đỏ) ở trên, lỗi đỏ dưới nhóm.
+ * Nhà cung cấp = dòng › (Sửa: chỉ đọc); Loại ưu đãi = 3 dòng biểu tượng + ví dụ, dòng chọn ✓ (Sửa: một dòng chỉ đọc); Tên = ô trong nhóm; Sản phẩm = dòng tên + "mã · đvt" + × và "+ Chọn sản phẩm";
+ * NCC đang có chương trình (PA1 "Ô vàng gọn", Live 2026-12-05): ô vàng nhỏ — ! + "Đang có chương trình "…". Kết thúc trước khi tạo mới." + "Xem" gạch chân bên phải.
+ * Tham số theo loại (Bậc giảm giá "Từ … giảm … %" + "+ Thêm bậc" / Mua X tặng Y / Mốc chiết khấu + câu vượt mốc); nhóm "Khác": Ngày bắt đầu ›, Ghi chú. Đáy một nút "Lưu" (bỏ Huỷ — dùng ‹).
+ */
+const KIND_EX = { TIER: 'VD: từ 100 hộp giảm 3%', BXGY: 'VD: mua 10 tặng 1', REBATE: 'VD: đạt 300 hộp giảm 3% tổng tiền mua' };
+function mobileProgramForm(f, title) {
+  const sub = !!f.submitted;
+  const uoms = [...new Set(f.products.map((id) => byId(id).uom))];
+  const uom = uoms.length === 1 ? uoms[0] : '';
+  const req = '<i class="t7pfm-req">*</i>';
+  const sec = (t, r = true) => `<h3 class="t7pfm-sec">${t}${r ? ` ${req}` : ''}</h3>`;
+  const errP = (t) => (t ? `<p class="t7pfm-err">${esc(t)}</p>` : '');
+  const box = (val, sfx, { invalid = false, pct = false } = {}) => `<span class="t7pfm-in${pct ? ' is-pct' : ''}${invalid ? ' is-invalid' : ''}">${val ? `<span class="t7-mono">${esc(val)}</span>` : '<span class="t7pfm-ph">0</span>'}${sfx ? `<em>${esc(sfx)}</em>` : ''}</span>`;
+  const x = (label) => `<button type="button" class="t7pfm-x" aria-label="${label}">${icon('close')}</button>`;
+  const add = (t) => `<li role="button" class="t7pfm-add">${icon('plus')}<span>${t}</span></li>`;
+  const parts = [];
+  parts.push(sec('Nhà cung cấp', !f.edit), f.edit ? `<ul class="t7pfm-group"><li><span>${esc(SUPPLIERS[f.sup])}</span></li></ul>`
+    : `<ul class="t7pfm-group${sub && !f.sup ? ' is-invalid' : ''}"><li role="button" class="t7pfm-nav">${f.sup ? `<span>${esc(SUPPLIERS[f.sup])}</span>` : '<span class="t7pfm-ph">Chọn nhà cung cấp</span>'}${icon('chevronRight')}</li></ul>`, errP(sub && !f.sup ? 'Chọn nhà cung cấp' : ''));
+  if (f.overlap) { const o = prog(f.overlap); parts.push(`<div class="t7pfm-warn" role="status">${icon('alert')}<p><b>Đang có chương trình "${esc(o.name)}".</b> Kết thúc trước khi tạo mới.</p><button type="button">Xem</button></div>`); }
+  parts.push(sec('Loại ưu đãi', !f.edit), `<ul class="t7pfm-group">${(f.edit ? [f.kind] : ['TIER', 'BXGY', 'REBATE']).map((k) => `<li${f.edit ? '' : ` role="radio" aria-checked="${k === f.kind}"`} class="t7pfm-kind${k === f.kind ? ' is-on' : ''}"><span class="t7pfm-kic">${icon(KIND_ICON[k])}</span><div><b>${KIND_LONG[k]}</b>${f.edit ? '' : `<small>${KIND_EX[k]}</small>`}</div>${k === f.kind && !f.edit ? `<span class="t7pfm-ck">${icon('check')}</span>` : ''}</li>`).join('')}</ul>`);
+  parts.push(sec('Tên chương trình'), `<ul class="t7pfm-group${sub && !f.name ? ' is-invalid' : ''}"><li class="t7pfm-field">${f.name ? `<span>${esc(f.name)}</span>` : '<span class="t7pfm-ph">VD: Giảm theo bậc Amox · Minh Dũng</span>'}</li></ul>`, errP(sub && !f.name ? 'Nhập tên chương trình' : ''));
+  const prodErr = !sub ? '' : !f.products.length ? 'Chọn ít nhất một sản phẩm' : uoms.length > 1 ? `Các sản phẩm phải cùng đơn vị tính cơ sở (${byId(f.products[0]).uom})` : '';
+  parts.push(sec('Sản phẩm'), `<ul class="t7pfm-group${prodErr ? ' is-invalid' : ''}">${f.products.map((id) => { const p = byId(id); return `<li class="t7pfm-prod"><div><b>${esc(p.name)}</b><small class="t7-mono">${esc(p.code)} · ${esc(p.uom)}</small></div>${x('Xoá sản phẩm')}</li>`; }).join('')}${add('Chọn sản phẩm')}</ul>`, errP(prodErr));
+  if (f.kind === 'TIER') {
+    const tierErr = (i) => {
+      if (!sub) return '';
+      const [q, pc] = f.tiers[i];
+      if (!q || !pc) return 'Nhập số lượng và mức giảm';
+      if (i > 0 && Number(q) <= Number(f.tiers[i - 1][0])) return 'Số lượng bậc sau phải lớn hơn bậc trước';
+      return '';
+    };
+    const errs = f.tiers.map((_, i) => tierErr(i));
+    parts.push(sec('Bậc giảm giá', false), `<ul class="t7pfm-group">${f.tiers.map(([q, pc], i) => `<li class="t7pfm-row${errs[i] ? ' is-invalid' : ''}"><span>Từ</span>${box(q, uom, { invalid: !!errs[i] })}<span>giảm</span>${box(pc, '%', { invalid: !!errs[i], pct: true })}${f.tiers.length > 1 ? x('Xoá bậc') : ''}${errs[i] ? `<p class="t7pfm-err t7pfm-err--in">${esc(errs[i])}</p>` : ''}</li>`).join('')}${f.tiers.length < 5 ? add('Thêm bậc') : ''}</ul>`);
+  } else if (f.kind === 'BXGY') parts.push(sec('Mua X tặng Y', false), `<ul class="t7pfm-group"><li class="t7pfm-row"><span>Mua</span>${box(f.buy, '')}<span>tặng</span>${box(f.free, uom)}</li></ul>`);
+  else parts.push(sec('Mốc chiết khấu', false), `<ul class="t7pfm-group"><li class="t7pfm-row"><span>Mốc</span>${box(f.target, uom)}<span>Chiết khấu</span>${box(f.pct, '%', { pct: true })}</li></ul><p class="t7pfm-hint">Số lượng vượt mốc vẫn tính vào căn cứ chiết khấu.</p>`);
+  parts.push(sec('Khác', false), `<ul class="t7pfm-group"><li role="button" class="t7pfm-nav"><span>Ngày bắt đầu</span><b class="t7-mono">${f.edit ? '15/11/2026' : '01/12/2026'}</b>${icon('chevronRight')}</li><li class="t7pfm-field t7pfm-note">${f.note ? `<span>${esc(f.note)}</span>` : '<span class="t7pfm-ph">Ghi chú</span>'}</li></ul>`);
+  return `<div class="t7-page t7pfm">${appBar(title, { leading: back() })}<div class="t7-scroll t7pfm-scroll">${parts.join('')}</div><div class="t7pfm-bottom">${button('Lưu', { full: true, disabled: !!f.overlap })}</div></div>`;
+}
 /** state: new | tier | bxgy | rebate | errors | overlap | mixed-uom | edit | locked | loading | error (+ product-sheet / end-sheet ở main.js) */
 export function programFormPage(state, v) {
   const wide = v.width >= 1024;
@@ -138,6 +207,7 @@ export function programFormPage(state, v) {
   if (state === 'locked') return page(v, { title, body: `<div class="t7-pad16 t7-stackcol">${invLocked('Chương trình đã có phiếu nhận gắn nên không sửa được tham số.', '')}${gap(12)}${button('Kết thúc chương trình', { variant: 'secondary', tone: 'danger', full: true })}</div>` });
   let f = FORMS[state] || FORMS.new;
   if (f.edit) { const p = prog(f.edit); f = { sup: p.sup, kind: p.kind, name: p.name, products: p.products, tiers: p.tiers.map(([q, x]) => [String(q), String(x)]), note: p.note, edit: true }; }
+  if (!wide) return mobileProgramForm(f, title);
   const sub = !!f.submitted;
   const uoms = [...new Set(f.products.map((id) => byId(id).uom))];
   const uom = uoms.length === 1 ? uoms[0] : '';
@@ -198,6 +268,48 @@ function projectedSection(p, extra) {
   const kv = kvGroup([...(reach ? [kvRow('Chiết khấu ước tính', vnd(est), { mono: true })] : []), kvRow('Bình quân hiện tại', `${vnd(avgNow)}/${pr.uom}`, { mono: true }), kvRow('Bình quân dự kiến', `${vnd(avgProj)}/${pr.uom}`, { mono: true })]);
   return section('Giá vốn dự kiến', `${field('Mua thêm', input({ value: String(extra), suffix: suffixText(pr.uom) }))}${gap(12)}${field('Đơn giá', input({ value: groupPlain(price), suffix: suffixText(`đ/${pr.uom}`) }), { desc: 'Gồm VAT' })}${gap(12)}${note}${gap(12)}${kv}`, badge('Dự kiến, chưa ghi sổ'));
 }
+/**
+ * iPhone (chốt Impeccable Live 2026-12-05, PA1 "Tiến độ lên đầu" — CSS .t7pdm): app bar "Chương trình NCC" + ⋯ (Kết thúc chương trình — hành động nguy hiểm giấu trong menu).
+ * Thẻ đầu: badge trạng thái · "loại · từ ngày", tên, NCC; loại 3 = số lớn "a / b đvt" + % + thanh + câu trạng thái; loại khác = ưu đãi chữ xanh.
+ * Rồi Giá vốn dự kiến (loại 3 đang chạy) · Phiếu đã tính · Chiết khấu đã ghi nhận · Bậc giảm giá · Thông tin · Sản phẩm áp dụng (nhóm iOS).
+ * Thanh đáy chỉ khi có hành động chính: Đạt mốc → "Ghi nhận chiết khấu"; chưa có phiếu → "Sửa".
+ */
+function mobileProgramDetail(state, p) {
+  const u = p.uom;
+  const grp = (rows) => `<ul class="t7pdm-group">${rows.map(([k, val, m, nav]) => `<li${nav ? ' role="button"' : ''}><span>${k}</span><b${m ? ' class="t7-mono"' : ''}>${val}</b>${nav ? icon('chevronRight') : ''}</li>`).join('')}</ul>`;
+  const sec = (t, r = '') => `<h3 class="t7pdm-sec"><span>${t}</span>${r}</h3>`;
+  const canEnd = p.status === 'ACTIVE' || p.status === 'REACHED';
+  const more = canEnd ? `<button type="button" class="t7pdm-more" aria-label="Thao tác khác: Kết thúc chương trình">${icon('moreVert')}</button>` : '';
+  const parts = [];
+  if (state === 'end-error') parts.push(`<div class="t7pdm-ban">${banner('error', 'Không kết thúc được chương trình. Thử lại.')}</div>`);
+  const when = `${KIND_SHORT[p.kind]} · từ ${p.start}${p.status === 'ENDED' && p.ended ? ` · đến ${p.ended}` : ''}`;
+  let heroBody;
+  if (p.kind === 'REBATE') {
+    const pct = Math.round(p.progress / p.target * 100);
+    const line = p.status === 'ACTIVE' ? `Còn <b>${formatProgramQuantity(p.target - p.progress)} ${esc(u)}</b> để đạt mốc · giảm ${formatPercent(p.pct)}% tổng tiền mua`
+      : p.status === 'REACHED' ? '<b class="is-warn">Đã đạt mốc, chờ ghi nhận chiết khấu</b>' : esc(programSummary(p));
+    heroBody = `<div class="t7pdm-big"><b class="t7-mono">${formatProgramQuantity(p.progress)}</b><span class="t7-mono">/ ${formatProgramQuantity(p.target)} ${esc(u)}</span><em>${pct}%</em></div>
+      <span class="t7pdm-bar"><i style="width:${Math.min(100, pct)}%"></i></span><p class="t7pdm-left">${line}</p>`;
+  } else heroBody = `<p class="t7pdm-offer">${esc(programSummary(p))}</p>`;
+  parts.push(`<section class="t7pdm-hero"><div class="t7pdm-hh">${badge(STATUS[p.status][0], { tone: STATUS[p.status][1], small: true })}<span>${when}</span></div><h2>${esc(p.name)}</h2><p>${esc(SUPPLIERS[p.sup])}</p>${heroBody}</section>`);
+  if (p.kind === 'REBATE' && p.status === 'ACTIVE') {
+    const extra = state === 'projected-short' ? 40 : 60;
+    const pr = byId(p.products[0]); const price = 342000; const avgNow = pr.cost.moving;
+    const reach = p.progress + extra >= p.target; const est = Math.round((baseOf(p) + extra * price) * p.pct / 100);
+    const avgProj = Math.round((pr.physical * avgNow + extra * price - (reach ? est : 0)) / (pr.physical + extra));
+    const note = reach ? `<p class="t7pdm-ok">${icon('checkCircle')}<span>Đạt mốc ${formatProgramQuantity(p.target)} ${esc(u)} sau lần mua này</span></p>` : `<p class="t7pdm-short">Còn thiếu ${formatProgramQuantity(p.target - p.progress - extra)} ${esc(u)} để đạt mốc</p>`;
+    const res = [...(reach ? [['Chiết khấu ước tính', `${vnd(est)}`, '']] : []), ['Bình quân hiện tại', `${vnd(avgNow)}/${u}`, ''], ['Bình quân dự kiến', `${vnd(avgProj)}/${u}`, ' class="is-em"']];
+    parts.push(sec('Giá vốn dự kiến', badge('Dự kiến, chưa ghi sổ', { small: true })), `<div class="t7pdm-proj"><div class="t7pdm-ins"><label><span>Mua thêm</span><span class="t7pdm-in"><b class="t7-mono">${extra}</b><em>${esc(u)}</em></span></label><label><span>Đơn giá <small>gồm VAT</small></span><span class="t7pdm-in"><b class="t7-mono">${groupPlain(price)}</b><em>đ/${esc(u)}</em></span></label></div>
+      ${note}<dl class="t7pdm-res">${res.map(([k, val, c]) => `<div${c}><dt>${k}</dt><dd class="t7-mono">${esc(val)}</dd></div>`).join('')}</dl></div>`);
+  }
+  if (p.kind === 'REBATE') parts.push(sec(`Phiếu đã tính (${p.receipts.length})`), grp([...p.receipts.map(([d, q, m]) => [`<span class="t7-mono">${d}</span>`, `${formatProgramQuantity(q)} ${esc(u)} · ${vnd(m)}`, 1]), ['<b>Căn cứ chiết khấu</b>', vnd(baseOf(p)), 1]]));
+  if (p.status === 'RECORDED') { const r = p.rebate; parts.push(sec('Chiết khấu đã ghi nhận'), grp([['Chứng từ', `${r.doc} · ${r.date}`, 1], ['Số tiền', vnd(r.amount), 1], ['Giảm giá trị tồn', vnd(r.inv), 1], ['Giảm giá vốn hàng đã bán', vnd(r.cogs), 1], ['Ghi nhận lúc', r.at, 1]])); }
+  if (p.kind === 'TIER') parts.push(sec('Bậc giảm giá'), grp(p.tiers.map(([q, x]) => [`Từ ${formatProgramQuantity(q)} ${esc(u)}`, `${formatPercent(x)}%`, 1])));
+  parts.push(sec('Thông tin'), grp([['Nhà cung cấp', esc(SUPPLIERS[p.sup]), 0, 1], ['Loại', KIND_SHORT[p.kind]], ['Bắt đầu', p.start, 1], ...(p.status === 'ENDED' && p.ended ? [['Kết thúc', p.ended, 1]] : []), ['Ưu đãi', esc(programSummary(p))], ...(p.note ? [['Ghi chú', esc(p.note)]] : [])]));
+  parts.push(sec(`Sản phẩm áp dụng (${p.products.length})`), `<ul class="t7pdm-group">${p.products.map((id) => { const x = byId(id); return `<li role="button" class="t7pdm-prod"><div><b>${esc(x.name)}</b><small class="t7-mono">${esc(x.code)} · ${esc(x.uom)}</small></div>${icon('chevronRight')}</li>`; }).join('')}</ul>`);
+  const primary = p.status === 'REACHED' ? 'Ghi nhận chiết khấu' : canEnd && !p.locked ? 'Sửa' : '';
+  return `<div class="t7-page t7pdm">${appBar('Chương trình NCC', { leading: back(), actions: more })}<div class="t7-scroll t7pdm-scroll">${parts.join('')}</div>${primary ? `<div class="t7pdm-bottom">${button(primary, { full: true })}</div>` : ''}</div>`;
+}
 /** state: active-rebate | projected-short | reached | tier | bxgy | recorded | ended | end-error | loading | not-found | error (+ end-sheet ở main.js) */
 export function programDetailPage(state, v) {
   const wide = v.width >= 1024;
@@ -205,6 +317,7 @@ export function programDetailPage(state, v) {
   if (state === 'not-found') return page(v, { title: 'Chi tiết chương trình', body: center(invEmpty({ title: 'Không tìm thấy chương trình', desc: '', action: 'Về danh sách', fill: false })) });
   if (state === 'error') return page(v, { title: 'Chi tiết chương trình', body: center(invEmpty({ title: 'Không tải được chương trình', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
   const p = prog(DETAIL[state] || 'rcv-rebate');
+  if (!wide) return mobileProgramDetail(state, p);
   const u = ` ${p.uom}`;
   const info = section('Thông tin', kvGroup([`<div class="t7sp-kvlink">${kvRow('Nhà cung cấp', SUPPLIERS[p.sup])}<i>${icon('chevronRight')}</i></div>`, kvRow('Loại', KIND_SHORT[p.kind]), kvRow('Bắt đầu', p.start),
     ...(p.status === 'ENDED' && p.ended ? [kvRow('Kết thúc', p.ended)] : []), kvRow('Ưu đãi', programSummary(p)), ...(p.note ? [kvRow('Ghi chú', p.note)] : [])]));
@@ -243,6 +356,40 @@ export const REBATE = (() => {
   });
   return { base, proposed, alloc, inv: alloc.reduce((s, a) => s + a.inv, 0), cogs: alloc.reduce((s, a) => s + a.cogs, 0) };
 })();
+/**
+ * iPhone (chốt Impeccable Live 2026-12-05, PA3 "Thanh chia phân bổ" + PA3 "Số tiền lên đầu" — CSS .t7rbm): nền canvas.
+ * Thẻ đầu: "Số tiền ghi nhận *" ô số lớn (viền xanh) + hai ô Đề xuất | Chênh (khác đề xuất: âm/dương vàng; bằng: "Bằng đề xuất") + dòng căn cứ "3% × tổng tiền mua · đã mua a / b · NCC" (thay nhóm Căn cứ).
+ * Nhóm Chứng từ: Số chứng từ (ô bên phải), Ngày chứng từ ›, khác đề xuất → Lý do khác đề xuất * (ô nhiều dòng); lỗi đỏ dưới nhóm.
+ * "Phân bổ <số tiền> (xem trước)" + chú giải ■ tồn ■ giá vốn: phân bổ THEO SỐ TIỀN ĐÃ NHẬP (sửa lỗi bản cũ luôn dùng đề xuất) — thanh hai màu, hai số, bình quân; dòng Tổng; câu ⓘ.
+ * Đáy một nút "Ghi nhận <số tiền>" (bỏ Huỷ); Ghi nhận lỗi → banner đỏ trên nút.
+ */
+function mobileRebateRecord(state) {
+  const R = REBATE;
+  const sub = state === 'errors';
+  const amt = state === 'amount-changed' ? 1400000 : R.proposed;
+  const diff = amt - R.proposed;
+  const req = '<i class="t7rbm-req">*</i>';
+  const sec = (t, r = '') => `<h3 class="t7rbm-sec"><span>${t}</span>${r}</h3>`;
+  const alloc = R.alloc.map((a) => {
+    const part = Math.round(amt * a.part / R.proposed); const inv = Math.round(part * Math.min(a.onHand, a.paid) / a.paid);
+    return { ...a, part, inv, cogs: part - inv, after: Math.round((a.onHand * a.before - inv) / a.onHand) };
+  });
+  const tInv = alloc.reduce((t, a) => t + a.inv, 0); const tCogs = alloc.reduce((t, a) => t + a.cogs, 0);
+  const hero = `<section class="t7rbm-hero"><small>Số tiền ghi nhận ${req}</small><span class="t7rbm-big"><b class="t7-mono">${groupPlain(amt)}</b><em>đ</em></span>
+    <dl class="t7rbm-cmp"><div><dt>Đề xuất</dt><dd class="t7-mono">${vnd(R.proposed)}</dd></div><div><dt>Chênh</dt>${diff ? `<dd class="t7-mono is-warn">${diff > 0 ? '+' : '−'}${vnd(Math.abs(diff))}</dd>` : '<dd class="is-same">Bằng đề xuất</dd>'}</div></dl>
+    <p class="t7rbm-why">${formatPercent(AV.pct)}% × <span class="t7-mono">${vnd(R.base)}</span> tiền mua · đã mua <span class="t7-mono">${formatProgramQuantity(AV.progress)} / ${formatProgramQuantity(AV.target)} ${AV.uom}</span> · ${esc(SUPPLIERS.av)}</p></section>`;
+  const form = `<ul class="t7rbm-group t7rbm-form${sub ? ' is-invalid' : ''}"><li><span>Số chứng từ ${req}</span><span class="t7rbm-in${sub ? ' is-invalid' : ''}">${sub ? '<span class="t7rbm-ph">VD: CK-2026-11</span>' : '<b class="t7-mono">CK-AV-2611</b>'}</span></li>
+    <li role="button"><span>Ngày chứng từ ${req}</span><b class="t7-mono t7rbm-v">01/12/2026</b>${icon('chevronRight')}</li>
+    ${diff ? `<li class="t7rbm-reason"><span>Lý do khác đề xuất ${req}</span><span class="t7rbm-in t7rbm-area"><span class="t7rbm-ph">VD: NCC trừ hàng trả lại</span></span></li>` : ''}</ul>${sub ? '<p class="t7rbm-err">Nhập số chứng từ</p>' : ''}`;
+  const legend = '<span class="t7rbm-lg"><i class="is-inv"></i>tồn <i class="is-cogs"></i>giá vốn</span>';
+  const allocHtml = `<ul class="t7rbm-group t7rbm-alloc">${alloc.map((a) => `<li><div class="t7rbm-ah"><b>${esc(a.name)}</b><b class="t7-mono">${vnd(a.part)}</b></div><span class="t7rbm-bar" aria-label="Giảm giá trị tồn ${vnd(a.inv)}, giảm giá vốn ${vnd(a.cogs)}"><i class="is-inv" style="flex:${a.inv}"></i><i class="is-cogs" style="flex:${a.cogs}"></i></span><div class="t7rbm-nums t7-mono"><span>${groupPlain(a.inv)}</span><span>${groupPlain(a.cogs)}</span></div><small class="t7-mono">Bình quân ${groupPlain(a.before)} → ${groupPlain(a.after)} đ/${a.uom}</small></li>`).join('')}
+    <li class="t7rbm-tot"><span>Tổng</span><span class="t7-mono">tồn ${groupPlain(tInv)} · giá vốn ${groupPlain(tCogs)}</span></li></ul>`;
+  const note = `<p class="t7rbm-note">${icon('info')}<span>Hàng đang tồn được coi là thuộc các lần nhập của chương trình (tối đa số đã mua). Ghi nhận xong không sửa được.</span></p>`;
+  const warn = state === 'submit-error' ? `<div class="t7rbm-ban">${banner('error', 'Không ghi nhận được chiết khấu. Thử lại.')}</div>` : '';
+  return `<div class="t7-page t7rbm">${appBar('Ghi nhận chiết khấu', { leading: back() })}<div class="t7-scroll t7rbm-scroll">
+    ${hero}${sec('Chứng từ')}${form}${sec(`Phân bổ ${vnd(amt)} (xem trước)`, legend)}${allocHtml}${note}</div>
+    <div class="t7rbm-bottom">${warn}${button(`Ghi nhận ${vnd(amt)}`, { full: true })}</div></div>`;
+}
 /** state: default | amount-changed | errors | submit-error | not-owner | not-reached | stale | loading | error (+ confirm-sheet ở main.js) */
 export function rebateRecordPage(state, v) {
   const wide = v.width >= 1024;
@@ -253,6 +400,7 @@ export function rebateRecordPage(state, v) {
   if (state === 'not-owner') return locked('Chỉ chủ cửa hàng ghi nhận được chiết khấu.');
   if (state === 'not-reached') return locked('Chương trình chưa đạt mốc hoặc đã ghi nhận.');
   if (state === 'stale') return page(v, { title, body: scroll(invStale('Chương trình đã được ghi nhận chiết khấu', '', 'Xem chương trình')) });
+  if (!wide) return mobileRebateRecord(state);
   const R = REBATE;
   const sub = state === 'errors';
   const amount = state === 'amount-changed' ? '1.400.000' : groupPlain(R.proposed);
@@ -280,11 +428,30 @@ export function rebateRecordPage(state, v) {
 export const rebateConfirmSheet = (w) => adaptiveSheet(w, `<div class="t7-pad16all"><p class="t7sp-p">Giá trị tồn và bình quân của ${REBATE.alloc.filter((a) => a.inv > 0).length} sản phẩm sẽ giảm. Không hoàn tác được.</p>${gap(16)}
   <div class="t7-row2 t7-row2--8">${button('Huỷ', { variant: 'secondary', full: true })}${button('Ghi nhận', { full: true })}</div></div>`, { title: `Ghi nhận chiết khấu ${vnd(REBATE.proposed)}?` });
 
+/**
+ * iPhone (chốt Impeccable Live 2026-12-05, PA1 "Biên lai" — cùng kiểu Kết quả kiểm kê / Kết quả công bố; CSS .t7kq + .t7kgm-two):
+ * phiếu trắng — ✓, "Đã ghi nhận chiết khấu", "NCC · chương trình", "Số tiền ghi nhận" số lớn, 2 ô Giảm giá trị tồn | Giảm giá vốn đã bán;
+ * đường cắt; "Giá vốn đã đổi" (bình quân cũ gạch → mới); meta Chứng từ · Ngày chứng từ (Tồn đã đổi: thêm câu nhỏ cuối phiếu). Đáy Về Kho | Xem chương trình.
+ */
+function mobileRebateResult(state) {
+  const R = REBATE;
+  const rows = R.alloc.map((a) => `<li><div class="t7kq-ct"><b>${esc(a.name)}</b><span>Bình quân · ${esc(a.uom)}</span></div><div class="t7kq-cn"><span class="t7-mono" aria-label="${groupPlain(a.before)} thành ${groupPlain(a.after)} đồng"><s>${groupPlain(a.before)}</s>${icon('arrowRight')}<b>${groupPlain(a.after)}</b></span></div></li>`).join('');
+  const changed = state === 'stock-changed' ? '<p class="t7kgm-chg">Tồn đã đổi từ lúc xem trước, số đã tính lại theo tồn hiện tại.</p>' : '';
+  const slip = `<article class="t7kq-slip"><div class="t7kq-top"><span class="t7kq-ic">${icon('check')}</span><h2>Đã ghi nhận chiết khấu</h2><p>${esc(SUPPLIERS.av)} · ${esc(AV.name)}</p>
+    <div class="t7kq-amt"><small>Số tiền ghi nhận</small><b class="t7-mono">${vnd(R.proposed)}</b></div>
+    <dl class="t7kgm-two"><div><dt>Giảm giá trị tồn</dt><dd class="t7-mono">${vnd(R.inv)}</dd></div><div><dt>Giảm giá vốn đã bán</dt><dd class="t7-mono">${vnd(R.cogs)}</dd></div></dl></div>
+    <div class="t7kq-cut" aria-hidden="true"></div><div class="t7kq-mid"><h3>Giá vốn đã đổi</h3><ul>${rows}</ul></div>
+    <dl class="t7kq-meta"><div><dt>Chứng từ</dt><dd class="t7-mono">CK-AV-2611</dd></div><div><dt>Ngày chứng từ</dt><dd class="t7-mono">01/12/2026</dd></div>${changed}</dl></article>`;
+  return `<div class="t7-page t7kq t7kgm">${appBar('Kết quả', { leading: closeBtn() })}<div class="t7-scroll t7kq-scroll">${slip}</div>
+    <div class="t7kq-bottom"><div class="t7kq-acts">${button('Về Kho', { variant: 'secondary', full: true })}${button('Xem chương trình', { full: true })}</div></div></div>`;
+}
+
 /** Kết quả ghi nhận (K4ResultPage "Kết quả"). state: done | stock-changed | loading | error */
 export function rebateResultPage(state, v) {
   const wide = v.width >= 1024;
-  if (state === 'loading') return page(v, { title: 'Kết quả', leading: '', body: `<div class="t7-pad16">${invLoading(['text', 'card', 'row'])}</div>` });
-  if (state === 'error') return page(v, { title: 'Kết quả', leading: '', body: center(invEmpty({ title: 'Không tải được kết quả chiết khấu', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
+  if (state === 'loading') return page(v, { title: 'Kết quả', leading: wide ? '' : closeBtn(), body: `<div class="t7-pad16">${invLoading(['text', 'card', 'row'])}</div>` });
+  if (state === 'error') return page(v, { title: 'Kết quả', leading: wide ? '' : closeBtn(), body: center(invEmpty({ title: 'Không tải được kết quả chiết khấu', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
+  if (!wide) return mobileRebateResult(state);
   const R = REBATE;
   const facts = [kvRow('Giảm giá trị tồn', vnd(R.inv), { mono: true }), kvRow('Giảm giá vốn hàng đã bán', vnd(R.cogs), { mono: true }), kvRow('Chứng từ', 'CK-AV-2611 · 01/12/2026', { mono: true }),
     ...R.alloc.map((a) => kvRow('Tồn kho đã đổi', `${a.name} ${groupPlain(a.before)} đ/${a.uom} → ${groupPlain(a.after)} đ/${a.uom}`, { mono: true }))];
@@ -321,8 +488,44 @@ export function supplierComparePage(state, v) {
   let body;
   if (wide) body = `<div class="t7sp-cmp">${table([{ label: 'Nhà cung cấp', w: '145px' }, { label: 'Giá gốc gần nhất', w: '145px' }, { label: 'Bình quân giá gốc', w: '125px' }, { label: 'Số lần nhập', numeric: true, w: '85px' }, { label: 'SL mua / tặng', w: '125px' }, { label: 'Ưu đãi', w: '295px' }],
     COMPARE.map((r) => [name(r), `<span class="t7sp-c13p">${unit(r.last)} (${r.on})</span>`, `<span class="t7sp-c13p">${unit(r.avg)}</span>`, `<span class="t7sp-c13p">${r.n}</span>`, `<span class="t7sp-c13">${formatProgramQuantity(r.paid)} / ${formatProgramQuantity(r.free)} ${p.uom}</span>`, offer(r)]), { cls: 't7sp-cmptable' })}</div>`;
-  else body = scroll(`<div class="t7-stack8">${COMPARE.map((r) => `<div class="t7-card t7-card--pad">${name(r)}${gap(12)}${kvRow('Giá gốc gần nhất', `${unit(r.last)} (${r.on})`)}${gap(4)}${kvRow('Bình quân giá gốc', unit(r.avg))}${gap(8)}
-    <p class="t7sp-c13">${r.n} lần nhập · mua ${formatProgramQuantity(r.paid)} · tặng ${formatProgramQuantity(r.free)} ${p.uom}</p>${r.system ? '' : `${gap(12)}<hr class="t7-divider">${gap(12)}${offer(r)}`}</div>`).join('')}</div>`);
+  else body = mobileCompare(p);
+  if (!wide) return page(v, { ...base, subtitle: `${p.name} · giá theo ${p.uom}`, body });
   return page(v, { ...base, subtitle: p.name, body });
 }
 
+
+/**
+ * So sánh nhà cung cấp iPhone (chốt Impeccable Live 2026-12-04, PA2 "Thanh so giá"). Câu đầu "Bình quân giá gốc / đvt · thanh ngắn hơn là rẻ hơn".
+ * Mỗi NCC một thẻ: tên (+ "Rẻ nhất") · thanh dài theo bình quân giá gốc (8–100% từ rẻ nhất tới đắt nhất; rẻ nhất xanh, còn lại xám) + số bình quân ·
+ * "Gần nhất … · ngày" | "n lần nhập · mua (+ tặng) đvt" · ô ưu đãi nền xám (chương trình + badge + tiến độ / "Đang có chương trình khác" + Xem /
+ * "Chưa có ưu đãi" + "+ Thêm ưu đãi"). "Mua lẻ / khác" viền đứt, không ưu đãi. Câu ⓘ cách tính rẻ nhất.
+ */
+function mobileCompare(p) {
+  const real = COMPARE.filter((r) => !r.system);
+  const min = Math.min(...real.map((r) => r.avg));
+  const max = Math.max(...COMPARE.map((r) => r.avg));
+  const width = (x) => (max === min ? 100 : 8 + Math.round(((x - min) / (max - min)) * 92));
+  const offer = (r) => {
+    if (r.system) return '';
+    if (r.program) {
+      const x = prog(r.program);
+      const pct = Math.round(Math.min(1, x.progress / x.target) * 100);
+      return `<div class="t7scm-off" role="button"><div class="t7scm-offt"><b>${esc(x.name)}</b>${badge(STATUS[x.status][0], { tone: STATUS[x.status][1], small: true })}</div>
+        <div class="t7scm-prog"><i><b style="width:${pct}%"></b></i><small class="t7-mono">${formatProgramQuantity(x.progress)} / ${formatProgramQuantity(x.target)} ${esc(x.uom)}</small></div></div>`;
+    }
+    if (r.other) return `<div class="t7scm-off t7scm-off--line"><small>Đang có chương trình khác: ${esc(prog(r.other).name)}</small><button type="button" class="t7-linkbtn">Xem</button></div>`;
+    return `<div class="t7scm-off t7scm-off--line"><small>Chưa có ưu đãi</small><button type="button" class="t7-linkbtn">${icon('plus')} Thêm ưu đãi</button></div>`;
+  };
+  const card = (r) => {
+    const best = !r.system && r.avg === min;
+    return `<article class="t7scm-card${r.system ? ' is-sys' : ''}">
+      <div class="t7scm-top"><b>${esc(r.name || SUPPLIERS[r.id])}</b>${best ? badge('Rẻ nhất', { tone: 'success', small: true }) : ''}</div>
+      <div class="t7scm-bar"><i style="width:${width(r.avg)}%"${best ? ' class="is-best"' : ''}></i><b class="t7-mono">${groupPlain(r.avg)} đ</b></div>
+      <div class="t7scm-meta"><span>Gần nhất <span class="t7-mono">${groupPlain(r.last)} đ</span> · ${r.on}</span><span>${r.n} lần nhập · ${formatProgramQuantity(r.paid)}${r.free ? ` + ${formatProgramQuantity(r.free)} tặng` : ''} ${esc(p.uom)}</span></div>
+      ${offer(r)}</article>`;
+  };
+  return `<div class="t7-scroll t7scm">
+    <p class="t7scm-cap">Bình quân giá gốc / ${esc(p.uom)} · thanh ngắn hơn là rẻ hơn</p>
+    <div class="t7scm-stack">${COMPARE.map(card).join('')}</div>
+    <p class="t7scm-note">${icon('info')}<span>Rẻ nhất tính theo bình quân giá gốc các lần nhập. "Mua lẻ / khác" là hàng nhập không gắn nhà cung cấp.</span></p></div>`;
+}

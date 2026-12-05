@@ -3,6 +3,7 @@
 //   supplier_purchase_sheet}.dart, logic/reports/reports_rules.dart (marginText, unitCostText)
 // Route /warehouse/reports/gross-profit, /warehouse/reports/supplier-purchases trong StoreShell; VPageScaffold web fullWidth.
 // Thanh kỳ + sheet "Chọn kỳ" dùng chung report.js (đợt 4). Mẫu kỳ Tháng 11/2026 — kỳ mà "Xem báo cáo lãi gộp" của SCR-077 mở tới.
+import { mobileSwitch, mobileTabPage, REPORT_TABS } from './ds.js';
 import { adaptiveSheet, appBar, badge, button, esc, icon, invDenied, invEmpty, invLoading, kvRow, listRow, scaffold, segmented, table } from './ds.js';
 import { byId, formatQuantity, money } from './data.js';
 import { signedMoney, groupPlain } from './costing.js';
@@ -58,12 +59,40 @@ const productCell = (name, sub) => `<div class="t7-cellname"><b>${esc(name)}</b>
 const totalsCard = (rows) => `<div class="t7-card t7pf-totals">${rows.map(([l, v, em]) => kvRow(l, v, { mono: true, strong: em })).join('')}</div>`;
 
 // ---------------------------------------------------------------- Lãi gộp
+/**
+ * iPhone (chốt Impeccable Live 2026-12-05, PA1 "Phép tính" — CSS .t7gpm): dải trắng trên nút kỳ viên + "khoảng ngày · đến 01/12", phân đoạn Theo sản phẩm | Theo đơn.
+ * Thẻ đầu số lớn xanh (Theo sản phẩm: Lãi sau hao hụt; Theo đơn: Lãi gộp) + phép tính Doanh thu (thuần) · − Giá vốn · = Lãi gộp [tỷ lệ] · − Hao hụt / huỷ (chỉ theo sản phẩm).
+ * Nhóm iOS: sản phẩm (tên; DT / GV hai dòng mono | lãi xanh + tỷ lệ ›) hoặc đơn (mã mono + "Giá tạm"; ngày · DT · GV | lãi + tỷ lệ ›). Không có đơn → khối rỗng dưới dải trên.
+ */
+function mobileGrossProfit(state) {
+  const isProduct = state !== 'order';
+  const top = `<div class="t7gpm-top"><div class="t7gpm-prow"><button type="button" class="t7gpm-period">${icon('calendar')}<span>Tháng 11/2026</span>${icon('chevronDown')}</button><span class="t7gpm-asof">01/11 – 30/11/2026 · đến 01/12</span></div>
+    <div class="t7gpm-seg" role="tablist"><button type="button" role="tab" aria-selected="${isProduct}"${isProduct ? ' class="is-on"' : ''}>Theo sản phẩm</button><button type="button" role="tab" aria-selected="${!isProduct}"${isProduct ? '' : ' class="is-on"'}>Theo đơn</button></div></div>`;
+  const pageOf = (inner) => `<div class="t7-page t7gpm">${appBar('Báo cáo', { leading: back('Quay về Kho') })}${mobileSwitch(REPORT_TABS, 1)}${top}<div class="t7-scroll t7gpm-scroll">${inner}</div></div>`;
+  if (state === 'empty') return pageOf(`<div class="t7gpm-empty">${invEmpty({ title: 'Chưa có đơn bán trong kỳ', desc: 'Đổi khoảng ngày để xem dữ liệu khác.', fill: false })}</div>`);
+  const hero = (label, big, rows) => `<div class="t7gpm-hero"><small>${label}</small><b class="t7-mono">${big}</b><dl class="t7gpm-calc">${rows.map(([k, val, sum]) => `<div${sum ? ' class="is-sum"' : ''}><dt>${k}</dt><dd class="t7-mono">${val}</dd></div>`).join('')}</dl></div>`;
+  const pct = (gp, net) => `<span class="t7gpm-pct">${marginText(Math.round(gp / net * 1000) / 10)}</span>`;
+  const sec = (t, n) => `<h3 class="t7gpm-sec">${t} <span>${n}</span></h3>`;
+  const row = (title, subs, gp, margin) => `<li role="button"><div class="t7gpm-t">${title}${subs.map((x) => `<span class="t7-mono">${x}</span>`).join('')}</div><div class="t7gpm-n"><b class="t7-mono">${signedMoney(gp)}</b><small class="t7-mono">${marginText(margin)}</small></div>${icon('chevronRight')}</li>`;
+  if (isProduct) {
+    const T = GP_TOTALS;
+    return pageOf(`${hero('Lãi sau hao hụt', signedMoney(T.after), [['Doanh thu thuần', money(T.net)], ['− Giá vốn', money(T.cogs)], [`= Lãi gộp ${pct(T.gp, T.net)}`, signedMoney(T.gp), true], ['− Hao hụt / huỷ', money(T.loss)]])}
+      ${sec('Theo sản phẩm', GP_ROWS.length)}<ul class="t7gpm-group">${GP_ROWS.map((r) => row(`<b>${esc(r.name)}</b>`, [`DT ${money(r.net)}`, `GV ${money(r.cogsAfter)}`], r.gp, r.margin)).join('')}</ul>`);
+  }
+  const t = { r: ORDER_ROWS.reduce((x, o) => x + o.revenue, 0), c: ORDER_ROWS.reduce((x, o) => x + o.cogs, 0) };
+  const prov = badge('Giá tạm', { tone: 'warning' });
+  return pageOf(`${hero('Lãi gộp', signedMoney(t.r - t.c), [['Doanh thu', money(t.r)], ['− Giá vốn', money(t.c)], [`= Lãi gộp ${pct(t.r - t.c, t.r)}`, signedMoney(t.r - t.c), true]])}
+    ${sec('Theo đơn', ORDER_ROWS.length)}<ul class="t7gpm-group">${ORDER_ROWS.map((o) => row(`<b class="t7gpm-order"><span class="t7-mono">${o.code}</span>${o.prov ? prov : ''}</b>`, [`${o.date.slice(0, 5)} · DT ${money(o.revenue)}`, `GV ${money(o.cogs)}`], o.gp, o.margin)).join('')}</ul>
+    <p class="t7gpm-foot">Điều chỉnh giá vốn không chia xuống từng đơn.</p>`);
+}
 /** state: product | order | empty | loading | error | denied (+ product-sheet / period-sheet ở main.js) */
 export function grossProfitPage(state, v) {
   const wide = v.width >= 1024;
   const title = 'Lãi gộp';
   if (state === 'denied') return page(v, { title, body: center(invDenied('xem lãi gộp', 'Chỉ chủ cửa hàng xem báo cáo lãi gộp.')) });
   const isProduct = state !== 'order';
+  if (!wide && ['product', 'order', 'empty'].includes(state)) return mobileGrossProfit(state);
+  if (!wide) return mobileTabPage('Báo cáo', mobileSwitch(REPORT_TABS, 1), state === 'loading' ? scroll(invLoading(['row', 'row', 'row'])) : center(invEmpty({ title: 'Không tải được báo cáo lãi gộp.', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })));
   const seg = segmented(['Theo sản phẩm', 'Theo đơn'], isProduct ? 0 : 1);
   const bar = periodBar(LAST_MONTH, { asOf: state === 'loading' || state === 'error' ? null : '01/12/2026 · 09:41' });
   const head = wide ? bar.replace('<div class="t7-start">', '<div class="t7pf-barrow">').replace(/(<\/button>)(<\/div>)/, `$1<div class="t7pf-seg">${seg}</div>$2`) : `${bar}${gap(12)}${seg}`;
@@ -114,11 +143,29 @@ export const PURCHASES = (() => {
     mk('Công ty CP Dược thú y Phương Nam', 1, [{ id: 'amx', paid: 24, price: 96500 }], 0, 0, 176700),
   ];
 })();
+/**
+ * iPhone (chốt Impeccable Live 2026-12-05, PA1 "Phép tính" — cùng khung Lãi gộp .t7gpm + .t7spm): dải trên nút kỳ viên + "khoảng ngày · đến 01/12";
+ * thẻ số lớn "Tổng giá gốc · n phiếu" + phép tính Tiền mua · + Chi phí thu mua · − Chiết khấu thương mại · = Giá gốc;
+ * nhóm iOS nhà cung cấp: tên, "n phiếu (· Chiết khấu đạt mốc x)" | giá gốc ›. Chưa nhập → khối rỗng dưới dải trên.
+ */
+function mobileSupplierPurchase(state) {
+  const top = `<div class="t7gpm-top"><div class="t7gpm-prow"><button type="button" class="t7gpm-period">${icon('calendar')}<span>Tháng 11/2026</span>${icon('chevronDown')}</button><span class="t7gpm-asof">01/11 – 30/11/2026 · đến 01/12</span></div></div>`;
+  const pageOf = (inner) => `<div class="t7-page t7gpm t7spm">${appBar('Báo cáo', { leading: back('Quay về Kho') })}${mobileSwitch(REPORT_TABS, 2)}${top}<div class="t7-scroll t7gpm-scroll">${inner}</div></div>`;
+  if (state === 'empty') return pageOf(`<div class="t7gpm-empty">${invEmpty({ title: 'Chưa nhập hàng trong kỳ', desc: 'Đổi khoảng ngày để xem dữ liệu khác.', fill: false })}</div>`);
+  const sum = (f) => PURCHASES.reduce((t, x) => t + f(x), 0);
+  const T = { purchase: sum((x) => x.purchase), freight: sum((x) => x.freight), trade: sum((x) => x.trade), landed: sum((x) => x.landed), receipts: sum((x) => x.receipts) };
+  const calc = [['Tiền mua', T.purchase], ['+ Chi phí thu mua', T.freight], ['− Chiết khấu thương mại', T.trade], ['= Giá gốc', T.landed, true]];
+  const hero = `<div class="t7gpm-hero"><small>Tổng giá gốc · ${T.receipts} phiếu</small><b class="t7-mono">${money(T.landed)}</b><dl class="t7gpm-calc">${calc.map(([k, val, em]) => `<div${em ? ' class="is-sum"' : ''}><dt>${k}</dt><dd class="t7-mono">${money(val)}</dd></div>`).join('')}</dl></div>`;
+  const rows = PURCHASES.map((x) => `<li role="button"><div class="t7gpm-t"><b>${esc(x.name)}</b><span>${x.receipts} phiếu${x.rebate > 0 ? ` · Chiết khấu đạt mốc <span class="t7-mono">${money(x.rebate)}</span>` : ''}</span></div><div class="t7gpm-n"><b class="t7-mono">${money(x.landed)}</b></div>${icon('chevronRight')}</li>`).join('');
+  return pageOf(`${hero}<h3 class="t7gpm-sec">Nhà cung cấp <span>${PURCHASES.length}</span></h3><ul class="t7gpm-group">${rows}</ul>`);
+}
 /** state: list | empty | loading | error | denied (+ supplier-sheet / period-sheet ở main.js) */
 export function supplierPurchasePage(state, v) {
   const wide = v.width >= 1024;
   const title = 'Nhập hàng theo NCC';
+  if (!wide && (state === 'list' || state === 'empty')) return mobileSupplierPurchase(state);
   if (state === 'denied') return page(v, { title, body: center(invDenied('xem báo cáo nhập hàng', 'Chỉ chủ cửa hàng xem báo cáo nhập hàng.')) });
+  if (!wide) return mobileTabPage('Báo cáo', mobileSwitch(REPORT_TABS, 2), state === 'loading' ? scroll(invLoading(['row', 'row', 'row'])) : center(invEmpty({ title: 'Không tải được báo cáo nhập hàng theo NCC.', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })));
   const bar = periodBar(LAST_MONTH, { asOf: state === 'loading' || state === 'error' ? null : '01/12/2026 · 09:41' });
   let content;
   if (state === 'loading') content = invLoading(['row', 'row', 'row']);
