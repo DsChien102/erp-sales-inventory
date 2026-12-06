@@ -1,12 +1,12 @@
 // SG-06 Thanh toán trên web (khung ≥ 1024) — bố cục chốt qua Impeccable Live 2026-12-01 (phương án 1 "Hai cột", cùng khung với Soạn đơn web),
 // thay cột 720 + thanh dưới của Flutter. iPhone / cửa sổ hẹp giữ checkout.js. Route /sales/checkout vẫn ngoài khung.
 // Trái (thẻ chia mục): khách · "Phương thức" nút gạt có icon · ô tiền gõ thẳng (không bàn phím số) + gợi ý + 0/50/100% + mã giao dịch + "Tiền thừa"
-//   · "Công nợ phát sinh" (+ ngày hẹn khi > 0). Phải (380): "Đơn hàng" — các dòng hàng thu gọn (mới: Flutter không hiện hàng ở màn này),
+//   · "Công nợ phát sinh" (+ ngày hẹn khi > 0). Rà luồng 2026-12-06: bỏ "Tiền thừa" — nhập vượt tổng là lỗi đỏ dưới ô tiền. Phải (380): "Đơn hàng" — các dòng hàng thu gọn (mới: Flutter không hiện hàng ở màn này),
 //   Tổng tiền hàng · Giảm giá · "Khách phải trả" + "Tiếp tục" lớn.
 // Giữ chữ của checkout.js. Hoàn tất đơn? → hộp nhỏ chồng lên (giữ chữ finalizeSheet). Toast giữa đáy.
-import { button, datePicker, esc, icon, initials, toast } from './ds.js';
+import { banner, button, datePicker, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, initials, toast } from './ds.js';
 import { LINES, money, totals } from './data.js';
-import { checkoutState, digitsDot, finalizeSheet, percentIndex, qrSvg } from './checkout.js';
+import { CHECKOUT_STATUS, OVER_TOTAL_MESSAGE, PRECHECK_ERROR, checkoutState, digitsDot, finalizeSheet, percentIndex, qrSvg } from './checkout.js';
 
 
 // ---------------------------------------------------------------- QR chuyển khoản (chốt Impeccable Live 2026-12-01, phương án 1)
@@ -32,7 +32,7 @@ function customer(c) {
 
 const seg = (opts, on, { cls = '', disabled = [] } = {}) => `<div class="t5k-seg ${cls}" role="radiogroup">${opts.map(([ic, l], i) => `<button type="button" role="radio" aria-checked="${i === on}" class="${i === on ? 'is-on' : ''}"${disabled.includes(i) ? ' disabled' : ''}>${ic ? icon(ic) : ''}<span>${l}</span></button>`).join('')}</div>`;
 const METHODS = [['coins', 'Tiền mặt'], ['send', 'Chuyển khoản'], ['layers', 'Kết hợp']];
-const moneyIn = (v, { focus = false, readonly = false } = {}) => `<label class="t5k-in is-big${focus ? ' is-focus' : ''}${readonly ? ' is-ro' : ''}"><input type="text" inputmode="numeric" value="${esc(v)}"${readonly ? ' readonly' : ''}><span>đ</span></label>`;
+const moneyIn = (v, { focus = false, readonly = false, invalid = false } = {}) => `<label class="t5k-in is-big${focus ? ' is-focus' : ''}${readonly ? ' is-ro' : ''}${invalid ? ' is-invalid' : ''}"><input type="text" inputmode="numeric" value="${esc(v)}"${readonly ? ' readonly' : ''}><span>đ</span></label>`;
 const field = (label, ctl, hint) => `<div class="t5k-field"><p class="t5k-lbl">${esc(label)}</p>${ctl}${hint ? `<p class="t5k-hint">${esc(hint)}</p>` : ''}</div>`;
 
 function percent(vm) {
@@ -47,17 +47,17 @@ function paySection(vm, { focusCash = false } = {}) {
   let html = '';
   if (vm.mode === 'cash' || mixed) {
     const hint = mixed ? 'Nhập phần khách trả bằng tiền mặt.' : (vm.canEditCash ? 'Có thể nhập số tiền khác.' : 'Tự động bằng tổng đơn.');
-    html += field(mixed ? 'Tiền mặt' : 'Số tiền mặt', moneyIn(digitsDot(vm.cash), { focus: focusCash, readonly: !vm.canEditCash }), hint);
+    html += field(mixed ? 'Tiền mặt' : 'Số tiền mặt', moneyIn(digitsDot(vm.cash), { focus: focusCash, readonly: !vm.canEditCash, invalid: vm.over }), hint);
   }
   if (vm.mode === 'bank' || mixed) {
     const hint = mixed ? 'Nhập phần khách trả bằng chuyển khoản.' : (vm.canEditBank ? 'Có thể nhập số tiền khác.' : 'Tự động bằng tổng đơn.');
-    html += field(mixed ? 'Chuyển khoản' : 'Số tiền chuyển khoản', moneyIn(digitsDot(vm.bank), { readonly: !vm.canEditBank }), hint);
+    html += field(mixed ? 'Chuyển khoản' : 'Số tiền chuyển khoản', moneyIn(digitsDot(vm.bank), { readonly: !vm.canEditBank, invalid: vm.over }), hint);
   }
   if (!mixed) html += percent(vm);
   if (vm.mode !== 'cash') {
     html += field('Mã giao dịch', `<label class="t5k-in t5k-in--text"><input type="text" value="${esc(vm.code || '')}" placeholder="Nhập mã giao dịch"></label>`, 'Không bắt buộc.');
   }
-  html += `<div class="t5k-change"><span>Tiền thừa</span><b>${esc(money(vm.change))}</b></div>`;
+  if (vm.over) html += `<p class="t5co-err" role="alert">${icon('alert')}<span>${OVER_TOTAL_MESSAGE}</span></p>`;
   const qr = vm.mode !== 'cash' && vm.bank > 0;
   return `<div class="t5k-sec t5k-pay${mixed ? ' is-mixed' : ''}${qr ? ' has-qr' : ''}">${html}${qr ? qrBox(vm) : ''}</div>`;
 }
@@ -78,17 +78,28 @@ function orderPanel(vm) {
     : '';
   return `<aside class="t5c-side"><section class="t5c-panel t5c-pad t5c-sum"><h3>Đơn hàng</h3>${detail}
     <div class="t5c-due"><span>Khách phải trả</span><b>${esc(money(vm.total))}</b></div>
-    <div class="t5c-btns">${button('Tiếp tục', { full: true, loading: vm.busy, disabled: !vm.canFinalize, cls: 't5c-pay' })}</div></section></aside>`;
+    <div class="t5c-btns">${vm.finalizing ? button('Đang hoàn tất...', { full: true, loading: true, cls: 't5c-pay' }) : button('Tiếp tục', { full: true, loading: vm.busy, disabled: !vm.canFinalize || vm.precheckError, cls: 't5c-pay' })}</div></section></aside>`;
 }
 
 /** Trang SG-06 web. focusCash: ca "bàn phím tiền" trên web = ô tiền mặt đang gõ. */
 export function webCheckoutPage(state, { toastHtml = '', focusCash = false } = {}) {
+  if (CHECKOUT_STATUS[state]) return webCheckoutStatusPage(state);
   const vm = checkoutState(state);
+  // Rà luồng 2026-12-06: D-04 lỗi kiểm tra = banner đỏ đầu thẻ + "Thử lại"; D-06 đang hoàn tất = khoá cả thẻ trái.
+  const err = vm.precheckError ? `<div class="t5k-sec">${banner('error', PRECHECK_ERROR[0], PRECHECK_ERROR[1], { footer: button('Thử lại', { variant: 'secondary', size: 'small' }) })}</div>` : '';
   return `<div class="t5-page t5c">${head}<div class="t5c-grid">
-    <section class="t5c-panel t5k-form"><div class="t5k-sec">${customer(vm.customer)}</div>
+    <section class="t5c-panel t5k-form${vm.finalizing ? ' t5co-lock' : ''}"${vm.finalizing ? ' aria-busy="true"' : ''}>${err}<div class="t5k-sec">${customer(vm.customer)}</div>
       <div class="t5k-sec"><h3>Phương thức</h3>${seg(METHODS, { cash: 0, bank: 1, mixed: 2 }[vm.mode])}</div>
       ${paySection(vm, { focusCash })}${receivable(vm)}</section>
     ${orderPanel(vm)}</div>${toastHtml}</div>`;
+}
+
+/** SG-06 D-07…D-09 web: thẻ giữa trang (cùng khung "Mở thẳng liên kết"), chữ dùng chung CHECKOUT_STATUS. */
+export function webCheckoutStatusPage(state) {
+  const c = CHECKOUT_STATUS[state];
+  const media = c.spin ? '<span class="t5-spin t5-spin--material t5co-statspin"></span>' : emptyMedia(c.media);
+  return `<div class="t5-page t5c">${head}<div class="t5k-invalid"><section class="t5c-panel t5k-invalid__card t5k-status">
+    ${emptyState({ header: [media, emptyTitle(c.title), emptyDesc(c.desc)], tone: c.tone, fill: false, content: c.action ? `${gap(8)}${button(c.action)}` : '' })}</section></div></div>`;
 }
 
 /** Mở thẳng liên kết: thẻ giữa trang, giữ câu + nút của checkoutInvalidPage. */

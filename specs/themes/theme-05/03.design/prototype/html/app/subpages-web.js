@@ -5,7 +5,7 @@
 import { badge, esc, icon } from './ds.js';
 import { RETURN_SLIPS, diffText } from './detail.js';
 import { money } from './data.js';
-import { HISTORY, HISTORY_CTX, PAY, SETTLEMENT_LABEL, displayActorName, paidMethodRows, SLIPS_TWO, transactionLabel } from './subpages.js';
+import { HISTORY, HISTORY_CTX, PAY, SETTLEMENT_LABEL, displayActorName, paidMethodRows, SLIPS_TWO, slipMoneyLine, transactionLabel } from './subpages.js';
 
 const btn = (ic, label) => `<button type="button" class="t5pa-x" aria-label="${label}">${icon(ic)}</button>`;
 const kvTable = (rows) => `<div class="t5pd-tbl">${rows.map(([l, v, link]) => `<div class="t5pd-tr${link ? ' is-link' : ''}"><span>${esc(l)}</span><span class="is-num">${esc(typeof v === 'number' ? money(v) : v)}${link ? icon('chevronRight') : ''}</span></div>`).join('')}</div>`;
@@ -23,7 +23,7 @@ export function webPaymentDialog(state = 'paid') {
   const pad = (3 - (cells.length % 3)) % 3; // ô trống cho đủ hàng 3 cột
   const stats = `<div class="t5pd-stats">${cells.map(([l, v, cls]) => `<div class="${cls}"><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}${'<div aria-hidden="true"></div>'.repeat(pad)}</div>`;
   const original = p.original ? `<p class="t5pd-cap">Từ đơn hàng gốc</p>${kvTable([['Tổng đơn', p.original.total], ...(p.original.cash > 0 ? [['Đã thanh toán (TM)', p.original.cash]] : []), ...(p.original.bank > 0 ? [['Đã thanh toán (CK)', p.original.bank]] : []), ['Còn phải thu', p.original.outstanding]])}` : '';
-  const slips = (p.slips || []).map((s) => `<p class="t5pd-cap">Từ phiếu đổi/trả #${esc(s.number)}</p>${kvTable([['Khách trả thêm', s.extra]])}`).join('');
+  const slips = (p.slips || []).map((s) => `<p class="t5pd-cap">Từ phiếu đổi/trả #${esc(s.number)}</p>${kvTable([slipMoneyLine(s.diff)])}`).join('');
   const tx = p.tx.length ? `<p class="t5pd-cap">Giao dịch</p>${kvTable(p.tx.map((t) => [transactionLabel(t), t.amount, t.method === 'offset']))}` : '';
   return `<div class="sh-scrim t5qc-scrim t5qc-scrim--top"><section class="t5pd" role="dialog" aria-modal="true" aria-label="Thanh toán & công nợ">
     <div class="t5pd-head">${btn('arrowLeft', 'Quay lại')}<div><h2>Thanh toán &amp; công nợ</h2><p class="t5pd-ctx">#${esc(p.order)} · ${esc(p.customer)}</p></div><span class="t5c-grow"></span>${btn('close', 'Đóng')}</div>

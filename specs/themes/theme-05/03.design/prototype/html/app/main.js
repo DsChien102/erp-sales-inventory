@@ -47,10 +47,9 @@ const DRAFT_TOASTS = {
   'toast-delete-failed': ['danger', 'Không xóa được đơn nháp', 'Đơn nháp đã thay đổi. Vui lòng tải lại danh sách.'],
 };
 const COMPOSE_TOASTS = {
-  'toast-saved': ['new', 'success', 'Đã lưu đơn nháp.', ''],
+  'toast-saved': ['saved', 'success', 'Đã lưu đơn nháp.', ''],
   'toast-stock': ['filled', 'warning', 'Số lượng vượt quá tồn khả dụng', ''],
   'toast-blocked': ['filled', 'warning', 'Chưa thể thanh toán', 'Sản phẩm đã ngừng bán. Vui lòng quay lại đơn.'],
-  'toast-scan': ['filled', 'info', 'Quét mã', 'Nhập barcode vào ô tìm kiếm rồi nhấn tìm.'],
   'toast-price': ['filled', 'success', 'Đã lưu và áp dụng giá riêng', ''],
   'toast-draft-gone': ['new', 'warning', 'Đơn nháp không còn', 'Đơn nháp này đã bị xoá hoặc thay đổi ở nơi khác. Đã chuyển sang đơn mới.'],
 };
@@ -89,7 +88,7 @@ export function renderView(v) {
       // SG-01: web ≥ 1024 vẽ bảng đã chốt (drafts-web.js, 2026-12-01); iPhone / cửa sổ hẹp giữ drafts.js.
       const t = DRAFT_TOASTS[v.state];
       if (v.width >= DESKTOP) page = webDraftListPage(v.state, { toastHtml: t ? webDraftToast(t[0], t[1], t[2]) : '' });
-      else page = t ? draftListPage('loaded', v, { toastHtml: draftToast(v, t[0], t[1], t[2]) }) : draftListPage(v.state, v);
+      else page = t ? draftListPage(v.state === 'toast-deleted' ? v.state : 'loaded', v, { toastHtml: draftToast(v, t[0], t[1], t[2]) }) : draftListPage(v.state, v);
       break;
     }
     case 'draft-sheet':
@@ -121,11 +120,12 @@ export function renderView(v) {
       // Web: hộp 600 hai cột (sheets-web.js, chốt 2026-12-01); hộp "Bỏ thay đổi?" / "Trùng SĐT" chồng lên. iPhone giữ sheet đáy.
       if (v.width >= DESKTOP) { overlay = webQuickCreateDialog(v.state); break; }
       if (v.state === 'discard') overlay = bottomSheet(quickCreateSheet('filled'), { label: 'Tạo nhanh khách hàng' }) + bottomSheet(quickDiscardSheet(), { label: 'Bỏ thay đổi chưa lưu', tone: 'danger' });
-      else if (v.state === 'duplicate') overlay = bottomSheet(quickCreateSheet('submitting'), { label: 'Tạo nhanh khách hàng' }) + bottomSheet(duplicateSheet(), { label: 'Có thể khách hàng đã tồn tại' });
+      else if (v.state === 'duplicate') overlay = bottomSheet(quickCreateSheet('duplicate'), { label: 'Tạo nhanh khách hàng' }) + bottomSheet(duplicateSheet(), { label: 'Có thể khách hàng đã tồn tại' });
       else overlay = bottomSheet(quickCreateSheet(v.state), { label: 'Tạo nhanh khách hàng' });
       break;
     case 'price':
-      page = filled();
+      // Ca Khách lẻ: nền là đơn Khách lẻ (rà luồng 2026-12-06 — trước vẽ trên đơn có khách).
+      page = v.state === 'walk-in' ? composeFor('walk-in-all', v) : filled();
       // Web: hộp 520 (sheets-web.js, chốt 2026-12-01), không bàn phím số; xác nhận dưới sàn / ghi đè chồng lên. iPhone giữ sheet + bàn phím.
       if (v.width >= DESKTOP) { overlay = webPriceDialog(v.state); break; }
       if (v.state === 'keypad') overlay = bottomSheet(priceAdjustSheet('default')) + priceKeypad('money');
@@ -159,7 +159,7 @@ export function renderView(v) {
     case 'result':
       // SG-07 web ≥ 1024: phiếu giữa trang (result-web.js, chốt 2026-12-01); iPhone giữ result.js.
       if (v.width >= DESKTOP) {
-        page = v.state === 'toast-pdf-error' ? webResultPage('paid', { toastHtml: webResultToast('danger', 'Thao tác PDF thất bại', 'Exception: Không thể tạo phiếu bán hàng.') }) : webResultPage(v.state);
+        page = v.state === 'toast-pdf-error' ? webResultPage('paid', { toastHtml: webResultToast('danger', 'Thao tác PDF thất bại', 'Không tạo được phiếu bán hàng. Vui lòng thử lại.') }) : webResultPage(v.state);
         break;
       }
       page = v.state === 'toast-pdf-error'
@@ -210,7 +210,8 @@ export function renderView(v) {
       if (v.width >= DESKTOP) {
         // HD-07 "Ba bước", HD-08 "Lưới 2×2", HD-09 "tiếp nối Ba bước" (+ HD-10 gộp: PDF/XML là nút icon trên hộp HD-09) — einvoice-web.js,
         // chốt Impeccable Live 2026-12-03; HD-11 "Form chuẩn" + radio "Gửi đến"; HD-12 radio + bảng "Các lần gửi". Mọi sheet HĐĐT web đã thiết kế.
-        const signing = v.state === 'mtt' ? 'mtt' : v.state === 'no-signing' ? null : 'hsm';
+        // Rà luồng 2026-12-06: bỏ ca "Chưa có hình thức ký" — hình thức ký luôn suy ra từ mẫu (TH-08 BR-07).
+        const signing = v.state === 'mtt' ? 'mtt' : 'hsm';
         const webSheet = v.screen === 'hd-pre-issue' ? webPreIssueDialog(v.state)
           : v.screen === 'hd-confirm' ? webConfirmDialog(signing)
             : v.screen === 'hd-post-issue' ? webPostIssueDialog(v.state)
@@ -228,7 +229,7 @@ export function renderView(v) {
       // HD-07 iPhone: "danh sách nhóm" tự vẽ đầu (chốt Live 2026-12-04).
       // HD-08 iPhone: "lưới 2×2" (chốt Live 2026-12-04).
       if (v.screen === 'hd-pre-issue') overlay = adaptiveSheet(v.width, preIssueSheetMobile(v.state), { label: 'Hóa đơn điện tử' });
-      else if (v.screen === 'hd-confirm') overlay = adaptiveSheet(v.width, confirmSheetMobile(v.state === 'mtt' ? 'mtt' : v.state === 'no-signing' ? null : 'hsm'), { label: 'Phát hành hóa đơn điện tử?' });
+      else if (v.screen === 'hd-confirm') overlay = adaptiveSheet(v.width, confirmSheetMobile(v.state === 'mtt' ? 'mtt' : 'hsm'), { label: 'Phát hành hóa đơn điện tử?' });
       // HD-11 iPhone: "chọn người nhận" (chốt Live 2026-12-04); lỗi gửi là banner trong sheet, không SnackBar.
       else if (v.screen === 'hd-send') { overlay = adaptiveSheet(v.width, sendSheetMobile(v.state), { label: 'Gửi hóa đơn điện tử' }); page = detailPage('paid-end', v, { hd }); }
       else if (v.screen === 'hd-resend') overlay = adaptiveSheet(v.width, resendSheetMobile(v.state), { label: 'Gửi lại hóa đơn điện tử' });
@@ -246,7 +247,7 @@ export function renderView(v) {
       break;
     case 'payment-debt':
       // SG-09b web: hộp 600 chồng lên hộp chi tiết (subpages-web.js, chốt 2026-12-01); iPhone giữ trang con.
-      if (v.width >= DESKTOP) { page = webDetailPage({ debt: 'unpaid', offset: 'unpaid', returned: 'returned-after' }[v.state] || 'paid', { over: webPaymentDialog(v.state) }); break; }
+      if (v.width >= DESKTOP) { page = webDetailPage({ debt: 'unpaid', partial: 'bg-partial', offset: 'bg-offset', returned: 'returned-after' }[v.state] || 'paid', { over: webPaymentDialog(v.state) }); break; }
       page = paymentDebtPage(v.state, v);
       break;
     case 'history':
@@ -261,9 +262,8 @@ export function renderView(v) {
       break;
     case 'cancel': {
       if (v.width >= DESKTOP) {
-        // SG-10 web: hộp "Hủy đơn hàng?" chồng lên hộp chi tiết; toast lỗi nằm dưới lớp hộp như Flutter.
-        const tw = v.state === 'toast-failed' ? webDetailToast('warning', 'Không thể huỷ đơn', 'Đơn đã có phiếu đổi/trả, không thể hủy.') : '';
-        page = webDetailPage('unpaid', { toastHtml: tw, over: webCancelDialog({ reason: v.state === 'default' ? '' : 'Khách đặt nhầm, sẽ lên đơn mới', submitting: v.state === 'submitting' }) });
+        // SG-10 web: hộp "Hủy đơn hàng?" chồng lên hộp chi tiết. Rà luồng 2026-12-06: lỗi bị chặn là banner TRONG hộp (toast dưới lớp phủ không thấy) như iPhone.
+        page = webDetailPage('unpaid', { over: webCancelDialog({ reason: v.state === 'default' ? '' : 'Khách đặt nhầm, sẽ lên đơn mới', submitting: v.state === 'submitting', error: v.state === 'toast-failed' ? 'Đơn đã có phiếu đổi/trả nên không thể hủy.' : '' }) });
         break;
       }
       // VToast = SnackBar của Scaffold trang chi tiết; route sheet không có Scaffold → toast nằm DƯỚI lớp phủ và sau sheet.
@@ -303,7 +303,7 @@ export function renderView(v) {
     case 'return-result': page = v.width >= DESKTOP ? webReturnResultPage(v.state) : returnResultPage(v.state, v); break;
     case 'return-detail':
       // SG-15 web: hộp 640 chồng lên chi tiết đơn trên bảng Đơn hàng (returnview-web.js, chốt 2026-12-01); iPhone giữ trang.
-      if (v.width >= DESKTOP) { page = webDetailPage('returned-after', { over: webReturnDetailDialog(v.state === 'toast-pdf' ? 'collect' : v.state), toastHtml: v.state === 'toast-pdf' ? webDetailToast('danger', 'Xuất PDF thất bại', 'Exception: Unable to load asset: "packages/c45_design_system/assets/fonts/ttf_Inter/Inter-Regular.ttf".') : '' }); break; }
+      if (v.width >= DESKTOP) { page = webDetailPage('returned-after', { over: webReturnDetailDialog(v.state === 'toast-pdf' ? 'collect' : v.state), toastHtml: v.state === 'toast-pdf' ? webDetailToast('danger', 'Xuất PDF thất bại', 'Không tạo được file PDF. Vui lòng thử lại.') : '' }); break; }
       page = v.state === 'toast-pdf' ? returnDetailPage('collect', v, { toastHtml: returnDetailToast(v) }) : returnDetailPage(v.state, v);
       break;
     case 'return-detail-sheet':

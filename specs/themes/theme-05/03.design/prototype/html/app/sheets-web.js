@@ -3,7 +3,7 @@
 // Đầu hộp: "Chọn khách hàng" H3 + ×; ô tìm "Tìm tên, SĐT hoặc mã KH"; danh sách cuộn: "Khách lẻ" (✓ khi chọn) · vạch · số đếm · khách
 // (chữ viết tắt tròn, tên w600, phụ "SĐT · vai trò · MST" 1 dòng; ngừng hoạt động mờ, không bấm được; khách đang chọn nền xanh nhạt + ✓).
 // Chân: "Bấm một khách để chọn" (chuỗi mới) | "Tạo nhanh khách hàng" (nút viền xanh + icon). Chạm dòng là chọn và đóng ngay (như Flutter).
-import { emptyDesc, emptyMedia, emptyState, emptyTitle, esc, icon, initials, searchBar, skeleton } from './ds.js';
+import { button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, initials, searchBar, skeleton } from './ds.js';
 import { CUSTOMERS, customerSubtitle, money } from './data.js';
 import { banner, checkbox, field, fieldDesc, fieldLabel, input, textArea } from './ds.js';
 import { duplicateSheet, priceConfirmSheet, quickDiscardSheet } from './sheets.js';
@@ -16,10 +16,10 @@ function row({ title, sub, av, on = false, off = false }) {
 
 function body(state) {
   if (state === 'loading') return `<div class="t5ck-skel">${skeleton(18, { w: '120px', radius: 4 })}${Array.from({ length: 5 }, () => skeleton(52, { radius: 8 })).join('')}</div>`;
-  const box = (h, tone = '') => `<div class="t5ck-empty">${emptyState({ header: h, tone, fill: false })}</div>`;
+  const box = (h, tone = '', content = '') => `<div class="t5ck-empty">${emptyState({ header: h, tone, content, fill: false })}</div>`;
   if (state === 'empty') return box([emptyMedia('users'), emptyTitle('Chưa có khách hàng'), emptyDesc('Tiếp tục với Khách lẻ hoặc tạo nhanh.')]);
   if (state === 'no-result') return box([emptyMedia('search'), emptyTitle('Không tìm thấy khách hàng'), emptyDesc('Không có kết quả cho “xyz”.')]);
-  if (state === 'error') return box([emptyMedia('alert'), emptyTitle('Không thể tải khách hàng'), emptyDesc('Kiểm tra kết nối và thử lại.')], 'danger');
+  if (state === 'error') return box([emptyMedia('alert'), emptyTitle('Không thể tải khách hàng'), emptyDesc('Kiểm tra kết nối và thử lại.')], 'danger', `${gap(4)}${button('Thử lại', { variant: 'tertiary', tone: 'danger', cls: 't5-btn--fg-danger' })}`); // rà luồng 2026-12-06
   const items = state === 'search' ? CUSTOMERS.filter((c) => /an|hùng/i.test(c.name)).slice(0, 2) : CUSTOMERS;
   const count = state === 'search' ? `${items.length} kết quả · “an”` : `${items.length} khách hàng`;
   const sel = state === 'selected' ? 'c2' : null;
@@ -74,12 +74,12 @@ export function webQuickCreateDialog(state = 'empty') {
 // khung xanh "Giá sau điều chỉnh" (chuỗi mới — Flutter không xem trước); [banner "Dưới giá sàn"]; ô tích "Lưu làm giá riêng" + mô tả.
 // Chân phải: "Hủy" | "Áp dụng". Xác nhận dưới sàn / ghi đè: hộp nhỏ 420 chồng lên (giữ chữ của priceConfirmSheet).
 const ADJ_WEB = {
-  default: { mode: 0, value: '16,000', applied: 16000 },
-  amount: { mode: 1, value: '3,000', applied: 15000 },
+  default: { mode: 0, value: '16.000', applied: 16000 },
+  amount: { mode: 1, value: '3.000', applied: 15000 },
   percent: { mode: 2, value: '10', applied: 16200 },
-  below: { mode: 0, value: '14,000', applied: 14000, below: true },
-  'save-private': { mode: 0, value: '15,500', applied: 15500, save: true },
-  'walk-in': { mode: 0, value: '16,000', applied: 16000, walkIn: true },
+  below: { mode: 0, value: '14.000', applied: 14000, below: true },
+  'save-private': { mode: 0, value: '15.500', applied: 15500, save: true },
+  'walk-in': { mode: 0, value: '16.000', applied: 16000, walkIn: true },
 };
 
 export function webPriceDialog(state = 'default') {
@@ -90,11 +90,12 @@ export function webPriceDialog(state = 'default') {
   const dialog = `<div class="sh-scrim t5pa-scrim"><section class="t5pa" role="dialog" aria-modal="true" aria-label="Điều chỉnh giá">
     <div class="t5pa-head"><div><h2>Điều chỉnh giá</h2><p>Pate cho mèo vị cá ngừ 85g · Lon</p></div><button type="button" class="t5pa-x" aria-label="Đóng">${icon('close')}</button></div>
     <div class="t5pa-body">
-      <div class="t5pa-refs"><div class="t5pa-ref"><small>Giá riêng áp dụng</small><b>16.000đ<i>/Lon</i></b></div><div class="t5pa-ref"><small>Giá niêm yết</small><b>18.000đ<i>/Lon</i></b></div></div>
+      <div class="t5pa-refs">${a.walkIn ? '' : '<div class="t5pa-ref"><small>Giá riêng áp dụng</small><b>16.000đ<i>/Lon</i></b></div>'}<div class="t5pa-ref"><small>Giá niêm yết</small><b>18.000đ<i>/Lon</i></b></div><div class="t5pa-ref"><small>Giá sàn hiện tại</small><b>15.000đ<i>/Lon</i></b></div></div>
       <div><p class="t5pa-lbl">Cách điều chỉnh</p><div class="t5pa-seg" role="radiogroup">${seg}</div></div>
       <div><p class="t5pa-lbl">Nhập điều chỉnh</p><label class="t5pa-in${focus ? ' is-focus' : ''}"><input type="text" inputmode="decimal" value="${a.value}"><span>${a.mode === 2 ? '%' : 'đ'}</span></label><p class="t5pa-hint">Áp dụng cho 1 Lon</p></div>
       <div class="t5pa-new${a.below ? ' is-warn' : ''}"><span>Giá sau điều chỉnh</span><b>${money(a.applied)}<i>/Lon</i></b></div>
       ${a.below ? banner('warning', 'Dưới giá sàn', 'Giá sàn hiện tại: 15.000đ/Lon') : ''}
+      ${!a.walkIn && !a.save ? `<p class="t5pn-note">${icon('info')}<span>Dòng đang dùng giá riêng — bật <b>Lưu làm giá riêng</b> để đổi giá.</span></p>` : ''}
       <div class="t5pa-save${a.walkIn ? ' t5-dim' : ''}">${checkbox('Lưu làm giá riêng', !!a.save)}<p>Lưu ngay làm giá riêng cho khách hàng này.</p>${a.walkIn ? '<p>Chọn khách hàng để lưu giá riêng.</p>' : ''}</div>
     </div>
     <div class="t5pa-foot"><button type="button" class="t5-btn t5-btn--secondary"><span>Hủy</span></button><button type="button" class="t5-btn t5-btn--primary"><span>Áp dụng</span></button></div>

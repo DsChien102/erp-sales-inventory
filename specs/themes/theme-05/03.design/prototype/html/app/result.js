@@ -24,7 +24,6 @@ const BASE = { number: 'DH-000130', at: '22/11/2026 · 10:32', customer: { name:
 const RESULT = {
   paid: {},
   debt: { cash: 220500, due: '30/11/2026' },
-  change: { cash: 500000 },
   unpaid: { cash: 0, due: '05/12/2026' },
   mixed: { total: 4850000, cash: 2000000, bank: 2850000 },
   'walk-in': { customer: null },
@@ -39,13 +38,13 @@ export const resultState = (state) => ({ ...BASE, ...(RESULT[state] || {}) });
 
 const HD_BADGE = { notIssued: ['Chưa phát hành', 'neutral'] };
 /** Chữ cái đầu (2 từ cuối) cho ô tròn khách. */
-const initials = (name) => name.trim().split(/\s+/).slice(-2).map((w) => w[0]).join('').toUpperCase();
+const initials = (name) => { const w = name.trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0][0]).toUpperCase(); }; // tên đầu + tên cuối (rà luồng 2026-12-06)
 
 /**
  * SG-07 iPhone (chốt Impeccable Live 2026-12-04, "dải xác nhận + phiếu thu"). Thân cuộn lề 16, khe trên 12:
  * dải xanh nhạt viền xanh: ✓ tròn 36 nền xanh đậm + "Đã hoàn tất đơn" 17 w700 xanh / "<số đơn> · <ngày giờ>" + nút viên "Chi tiết";
  * [banner đồng bộ một phần / lỗi phiếu]; khung phiếu: hàng khách (ô tròn chữ cái đầu / Khách lẻ icon người) ┄ Tổng đơn (17 w700),
- * từng phương thức đã trả (Tiền mặt / Chuyển khoản — chỉ dòng > 0), Đã thanh toán, [Tiền thừa], [Còn phải thu vàng], [Hẹn thanh toán];
+ * từng phương thức đã trả (Tiền mặt / Chuyển khoản — chỉ dòng > 0), Đã thanh toán, [Còn phải thu vàng] (không còn Tiền thừa — rà luồng 2026-12-06), [Hẹn thanh toán];
  * "Chứng từ & hóa đơn" + "Xem phiếu" chữ xanh bên phải; 2 ô "In phiếu" | "Gửi phiếu" (đang tạo → mờ + "Đang tạo phiếu…"; lỗi → 1 hàng "Tạo lại phiếu bán hàng");
  * hàng HĐĐT (icon nền xanh nhạt, badge, ›).
  */
@@ -53,7 +52,6 @@ function resultBody(r) {
   const cust = r.customer;
   const paid = r.cash + r.bank;
   const out = r.total > paid ? r.total - paid : 0;
-  const change = paid > r.total ? paid - r.total : 0;
   const line = (l, v, cls = '') => `<div class="t5rs-l${cls}"><span>${esc(l)}</span><b>${esc(v)}</b></div>`;
   const chev = `<i class="t5rs-chev">${icon('chevronRight')}</i>`;
   const av = cust ? `<span class="t5rs-av">${esc(initials(cust.name))}</span>` : `<span class="t5rs-av is-walk">${icon('user')}</span>`;
@@ -74,7 +72,7 @@ function resultBody(r) {
     ${r.receipt === 'error' ? banner('warning', 'Đơn hàng đã hoàn tất. Chưa thể tạo phiếu bán hàng. Không thanh toán hoặc tạo lại đơn.') : ''}
     <div class="t5rs-rcpt"><div class="t5rs-cust">${av}<span class="t5rs-t"><b>${esc(cust ? cust.name : 'Khách lẻ')}</b><span>${esc(cust && cust.phone ? cust.phone : 'Không có số điện thoại')}</span></span></div><hr>
       ${line('Tổng đơn', money(r.total), ' is-total')}${r.cash > 0 ? line('Tiền mặt', money(r.cash)) : ''}${r.bank > 0 ? line('Chuyển khoản', money(r.bank)) : ''}
-      ${line('Đã thanh toán', money(paid))}${change > 0 ? line('Tiền thừa', money(change)) : ''}${out > 0 ? line('Còn phải thu', money(out), ' is-warn') : ''}${r.due ? line('Hẹn thanh toán', r.due) : ''}</div>
+      ${line('Đã thanh toán', money(paid))}${out > 0 ? line('Còn phải thu', money(out), ' is-warn') : ''}${r.due ? line('Hẹn thanh toán', r.due) : ''}</div>
     <div class="t5rs-cap"><span>Chứng từ &amp; hóa đơn</span>${r.receipt === 'idle' ? '<button type="button">Xem phiếu</button>' : ''}</div>
     ${receipt}
     <div class="t5rs-grp"><button type="button" class="t5rs-row"><i class="t5rs-ic">${icon('fileCheck')}</i><span class="t5rs-t"><b>Hóa đơn điện tử</b><span${r.buyerNotReady ? ' class="t5-text-warning"' : ''}>${hdSub}</span></span>${hdBadge}${chev}</button></div>

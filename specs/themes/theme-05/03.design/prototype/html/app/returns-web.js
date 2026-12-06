@@ -7,16 +7,7 @@
 import { banner, button, datePicker, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, icon, searchBar, skeleton } from './ds.js';
 import { money } from './data.js';
 import { qrPanel } from './checkout-web.js';
-import { EXCHANGE_PRODUCT, PICKER_ITEMS, RETURNABLE, SETTLE, confirmationMessage, discardSheet, entitledBody, entitledLines, expectedSummary, pickerStockLabel, settlePlan, signedMoney } from './returns.js';
-
-const CREATE = {
-  empty: { qty: {} },
-  'return-only': { qty: { l3: 1 } },
-  max: { qty: { l3: 1, l2: 6 } },
-  exchange: { qty: { l1: 1 }, exchange: 1 },
-  saving: { qty: { l1: 1 }, exchange: 1, saving: true },
-  'stale-price': { qty: { l1: 1 }, exchange: 1, banner: 'Giá món đổi đã thay đổi. Đã cập nhật giá mới, vui lòng kiểm tra lại.' },
-};
+import { CREATE, EXCHANGE_PRODUCT, PICKER_ITEMS, SETTLE, collectConfirmMessage, createReturns, discardSheet, entitledBody, entitledLines, expectedSummary, pickerStockLabel, settlePlan, signedMoney } from './returns.js';
 
 const head = '<div class="t5c-head"><button type="button" class="t5c-back" aria-label="Quay lại">' + icon('arrowLeft') + '</button><div class="t5x-ht"><h1>Đổi/trả hàng</h1><p>DH-000130 · Nguyễn Văn Hùng</p></div></div>';
 const step = (q, { max = null, off = false } = {}) => `<span class="t5c-qty${off ? ' is-off' : ''}"><button type="button" aria-label="Giảm"${off || q <= 0 ? ' disabled' : ''}>−</button><input type="text" inputmode="numeric" value="${q}" aria-label="Số lượng"${off ? ' disabled' : ''}><button type="button" aria-label="Tăng"${off || (max != null && q >= max) ? ' disabled' : ''}>${icon('plus')}</button></span>`;
@@ -45,11 +36,11 @@ export function webCreatePage(state, { picker = '', over = '' } = {}) {
   }
   const c = CREATE[state] || CREATE.empty;
   const off = !!c.saving;
-  const returns = RETURNABLE.map((l) => ({ ...l, qty: c.qty[l.id] || 0 }));
+  const returns = createReturns(c);
   const exchanges = c.exchange ? [{ ...EXCHANGE_PRODUCT, qty: c.exchange }] : [];
   const sum = expectedSummary(returns, exchanges);
   const hasReturn = returns.some((r) => r.qty > 0);
-  const retRows = returns.map((r) => `<div class="t5x-tr t5x-tr--r${r.qty ? ' is-on' : ''}"><span><b>${esc(r.name)}</b><small>${esc(r.unit)}</small></span><span class="is-num">${r.max}</span><span class="is-num t5x-m">${money(r.price)}</span><span class="is-c">${step(r.qty, { max: r.max, off })}</span><span class="is-num t5x-m t5x-b">${r.qty ? money(r.price * r.qty) : '—'}</span></div>`).join('');
+  const retRows = returns.map((r) => `<div class="t5x-tr t5x-tr--r${r.qty ? ' is-on' : ''}${r.done ? ' is-done' : ''}"${r.done ? ' aria-disabled="true"' : ''}><span><b>${esc(r.name)}</b><small>${esc(r.unit)}</small></span><span class="is-num t5x-left">${r.bought}<small>${r.done ? 'Đã trả hết' : `Còn trả ${r.max}`}</small></span><span class="is-num t5x-m">${money(r.price)}</span><span class="is-c">${step(r.qty, { max: r.max, off: off || r.done })}</span><span class="is-num t5x-m t5x-b">${r.qty ? money(r.price * r.qty) : '—'}</span></div>`).join('');
   const excRows = exchanges.map((e) => `<div class="t5x-tr t5x-tr--e"><span><b>${esc(e.name)}</b><small>${esc(e.unit)}</small></span><span class="is-num t5x-m">${money(e.price)}</span><span class="is-c">${step(e.qty, { off })}</span><span class="is-num t5x-m t5x-b">${money(e.price * e.qty)}</span><button type="button" class="t5x-del" aria-label="Xóa"${off ? ' disabled' : ''}>${icon('trash')}</button></div>`).join('');
   const tone = sum.diff > 0 ? 'is-warn' : sum.diff < 0 ? 'is-ok' : '';
   const searchDisabled = !hasReturn || off;
@@ -108,8 +99,8 @@ export function webSettlePage(state, { over = '' } = {}) {
     total = `<div class="t5c-due t5s-due"><span>Phải thu thêm</span><b>${money(c.collect)}</b></div>`;
   }
   const outstanding = c.kind === 'collect' ? Math.max(0, c.collect - c.settled) : 0;
-  const canConfirm = !(outstanding > 0 && !c.due) && !c.confirming;
-  const bannerHtml = c.banner ? `<div class="t5k-sec">${banner('warning', c.banner, '', { trailing: button('Tải lại', { variant: 'secondary', size: 'small' }) })}</div>` : '';
+  const canConfirm = !(outstanding > 0 && !c.due) && !c.confirming && !c.stale;
+  const bannerHtml = c.banner ? `<div class="t5k-sec">${banner('warning', c.banner, '', { trailing: button('Quay lại đổi/trả', { variant: 'secondary', size: 'small' }) })}</div>` : '';
   return `<div class="t5-page t5c">${settleHead(order, !!c.confirming)}<div class="t5c-grid">
     <section class="t5c-panel t5k-form">${bannerHtml}${left}</section>
     <aside class="t5c-side"><section class="t5c-panel t5c-pad t5c-sum"><h3>Tóm tắt đổi/trả</h3>${kv('Giá trị hàng trả', money(c.ret))}${kv('Giá trị hàng đổi', money(c.exc))}${kv('Chênh lệch', signedMoney(diff), diff > 0 ? ' is-warn' : diff < 0 ? ' is-ok' : '')}
@@ -132,8 +123,9 @@ export function webSettleConfirmDialog(kind = 'collect') {
   } else {
     const c = SETTLE['collect-dated'];
     const outstanding = Math.max(0, c.collect - c.settled);
-    msg = `<p class="t5cf-msg">${esc(confirmationMessage({ collect: c.collect }))}</p>`;
-    cells = [['Thu ngay', money(c.settled)], ['Phương thức thu', c.method === 'bank' ? 'Chuyển khoản' : 'Tiền mặt'], ['Công nợ phát sinh', `${money(outstanding)}${c.due ? ` · hẹn ${c.due.slice(0, 5)}` : ''}`]];
+    // Rà luồng 2026-12-06: câu theo số thu ngay + công nợ (không theo kế hoạch server), ô công nợ ghi đủ ngày hẹn.
+    msg = `<p class="t5cf-msg">${esc(collectConfirmMessage(c))}</p>`;
+    cells = [['Thu ngay', money(c.settled)], ['Phương thức thu', c.method === 'bank' ? 'Chuyển khoản' : 'Tiền mặt'], ['Ghi nợ', `${money(outstanding)}${c.due ? `, hẹn ${c.due}` : ''}`]];
   }
   return `<div class="sh-scrim t5qc-scrim"><section class="t5cf" role="alertdialog" aria-modal="true" aria-label="Xác nhận đổi/trả">
     <div class="t5cf-head"><h2>Xác nhận đổi/trả?</h2><button type="button" class="t5pa-x" aria-label="Đóng">${icon('close')}</button></div>${msg}

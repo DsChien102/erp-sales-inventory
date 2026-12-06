@@ -152,7 +152,7 @@ Có 5 bản `ds.js` (Theme 1, 3, 2, 4, 5). Việc gom về `shared/` để sau.
 49. Khách lẻ: hàng % thành 3 nút riêng ("0%", "50%" viền mờ, "100%" nền xanh), khác hẳn segmented của khách có hồ sơ; ô tiền ghi "Tự động bằng tổng đơn." nhưng vẫn trông như ô nhập.
 50. "Công nợ phát sinh" luôn nền xanh chữ xanh (tone primary), kể cả khi > 0 — không có màu cảnh báo.
 51. "Tiếp tục" mờ khi thiếu ngày hẹn mà không nói lý do; chỉ có câu "Bắt buộc khi phát sinh công nợ." dưới ô.
-52. "Tiền thừa 0đ" luôn hiện, kể cả khi chuyển khoản.
+52. "Tiền thừa 0đ" luôn hiện, kể cả khi chuyển khoản. → Rà luồng 2026-12-06: bỏ hẳn "Tiền thừa", không cho trả thừa (TH-05 BR-18, KI-24).
 53. Kết hợp: lần đầu tự điền tiền mặt **2.000.000** (mốc cứng trong cubit), phần còn lại vào chuyển khoản; nếu đổi từ Tiền mặt sang thì giữ số cũ (CK = 0). Không có hàng %.
 54. Chuyển khoản không có số tài khoản / QR cửa hàng để khách chuyển; chỉ có ô "Mã giao dịch" (không bắt buộc).
 55. Nút chính ghi "Tiếp tục" nhưng mở sheet xác nhận cuối "Hoàn tất đơn?"; sheet không nhắc lại số tiền, phương thức, công nợ.

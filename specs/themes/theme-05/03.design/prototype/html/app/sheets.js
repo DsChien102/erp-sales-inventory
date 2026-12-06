@@ -34,10 +34,11 @@ export const unitSheetHeight = (v) => v.height / 3;
 
 // ---------------------------------------------------------------- SG-04
 
-/** Chữ cái đầu: bỏ tiền tố loại hình ("Công ty TNHH", "Đại lý"…), lấy 2 chữ cuối ("Nguyễn Văn Hùng" → "VH"). */
+/** Chữ cái đầu: bỏ tiền tố loại hình ("Công ty TNHH", "Đại lý"…), lấy tên đầu + tên cuối ("Nguyễn Văn Hùng" → "NH"). */
 export function initials(name) {
   const w = name.replace(/^(Công ty TNHH|Công ty CP|Công ty|Đại lý|Phòng khám)\s+/i, '').trim().split(/\s+/);
-  return (w.length > 1 ? w[w.length - 2][0] + w[w.length - 1][0] : w[0][0]).toUpperCase();
+  // Rà luồng 2026-12-06: chữ đầu = tên đầu + tên cuối như mọi màn (Nguyễn Văn Hùng → "NH", trước "VH").
+  return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0][0]).toUpperCase();
 }
 
 /**
@@ -55,7 +56,7 @@ function pickerBody(state) {
   }
   if (state === 'empty') return emptyState({ header: [emptyMedia('users'), emptyTitle('Chưa có khách hàng'), emptyDesc('Tiếp tục với Khách lẻ hoặc tạo nhanh.')] });
   if (state === 'no-result') return emptyState({ header: [emptyMedia('search'), emptyTitle('Không tìm thấy khách hàng'), emptyDesc('Không có kết quả cho “xyz”.')] });
-  if (state === 'error') return emptyState({ header: [emptyMedia('alert'), emptyTitle('Không thể tải khách hàng'), emptyDesc('Kiểm tra kết nối và thử lại.')], tone: 'danger' });
+  if (state === 'error') return emptyState({ header: [emptyMedia('alert'), emptyTitle('Không thể tải khách hàng'), emptyDesc('Kiểm tra kết nối và thử lại.')], content: `${gap(4)}${button('Thử lại', { variant: 'tertiary', tone: 'danger', cls: 't5-btn--fg-danger' })}`, tone: 'danger' }); // rà luồng 2026-12-06: có "Thử lại"
   const items = state === 'search' ? CUSTOMERS.filter((c) => /an|hùng/i.test(c.name)).slice(0, 2) : CUSTOMERS;
   const count = state === 'search' ? `${items.length} kết quả · “an”` : `${items.length} khách hàng`;
   const sel = state === 'selected' ? 'c2' : null;
@@ -87,10 +88,11 @@ export const customerSheetHeight = (v) => v.height * 0.72;
  */
 export function quickCreateSheet(state = 'empty') {
   const org = state === 'org';
-  const filled = state === 'filled' || state === 'submitting' || state === 'error';
+  const filled = state === 'filled' || state === 'submitting' || state === 'error' || state === 'duplicate';
   const invalid = state === 'invalid';
   const name = org ? 'Công ty TNHH Thú y Hoà Bình' : filled ? 'Phạm Minh Tuấn' : '';
-  const phone = filled ? '0978123456' : org ? '0283 999 1234' : '';
+  // Trùng SĐT: ô SĐT là số đang trùng (rà luồng 2026-12-06 — trước ghi 0978… mà báo 0912… trùng).
+  const phone = state === 'duplicate' ? '0912345678' : filled ? '0978123456' : org ? '0283 999 1234' : '';
   const tax = org ? '0315678901' : '';
   const moreOpen = org;
   const nameCtl = field({ label: 'Tên khách hàng', required: true, control: input({ value: name, hint: org ? 'Ví dụ: Công ty Minh Phát' : 'Ví dụ: Nguyễn Văn Bình', invalid }), error: invalid ? 'Vui lòng nhập tên khách hàng' : null });
@@ -104,7 +106,7 @@ export function quickCreateSheet(state = 'empty') {
     <p class="t5qm-lead">Chỉ nhập thông tin cần thiết để tiếp tục bán hàng.</p>
     <div class="t5qm-body"><div class="t5qm-seg" role="radiogroup" aria-label="Loại khách hàng">${seg}</div>${nameCtl}${phoneCtl}${more}${extra}</div>
     ${state === 'error' ? `<div class="t5-pad t5-padv8">${banner('error', 'Không thể tạo khách hàng', 'Không thể kết nối để tạo khách hàng. Vui lòng thử lại.')}</div>` : ''}
-    <div class="t5qm-cta">${button('Tạo & chọn khách hàng', { full: true, loading: state === 'submitting' })}</div></div>`;
+    <div class="t5qm-cta">${button('Tạo & chọn khách hàng', { full: true, loading: state === 'submitting' || state === 'duplicate' })}</div></div>`;
 }
 
 /** Xác nhận bỏ nhập: showVBottomSheet tone danger (tay kéo đỏ); "Bỏ thay đổi chưa lưu?" H4 w700 đỏ; khe 8; câu bodySmall; khe 16; "Bỏ thay đổi" secondary đỏ; khe 8; "Tiếp tục nhập"; khe 8. */
@@ -156,13 +158,15 @@ export function priceAdjustSheet(state = 'default') {
   const seg = ['Đơn giá', 'Giảm tiền', 'Giảm %'].map((t, i) => `<button type="button" role="radio" class="${i === a.mode ? 'is-on' : ''}" aria-checked="${i === a.mode}">${t}</button>`).join('');
   const prev = `<div class="t5pa-prev${a.below ? ' is-warn' : ''}"><span>Giá áp dụng</span><b>${dot(a.applied)}đ/Lon</b>${diff > 0 ? `<em>−${dot(diff)}đ so với niêm yết</em>` : ''}
     ${a.below ? `<p class="t5pa-floor">${icon('alert')}<span><b>Dưới giá sàn</b> · Giá sàn hiện tại: 15.000đ/Lon</span></p>` : ''}</div>`;
+  // Rà luồng 2026-12-06: dòng đang dùng giá riêng (khách có hồ sơ) mà chưa bật "Lưu làm giá riêng" → nhắc (giá riêng luôn thắng, AC-03).
+  const hint = !a.walkIn && !a.save ? `<p class="t5pn-note">${icon('info')}<span>Dòng đang dùng giá riêng — bật <b>Lưu làm giá riêng</b> để đổi giá.</span></p>` : '';
   const save = `<label class="t5pa-save${a.walkIn ? ' is-off' : ''}"><span class="t5pa-txt"><b>Lưu làm giá riêng</b><small>Lưu ngay làm giá riêng cho khách hàng này.</small>${a.walkIn ? '<small>Chọn khách hàng để lưu giá riêng.</small>' : ''}</span>
     <span class="t5pa-sw${a.save ? ' is-on' : ''}" role="switch" aria-checked="${!!a.save}"${a.walkIn ? ' aria-disabled="true"' : ''}><i></i></span></label>`;
   return `<div class="t5pa"><h2>Điều chỉnh giá</h2>
-    <div class="t5pa-prod"><span class="t5pa-th">${icon('inventory')}</span><span class="t5pa-pt"><b>Pate cho mèo vị cá ngừ 85g</b><span>Giá niêm yết: 18.000đ/Lon</span></span></div>
+    <div class="t5pa-prod"><span class="t5pa-th">${icon('inventory')}</span><span class="t5pa-pt"><b>Pate cho mèo vị cá ngừ 85g</b><span>Giá niêm yết: 18.000đ/Lon</span>${a.walkIn ? '' : '<span>Giá riêng áp dụng: 16.000đ/Lon</span>'}<span>Giá sàn hiện tại: 15.000đ/Lon</span></span></div>
     <div class="t5pa-seg" role="radiogroup" aria-label="Cách điều chỉnh">${seg}</div>
     <button type="button" class="t5pa-amt" aria-label="Nhập điều chỉnh"><span class="t5pa-lbl">Nhập điều chỉnh</span><span class="t5pa-num">${dot(a.input)}<small>${unit}</small></span><span class="t5pa-lbl">Áp dụng cho 1 Lon</span></button>
-    ${prev}${save}
+    ${prev}${hint}${save}
     <div class="t5pa-btns">${button('Hủy', { variant: 'secondary', full: true })}${button('Áp dụng', { full: true })}</div></div>`;
 }
 
@@ -178,5 +182,5 @@ export function priceConfirmSheet(kind) {
 /** Chạm ô điều chỉnh → showVNumericKeypadSheet(money, "Nhập số tiền" / "Nhập số tiền giảm", "Đơn vị: VND"); % → quantity có thập phân "Nhập phần trăm", "Đơn vị: %". */
 export function priceKeypad(kind = 'money') {
   if (kind === 'percent') return keypadSheet({ title: 'Nhập phần trăm', unit: 'Đơn vị: %', value: '10', decimal: true });
-  return keypadSheet({ title: 'Nhập số tiền', unit: 'Đơn vị: VND', value: '16,000', money: true });
+  return keypadSheet({ title: 'Nhập số tiền', unit: 'Đơn vị: VND', value: '16.000', money: true });
 }

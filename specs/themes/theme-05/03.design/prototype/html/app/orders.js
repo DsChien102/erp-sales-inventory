@@ -9,7 +9,7 @@ import { DESKTOP, SIDE_WIDTH } from '../shared/shell.js';
 import {
   button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, fab, gap, icon, searchBar, skeleton,
 } from './ds.js';
-import { ORDERS, money, orderMetaLine } from './data.js';
+import { ORDERS, money, orderMetaLine, orderTimeLabel } from './data.js';
 
 /** Bề ngang vùng nội dung của khung: web ≥ 1024 trừ thanh bên 240. */
 export const contentWidth = (width) => (width >= DESKTOP ? width - SIDE_WIDTH : width);
@@ -66,7 +66,7 @@ function orderRow(o) {
   const t = orderTag(o);
   const name = o.customer || 'Khách lẻ';
   return `<li class="t5ol-row${o.status === 'cancelled' ? ' is-cancel' : ''}" role="button" aria-label="${esc(o.number)}"><div class="t5ol-l1"><b>${esc(name)}</b><em>${esc(money(o.total))}</em></div>
-    <div class="t5ol-l2"><span>${esc(o.number)} · ${esc(o.time)}</span>${t ? `<span class="t5ol-tag is-${t[1]}">${t[0]}</span>` : ''}</div></li>`;
+    <div class="t5ol-l2"><span>${esc(o.number)} · ${esc(orderTimeLabel(o))}</span>${t ? `<span class="t5ol-tag is-${t[1]}">${t[0]}</span>` : ''}</div></li>`;
 }
 
 const rowSkeleton = () => `<li class="t5ol-row t5ol-skel"><div class="t5ol-l1">${skeleton(20, { radius: 4, w: '160px' })}${skeleton(20, { radius: 4, w: '80px' })}</div><div class="t5ol-l2">${skeleton(16, { radius: 4, w: '120px' })}</div></li>`;

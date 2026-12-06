@@ -1104,7 +1104,7 @@
 .t5pa-in input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-family: var(--c45-v2-font-mono); font-size: 18px; font-weight: 600; color: var(--c45-v2-text-primary); }
 .t5pa-in span { font-size: var(--sh-fs-md); color: var(--c45-v2-text-secondary); }
 .t5pa-hint { margin: 6px 0 0; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); }
-.t5pa-refs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.t5pa-refs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 .t5pa-ref { padding: 10px 12px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-input); }
 .t5pa-ref small { display: block; font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
 .t5pa-ref b { font-family: var(--c45-v2-font-mono); font-size: var(--sh-fs-md); line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); }
@@ -1444,7 +1444,7 @@
 .t5x-tbl { border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); overflow: hidden; }
 .t5x-tr { display: grid; align-items: center; gap: 12px; padding: 9px 14px; border-top: 1px solid var(--c45-v2-border-default); font-size: var(--sh-fs-md); color: var(--c45-v2-text-primary); }
 .t5x-tr:first-child { border-top: 0; }
-.t5x-tr--r { grid-template-columns: minmax(0, 1fr) 64px 100px 124px 100px; }
+.t5x-tr--r { grid-template-columns: minmax(0, 1fr) 84px 100px 124px 100px; }
 .t5x-tr--e { grid-template-columns: minmax(0, 1fr) 100px 124px 100px 32px; }
 .t5x-tr.is-head { padding-block: 7px; background: var(--c45-v2-neutral-50); font-size: var(--sh-fs-xs); font-weight: 600; color: var(--c45-v2-text-secondary); }
 .t5x-tr.is-on { background: var(--c45-v2-surface-brand); }
@@ -1712,41 +1712,41 @@
 .t5qm-cta .t5-btn { height: 48px; }
 
 /* ---- SG-05 Điều chỉnh giá iPhone — chốt Impeccable Live 2026-12-04 ("số tiền lớn + xem trước") ---- */
-.t5pa { box-sizing: border-box; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 8px; }
-.t5pa * { box-sizing: border-box; }
-.t5pa h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 700; color: var(--c45-v2-text-primary); }
-.t5pa-prod { display: flex; align-items: center; gap: 12px; }
-.t5pa-th { flex: 0 0 40px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-muted); font-size: 20px; }
-.t5pa-pt { min-width: 0; display: flex; flex-direction: column; }
-.t5pa-pt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
-.t5pa-pt span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
-.t5pa-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--c45-v2-neutral-100); }
-.t5pa-seg button { flex: 1; height: 34px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
-.t5pa-seg button.is-on { background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); box-shadow: 0 1px 2px rgba(14, 17, 22, .12), 0 1px 1px rgba(14, 17, 22, .04); }
-.t5pa-amt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px; border: 1.5px solid var(--c45-v2-action-primary-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); font: inherit; white-space: normal; cursor: pointer; }
-.t5pa-lbl { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
-.t5pa-num { font-size: 34px; line-height: 42px; font-weight: 700; letter-spacing: -0.8px; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
-.t5pa-num small { margin-left: 2px; font-size: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
-.t5pa-prev { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding: 10px 12px; border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-brand); font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
-.t5pa-prev > b { font-weight: 700; color: var(--c45-v2-text-brand); }
-.t5pa-prev em { margin-left: auto; font-style: normal; font-size: var(--sh-fs-xs); }
-.t5pa-prev.is-warn { background: var(--c45-v2-surface-warning); }
-.t5pa-prev.is-warn > b { color: var(--c45-v2-text-warning); }
-.t5pa-floor { flex: 1 0 100%; display: flex; align-items: flex-start; gap: 6px; margin: 2px 0 0; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
-.t5pa-floor .icon { flex: 0 0 auto; margin-top: 2px; font-size: 14px; color: var(--c45-v2-text-warning); }
-.t5pa-floor b { font-weight: 600; color: var(--c45-v2-text-warning); }
-.t5pa-save { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; }
-.t5pa-save.is-off { cursor: default; }
-.t5pa-save.is-off .t5pa-txt b, .t5pa-save.is-off .t5pa-sw { opacity: .45; }
-.t5pa-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.t5pa-txt b { font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
-.t5pa-txt small { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
-.t5pa-sw { flex: 0 0 51px; position: relative; width: 51px; height: 31px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-neutral-300, #D0D5DA); transition: background .2s; }
-.t5pa-sw i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: var(--c45-v2-radius-pill); background: #fff; box-shadow: 0 2px 4px rgba(14, 17, 22, .18); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
-.t5pa-sw.is-on { background: var(--c45-v2-action-primary-default); }
-.t5pa-sw.is-on i { transform: translateX(20px); }
-.t5pa-btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; padding-top: 4px; }
-.t5pa-btns .t5-btn { height: 48px; }
+.t5-sheet .t5pa { box-sizing: border-box; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 8px; }
+.t5-sheet .t5pa * { box-sizing: border-box; }
+.t5-sheet .t5pa h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 700; color: var(--c45-v2-text-primary); }
+.t5-sheet .t5pa-prod { display: flex; align-items: center; gap: 12px; }
+.t5-sheet .t5pa-th { flex: 0 0 40px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-muted); font-size: 20px; }
+.t5-sheet .t5pa-pt { min-width: 0; display: flex; flex-direction: column; }
+.t5-sheet .t5pa-pt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5-sheet .t5pa-pt span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5-sheet .t5pa-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--c45-v2-neutral-100); }
+.t5-sheet .t5pa-seg button { flex: 1; height: 34px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); cursor: pointer; }
+.t5-sheet .t5pa-seg button.is-on { background: var(--c45-v2-surface-default); color: var(--c45-v2-text-primary); box-shadow: 0 1px 2px rgba(14, 17, 22, .12), 0 1px 1px rgba(14, 17, 22, .04); }
+.t5-sheet .t5pa-amt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px; border: 1.5px solid var(--c45-v2-action-primary-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); font: inherit; white-space: normal; cursor: pointer; }
+.t5-sheet .t5pa-lbl { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5-sheet .t5pa-num { font-size: 34px; line-height: 42px; font-weight: 700; letter-spacing: -0.8px; color: var(--c45-v2-text-primary); font-variant-numeric: tabular-nums; }
+.t5-sheet .t5pa-num small { margin-left: 2px; font-size: 18px; font-weight: 600; color: var(--c45-v2-text-secondary); }
+.t5-sheet .t5pa-prev { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding: 10px 12px; border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-brand); font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+.t5-sheet .t5pa-prev > b { font-weight: 700; color: var(--c45-v2-text-brand); }
+.t5-sheet .t5pa-prev em { margin-left: auto; font-style: normal; font-size: var(--sh-fs-xs); }
+.t5-sheet .t5pa-prev.is-warn { background: var(--c45-v2-surface-warning); }
+.t5-sheet .t5pa-prev.is-warn > b { color: var(--c45-v2-text-warning); }
+.t5-sheet .t5pa-floor { flex: 1 0 100%; display: flex; align-items: flex-start; gap: 6px; margin: 2px 0 0; font-size: var(--sh-fs-xs); line-height: 17px; color: var(--c45-v2-text-secondary); }
+.t5-sheet .t5pa-floor .icon { flex: 0 0 auto; margin-top: 2px; font-size: 14px; color: var(--c45-v2-text-warning); }
+.t5-sheet .t5pa-floor b { font-weight: 600; color: var(--c45-v2-text-warning); }
+.t5-sheet .t5pa-save { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; }
+.t5-sheet .t5pa-save.is-off { cursor: default; }
+.t5-sheet .t5pa-save.is-off .t5pa-txt b, .t5-sheet .t5pa-save.is-off .t5pa-sw { opacity: .45; }
+.t5-sheet .t5pa-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t5-sheet .t5pa-txt b { font-size: var(--sh-fs-md); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+.t5-sheet .t5pa-txt small { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
+.t5-sheet .t5pa-sw { flex: 0 0 51px; position: relative; width: 51px; height: 31px; border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-neutral-300, #D0D5DA); transition: background .2s; }
+.t5-sheet .t5pa-sw i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: var(--c45-v2-radius-pill); background: #fff; box-shadow: 0 2px 4px rgba(14, 17, 22, .18); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.t5-sheet .t5pa-sw.is-on { background: var(--c45-v2-action-primary-default); }
+.t5-sheet .t5pa-sw.is-on i { transform: translateX(20px); }
+.t5-sheet .t5pa-btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; padding-top: 4px; }
+.t5-sheet .t5pa-btns .t5-btn { height: 48px; }
 
 /* ---- SG-06 Thanh toán iPhone — chốt Impeccable Live 2026-12-04 ("ô phương thức + phiếu thu") ---- */
 .t5co { display: flex; flex-direction: column; height: 100%; background: var(--c45-v2-surface-canvas); position: relative; }
@@ -2321,3 +2321,32 @@ button.t5py-tx { cursor: pointer; padding-right: 10px; }
 /* 2026-12-04 soát iPhone: menu tìm sản phẩm nổi rõ hơn trên danh sách hàng (không lẫn với dòng bên dưới). */
 .t5cm .t5cm-tools .t5-menu { box-shadow: var(--c45-v2-elevation-e2, 0 8px 24px rgba(16, 24, 40, .14)); }
 .t5cm--searching .t5cm-mid { opacity: .3; }
+
+/* ---------------------------------------------------------------- Rà luồng 2026-12-06 (người dùng chốt) — dùng chung iPhone + web */
+/* SG-05: câu nhắc khi dòng đang dùng giá riêng (giá riêng luôn thắng, AC-03). */
+.t5pn-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--c45-v2-info-50); color: var(--c45-v2-text-secondary); font-size: var(--sh-fs-xs); line-height: 18px; }
+.t5pn-note svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--c45-v2-info-500); }
+.t5pn-note b { color: var(--c45-v2-text-primary); font-weight: 600; }
+/* SG-06: lỗi nhập vượt tổng (thay "Tiền thừa"), khoá màn khi đang hoàn tất, trạng thái sau hoàn tất. */
+.t5co-err { display: flex; gap: 6px; align-items: flex-start; margin: 0; color: var(--c45-v2-text-danger); font-size: var(--sh-fs-xs); line-height: 18px; }
+.t5co-err svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.t5k-in.is-invalid { border-color: var(--c45-v2-text-danger); }
+.t5k-in.is-invalid input { color: var(--c45-v2-text-danger); }
+.t5co-lock { opacity: .55; pointer-events: none; user-select: none; }
+.t5co-pre { margin-bottom: 4px; }
+.t5co-statspin { width: 40px; height: 40px; margin: 12px auto; }
+.t5k-status { padding: 32px 24px; }
+/* SG-10: lý do huỷ chọn nhanh (iPhone + web). */
+.t5hz-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.t5hz-chip { padding: 6px 12px; border: 1px solid var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-pill); background: var(--c45-v2-surface-default); font: inherit; font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); cursor: pointer; }
+.t5hz-chip.is-on { background: var(--c45-v2-surface-brand); border-color: var(--c45-v2-border-brand); color: var(--c45-v2-text-brand); }
+.t5hz-chip[disabled] { opacity: .5; }
+.t5hz-f textarea { margin-top: 8px; }
+.t5cx-body .t5-banner { margin-top: 12px; }
+/* SG-12: còn trả / đã trả hết (iPhone + web). */
+.t5rk-row.is-done, .t5x-tr.is-done { opacity: .5; }
+.t5x-left small { display: block; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 500; color: var(--c45-v2-text-secondary); font-family: var(--c45-v2-font-sans); }
+/* SG-13: tóm tắt trong sheet xác nhận iPhone. */
+.t5cf-sum { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--c45-v2-surface-canvas); font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
+/* SG-14: phiếu đang xử lý → nút xem phiếu mờ (iPhone + web). */
+.t5r-link:disabled, .t5rs-cap button:disabled { opacity: .45; cursor: default; }

@@ -76,7 +76,7 @@ Nguyên tắc xuyên suốt: **đơn gốc không bao giờ bị sửa**. Mọi 
 | Epic | Nội dung | Code |
 |---|---|---|
 | EP-01 Lập đơn & lưu nháp | Khách lẻ / chọn / tạo nhanh khách; tìm, quét sản phẩm; đơn vị, số lượng; giá tự động; điều chỉnh giá dòng; lưu thành giá riêng; ghi chú; lưu, mở, xoá nháp | Có |
-| EP-02 Thanh toán & hoàn tất | Tiền mặt / chuyển khoản / kết hợp; tiền thừa; công nợ + ngày hẹn; kiểm tra trước; hoàn tất chống trùng; màn kết quả; phiếu bán hàng | Có (🔧 vài chỗ) |
+| EP-02 Thanh toán & hoàn tất | Tiền mặt / chuyển khoản / kết hợp; không cho trả thừa; công nợ + ngày hẹn; kiểm tra trước; hoàn tất chống trùng; màn kết quả; phiếu bán hàng | Có (🔧 vài chỗ) |
 | EP-03 Tra cứu & theo dõi | Danh sách, tìm kiếm, nhóm nhanh, bộ lọc; chi tiết đơn; thanh toán & công nợ; phiếu đổi/trả của đơn; lịch sử; xem / in / chia sẻ phiếu | Có |
 | EP-04 Thu tiền công nợ của đơn 🔧 | **Bỏ khỏi giao diện (2026-11-18)**: thu sau bán chuyển sang TH-06 (CN-03, có "Chọn đơn") | SG-11 gỡ; RPC giữ |
 | EP-05 Huỷ đơn | Kiểm tra điều kiện, xác nhận huỷ có lý do | Có |
@@ -245,7 +245,7 @@ Bảng đầy đủ. Các user story ở mục 4 dẫn lại mã này. Mã giữ
 
 | Mã | Quy tắc | Ở đâu |
 |---|---|---|
-| BR-10 | Mặc định Khách lẻ. Chỉ chọn được khách **đang hoạt động** có vai trò customer. Tạo nhanh khách: tên bắt buộc; SĐT, loại (cá nhân / tổ chức), MST, địa chỉ tuỳ chọn; trùng SĐT → gợi ý "Chọn khách hàng này" hoặc "Vẫn tạo mới" (TH-03) | customer sheets |
+| BR-10 | Mặc định Khách lẻ. Chỉ chọn được khách **đang hoạt động** có vai trò customer. Tạo nhanh khách: tên và **SĐT bắt buộc** (như TH-03 BR-05); loại (cá nhân / tổ chức, mặc định cá nhân), MST, địa chỉ tuỳ chọn; khách Tổ chức → **server tự gán loại hình tổ chức mặc định**, form không hỏi; trùng SĐT → gợi ý "Chọn khách hàng này" hoặc "Vẫn tạo mới" (TH-03) | customer sheets |
 | BR-11 | Khách tổ chức chưa có MST: vẫn bán, cảnh báo "chưa thể phát hành hoá đơn điện tử" | compose |
 | BR-12 | Chỉ thêm sản phẩm **sẵn sàng bán**, đơn vị đang hoạt động (TH-02). Tìm theo tên, SKU, barcode. Cùng sản phẩm + cùng đơn vị → cộng dồn số lượng | `search_sellable_products`, `addOrIncrementLine` |
 | BR-13 | Số lượng là số nguyên dương theo đơn vị bán, không vượt tồn hiển thị của đơn vị đó ("Vượt tồn kho. Chỉ còn N <đv>"). Đây là kiểm tra trên app với tồn cơ bản (TH-02); server chưa kiểm tồn (KI-01) | compose cubit |
@@ -258,7 +258,7 @@ Bảng đầy đủ. Các user story ở mục 4 dẫn lại mã này. Mã giữ
 
 | Mã | Quy tắc | Ở đâu |
 |---|---|---|
-| BR-18 | Phương thức: Tiền mặt, Chuyển khoản, Kết hợp. Tiền mặt mặc định bằng tổng đơn; khách đưa nhiều hơn → hiện tiền thừa (không ghi nhận). Chuyển khoản có mã giao dịch tuỳ chọn. Mỗi khoản > 0 | checkout |
+| BR-18 | Phương thức: Tiền mặt, Chuyển khoản, Kết hợp. Tiền mặt mặc định bằng tổng đơn. **Không cho trả thừa**: không có dòng "Tiền thừa"; nhập vượt tổng là lỗi BR-19 (người bán tự thối tiền ngoài app). Chuyển khoản có mã giao dịch tuỳ chọn. Mỗi khoản > 0 | checkout |
 | BR-19 | Tổng đã trả không vượt tổng đơn ("Số tiền thanh toán không được vượt quá tổng cần trả") | precheck + finalize |
 | BR-20 | Còn phải thu > 0: Khách lẻ bị chặn (`WALK_IN_RECEIVABLE_NOT_ALLOWED`); khách có hồ sơ phải chọn ngày hẹn (`RECEIVABLE_DUE_DATE_REQUIRED`). Server kiểm ngày hẹn ≥ hôm nay (giờ VN): `RECEIVABLE_DUE_DATE_INVALID` (precheck, finalize); đổi/trả dùng `RETURN_EXCHANGE_BLOCKED` | precheck + finalize + `confirm_return_exchange` |
 | BR-21 | Bấm "Thanh toán" ở màn soạn: chạy kiểm tra trước (`precheck`) với giả định trả đủ tiền mặt; có blocker → báo, ở lại màn soạn | `SalesCheckoutOrchestrator` |
@@ -572,7 +572,7 @@ Scenario: SC-02 — Rời đơn đã có dữ liệu
 - FR-01: Thẻ khách trên SG-02: Khách lẻ ("Không bắt buộc thông tin", nút "Chọn KH" / "Tạo KH") hoặc tên + SĐT ("Chưa có số điện thoại" nếu không có), nút "Đổi KH".
 - FR-02: "Chọn KH" mở SG-04: ô tìm, danh sách khách, mục "Khách lẻ — Không phát sinh công nợ", nút "Tạo nhanh khách hàng".
 - FR-03: Khách không còn hoạt động hiện mờ, chạm → "Không thể chọn — Khách hàng không còn hoạt động."
-- FR-04: "Tạo nhanh khách hàng": Loại khách (Cá nhân / Tổ chức), Tên (bắt buộc), SĐT, MST, Địa chỉ; "Tạo & chọn khách hàng". Trùng SĐT → "Có thể khách hàng đã tồn tại — <SĐT> trùng với <tên>." với "Chọn khách hàng này" / "Vẫn tạo mới". Rời form khi đã nhập → "Bỏ thay đổi chưa lưu?".
+- FR-04: "Tạo nhanh khách hàng": Loại khách (Cá nhân / Tổ chức), Tên (bắt buộc), SĐT (bắt buộc), MST, Địa chỉ; "Tạo & chọn khách hàng". Trùng SĐT → "Có thể khách hàng đã tồn tại — <SĐT> trùng với <tên>." với "Chọn khách hàng này" / "Vẫn tạo mới". Rời form khi đã nhập → "Bỏ thay đổi chưa lưu?".
 - FR-05: Chọn / tạo xong → quay về SG-02, giữ nguyên các dòng, làm mới giá cả đơn.
 - FR-06: Khách tổ chức chưa MST → banner "Khách tổ chức chưa có mã số thuế — Vẫn có thể bán hàng nhưng chưa thể phát hành hóa đơn điện tử."
 
@@ -829,7 +829,7 @@ Scenario: SC-01 — Lưu và mở lại
 
 #### US-02.2 — Nhập thanh toán
 
-**Bối cảnh.** Khách trả tiền mặt, chuyển khoản, hoặc cả hai. Tiền mặt hay đưa chẵn nên cần tính tiền thừa.
+**Bối cảnh.** Khách trả tiền mặt, chuyển khoản, hoặc cả hai. App chỉ ghi số tiền thu cho đơn; khách đưa chẵn thì người bán tự thối, không nhập số khách đưa.
 
 | Là | Tôi muốn | Để |
 |---|---|---|
@@ -842,7 +842,7 @@ Scenario: SC-01 — Lưu và mở lại
   - Tiền mặt: "Số tiền mặt", mặc định = tổng ("Tự động bằng tổng đơn."), sửa được ("Có thể nhập số tiền khác.").
   - Chuyển khoản: "Số tiền chuyển khoản", "Mã giao dịch" ("Nhập mã giao dịch", "Không bắt buộc.").
   - Kết hợp: cả hai ô ("Nhập phần khách trả bằng tiền mặt." / "Nhập phần khách trả bằng chuyển khoản.").
-- FR-03: Tiền mặt vượt phần còn lại → "Tiền thừa" = phần vượt; khoản ghi nhận chỉ bằng phần cần thu.
+- FR-03: Không có "Tiền thừa". Số nhập vượt phần còn phải trả → ô tiền viền đỏ + lỗi FR-04, "Tiếp tục" tắt.
 - FR-04: Tổng ghi nhận vượt tổng đơn → "Số tiền thanh toán không được vượt quá tổng cần trả.", chặn hoàn tất.
 - FR-05: Mỗi khoản thành một giao dịch `collection` nguồn `checkout` khi hoàn tất; khoản 0 không ghi.
 
@@ -850,7 +850,7 @@ Scenario: SC-01 — Lưu và mở lại
 
 **Tiêu chí nghiệm thu**
 
-- AC-01: Đơn 450.000, khách đưa 500.000 tiền mặt → tiền thừa 50.000; giao dịch ghi 450.000; trạng thái "Đã thanh toán".
+- AC-01: Đơn 450.000, nhập 500.000 tiền mặt → lỗi "Số tiền thanh toán không được vượt quá tổng cần trả.", không hoàn tất được; nhập 450.000 → 1 giao dịch 450.000, trạng thái "Đã thanh toán".
 - AC-02: Kết hợp 200.000 tiền mặt + 250.000 chuyển khoản mã "FT123" → 2 giao dịch; phiếu bán hàng hiện hai phương thức.
 - AC-03: Đơn 0 đồng (giảm hết) → không có giao dịch; trạng thái "Không phát sinh".
 
@@ -862,11 +862,11 @@ Scenario: SC-01 — Lưu và mở lại
 **Kịch bản**
 
 ```gherkin
-Scenario: SC-01 — Tiền mặt có tiền thừa
+Scenario: SC-01 — Nhập vượt tổng bị chặn
   Given đơn phải trả 450.000
   When tôi chọn "Tiền mặt" và nhập 500.000
-  Then "Tiền thừa" hiện 50.000
-  When tôi hoàn tất đơn
+  Then hiện "Số tiền thanh toán không được vượt quá tổng cần trả." và "Tiếp tục" tắt
+  When tôi sửa thành 450.000 và hoàn tất đơn
   Then đơn có 1 giao dịch thu 450.000 tiền mặt và trạng thái "Đã thanh toán"
 ```
 
@@ -974,7 +974,7 @@ Scenario: SC-02 — Nháp bị sửa ở máy khác
 **Yêu cầu chức năng**
 
 - FR-01: SG-07 "Kết quả bán hàng": header "Đã hoàn tất đơn", "Đơn <mã>", phương thức ("Tiền mặt" / "Chuyển khoản" / "Tiền mặt + chuyển khoản" / "Chưa thanh toán"), "Xem chi tiết đơn".
-- FR-02: Thẻ khách; "Tóm tắt thanh toán": Tổng đơn, Đã thanh toán, Tiền thừa (nếu có), Còn phải thu, Hẹn thanh toán.
+- FR-02: Thẻ khách; "Tóm tắt thanh toán": Tổng đơn, Đã thanh toán, Còn phải thu, Hẹn thanh toán (không có Tiền thừa — BR-18).
 - FR-03: Khối "Chứng từ & hóa đơn": "Phiếu bán hàng — Xem, in hoặc gửi phiếu cho khách"; khối HĐĐT (TH-08).
 - FR-04: Nút "Tạo đơn mới", "Về trang chủ".
 - FR-05: Một phần dữ liệu chưa tải được → banner "Một số dữ liệu liên quan đang chờ đồng bộ. Đơn hàng vẫn đã hoàn tất."; lỗi tải toàn bộ → "Không tải được chi tiết kết quả" + "Thử tải lại", kèm "Đơn đã được tạo. Thử tải lại và không thanh toán lại."
@@ -1563,7 +1563,7 @@ Lỗi: "Không thể tải đơn vị bán"; không có đơn vị: "Không có 
 │ Loại khách hàng [●Cá nhân][Tổ chức]│
 │ Tên khách hàng *                 │
 │ [ Ví dụ: Nguyễn Văn Bình       ] │
-│ Số điện thoại (Không bắt buộc)   │
+│ Số điện thoại *                  │
 │ [ Ví dụ: 0988123456            ] │
 │ Mã số thuế (Không bắt buộc)      │
 │ Địa chỉ (Không bắt buộc)         │
@@ -1622,7 +1622,7 @@ Lỗi: "Không thể tải đơn vị bán"; không có đơn vị: "Không có 
 | SG06-E02 | Phương thức | chip "Tiền mặt" / "Chuyển khoản" / "Kết hợp" |
 | SG06-E03 | Số tiền mặt | "Tự động bằng tổng đơn." / "Có thể nhập số tiền khác." |
 | SG06-E04 | Số tiền chuyển khoản + Mã giao dịch | "Nhập mã giao dịch", "Không bắt buộc." |
-| SG06-E05 | Tiền thừa | khi tiền mặt vượt |
+| SG06-E05 | ~~Tiền thừa~~ | bỏ (rà luồng 2026-12-06): không cho trả thừa, xem SG06-E07 |
 | SG06-E06 | Thẻ công nợ | "Công nợ phát sinh <số>" + "Ngày hẹn thanh toán" ("Chọn ngày hẹn", "Bắt buộc khi phát sinh công nợ.") / "Không phát sinh công nợ." |
 | SG06-E07 | Lỗi vượt tổng | "Số tiền thanh toán không được vượt quá tổng cần trả." |
 | SG06-E08 | Nút "Tiếp tục" | → D-05 |
@@ -2122,6 +2122,7 @@ PDF phiếu: dựng trên máy (sales_receipt_pdf_generator, sales_slip_pdf_gene
 | KI-21 | SG-01 chỉ tải 1 trang 50 nháp, bỏ `has_more` ⇒ nháp thứ 51 trở đi không hiện (US-01.7 EC-02) | Đã sửa 8-B2: tải thêm khi cuộn theo `next_cursor` | P8 |
 | KI-22 | SG-01 không có "Tạo bởi" cho nháp của người khác: app chỉ tra được tên của chính mình, UUID bị `creatorLabel` loại (US-01.7 FR-02) | Đã sửa 8-B2: RPC trả `created_by_name`, app hiển thị đúng | P8 |
 | KI-23 | SG-06 có thẻ QR mẫu cứng ('Mosaic Retail · ACB', số tài khoản giả) khi chọn Chuyển khoản / Kết hợp | Đã sửa 8-B2 R1: bỏ thẻ QR mẫu | P8 |
+| KI-24 | Rà luồng prototype Theme 5 (2026-12-06, người dùng chốt), cả web lẫn iPhone. Flutter đang khác: (1) SG-06 / SG-07 có "Tiền thừa" và cho nhập vượt tổng; (2) SG-06 thiếu các trạng thái D-04 lỗi kiểm tra, D-06 đang hoàn tất (khoá màn), D-07 đang tra kết quả, D-08 chưa xác định, D-09 bị chặn khi hoàn tất; (3) SG-08 dòng đơn chỉ có giờ, không có ngày; (4) SG-09 đơn huỷ vẫn ghi còn phải thu, SG-09b đơn sau trả ghi "Hoàn một phần" + "Khách trả thêm 0đ"; (5) SG-10 ghi "Hoàn lại 9 mặt hàng" (là 9 đơn vị · 3 mặt hàng), không có lý do chọn nhanh, lỗi bị chặn là toast nằm dưới lớp phủ; (6) SG-12 không ghi "còn trả", không chặn dòng đã trả hết; (7) SG-13 câu xác nhận theo kế hoạch server (không nhắc công nợ / ngày hẹn), cấn trừ mặc định chỉ tick một đơn (TH-06 tick hết), banner giá đổi có "Tải lại" thay vì quay lại; (8) SG-14 có ←, nút phiếu bấm được khi đang xử lý; (9) SG-16b có ⋮ thay thanh đáy chung; (10) SG-04 lỗi tải khách không có "Thử lại", tạo nhanh không bắt SĐT; (11) SG-05 không hiện giá riêng / giá sàn, không nhắc dòng đang dùng giá riêng; ô tiền dùng dấu phẩy; (12) TH-08 HD-07 "Xem trước" vẫn bấm được khi người mua thiếu thông tin / chưa kết nối, HD-09 chờ gửi tự động hiện "Đã gửi" | Làm theo prototype đã chốt (`specs/themes/theme-05/03.design/prototype/html`, cases.js ghi "Rà luồng 2026-12-06"). BR-10, BR-18, US-02.x FR-03 / AC-01 / SC-01 đã sửa ở trên | P8 (UI) |
 
 ---
 

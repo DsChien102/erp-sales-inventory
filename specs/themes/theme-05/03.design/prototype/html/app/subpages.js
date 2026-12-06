@@ -5,7 +5,7 @@
 //   support/sales_order_detail_mapper.dart (nhãn giao dịch, tiêu đề mốc lịch sử, chênh lệch phiếu), models/sales_order_settlement/sales_order_payment_vm.dart (settlementLabel).
 import { appBar, esc, icon } from './ds.js';
 import { money } from './data.js';
-import { RETURN_SLIPS } from './detail.js';
+import { ORDER_RETURN_SLIPS, RETURN_SLIPS } from './detail.js';
 
 /** SalesOrderPaymentVm.settlementLabel. */
 export const SETTLEMENT_LABEL = { unpaid: 'Chưa thu', partiallyPaid: 'Còn phải thu', fullyPaid: 'Đã thanh toán', partiallyRefunded: 'Hoàn một phần', refunded: 'Đã hoàn', noBalance: 'Đã tất toán' };
@@ -28,6 +28,13 @@ export function transactionLabel(tx) {
 }
 
 
+/** Dòng tiền của phiếu đổi/trả trên SG-09b: diff > 0 → "Khách trả thêm +x"; < 0 → "Hoàn cho khách −x"; = 0 → "Không chênh lệch 0đ". */
+export function slipMoneyLine(diff) {
+  if (diff > 0) return ['Khách trả thêm', `+${money(diff)}`];
+  if (diff < 0) return ['Hoàn cho khách', `−${money(-diff)}`];
+  return ['Không chênh lệch', money(0)];
+}
+
 export const PAY = {
   paid: { order: 'DH-000130', customer: 'Nguyễn Văn Hùng', status: 'fullyPaid', total: 441000, cash: 441000, bank: 0, paid: 441000, outstanding: 0, tx: [{ kind: 'collection', method: 'cash', amount: 441000 }] },
   debt: { order: 'DH-000129', customer: 'Trần Thị Mai', status: 'unpaid', total: 441000, cash: 0, bank: 0, paid: 0, outstanding: 441000, due: '05/12/2026', tx: [] },
@@ -36,9 +43,12 @@ export const PAY = {
     tx: [{ kind: 'collection', method: 'cash', amount: 1000000 }, { kind: 'collection', method: 'bank', amount: 500000 }],
   },
   returned: {
-    order: 'DH-000130', customer: 'Nguyễn Văn Hùng', status: 'partiallyRefunded', total: 346000, cash: 346000, bank: 0, paid: 346000, outstanding: 0,
-    original: { total: 441000, cash: 441000, bank: 0, outstanding: 0 }, slips: [{ number: 'DT-000012', extra: 0 }],
-    tx: [{ kind: 'collection', method: 'cash', amount: 441000 }, { kind: 'refund', method: 'cash', amount: 95000 }],
+    // Rà luồng 2026-12-06 (người dùng chốt): đơn sau trả vẫn thu đủ → "Đã thanh toán"; dòng phiếu ghi đúng chiều tiền "Hoàn cho khách −95.000đ"
+    // (trước: "Hoàn một phần" + "Khách trả thêm 0đ").
+    // Hai phiếu như chi tiết đơn: DT-000014 khách trả thêm +23.000 (tiền mặt), DT-000012 hoàn −95.000 → tổng sau đổi/trả 369.000, đã thu đủ.
+    order: 'DH-000130', customer: 'Nguyễn Văn Hùng', status: 'fullyPaid', total: 369000, cash: 369000, bank: 0, paid: 369000, outstanding: 0,
+    original: { total: 441000, cash: 441000, bank: 0, outstanding: 0 }, slips: [{ number: 'DT-000014', diff: 23000 }, { number: 'DT-000012', diff: -95000 }],
+    tx: [{ kind: 'collection', method: 'cash', amount: 441000 }, { kind: 'refund', method: 'cash', amount: 95000 }, { kind: 'collection', method: 'cash', amount: 23000 }],
   },
   offset: {
     order: 'DH-000129', customer: 'Trần Thị Mai', status: 'partiallyPaid', total: 441000, cash: 0, bank: 0, paid: 0, offset: 120000, outstanding: 321000, due: '05/12/2026',
@@ -68,7 +78,7 @@ export function paymentDebtPage(state, v) {
     ${p.due ? `<div class="t5py-due">${icon('calendar')}<span>Hẹn thanh toán <b>${esc(p.due)}</b></span></div>` : ''}</div>`;
   const methods = `<div class="t5py-grp">${kv('Tiền mặt', p.cash)}${kv('Chuyển khoản', p.bank)}${p.offset ? kv('Đã cấn trừ', p.offset) : ''}</div>`;
   const original = p.original ? grp('Từ đơn hàng gốc', `${kv('Tổng đơn', p.original.total)}${p.original.cash > 0 ? kv('Đã thanh toán (TM)', p.original.cash) : ''}${p.original.bank > 0 ? kv('Đã thanh toán (CK)', p.original.bank) : ''}${kv('Còn phải thu', p.original.outstanding)}`) : '';
-  const slips = (p.slips || []).map((sl) => grp(`Từ phiếu đổi/trả ${esc(sl.number)}`, kv('Khách trả thêm', sl.extra))).join('');
+  const slips = (p.slips || []).map((sl) => grp(`Từ phiếu đổi/trả ${esc(sl.number)}`, kv(...slipMoneyLine(sl.diff)))).join('');
   const txRow = (t) => {
     const off = t.method === 'offset';
     const ic = off ? 'history' : t.method === 'bank' ? 'qrCode' : 'coins';
@@ -101,6 +111,8 @@ export const HISTORY = {
     ['Ghi nhận thanh toán', 441000, 'Phạm Thu Hà', '22/11/2026 10:32'],
     ['Hoàn tất đổi/trả', null, 'Lê Quốc Bảo', '24/11/2026 09:15'],
     ['Ghi nhận hoàn tiền', 95000, 'Lê Quốc Bảo', '24/11/2026 09:15'],
+    ['Hoàn tất đổi/trả', null, 'Phạm Thu Hà', '26/11/2026 14:02'],
+    ['Ghi nhận thanh toán', 23000, 'Phạm Thu Hà', '26/11/2026 14:02'],
   ],
   cancelled: [
     ['Hoàn tất đơn hàng', null, 'Phạm Thu Hà', '21/11/2026 11:20'],
@@ -145,10 +157,7 @@ export function historyPage(state, v) {
 
 // ---------------------------------------------------------------- SG-09d
 
-export const SLIPS_TWO = [
-  { id: 'r2', number: 'DT-000014', type: 'Đổi/trả', at: '26/11/2026 14:02', status: 'Hoàn tất', diff: 23000 },
-  ...RETURN_SLIPS,
-];
+export const SLIPS_TWO = ORDER_RETURN_SLIPS;
 export const RETURN_LIST_STATES = ['list', 'single', 'no-identity'];
 
 /**

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render } from '../app/main.js';
 import { CASES, SCREENS, GROUPS } from '../app/cases.js';
-import { CUSTOMERS, LINES, customerSubtitle, draftTimestamp, money, moneyComma, phoneLabel, totals } from '../app/data.js';
+import { CUSTOMERS, LINES, customerSubtitle, draftTimestamp, money, moneyInput, orderTimeLabel, phoneLabel, totals } from '../app/data.js';
 import { creatorLabel, draftSummary, phoneLine } from '../app/drafts.js';
 import { stockWarning, unitPriceLabel } from '../app/compose.js';
 import { previewApplied, unitSubtitle } from '../app/sheets.js';
@@ -18,8 +18,9 @@ test('MoneyFormatter: "125.000đ"; VMoneyValidator: "125,000"', () => {
   assert.equal(money(125000), '125.000đ');
   assert.equal(money(0), '0đ');
   assert.equal(money(-12000), '-12.000đ');
-  assert.equal(moneyComma(16000), '16,000');
-  assert.equal(moneyComma(1250000), '1,250,000');
+  // Rà luồng 2026-12-06: ô nhập tiền dùng dấu chấm như mọi chỗ khác.
+  assert.equal(moneyInput(16000), '16.000');
+  assert.equal(moneyInput(1250000), '1.250.000');
 });
 
 test('Thẻ nháp: mốc giờ, SĐT, người tạo', () => {
@@ -27,7 +28,7 @@ test('Thẻ nháp: mốc giờ, SĐT, người tạo', () => {
   assert.equal(draftTimestamp({ day: '2026-11-21', time: '17:40' }), 'Hôm qua');
   assert.equal(draftTimestamp({ day: '2026-11-18', time: '15:12' }), '18/11');
   assert.equal(phoneLabel(null), 'Không có số điện thoại');
-  assert.equal(creatorLabel('0909123456'), null);
+  assert.equal(creatorLabel('0909123456'), '0909123456'); // rà luồng 2026-12-06: người tạo chỉ có SĐT vẫn hiện SĐT
   assert.equal(creatorLabel('7c9e6679-7425-40de-944b-e07fc1f90ae7'), null);
   assert.equal(creatorLabel(' Lê Quốc Bảo '), 'Lê Quốc Bảo');
   const d = { phone: '0905112233', creator: 'Lê Quốc Bảo' };
@@ -63,11 +64,13 @@ test('SG-03 / SG-04 / SG-05: dòng phụ, giá xem trước', () => {
 test('SG-06: tiền thừa, công nợ, điều kiện hoàn tất, kết hợp, %', () => {
   assert.equal(digitsDot(441000), '441.000');
   const full = checkoutVm({ total: 441000, cash: 441000 });
-  assert.deepEqual([full.change, full.receivable, full.canFinalize], [0, 0, true]);
+  assert.deepEqual([full.over, full.receivable, full.canFinalize], [false, 0, true]);
   const debt = checkoutVm({ total: 441000, cash: 220500 });
   assert.deepEqual([debt.receivable, debt.canFinalize], [220500, false]);
   assert.equal(checkoutVm({ total: 441000, cash: 220500, due: '30/11/2026' }).canFinalize, true);
-  assert.equal(checkoutVm({ total: 441000, cash: 500000 }).change, 59000);
+  // Rà luồng 2026-12-06: không cho trả thừa — vượt tổng là lỗi, không hoàn tất.
+  const over = checkoutVm({ total: 441000, cash: 500000 });
+  assert.deepEqual([over.over, over.canFinalize, 'change' in over], [true, false, false]);
   assert.equal(checkoutVm({ total: 441000, cash: 500000, walkIn: true }).canFinalize, false);
   assert.equal(checkoutVm({ total: 441000, cash: 441000, walkIn: true }).canEditCash, false);
   assert.equal(checkoutVm({ total: 441000, bank: 441000, walkIn: true, mode: 'mixed' }).canEditBank, true);
@@ -146,7 +149,7 @@ test('SG-09 / SG-10: icon dòng hàng, chênh lệch phiếu, tác động huỷ
   assert.equal(diffText(23000), 'Khách trả thêm 23.000đ');
   assert.equal(diffText(-95000), 'Hoàn lại 95.000đ');
   assert.equal(diffText(0), 'Không chênh lệch');
-  assert.deepEqual(cancelImpact(DETAIL_ORDERS.o2), { stock: 'Hoàn lại 9 mặt hàng', debt: 'Giảm 441.000đ' });
+  assert.deepEqual(cancelImpact(DETAIL_ORDERS.o2), { stock: 'Hoàn lại 9 đơn vị · 3 mặt hàng', debt: 'Giảm 441.000đ', qty: 9, items: 3 });
   assert.equal(cancelSubtitle({ by: ' ', at: '21/11/2026 15:40' }), '21/11/2026 15:40');
 });
 
@@ -212,13 +215,13 @@ test('SG-13: chia tiền khách được hưởng, hạn nợ, câu xác nhận'
 
 test('SG-14 / 15 / 16: dòng quyết toán, khối đầu, dòng phiếu, trạng thái', () => {
   assert.deepEqual(resultSettlementLines(SLIPS.collect.plan), { offsets: [], pay: 'Thu thêm từ khách: 23.000đ', debt: 'Không phát sinh công nợ' });
-  assert.deepEqual(resultSettlementLines(SLIPS.offset.plan).offsets, ['Cấn trừ vào DH-000118: 60.000đ']);
+  assert.deepEqual(resultSettlementLines(SLIPS.offset.plan).offsets, ['Cấn trừ vào DH-000118: 60.000đ', 'Cấn trừ vào DH-000122: 35.000đ']);
   assert.deepEqual(detailBanner(SLIPS.collect.plan), ['Khách trả thêm', 23000]);
-  assert.deepEqual(detailBanner(SLIPS.offset.plan), ['Hoàn trả khách', 35000]);
+  assert.deepEqual(detailBanner(SLIPS.offset.plan), ['Khách được hưởng', 95000]);
   assert.deepEqual(detailBanner({ net: 0, collect: 0, refund: 0 }), ['Không chênh lệch', 0]);
   assert.deepEqual(settlementRows(SLIPS.collect.plan), [['Phải thu thêm', '23.000đ'], ['Đã thu', '23.000đ'], ['Công nợ phát sinh', '0đ']]);
   assert.deepEqual(settlementRows(SLIPS.processing.plan)[2], ['Công nợ phát sinh', '23.000đ']);
-  assert.deepEqual(settlementRows(SLIPS.offset.plan).map((r) => r[0]), ['Cần hoàn tiền', 'Cấn trừ sang đơn khác', 'Đã hoàn']);
+  assert.deepEqual(settlementRows(SLIPS.offset.plan).map((r) => r[0]), ['Khách được hưởng', 'Cấn trừ sang đơn khác', 'Đã hoàn']);
   assert.deepEqual(settlementRows({ net: -95000, refund: 0, receivableReverse: 95000, processedRefund: 0, offset: 0 }).map((r) => r[0]), ['Cần hoàn tiền', 'Giảm nợ đơn', 'Đã hoàn']);
   assert.deepEqual(settlementRows({ net: 0 }), [['Không chênh lệch', '0đ']]);
   assert.equal(STATUS.processing.title, 'Đang xử lý đổi/trả');
@@ -259,10 +262,48 @@ test('HD-11 / HD-12 / HD-13: email, nguồn gợi ý, lần gửi', () => {
   assert.equal(isValidEmail(''), false);
   assert.equal(suggestionSource('userInput'), null);
   assert.equal(suggestionSource('buyerInvoiceSnapshot'), 'Thông tin người mua trên hóa đơn');
-  assert.equal(latestSummary(DELIVERIES), 'Đã gửi gần nhất đến ketoan@thuyanphat.vn · 07/10/2026, 14:36');
+  assert.equal(latestSummary(DELIVERIES), 'Đã gửi gần nhất đến hung.nguyen@gmail.com · 22/11/2026, 10:41');
   assert.equal(latestSummary(DELIVERIES.filter((d) => d.status !== 'succeeded')), null);
   const rows = historyRows(DELIVERIES);
-  assert.equal(rows[0].title, 'Không xác định kết quả · mua.hang@thuyanphat.vn');
-  assert.equal(rows[0].meta, '08/10/2026 · 09:10 · Người dùng');
-  assert.equal(rows[2].meta, '07/10/2026 · 14:36 · Tự động');
+  assert.equal(rows[0].title, 'Không xác định kết quả · nvhung.shop@gmail.com');
+  assert.equal(rows[0].meta, '23/11/2026 · 09:10 · Người dùng');
+  assert.equal(rows[2].meta, '22/11/2026 · 10:41 · Tự động');
+});
+
+// ---------------------------------------------------------------- Rà luồng 2026-12-06 (người dùng chốt)
+import { returnableLine, collectConfirmMessage, collectRecap, SETTLE as SETTLE_R } from '../app/returns.js';
+import { slipMoneyLine, PAY } from '../app/subpages.js';
+import { previewState } from '../app/einvoice.js';
+import { cancelReasonUi, ORDER_RETURN_SLIPS, RETURN_NET, CURRENT_LINES, returnsSummary } from '../app/detail.js';
+import { ORDERS } from '../app/data.js';
+
+test('Rà luồng 2026-12-06: luật mới', () => {
+  // SG-08: ngày trên dòng đơn
+  assert.equal(orderTimeLabel(ORDERS[0]), '10:32');
+  assert.equal(orderTimeLabel(ORDERS[2]), '17:40 21/11');
+  // SG-12: còn trả / đã trả hết
+  assert.deepEqual(returnableLine({ bought: 2 }, 1), { bought: 2, max: 1, done: false, sub: 'Mua 2 · Còn trả 1' });
+  assert.equal(returnableLine({ bought: 1 }, 1).sub, 'Mua 1 · Đã trả hết');
+  // SG-13: xác nhận theo số thu ngay + công nợ
+  assert.equal(collectConfirmMessage(SETTLE_R['collect-dated']), 'Thu thêm 10.000đ từ khách và ghi nhận công nợ 13.000đ.');
+  assert.equal(collectRecap(SETTLE_R['collect-dated']), 'Thu ngay 10.000đ (Tiền mặt) · Ghi nợ 13.000đ, hẹn 30/11/2026');
+  assert.deepEqual(SETTLE_R['refund-offset'].selected, ['o18', 'o22']);
+  // SG-09 / 09b: hai phiếu, đúng chiều tiền
+  assert.equal(returnsSummary(ORDER_RETURN_SLIPS), '2 phiếu · Mới nhất 26/11');
+  assert.equal(441000 + RETURN_NET, CURRENT_LINES.reduce((t, l) => t + l.total, 0));
+  assert.deepEqual(slipMoneyLine(-95000), ['Hoàn cho khách', '−95.000đ']);
+  assert.deepEqual(slipMoneyLine(23000), ['Khách trả thêm', '+23.000đ']);
+  assert.equal(PAY.returned.status, 'fullyPaid');
+  // SG-10: lý do chọn nhanh
+  assert.deepEqual(cancelReasonUi(''), { sel: -1, other: false, text: '' });
+  assert.deepEqual(cancelReasonUi('Tạo trùng đơn'), { sel: 1, other: false, text: '' });
+  assert.deepEqual(cancelReasonUi('Khách đặt nhầm'), { sel: 2, other: true, text: 'Khách đặt nhầm' });
+  // HD-07: xem trước tắt khi người mua thiếu / chưa kết nối
+  const base = { previewEnabled: true, buyerNotReady: false, providerConnected: true };
+  assert.equal(previewState(base).enabled, true);
+  assert.equal(previewState({ ...base, buyerNotReady: true }).enabled, false);
+  assert.equal(previewState({ ...base, providerConnected: false }).sub, 'Chưa kết nối MISA meInvoice');
+  // Ca đã bỏ
+  assert.ok(!CASES.checkout.includes('change') && !CASES.result.includes('change'));
+  assert.ok(!CASES['hd-confirm'].includes('no-signing') && !CASES.compose.includes('toast-scan'));
 });

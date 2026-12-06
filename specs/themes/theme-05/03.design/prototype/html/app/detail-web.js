@@ -4,12 +4,11 @@
 // "Chứng từ & hóa đơn" (Phiếu bán hàng · HĐĐT · Phiếu đổi/trả · Lịch sử). Phải 300 (nền nhạt): khách, [Lý do hủy], Thanh toán & công nợ + "Xem công nợ của khách".
 // Chân: "Đổi/trả hàng" | "Hủy đơn" hiện sẵn (bỏ sheet "Thao tác"); không hủy được → nút mờ + lý do bên trái. Đơn đã hủy: không có chân.
 // Hủy đơn (SG-10) / Phiếu bán hàng: hộp chồng lên. Toast giữa đáy.
-import { badge, button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, field, fieldDesc, icon, initials, input, toast } from './ds.js';
+import { badge, banner, button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, field, fieldDesc, icon, initials, input, toast } from './ds.js';
 import { money } from './data.js';
-import { CASES, DETAIL_ORDERS, HD_DEFAULT, RETURN_SLIPS, cancelImpact, cancelSubtitle, diffText } from './detail.js';
+import { CANCEL_REASONS, CASES, CURRENT_LINES, DETAIL_ORDERS, HD_DEFAULT, ORDER_RETURN_SLIPS, RETURN_NET, cancelImpact, returnsSummary, cancelReasonUi, cancelSubtitle, diffText } from './detail.js';
 import { webOrderListPage } from './orders-web.js';
 
-const CURRENT_LINES = DETAIL_ORDERS.o1.lines.slice(0, 2);
 const x = `<button type="button" class="t5pa-x" aria-label="Đóng">${icon('close')}</button>`;
 const spin = (t) => `<div class="t5d-msg"><span class="t5-spin t5-spin--m20"></span><span>${esc(t)}</span></div>`;
 const msg = (title, text, retry) => `<div class="t5d-msg is-col"><b>${esc(title)}</b><span>${esc(text)}</span>${retry ? button('Thử lại', { variant: 'secondary', size: 'small' }) : ''}</div>`;
@@ -23,7 +22,7 @@ const docRow = (ic, t, s, extra = '') => `<div class="t5r-doc is-link"><i class=
 function docs(o, { history = 'loaded', returns = [], hd = HD_DEFAULT }) {
   const rows = [];
   if (!o.cancelled) rows.push(docRow('receiptText', 'Phiếu bán hàng', 'Xem, in hoặc gửi phiếu cho khách'), docRow('fileCheck', 'Hóa đơn điện tử', hd.buyerNotReady ? 'Chưa đủ thông tin' : 'Quản lý HĐĐT', badge(hd.label, { tone: hd.tone, small: true })));
-  if (returns.length) rows.push(docRow('history', 'Phiếu đổi/trả', `${returns.length} phiếu · Mới nhất ${returns[0].at}`, `<span class="t5d-diff">${esc(diffText(returns[0].diff))}</span>`));
+  if (returns.length) rows.push(docRow('history', 'Phiếu đổi/trả', returnsSummary(returns), `<span class="t5d-diff">${esc(diffText(returns[0].diff))}</span>`));
   if (history === 'loading') rows.push(spin('Đang tải lịch sử…'));
   else if (history === 'error') rows.push(msg('Lịch sử', 'Không tải được lịch sử.', true));
   else rows.push(docRow('history', 'Lịch sử', 'Thanh toán, chứng từ và nghiệp vụ sau bán'));
@@ -69,11 +68,11 @@ export function webDetailDialog(state, hd) {
   }
   const c = CASES[state] || {};
   const o = DETAIL_ORDERS[c.order || 'o1'];
-  const returns = c.returned ? RETURN_SLIPS : [];
+  const returns = c.returned ? ORDER_RETURN_SLIPS : [];
   const after = c.returned && c.tab === 1;
   const lines = after ? CURRENT_LINES : o.lines;
   const total = after ? lines.reduce((s, l) => s + l.total, 0) : o.total;
-  const paid = c.returned ? o.paid - 95000 : o.paid;
+  const paid = c.returned ? o.paid + RETURN_NET : o.paid;
   const outstanding = after ? Math.max(0, total - paid) : o.outstanding;
   const canCancel = !o.cancelled && o.paid === 0;
   const ready = c.actions !== false;
@@ -100,14 +99,19 @@ export const webDetailToast = (type, title, message) => toast(type, title, messa
  * Đầu: "Hủy đơn hàng?" (chữ đen) + "Đơn <mã> sẽ chuyển sang Đã hủy và không thể mở lại." + ×; "Lý do hủy" + ô + "Không bắt buộc";
  * "Điều chỉnh dự kiến": 2 ô có icon (Tồn kho / Công nợ). Chân phải: "Quay lại" (viền) | "Hủy đơn hàng" (nền đỏ + icon); đang hủy → "Đang hủy..." + cả hai mờ.
  */
-export function webCancelDialog({ reason = '', submitting = false } = {}) {
+export function webCancelDialog({ reason = '', submitting = false, error = '' } = {}) {
   const o = DETAIL_ORDERS.o2;
   const impact = cancelImpact(o);
   const off = submitting ? ' disabled' : '';
+  // Rà luồng 2026-12-06: lý do chọn nhanh (ô chữ chỉ khi "Lý do khác"); lỗi bị chặn là banner trong hộp, trên chân.
+  const r = cancelReasonUi(reason);
+  const chips = `<div class="t5hz-chips" role="radiogroup" aria-label="Lý do hủy">${CANCEL_REASONS.map((t, i) => `<button type="button" role="radio" aria-checked="${i === r.sel}" class="t5hz-chip${i === r.sel ? ' is-on' : ''}"${off}>${t}</button>`).join('')}</div>`;
+  const reasonCtl = `${chips}${r.other ? input({ value: r.text, hint: 'Nhập lý do khác' }) : ''}${fieldDesc('Không bắt buộc')}`;
+  const err = error ? banner('warning', 'Không thể hủy đơn', error) : '';
   return `<div class="sh-scrim t5qc-scrim t5qc-scrim--top"><section class="t5cx" role="alertdialog" aria-modal="true" aria-label="Hủy đơn hàng">
     <div class="t5cx-head"><div><h2>Hủy đơn hàng?</h2><p>Đơn ${esc(o.number)} sẽ chuyển sang Đã hủy và không thể mở lại.</p></div>${x}</div>
-    <div class="t5cx-body">${field({ label: 'Lý do hủy', control: `${input({ value: reason, hint: 'Nhập lý do nếu cần' })}${fieldDesc('Không bắt buộc')}` })}
-      <div class="t5cx-impact"><p>Điều chỉnh dự kiến</p><div class="t5cx-chips"><span>${icon('package')}<b>Tồn kho</b>${esc(impact.stock)}</span><span>${icon('wallet')}<b>Công nợ</b>${esc(impact.debt)}</span></div></div></div>
+    <div class="t5cx-body">${field({ label: 'Lý do hủy', control: reasonCtl })}
+      <div class="t5cx-impact"><p>Điều chỉnh dự kiến</p><div class="t5cx-chips"><span>${icon('package')}<b>Tồn kho</b>${esc(impact.stock)}</span><span>${icon('wallet')}<b>Công nợ</b>${esc(impact.debt)}</span></div></div>${err}</div>
     <div class="t5cx-foot"><button type="button" class="t5-btn t5-btn--secondary"${off}><span>Quay lại</span></button><button type="button" class="t5cx-danger"${off}>${icon('fileXCorner')}<span>${submitting ? 'Đang hủy...' : 'Hủy đơn hàng'}</span></button></div>
   </section></div>`;
 }

@@ -13,13 +13,16 @@ export function money(minor) {
   return `${neg ? '-' : ''}${out}đ`;
 }
 
-/** VMoneyValidator.format: nhóm nghìn bằng dấu PHẨY "125,000" (ô nhập giá SG-05, bàn phím số). */
-export function moneyComma(n) {
+/**
+ * Số trong ô nhập tiền (ô giá SG-05, bàn phím số): nhóm nghìn bằng dấu CHẤM "125.000".
+ * Rà luồng 2026-12-06 (người dùng chốt): Flutter VMoneyValidator dùng dấu phẩy — đổi sang dấu chấm như Theme 4.
+ */
+export function moneyInput(n) {
   const neg = n < 0;
   const digits = String(Math.abs(n));
   let out = '';
   for (let i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 === 0) out += ',';
+    if (i > 0 && (digits.length - i) % 3 === 0) out += '.';
     out += digits[i];
   }
   return neg ? `-${out}` : out;
@@ -111,14 +114,23 @@ export const STORE_NAME = 'Mosaic Retail Demo';
  * Thẻ đơn SG-08 (SalesOrderListMapper.toVm): khách không có → "Khách Lẻ" (chữ L hoa, khác "Khách lẻ" của chi tiết); metaLine "SĐT · cửa hàng".
  * Đơn đầu = đơn SG-07 / SG-16 (DH-000130). Giờ HH:mm (ICT), không ngày.
  */
+/**
+ * Mốc giờ dòng đơn SG-08 (rà luồng 2026-12-06, người dùng chốt): hôm nay → "HH:mm"; ngày khác → "HH:mm dd/MM" (trước chỉ có giờ, lẫn đơn hôm qua với hôm nay).
+ */
+export function orderTimeLabel(o, nowDay = '2026-11-22') {
+  if (!o.day || o.day === nowDay) return o.time;
+  const [, m, d] = o.day.split('-');
+  return `${o.time} ${d}/${m}`;
+}
+
 export const ORDERS = [
-  { id: 'o1', number: 'DH-000130', customer: 'Nguyễn Văn Hùng', phone: '0912345678', total: 441000, time: '10:32', status: 'completed', settlement: 'paid' },
-  { id: 'o2', number: 'DH-000129', customer: 'Trần Thị Mai', phone: '0987654321', total: 441000, time: '09:48', status: 'completed', settlement: 'unpaid' },
-  { id: 'o3', number: 'DH-000128', customer: 'Công ty TNHH Thú y An Phát', phone: '0283 822 4567', total: 2350000, time: '17:40', status: 'completed', settlement: 'partiallyPaid' },
-  { id: 'o4', number: 'DH-000127', customer: null, phone: null, total: 125000, time: '16:05', status: 'completed', settlement: 'paid' },
-  { id: 'o5', number: 'DH-000126', customer: 'Đại lý Thuốc thú y Minh Tâm', phone: '0905112233', total: 6840000, time: '11:20', status: 'cancelled', settlement: 'unpaid' },
-  { id: 'o6', number: 'DH-000125', customer: 'Lê Hoàng Phúc', phone: '0933445566', total: 289000, time: '08:15', status: 'completed', settlement: 'paid' },
-  { id: 'o7', number: 'DH-000124', customer: 'Trần Thị Mai', phone: '0987654321', total: 36000, time: '15:12', status: 'completed', settlement: 'paid' },
+  { id: 'o1', day: '2026-11-22', number: 'DH-000130', customer: 'Nguyễn Văn Hùng', phone: '0912345678', total: 441000, time: '10:32', status: 'completed', settlement: 'paid' },
+  { id: 'o2', day: '2026-11-22', number: 'DH-000129', customer: 'Trần Thị Mai', phone: '0987654321', total: 441000, time: '09:48', status: 'completed', settlement: 'unpaid' },
+  { id: 'o3', day: '2026-11-21', number: 'DH-000128', customer: 'Công ty TNHH Thú y An Phát', phone: '0283 822 4567', total: 2350000, time: '17:40', status: 'completed', settlement: 'partiallyPaid' },
+  { id: 'o4', day: '2026-11-21', number: 'DH-000127', customer: null, phone: null, total: 125000, time: '16:05', status: 'completed', settlement: 'paid' },
+  { id: 'o5', day: '2026-11-21', number: 'DH-000126', customer: 'Đại lý Thuốc thú y Minh Tâm', phone: '0905112233', total: 6840000, time: '11:20', status: 'cancelled', settlement: 'unpaid' },
+  { id: 'o6', day: '2026-11-21', number: 'DH-000125', customer: 'Lê Hoàng Phúc', phone: '0933445566', total: 289000, time: '08:15', status: 'completed', settlement: 'paid' },
+  { id: 'o7', day: '2026-11-20', number: 'DH-000124', customer: 'Trần Thị Mai', phone: '0987654321', total: 36000, time: '15:12', status: 'completed', settlement: 'paid' },
 ];
 
 /** SalesOrderListItemVm.metaLine: "SĐT · cửa hàng"; thiếu SĐT → chỉ cửa hàng; thiếu cả hai → null. */

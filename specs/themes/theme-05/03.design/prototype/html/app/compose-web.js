@@ -40,7 +40,7 @@ const TABLE_HEAD = '<div class="t5c-tr t5c-tr--head"><span>Sản phẩm</span><s
 
 function cart(st, editId) {
   if (!st.lines.length) {
-    return `<div class="t5c-empty">${emptyState({ header: [emptyMedia('info'), emptyTitle('Chưa có sản phẩm trong đơn'), emptyDesc('Tìm hoặc quét mã để thêm sản phẩm.')], fill: false })}</div>`;
+    return `<div class="t5c-empty">${emptyState({ header: [emptyMedia('info'), emptyTitle('Chưa có sản phẩm trong đơn'), emptyDesc('Tìm theo tên, SKU hoặc quét barcode bằng máy quét.')], fill: false })}</div>`;
   }
   return `<div class="t5c-table">${TABLE_HEAD}<div class="t5c-rows">${st.lines.map((l) => row(l, editId)).join('')}</div></div>`;
 }

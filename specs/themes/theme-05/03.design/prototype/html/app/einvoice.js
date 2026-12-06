@@ -20,9 +20,9 @@ import { DETAIL_ORDERS } from './detail.js';
 
 /** Lịch sử gửi (InvoiceDeliveryItemDto): no, status processing|succeeded|failed|unknown, email, actor system|user, startedAt, completedAt. */
 export const DELIVERIES = [
-  { no: 1, status: 'succeeded', email: 'ketoan@thuyanphat.vn', actor: 'system', startedAt: new Date(2026, 9, 7, 14, 35), completedAt: new Date(2026, 9, 7, 14, 36) },
-  { no: 2, status: 'failed', email: 'mua.hang@thuyanphat.vn', actor: 'user', startedAt: new Date(2026, 9, 8, 9, 2), completedAt: new Date(2026, 9, 8, 9, 3) },
-  { no: 3, status: 'unknown', email: 'mua.hang@thuyanphat.vn', actor: 'user', startedAt: new Date(2026, 9, 8, 9, 10), completedAt: null },
+  { no: 1, status: 'succeeded', email: 'hung.nguyen@gmail.com', actor: 'system', startedAt: new Date(2026, 10, 22, 10, 40), completedAt: new Date(2026, 10, 22, 10, 41) },
+  { no: 2, status: 'failed', email: 'nvhung.shop@gmail.com', actor: 'user', startedAt: new Date(2026, 10, 23, 9, 2), completedAt: new Date(2026, 10, 23, 9, 3) },
+  { no: 3, status: 'unknown', email: 'nvhung.shop@gmail.com', actor: 'user', startedAt: new Date(2026, 10, 23, 9, 10), completedAt: null },
 ];
 
 /** Đơn nền của mọi ca = đơn o1 của SG-09 (số đơn + tổng tiền khớp với trang phía sau). */
@@ -148,6 +148,17 @@ export const PRE = {
   'failed-generic': { failed: true, failureCode: null },
 };
 
+/**
+ * "Kiểm tra & xem trước" (rà luồng 2026-12-06, người dùng chốt; TH-08 FR-04): xem trước cũng gọi MISA bằng dữ liệu người mua →
+ * tắt khi người mua chưa đủ thông tin hoặc chưa kết nối MISA, phụ đề ghi lý do. Dùng chung iPhone + web.
+ */
+export function previewState(s, defaultSub = 'Kiểm tra và mở bản xem trước từ MISA') {
+  if (!s.previewEnabled) return { enabled: false, sub: 'Hồ sơ hóa đơn này không hỗ trợ xem trước', warn: false };
+  if (s.buyerNotReady) return { enabled: false, sub: 'Cần bổ sung thông tin khách trước khi xem trước', warn: true };
+  if (!s.providerConnected) return { enabled: false, sub: 'Chưa kết nối MISA meInvoice', warn: true };
+  return { enabled: true, sub: defaultSub, warn: false };
+}
+
 /** PreIssueEInvoiceActionSheet: [banner lỗi] [cảnh báo người mua + link] + 3 mục: Phát hành / Kiểm tra & xem trước / Gửi hóa đơn (luôn tắt) + khe 8. */
 export function preIssueSheet(kind) {
   const s = { previewLoading: false, buyerNotReady: false, showCorrection: true, previewEnabled: true, providerConnected: true, failed: false, ...PRE[kind] };
@@ -157,7 +168,7 @@ export function preIssueSheet(kind) {
     ${s.showCorrection ? `${gap(8)}<div>${button('Cập nhật thông tin khách hàng', { variant: 'link', cls: 't5hd-brand', disabled: s.previewLoading })}</div>` : ''}</div>` : '';
   return `${failBanner}${buyer}
     ${actionItem('receipt', 'Phát hành hóa đơn điện tử', s.buyerNotReady ? 'Cần bổ sung đủ thông tin' : 'Gửi phát hành qua MISA', { enabled: issueEnabled })}
-    ${actionItem('eye', 'Kiểm tra & xem trước', 'Kiểm tra và mở bản xem trước từ MISA', { enabled: s.previewEnabled, loading: s.previewLoading })}
+    ${actionItem('eye', 'Kiểm tra & xem trước', previewState(s).sub, { enabled: previewState(s).enabled, loading: s.previewLoading })}
     ${actionItem('send', 'Gửi hóa đơn', 'Gửi qua email', { enabled: false, badgeHtml: hdBadge('Chưa gửi', 'neutral', { small: true }) })}
     ${gap(8)}`;
 }
@@ -173,6 +184,7 @@ export function preIssueSheetMobile(kind) {
   const issueEnabled = s.providerConnected && !s.buyerNotReady && !s.previewLoading;
   const row = (ic, t, sub, { on = true, warn = false, trail = icon('chevronRight') } = {}) => `<button type="button" class="t5ra-row${on ? '' : ' is-off'}"${on ? '' : ' disabled'}><i>${icon(ic)}</i><span><b>${esc(t)}</b><small${warn ? ' class="is-warn"' : ''}>${esc(sub)}</small></span>${trail}</button>`;
   const issueSub = s.buyerNotReady ? 'Cần bổ sung đủ thông tin' : !s.providerConnected ? 'Chưa kết nối MISA meInvoice' : 'Gửi phát hành qua MISA';
+  const pv = previewState(s);
   const notes = [
     s.failed ? `<div class="t5-banner t5-banner--error t5ra-err" role="alert">${icon('error')}<p>${esc(safeFailureMessage(s.failureCode, s.lastFailureMessage))}</p></div>` : '',
     s.buyerNotReady ? `<div class="t5-banner t5-banner--warning t5ra-warn" role="status">${icon('alert')}<b>Chưa đủ thông tin để phát hành</b>${s.showCorrection ? `<button type="button"${s.previewLoading ? ' disabled' : ''}>Cập nhật</button>` : ''}</div>` : '',
@@ -180,7 +192,7 @@ export function preIssueSheetMobile(kind) {
   return `<div class="t5ra"><h2>Hóa đơn điện tử</h2><p class="t5ra-sub">Đơn ${esc(ORDER.number)} · ${s.failed ? 'Phát hành không thành công' : 'Chưa phát hành'}</p>
     ${notes ? `<div class="t5ra-notes">${notes}</div>` : ''}<div class="t5ra-grp">
     ${row('receipt', 'Phát hành hóa đơn điện tử', issueSub, { on: issueEnabled, warn: s.buyerNotReady || !s.providerConnected })}
-    ${row('eye', 'Kiểm tra & xem trước', s.previewEnabled ? 'Kiểm tra và mở bản xem trước từ MISA' : 'Hồ sơ hóa đơn này không hỗ trợ xem trước', { on: s.previewEnabled && !s.previewLoading, trail: s.previewLoading ? '<span class="t5hd-spin" aria-hidden="true"></span>' : icon('chevronRight') })}
+    ${row('eye', 'Kiểm tra & xem trước', pv.sub, { on: pv.enabled && !s.previewLoading, warn: pv.warn, trail: s.previewLoading ? '<span class="t5hd-spin" aria-hidden="true"></span>' : icon('chevronRight') })}
     ${row('send', 'Gửi hóa đơn', 'Gửi qua email', { on: false, trail: `<em class="t5ra-badge">Chưa gửi</em>${icon('chevronRight')}` })}</div></div>`;
 }
 
@@ -221,12 +233,15 @@ export function postIssueSheet(kind) {
   const s = { delivery: 'notSent', officialLoading: false, pending: false, attention: false, ...POST[kind] };
   const actionsEnabled = !s.officialLoading;
   const sendInteractive = actionsEnabled && !s.pending && s.delivery !== 'sending';
-  const [dl0, dt] = deliveryBadge(s.delivery);
+  // Rà luồng 2026-12-06 (người dùng chốt): đang chờ gửi tự động → như web: badge "Đang chờ gửi" (bản ngắn của "Đang chờ gửi tự động", như "Chưa rõ") + "Hệ thống đang tự gửi hóa đơn cho khách", hàng không chạm được
+  // (trước: badge "Đã gửi" do pending mang delivery 'sent').
+  const [dl0, dt] = s.pending ? ['Đang chờ gửi', 'primary'] : deliveryBadge(s.delivery);
   // 2026-12-04 soát iPhone: nhãn "Không xác định kết quả" quá dài đẩy chữ thành cột hẹp → nhãn ngắn "Chưa rõ", mô tả gọn.
   const dl = s.delivery === 'unknown' ? 'Chưa rõ' : dl0;
+  const sendSub = s.pending ? 'Hệ thống đang tự gửi hóa đơn cho khách' : s.attention ? 'Kiểm tra lần gửi gần nhất trong lịch sử' : 'Gửi qua email';
   return `${actionItem('eye', 'Xem hóa đơn điện tử', 'Mở hóa đơn chính thức từ MISA', { loading: s.officialLoading })}
     ${actionItem('fileCheck', 'Tài liệu XML & PDF', 'Lưu bản PDF hoặc tệp XML', { enabled: actionsEnabled })}
-    ${actionItem('send', 'Gửi hóa đơn', s.attention ? 'Kiểm tra lần gửi gần nhất trong lịch sử' : 'Gửi qua email', { enabled: sendInteractive, badgeHtml: hdBadge(dl, dt) })}
+    ${actionItem('send', 'Gửi hóa đơn', sendSub, { enabled: sendInteractive, badgeHtml: hdBadge(dl, dt) })}
     ${gap(8)}`;
 }
 
@@ -241,13 +256,13 @@ export function documentsSheet(kind) {
 // ---------------------------------------------------------------- HD-11 / HD-12
 
 export const SEND = {
-  suggested: { email: 'ketoan@thuyanphat.vn', source: 'currentPartnerProfile' },
-  'last-used': { email: 'mua.hang@thuyanphat.vn', source: 'lastSuccessfulPartnerDelivery' },
+  suggested: { email: 'hung.nguyen@gmail.com', source: 'currentPartnerProfile' },
+  'last-used': { email: 'nvhung.shop@gmail.com', source: 'lastSuccessfulPartnerDelivery' },
   empty: { email: '', source: null },
-  invalid: { email: 'ketoan@thuyanphat', source: null, showError: true },
-  submitting: { email: 'ketoan@thuyanphat.vn', source: 'currentPartnerProfile', submitting: true },
-  locked: { email: 'ketoan@thuyanphat.vn', source: 'currentPartnerProfile', locked: true },
-  'snack-error': { email: 'ketoan@thuyanphat.vn', source: 'currentPartnerProfile', snack: 'Không thể gửi hóa đơn lúc này. Vui lòng thử lại.' },
+  invalid: { email: 'hung.nguyen@gmail', source: null, showError: true },
+  submitting: { email: 'hung.nguyen@gmail.com', source: 'currentPartnerProfile', submitting: true },
+  locked: { email: 'hung.nguyen@gmail.com', source: 'currentPartnerProfile', locked: true },
+  'snack-error': { email: 'hung.nguyen@gmail.com', source: 'currentPartnerProfile', snack: 'Không thể gửi hóa đơn lúc này. Vui lòng thử lại.' },
 };
 
 /**
@@ -256,7 +271,7 @@ export const SEND = {
  * (chọn → ô nhập 48 + "Chỉ áp dụng cho lần gửi này." / lỗi "Email không đúng định dạng."); không có gợi ý → chỉ ô "Email người nhận *".
  * Khoá: câu vàng "Yêu cầu gửi trước đang được xử lý. Vui lòng chờ kết quả."; chân "Hủy" | "Gửi hóa đơn" (icon) 48 cạnh nhau, đang gửi: "Đang gửi" quay.
  */
-const SEND_PICK = { empty: { typed: '' }, invalid: { typed: 'ketoan@thuyanphat', showError: true } };
+const SEND_PICK = { empty: { typed: '' }, invalid: { typed: 'hung.nguyen@gmail', showError: true } };
 export function sendSheetMobile(kind) {
   const base = SEND[kind] || SEND.suggested;
   const w = SEND_PICK[kind] || {};
@@ -296,10 +311,10 @@ function recipientForm(s, { footer = '' } = {}) {
 export const sendSheet = (kind) => recipientForm({ ...SEND[kind] });
 
 const RESEND = {
-  default: { email: 'mua.hang@thuyanphat.vn', source: 'lastInvoiceDelivery' },
-  'no-success': { email: 'mua.hang@thuyanphat.vn', source: 'lastInvoiceDelivery', history: 'failedOnly' },
+  default: { email: 'nvhung.shop@gmail.com', source: 'lastInvoiceDelivery' },
+  'no-success': { email: 'nvhung.shop@gmail.com', source: 'lastInvoiceDelivery', history: 'failedOnly' },
   invalid: { email: 'mua.hang@', source: null, showError: true },
-  submitting: { email: 'mua.hang@thuyanphat.vn', source: 'lastInvoiceDelivery', submitting: true },
+  submitting: { email: 'nvhung.shop@gmail.com', source: 'lastInvoiceDelivery', submitting: true },
 };
 
 export function resendSheet(kind) {
@@ -315,13 +330,13 @@ export function resendSheet(kind) {
  * "Gửi đến" radio: mặc định LUÔN email hồ sơ khách (như web) | "Gửi đến email khác" (chọn → ô nhập + lỗi); hàng "Gửi thành công gần nhất" (Đã gửi · email · giờ;
  * chưa lần nào thành công: "Chưa có lần gửi thành công" + lần gần nhất) + "Lịch sử ›" (mở HD-13); chân "Hủy" | "Gửi lại" 48.
  */
-const RESEND_PICK = { invalid: { other: true, typed: 'mua.hang@', showError: true } };
+const RESEND_PICK = { invalid: { other: true, typed: 'nvhung.shop@', showError: true } };
 const stampFull = (t) => `${two(t.getDate())}/${two(t.getMonth() + 1)}/${t.getFullYear()} · ${two(t.getHours())}:${two(t.getMinutes())}`;
 export function resendSheetMobile(kind) {
   const s = RESEND[kind] || RESEND.default;
   const w = RESEND_PICK[kind] || {};
   const locked = !!s.submitting;
-  const profile = 'ketoan@thuyanphat.vn';
+  const profile = 'hung.nguyen@gmail.com';
   const email = w.other ? (w.typed ?? '') : profile;
   const canSubmit = !locked && !w.showError && isValidEmail(email);
   const rc = (on, t, sub) => `<label class="t5sd-rc${on ? ' is-on' : ''}"><span class="t5sd-radio${on ? ' is-on' : ''}" aria-hidden="true"></span><span class="t5sd-t"><b>${esc(t)}</b><small>${esc(sub)}</small></span></label>`;
@@ -393,7 +408,7 @@ export function sheetContent(screen, kind) {
   let snack = '';
   switch (screen) {
     case 'hd-pre-issue': body = preIssueSheet(kind); break;
-    case 'hd-confirm': body = confirmSheet(kind === 'mtt' ? 'mtt' : kind === 'no-signing' ? null : 'hsm'); break;
+    case 'hd-confirm': body = confirmSheet(kind === 'mtt' ? 'mtt' : 'hsm'); break;
     case 'hd-post-issue': body = postIssueSheet(kind); break;
     case 'hd-documents': body = documentsSheet(kind); break;
     case 'hd-send': body = sendSheet(kind); snack = SEND[kind].snack || ''; break;

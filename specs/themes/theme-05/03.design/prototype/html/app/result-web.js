@@ -1,7 +1,7 @@
 // SG-07 Kết quả bán hàng trên web (khung ≥ 1024) — bố cục chốt qua Impeccable Live 2026-12-01 (phương án 2 "Phiếu giữa trang", rộng 600),
 // thay cột 720 + thanh dưới của Flutter. iPhone / cửa sổ hẹp giữ result.js. Route /sales/result/:id vẫn ngoài khung, không nút ←.
 // Một thẻ giữa trang: đầu xanh nhạt (✓ 56, "Đã hoàn tất đơn", số đơn mono, "<ngày giờ> · <phương thức>") · khách + "Xem chi tiết đơn"
-//   · [banner đồng bộ / lỗi phiếu] · dòng hàng (mới: Flutter không hiện hàng ở màn này) + Tổng đơn / Đã thanh toán / Còn phải thu / Tiền thừa / Hẹn
+//   · [banner đồng bộ / lỗi phiếu] · dòng hàng (mới: Flutter không hiện hàng ở màn này) + Tổng đơn / Đã thanh toán / Còn phải thu / Hẹn
 //   · "Chứng từ & hóa đơn": Phiếu bán hàng với 3 nút hiện sẵn "Xem phiếu" · "In phiếu" · "Chia sẻ phiếu" (thay sheet "Phiếu bán hàng"), dòng HĐĐT
 //   · chân phải "Về trang chủ" | "Tạo đơn mới" (lỗi tải → "Thử tải lại" đỏ).
 // Sửa lỗi chính tả banner lỗi phiếu "Đơn văn" → "Đơn hàng" (🔧 ghi ở cases.js).
@@ -40,11 +40,10 @@ function slip(r) {
   const cust = `<div class="t5c-cust">${c ? `<span class="t5c-av" aria-hidden="true">${esc(initials(c.name))}</span>` : `<span class="t5c-av is-walkin" aria-hidden="true">${icon('user')}</span>`}<div><b>${esc(c ? c.name : 'Khách lẻ')}</b><span>${esc(c && c.phone ? c.phone : 'Không có số điện thoại')}</span></div></div>`;
   const paid = r.cash + r.bank;
   const out = r.total > paid ? r.total - paid : 0;
-  const change = paid > r.total ? paid - r.total : 0;
   const t = totals(LINES);
   // Ca "Kết hợp" dùng tổng mẫu 4.850.000 không khớp dòng hàng mẫu → chỉ hiện tổng.
   const lines = r.total === t.net ? `${LINES.map((l) => `<div class="t5k-line"><span><b>${esc(l.name)}</b><small>${l.qty} × ${money(l.price)}</small></span><em>${money(l.price * l.qty)}</em></div>`).join('')}<div class="t5k-div"></div>` : '';
-  const sums = `${kv('Tổng đơn', money(r.total), ' is-total')}${kv('Đã thanh toán', money(paid))}${out > 0 ? kv('Còn phải thu', money(out), ' is-warn') : ''}${change > 0 ? kv('Tiền thừa', money(change)) : ''}${r.due ? kv('Hẹn thanh toán', r.due) : ''}`;
+  const sums = `${kv('Tổng đơn', money(r.total), ' is-total')}${kv('Đã thanh toán', money(paid))}${out > 0 ? kv('Còn phải thu', money(out), ' is-warn') : ''}`;
   const banners = `${r.partial ? banner('warning', 'Một số dữ liệu liên quan đang chờ đồng bộ. Đơn hàng vẫn đã hoàn tất.') : ''}${r.receipt === 'error' ? banner('warning', 'Đơn hàng đã hoàn tất. Chưa thể tạo phiếu bán hàng. Không thanh toán hoặc tạo lại đơn.') : ''}`;
   return `<div class="t5r2-top"><span class="t5r-ok__ic is-big">${icon('checkCircle')}</span><h2>Đã hoàn tất đơn</h2><p class="t5r2-no">Đơn ${esc(r.number || '5b1f0c2e-8a4d-4c71-9f3e-2d6a7b8c9e01')}</p><p class="t5r2-meta">${esc(`${r.at || 'Đang đồng bộ'} · ${methodText(r)}`)}</p></div>
     <div class="t5r2-sec t5r2-row">${cust}<button type="button" class="t5r-link">Xem chi tiết đơn${icon('chevronRight')}</button></div>

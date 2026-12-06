@@ -18,12 +18,21 @@ import { qrCard } from './checkout.js';
 
 // ---------------------------------------------------------------- dữ liệu
 
-/** Dòng trả được của DH-000130 (RPC: originalUnitPrice = giá SAU giảm / đơn vị → pate 16.000). */
+/** Dòng trả được của DH-000130 (RPC: originalUnitPrice = giá SAU giảm / đơn vị → pate 16.000). bought = số đã mua. */
 export const RETURNABLE = [
-  { id: 'l1', name: 'Amoxicillin 500mg', unit: 'Hộp', price: 125000, max: 2 },
-  { id: 'l2', name: 'Pate cho mèo vị cá ngừ 85g', unit: 'Lon', price: 16000, max: 6 },
-  { id: 'l3', name: 'Dầu tắm trị ve rận cho chó mèo 250ml', unit: 'Chai', price: 95000, max: 1 },
+  { id: 'l1', name: 'Amoxicillin 500mg', unit: 'Hộp', price: 125000, bought: 2 },
+  { id: 'l2', name: 'Pate cho mèo vị cá ngừ 85g', unit: 'Lon', price: 16000, bought: 6 },
+  { id: 'l3', name: 'Dầu tắm trị ve rận cho chó mèo 250ml', unit: 'Chai', price: 95000, bought: 1 },
 ];
+
+/**
+ * Rà luồng 2026-12-06 (người dùng chốt): mỗi dòng ghi "Mua <đã mua> · Còn trả <còn trả được>"; + chặn ở số còn trả;
+ * dòng đã trả hết → mờ, "Mua <n> · Đã trả hết", không bấm được (TH-05 SG-12 "còn trả").
+ */
+export function returnableLine(line, prior = 0) {
+  const remain = Math.max(0, line.bought - prior);
+  return { ...line, max: remain, done: remain === 0, sub: remain === 0 ? `Mua ${line.bought} · Đã trả hết` : `Mua ${line.bought} · Còn trả ${remain}` };
+}
 export const EXCHANGE_PRODUCT = { name: 'Frontline Plus cho chó 10–20kg', unit: 'Tuýp', price: 148000 };
 
 /** _ExpectedSummaryCard: hàng trả = giá × SL; đổi; chênh lệch = đổi − trả. > 0 vàng (nền vàng 10%), < 0 xanh (nền xanh 10%), 0 đen (nền surfaceAlt). */
@@ -83,6 +92,20 @@ export function confirmationMessage({ refund = 0, collect = 0, receivableCreate 
   return `${parts.slice(0, -1).join(', ')} và ${parts[parts.length - 1]}.`;
 }
 
+/**
+ * Câu + tóm tắt xác nhận nhánh thu thêm (rà luồng 2026-12-06, người dùng chốt): theo số khách trả NGAY + công nợ, không theo kế hoạch server —
+ * trả 10.000 / 23.000 → "Thu thêm 10.000đ từ khách và ghi nhận công nợ 13.000đ." + "Thu ngay 10.000đ (Tiền mặt) · Ghi nợ 13.000đ, hẹn 30/11/2026".
+ */
+export function collectConfirmMessage(c) {
+  const debt = Math.max(0, c.collect - c.settled);
+  return confirmationMessage({ collect: c.settled, receivableCreate: debt });
+}
+export function collectRecap(c) {
+  const debt = Math.max(0, c.collect - c.settled);
+  const head = `Thu ngay ${money(c.settled)} (${c.method === 'bank' ? 'Chuyển khoản' : 'Tiền mặt'})`;
+  return debt > 0 ? `${head} · Ghi nợ ${money(debt)}, hẹn ${c.due}` : head;
+}
+
 /** buildEntitledSettlementLines (nhánh khách được hưởng): gạch đầu dòng, tiền formatVnd. */
 export function entitledLines(plan) {
   return [
@@ -95,14 +118,18 @@ export function entitledLines(plan) {
 // ---------------------------------------------------------------- SG-12
 
 
-const CREATE = {
+export const CREATE = {
   empty: { qty: {} },
   'return-only': { qty: { l3: 1 } },
   max: { qty: { l3: 1, l2: 6 } },
   exchange: { qty: { l1: 1 }, exchange: 1 },
   saving: { qty: { l1: 1 }, exchange: 1, saving: true },
   'stale-price': { qty: { l1: 1 }, exchange: 1, banner: 'Giá món đổi đã thay đổi. Đã cập nhật giá mới, vui lòng kiểm tra lại.' },
+  // Lần đổi/trả thứ ba của DH-000130 (sau DT-000012 trả 1 chai dầu tắm, DT-000014 trả 1 hộp Amoxicillin): Amoxicillin còn trả 1, dầu tắm đã trả hết.
+  'after-returns': { qty: { l2: 2 }, prior: { l1: 1, l3: 1 } },
 };
+/** Dòng trả của một ca SG-12 (dùng chung iPhone + web). */
+export const createReturns = (c) => RETURNABLE.map((l) => ({ ...returnableLine(l, (c.prior || {})[l.id] || 0), qty: c.qty[l.id] || 0 }));
 export const CREATE_STATES = ['loading', ...Object.keys(CREATE), 'blocked', 'error'];
 
 /** Thông báo chặn / lỗi (2026-12-04 soát iPhone: theo VEmptyState giữa màn như các màn khác — icon ô màu, tiêu đề, mô tả, nút viền). */
@@ -125,15 +152,15 @@ export function createPage(state, v) {
   if (state === 'error') return page(messagePanel('Không thể tải phiên đổi/trả', ['Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.'], { retry: 'Thử lại', tone: 'danger' }));
   const c = CREATE[state] || CREATE.empty;
   const off = !!c.saving;
-  const returns = RETURNABLE.map((l) => ({ ...l, qty: c.qty[l.id] || 0 }));
+  const returns = createReturns(c);
   const exchanges = c.exchange ? [{ ...EXCHANGE_PRODUCT, qty: c.exchange }] : [];
   const sum = expectedSummary(returns, exchanges);
   const has = returns.some((r) => r.qty > 0);
   const signed = (d) => (d > 0 ? `+${money(d)}` : d < 0 ? `−${money(-d)}` : money(0));
   const tone = sum.diff > 0 ? 'is-warn' : sum.diff < 0 ? 'is-ok' : '';
-  const step = (q, max) => `<span class="t5rk-step"><button type="button" aria-label="Bớt"${!q || off ? ' disabled' : ''}>−</button><b>${q}</b><button type="button" aria-label="Thêm"${(max != null && q >= max) || off ? ' disabled' : ''}>${icon('plus')}</button></span>`;
-  const row = (name, sub, q, max, on) => `<div class="t5rk-row${on ? ' is-on' : ''}"><span class="t5rk-t"><b>${esc(name)}</b><span>${esc(sub)}</span></span>${step(q, max)}</div>`;
-  const retRows = returns.map((r) => row(r.name, `${money(r.price)}/${r.unit} · Mua ${r.max}`, r.qty, r.max, r.qty > 0)).join('');
+  const step = (q, max, dead = false) => `<span class="t5rk-step"><button type="button" aria-label="Bớt"${!q || off || dead ? ' disabled' : ''}>−</button><b>${q}</b><button type="button" aria-label="Thêm"${(max != null && q >= max) || off || dead ? ' disabled' : ''}>${icon('plus')}</button></span>`;
+  const row = (name, sub, q, max, on, dead = false) => `<div class="t5rk-row${on ? ' is-on' : ''}${dead ? ' is-done' : ''}"${dead ? ' aria-disabled="true"' : ''}><span class="t5rk-t"><b>${esc(name)}</b><span>${esc(sub)}</span></span>${step(q, max, dead)}</div>`;
+  const retRows = returns.map((r) => row(r.name, `${money(r.price)}/${r.unit} · ${r.sub}`, r.qty, r.max, r.qty > 0, r.done)).join('');
   const excRows = exchanges.map((e) => row(e.name, `${money(e.price)}/${e.unit}`, e.qty, null, false)).join('');
   return `<div class="t5-page t5rk">${appBar('Đổi/trả hàng', { back: true })}<div class="t5rk-scroll"><div class="t5rk-ctx"><b>DH-000130</b> · Nguyễn Văn Hùng</div>
     ${c.banner ? `<div class="t5rk-banner">${banner('info', c.banner, '', { trailing: button('Thử lại', { variant: 'secondary', size: 'small' }) })}</div>` : ''}
@@ -184,9 +211,10 @@ export const discardSheet = () => `<div class="t5-pad"><h2 class="t5-h3b t5-text
 
 // ---------------------------------------------------------------- SG-13
 
+// Rà luồng 2026-12-06 (người dùng chốt, theo TH-06): mặc định tick mọi đơn còn nợ → 60.000 + 35.000 = 95.000 cấn hết, hoàn 0, ẩn phương thức hoàn.
 const CANDIDATES = [
   { id: 'o18', code: 'DH-000118', outstanding: 60000, overdueDays: 5 },
-  { id: 'o22', code: 'DH-000122', outstanding: 120000, due: '2026-11-30' },
+  { id: 'o22', code: 'DH-000122', outstanding: 35000, due: '2026-11-30' },
 ];
 
 export const SETTLE = {
@@ -198,8 +226,10 @@ export const SETTLE = {
   zero: { kind: 'zero', ret: 125000, exc: 125000, expanded: true },
   refund: { kind: 'entitled', entitled: 95000, ret: 95000, exc: 0, reduceOwnDebt: 0, candidates: [] },
   'refund-debt': { kind: 'entitled', entitled: 95000, ret: 95000, exc: 0, reduceOwnDebt: 95000, distributable: 0, candidates: [], order: 'DH-000129 · Trần Thị Mai' },
-  'refund-offset': { kind: 'entitled', entitled: 95000, ret: 95000, exc: 0, reduceOwnDebt: 0, candidates: CANDIDATES, selected: ['o18'] },
-  'confirm-price': { kind: 'collect', collect: 23000, settled: 23000, ret: 125000, exc: 148000, banner: 'Giá món đổi đã thay đổi. Vui lòng quay lại màn đổi/trả để cập nhật giá.' },
+  'refund-offset': { kind: 'entitled', entitled: 95000, ret: 95000, exc: 0, reduceOwnDebt: 0, candidates: CANDIDATES, selected: ['o18', 'o22'] },
+  'refund-offset-deselect': { kind: 'entitled', entitled: 95000, ret: 95000, exc: 0, reduceOwnDebt: 0, candidates: CANDIDATES, selected: ['o18'] },
+  // Rà luồng 2026-12-06: nút trên banner là "Quay lại đổi/trả" (khớp câu), "Xác nhận đổi/trả" mờ cho tới khi cập nhật giá.
+  'confirm-price': { kind: 'collect', collect: 23000, settled: 23000, ret: 125000, exc: 148000, banner: 'Giá món đổi đã thay đổi. Vui lòng quay lại màn đổi/trả để cập nhật giá.', stale: true },
   confirming: { kind: 'collect', collect: 23000, settled: 23000, ret: 125000, exc: 148000, confirming: true },
 };
 export const SETTLE_STATES = [...Object.keys(SETTLE), 'loading', 'blocked', 'error'];
@@ -291,10 +321,10 @@ export function settlePage(state, v) {
         ${bank ? `<div class="t5sq-qr">${qrCard({ bank: c.settled, customer: { phone: '0912345678' } })}</div>` : ''}
         ${kv('Công nợ phát sinh', money(outstanding), outstanding > 0 ? 'is-warn' : '')}${due}</div>`;
     }
-    body = `${c.banner ? `<div class="t5sq-banner">${banner('warning', c.banner, '', { trailing: button('Tải lại', { variant: 'secondary', size: 'small' }) })}</div>` : ''}${hero}${form}`;
+    body = `${c.banner ? `<div class="t5sq-banner">${banner('warning', c.banner, '', { footer: button('Quay lại đổi/trả', { variant: 'secondary', size: 'small' }) })}</div>` : ''}${hero}${form}`;
   }
   const outstanding = c.kind === 'collect' ? Math.max(0, c.collect - c.settled) : 0;
-  const canConfirm = !(outstanding > 0 && !c.due) && !c.confirming;
+  const canConfirm = !(outstanding > 0 && !c.due) && !c.confirming && !c.stale;
   const [code, who] = (c.walkIn ? 'DH-000127 · Khách lẻ' : c.order || 'DH-000130 · Nguyễn Văn Hùng').split(' · ');
   const ctx = `<b>${esc(code)}</b> · ${esc(who)}`;
   return `<div class="t5-page t5sq">${appbar(!!c.confirming)}<div class="t5sq-scroll">${ctx ? `<div class="t5sq-ctx">${ctx}</div>` : ''}${body}</div>
@@ -313,7 +343,8 @@ export function confirmSheet(kind = 'collect') {
     const plan = settlePlan(SETTLE['refund-offset']);
     text = `<ul class="t5-bullets">${entitledLines(plan).map((l) => `<li>${esc(l.replace(/ ₫/g, 'đ'))}</li>`).join('')}</ul>`; // iPhone: "60.000đ" như mọi chỗ khác
   } else {
-    text = `<p class="t5-body2">${esc(confirmationMessage({ collect: 23000 }))}</p>`;
+    const c = SETTLE['collect-dated'];
+    text = `<p class="t5-body2">${esc(collectConfirmMessage(c))}</p><p class="t5cf-sum">${esc(collectRecap(c))}</p>`;
   }
   return `<div class="t5-pad"><h2 class="t5-h3b">Xác nhận đổi/trả?</h2>${gap(4)}${text}${gap(24)}
     ${buttonLg('Xác nhận đổi/trả', { full: true })}${gap(8)}${buttonLg('Quay lại', { variant: 'secondary', full: true })}</div>`;

@@ -11,9 +11,11 @@
 //   - Rỗng / tìm không ra / lỗi / không quyền vẽ trong thẻ bảng, giữ nguyên chữ của drafts.js.
 import { badge, button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, initials, searchBar, skeleton, toast } from './ds.js';
 import { DRAFTS, draftTimestamp, money } from './data.js';
-import { draftListState, phoneLine } from './drafts.js';
+import { DELETED_DRAFT, draftListState, phoneLine } from './drafts.js';
 
 const TAB_COUNT = [DRAFTS.filter((d) => d.mine).length, DRAFTS.length];
+/** Ca "Vừa xoá": đếm sau khi bỏ nháp đã xoá (rà luồng 2026-12-06). */
+const tabCount = (state) => (state === 'toast-deleted' ? TAB_COUNT.map((n) => n - 1) : TAB_COUNT);
 
 function head(n) {
   return `<div class="t5w-head">
@@ -23,10 +25,10 @@ function head(n) {
   </div>`;
 }
 
-function tabs(sel, loading) {
+function tabs(sel, loading, counts = TAB_COUNT) {
   return `<div class="t5w-tabs" role="tablist">${['Đơn của tôi', 'Tất cả đơn nháp'].map((label, i) => {
     const on = i === sel;
-    return `<button type="button" role="tab" aria-selected="${on}" class="t5w-tab${on ? ' is-on' : ''}"><span>${label}</span>${loading ? '' : `<b>${TAB_COUNT[i]}</b>`}</button>`;
+    return `<button type="button" role="tab" aria-selected="${on}" class="t5w-tab${on ? ' is-on' : ''}"><span>${label}</span>${loading ? '' : `<b>${counts[i]}</b>`}</button>`;
   }).join('')}</div>`;
 }
 
@@ -68,15 +70,15 @@ function body(state, st) {
   if (state === 'more') tail = skelRow();
   if (state === 'more-error') tail = `<div class="t5w-more"><button type="button" class="t5-tbicon">${icon('refresh')}<span>Không thể tải thêm đơn nháp · Thử lại</span></button></div>`;
   return `${HEAD_ROW}<div class="t5w-rows"${state.startsWith('more') ? ' data-scroll-end' : ''}>${rows}${tail}</div>
-    <div class="t5w-foot">Hiển thị <b>${items.length}</b> / ${state === 'search' ? items.length : TAB_COUNT[st.tab]} đơn nháp</div>`;
+    <div class="t5w-foot">Hiển thị <b>${items.length}</b> / ${state === 'search' ? items.length : tabCount(state)[st.tab]} đơn nháp</div>`;
 }
 
 /** Trang SG-01 web: đầu trang + một thẻ (tab · ô tìm · bảng · chân). */
 export function webDraftListPage(state, { toastHtml = '' } = {}) {
   const st = draftListState(state);
   const loading = state === 'loading';
-  const count = ['loaded', 'swipe', 'more', 'more-error'].includes(state) || state.startsWith('toast') ? TAB_COUNT[0] : state.startsWith('all') ? TAB_COUNT[1] : null;
-  return `<div class="t5-page t5w">${head(count)}<div class="t5w-card">${tabs(st.tab, loading)}
+  const count = ['loaded', 'swipe', 'more', 'more-error'].includes(state) || state.startsWith('toast') ? tabCount(state)[0] : state.startsWith('all') ? TAB_COUNT[1] : null;
+  return `<div class="t5-page t5w">${head(count)}<div class="t5w-card">${tabs(st.tab, loading, tabCount(state))}
     <div class="t5w-tools"><div class="t5w-search">${searchBar({ value: st.query, hint: 'Tìm theo khách hàng, SĐT, ghi chú', clear: !!st.query })}</div></div>
     ${body(state, st)}</div>${toastHtml}</div>`;
 }

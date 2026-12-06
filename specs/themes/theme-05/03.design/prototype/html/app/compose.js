@@ -8,7 +8,10 @@ import {
   appBar, button, cardHeader, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, iconBox, keypadSheet, scaffold,
   searchBar, skeleton, smallLoading, textAreaCounter, toast,
 } from './ds.js';
-import { LINES, PRODUCTS, money, totals } from './data.js';
+import { DRAFTS, LINES, PRODUCTS, money, totals } from './data.js';
+
+/** "Đơn nháp (N)" = số nháp của tôi ở SG-01 (rà luồng 2026-12-06: khớp danh sách nháp). */
+const DRAFT_COUNT = DRAFTS.filter((d) => d.mine).length;
 
 /** SalesStockWarning: null → không cảnh báo; ≤ 0 "Hết hàng" (đỏ); 1 "Chỉ còn 1 <đv>" (đỏ); 2 "Chỉ còn 2 <đv>" (vàng). */
 export function stockWarning(stock, unit) {
@@ -125,12 +128,17 @@ export const CUST = {
 
 /** Trạng thái màn soạn đơn theo ca. */
 export function composeState(state) {
-  const base = { customer: CUST.hung, lines: LINES, draftCount: 3, note: '', noteOpen: false, search: '', refreshing: false, pricingMessage: '', swipe: false, countLoading: false };
+  const base = { customer: CUST.hung, lines: LINES, draftCount: DRAFT_COUNT, note: '', noteOpen: false, search: '', refreshing: false, pricingMessage: '', swipe: false, countLoading: false };
   switch (state) {
     case 'new': return { ...base, customer: CUST.walkIn, lines: [] };
     case 'count-loading': return { ...base, customer: CUST.walkIn, lines: [], countLoading: true };
     case 'walk-in': return { ...base, customer: CUST.walkIn, lines: LINES.slice(0, 1) };
-    case 'stock': return { ...base, lines: [{ ...LINES[0], stock: 0, qty: 1, name: 'Vắc-xin 5 bệnh cho chó' }, { ...LINES[2], stock: 1 }, LINES[2]] };
+    // Nền ca SG-05 Khách lẻ: đủ 3 dòng, pate giá niêm yết (khách lẻ không có giá riêng).
+    case 'walk-in-all': return { ...base, customer: CUST.walkIn, lines: LINES.map((l) => (l.special ? { ...l, price: l.list, special: false } : l)) };
+    // Rà luồng 2026-12-06: một sản phẩm + một đơn vị chỉ một dòng (BR-12) → dòng "Chỉ còn 2" là Frontline Plus, không lặp Dầu tắm.
+    case 'stock': return { ...base, lines: [{ ...LINES[0], stock: 0, qty: 1, name: 'Vắc-xin 5 bệnh cho chó' }, { ...LINES[2], stock: 1 }, { id: 'l7', name: 'Frontline Plus cho chó 10–20kg', unit: 'Tuýp', price: 148000, list: 148000, qty: 1, stock: 2 }] };
+    // Vừa lưu nháp: màn về đơn mới, số nháp tăng 1.
+    case 'saved': return { ...base, customer: CUST.walkIn, lines: [], draftCount: DRAFT_COUNT + 1 };
     case 'many': return { ...base, lines: [...LINES, { id: 'l4', name: 'Thức ăn hạt cho chó con 1,5kg', unit: 'Túi', price: 289000, list: 289000, qty: 1, stock: 15 }, { id: 'l5', name: 'Cát vệ sinh cho mèo 10L', unit: 'Bao', price: 132000, list: 145000, qty: 3, stock: 30, special: true }, { id: 'l6', name: 'Amoxicillin 500mg', unit: 'Vỉ', price: 13000, list: 13000, qty: 10, stock: 400 }] };
     case 'org-refreshing': return { ...base, customer: CUST.org, refreshing: true, pricingMessage: 'Đã đổi khách — đang làm mới giá' };
     case 'swipe': return { ...base, swipe: true };
@@ -167,7 +175,7 @@ function summaryBar(st, t) {
 /**
  * SG-02 iPhone (chốt Impeccable Live 2026-12-04, "nối tiếp Đơn nháp"): hàng ‹ 44 + "Đơn nháp (N)" chữ xanh (đang đếm → khung 100 × 32);
  * tiêu đề lớn "Tạo đơn hàng" 28 w700; dải trắng: hàng khách, [câu MST gọn: ⚠ "Chưa có mã số thuế" vàng · phần sau xám 12 — chốt Live 2026-12-04, thay banner], [câu làm mới giá], ô tìm nền xám + nút quét nền xanh nhạt 44.
- * Giữa (nền canvas): chưa có hàng → icon hộp tròn 56 + "Chưa có sản phẩm trong đơn" / "Tìm hoặc quét mã để thêm sản phẩm." (không hộp viền);
+ * Giữa (nền canvas): chưa có hàng → icon hộp tròn 56 + "Chưa có sản phẩm trong đơn" / "Tìm theo tên, SKU hoặc quét barcode bằng máy quét." (không hộp viền);
  * có hàng → dải trắng các dòng phẳng (vuốt trái lộ Chiết khấu | Xóa) + khối "Tóm tắt thanh toán" phẳng, cuộn chung.
  * Hàng ghi chú ghim dưới, rồi thanh đáy.
  */
@@ -180,7 +188,7 @@ export function composePage(state, v, { toastHtml = '' } = {}) {
   const t = totals(st.lines);
   const count = st.countLoading ? `<span class="t5cm-countsk">${skeleton(32, { w: '100px', radius: 8 })}</span>` : `<button type="button" class="t5cm-link">Đơn nháp (${st.draftCount})</button>`;
   const mid = st.lines.length === 0
-    ? `<div class="t5cm-mid t5cm-mid--empty"><div class="t5cm-empty"><span class="t5cm-eic">${icon('package')}</span><b>Chưa có sản phẩm trong đơn</b><span>Tìm hoặc quét mã để thêm sản phẩm.</span></div></div>`
+    ? `<div class="t5cm-mid t5cm-mid--empty"><div class="t5cm-empty"><span class="t5cm-eic">${icon('package')}</span><b>Chưa có sản phẩm trong đơn</b><span>Tìm theo tên, SKU hoặc quét barcode bằng máy quét.</span></div></div>`
     : `<div class="t5cm-mid"><div class="t5cm-lines">${st.lines.map((l, i) => lineRow(l, { open: st.swipe && i === 1 })).join('<hr class="t5-divider">')}</div>${summaryCard(t)}</div>`;
   // 2026-12-04 soát iPhone: đang mở menu tìm → làm mờ danh sách bên dưới để menu nổi rõ, không lẫn chữ dòng hàng.
   return `<div class="t5-page t5cm${st.search && st.search !== 'loading' ? ' t5cm--searching' : ''}">

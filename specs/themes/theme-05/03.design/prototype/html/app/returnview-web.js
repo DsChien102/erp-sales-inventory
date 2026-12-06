@@ -6,7 +6,8 @@ import { badge, button, esc, icon, initials } from './ds.js';
 import { money } from './data.js';
 import { SLIPS, STATUS, detailBanner, resultSettlementLines, returnSlipPaper } from './returnview.js';
 
-const head = `<div class="t5c-head"><button type="button" class="t5c-back" aria-label="Quay lại">${icon('arrowLeft')}</button><h1>Kết quả đổi/trả</h1></div>`;
+// Rà luồng 2026-12-06 (người dùng chốt): bỏ ← như Kết quả bán hàng — chỉ đi tiếp bằng "Về trang chủ" / "Xem chi tiết đơn".
+const head = '<div class="t5c-head"><h1>Kết quả đổi/trả</h1></div>';
 const foot = (receivable) => `<div class="t5r2-foot">${receivable ? '<button type="button" class="t5-btn t5-btn--secondary t5r-btn t5rr-recv">Xem công nợ của khách</button><span class="t5c-grow"></span>' : ''}<button type="button" class="t5-btn t5-btn--secondary t5-btn--sec-success t5r-btn">Về trang chủ</button><button type="button" class="t5-btn t5-btn--primary t5r-btn">Xem chi tiết đơn</button></div>`;
 const MSG = {
   failure: ['Không tải được kết quả đổi/trả', 'Không tải được chi tiết phiếu.'],
@@ -16,7 +17,8 @@ const MSG = {
 
 export function webReturnResultPage(state) {
   const wrap = (inner) => `<div class="t5-page t5c">${head}<div class="t5r2"><article class="t5c-panel t5r2-slip">${inner}</article></div></div>`;
-  if (state === 'loading') return `<div class="t5-page t5c">${head}<div class="t5-center"><span class="t5-spin t5-spin--material"></span></div></div>`;
+  // Đang tải: thẻ phiếu cùng khuôn, vòng xoay giữa thẻ; chân vẫn có "Về trang chủ" / "Xem chi tiết đơn" (không còn ← để thoát).
+  if (state === 'loading') return wrap(`<div class="t5r2-state" role="status" aria-label="Đang tải kết quả đổi/trả"><span class="t5-spin t5-spin--material"></span></div>${foot(false)}`);
   if (MSG[state]) {
     const [t, m] = MSG[state];
     return wrap(`<div class="t5r2-state"><b class="t5rr-msg">${esc(t)}</b><p>${esc(m)}</p>${button('Thử lại', { variant: 'secondary' })}</div>${foot(false)}`);
@@ -30,7 +32,7 @@ export function webReturnResultPage(state) {
   const rows = items.map(([k, l]) => `<div class="t5k-line"><span><b><i class="t5s-tag ${k === 'Trả' ? 'is-ret' : 'is-exc'}">${k}</i> ${esc(l.name)}</b><small>${l.qty} ${esc(l.unit)} × ${money(l.price)}</small></span><em>${k === 'Trả' ? '-' : '+'}${money(l.total)}</em></div>`).join('');
   const kv = (a, b, cls = '') => `<div class="t5c-kv${cls}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
   const tone = s.plan.net > 0 ? ' is-warn' : s.plan.net < 0 ? ' is-ok' : '';
-  return wrap(`<div class="t5r2-top${st.ok ? '' : ' is-warn'}"><span class="t5r-ok__ic is-big">${icon(st.icon)}</span><h2>${esc(st.title)}</h2><p class="t5r2-no">Phiếu #${esc(s.number)}</p><p class="t5r2-meta">${esc(s.atDot)}</p><button type="button" class="t5r-link">${icon('receiptText')}Xem phiếu đổi/trả</button></div>
+  return wrap(`<div class="t5r2-top${st.ok ? '' : ' is-warn'}"><span class="t5r-ok__ic is-big">${icon(st.icon)}</span><h2>${esc(st.title)}</h2><p class="t5r2-no">Phiếu #${esc(s.number)}</p><p class="t5r2-meta">${esc(s.atDot)}</p><button type="button" class="t5r-link"${s.status === 'processing' ? ' disabled' : ''}>${icon('receiptText')}Xem phiếu đổi/trả</button></div>
     <div class="t5r2-sec t5r2-row"><div class="t5c-cust"><span class="t5c-av" aria-hidden="true">${initials('Nguyễn Văn Hùng')}</span><div><b>Nguyễn Văn Hùng</b><span>0912345678</span></div></div></div>
     <div class="t5r2-sec t5r2-lines">${rows}<div class="t5k-div"></div>${kv('Giá trị hàng trả', money(ret))}${kv('Giá trị hàng đổi', money(exc))}${kv('Chênh lệch', money(s.plan.net), tone)}</div>
     <div class="t5r2-sec"><p class="t5r2-cap">Quyết toán phiếu</p><div class="t5rr-settle"><i>${icon('wallet')}</i><div>${L.offsets.map((t) => `<p>${esc(t)}</p>`).join('')}<p class="is-strong">${esc(L.pay)}</p><p>${esc(L.debt)}</p></div></div></div>${foot(s.plan.offset > 0)}`);

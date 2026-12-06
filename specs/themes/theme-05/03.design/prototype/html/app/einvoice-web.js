@@ -7,7 +7,7 @@
 import { badge, banner, button, esc, field, icon, input } from './ds.js';
 import { money } from './data.js';
 import { DETAIL_ORDERS } from './detail.js';
-import { DELIVERIES, PRE, SEND, deliveryBadge, deliveryStatusLabel, deliveryStatusTone, isValidEmail, issuanceBadge, safeFailureMessage, suggestionSource, templateDisplay } from './einvoice.js';
+import { DELIVERIES, PRE, SEND, previewState, deliveryBadge, deliveryStatusLabel, deliveryStatusTone, isValidEmail, issuanceBadge, safeFailureMessage, suggestionSource, templateDisplay } from './einvoice.js';
 
 const ORDER = DETAIL_ORDERS.o1;
 
@@ -46,10 +46,11 @@ export function webPreIssueDialog(kind) {
   let issueTone = '';
   if (s.buyerNotReady) { issueSub = 'Cần bổ sung đủ thông tin'; issueTone = 'warning'; }
   else if (!s.providerConnected) { issueSub = 'Chưa kết nối MISA meInvoice'; issueTone = 'warning'; }
+  const pv = previewState(s, 'Mở bản xem trước từ MISA để rà lại trước khi phát hành'); // rà luồng 2026-12-06: tắt khi người mua chưa đủ / chưa kết nối
 
   const steps = [
-    step(1, 'todo', 'Kiểm tra & xem trước', s.previewEnabled ? 'Mở bản xem trước từ MISA để rà lại trước khi phát hành' : 'Hồ sơ hóa đơn này không hỗ trợ xem trước',
-      stepBtn(s.previewLoading ? 'Đang tạo' : 'Xem trước', 'eye', { disabled: !s.previewEnabled, loading: s.previewLoading })),
+    step(1, 'todo', 'Kiểm tra & xem trước', pv.sub,
+      stepBtn(s.previewLoading ? 'Đang tạo' : 'Xem trước', 'eye', { disabled: !pv.enabled, loading: s.previewLoading }), { subTone: pv.warn ? 'warning' : '' }),
     step(2, 'current', 'Phát hành hóa đơn điện tử', issueSub,
       stepBtn('Phát hành', 'receipt', { variant: 'primary', disabled: !issueEnabled }), { subTone: issueTone }),
     step(3, 'locked', 'Gửi hóa đơn', 'Gửi qua email · mở sau khi phát hành', badge('Chưa gửi', { tone: 'neutral', small: true })),
@@ -135,7 +136,7 @@ const WEB_SEND = {
   suggested: { pick: 'customer' },
   'last-used': { pick: 'customer' },
   empty: { pick: 'other', typed: '' },
-  invalid: { pick: 'other', typed: 'ketoan@thuyanphat', showError: true },
+  invalid: { pick: 'other', typed: 'hung.nguyen@gmail', showError: true },
   submitting: { pick: 'customer', submitting: true },
   locked: { pick: 'customer', locked: true },
   'snack-error': { pick: 'customer', snack: true },
@@ -175,10 +176,10 @@ export function webSendDialog(kind) {
 // ○ "Gửi đến email khác"; người dùng chốt 2026-12-03: mặc định LUÔN là email hồ sơ khách, không dùng email lần gửi gần nhất) + bảng "Các lần gửi" ngay trong hộp (badge trạng thái · email · "dd/MM/yyyy · HH:mm" mono, mới nhất trên) → web không cần
 // link "Xem lịch sử gửi" / trang HD-13. Nút chính "Gửi lại". Hết dòng "Đã gửi gần nhất đến …" (bảng đã cho thấy lần thành công).
 const RESEND_WEB = {
-  default: { email: 'ketoan@thuyanphat.vn', pick: 'last' },
-  'no-success': { email: 'ketoan@thuyanphat.vn', pick: 'last', history: 'failedOnly' },
-  invalid: { email: 'ketoan@thuyanphat.vn', pick: 'other', typed: 'mua.hang@', showError: true },
-  submitting: { email: 'ketoan@thuyanphat.vn', pick: 'last', submitting: true },
+  default: { email: 'hung.nguyen@gmail.com', pick: 'last' },
+  'no-success': { email: 'hung.nguyen@gmail.com', pick: 'last', history: 'failedOnly' },
+  invalid: { email: 'hung.nguyen@gmail.com', pick: 'other', typed: 'nvhung.shop@', showError: true },
+  submitting: { email: 'hung.nguyen@gmail.com', pick: 'last', submitting: true },
 };
 const two2 = (n) => String(n).padStart(2, '0');
 const stamp = (t) => `${two2(t.getDate())}/${two2(t.getMonth() + 1)}/${t.getFullYear()} · ${two2(t.getHours())}:${two2(t.getMinutes())}`;

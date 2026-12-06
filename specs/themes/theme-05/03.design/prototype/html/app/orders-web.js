@@ -9,7 +9,7 @@
 //     · Trạng thái (Hoàn tất / Đã hủy). Đơn hủy: tổng tiền gạch ngang. Chân "Hiển thị n / tổng đơn hàng" (chuỗi mới).
 //   - Sửa nút "Thu lai" → "Thử lại" (lỗi tải thêm).
 import { badge, button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, initials, searchBar, skeleton } from './ds.js';
-import { money } from './data.js';
+import { money, orderTimeLabel } from './data.js';
 import { FILTER_GROUPS, activeFilterCount, listCustomerLabel, listState, noResultDescription } from './orders.js';
 
 const TABS = [['Tất cả', 128], ['Còn phải thu', 7], ['Chưa phát hành HĐĐT', 12]];
@@ -39,7 +39,7 @@ function row(o) {
   const void_ = o.status === 'cancelled';
   const settle = void_ ? '<span class="t5o-dash">—</span>' : `<span class="t5o-settle is-${SETTLE[o.settlement][1]}">${SETTLE[o.settlement][0]}</span>`;
   return `<div class="t5w-tr t5o-tr" tabindex="0" role="button" aria-label="${esc(o.number)}">
-    <span class="t5o-nocell"><b class="t5o-no">${esc(o.number)}</b><small>${esc(o.time)}</small></span>
+    <span class="t5o-nocell"><b class="t5o-no">${esc(o.number)}</b><small>${esc(orderTimeLabel(o))}</small></span>
     <span class="t5w-cust"><span class="t5w-av" aria-hidden="true">${esc(o.customer ? initials(o.customer) : 'KL')}</span><span><b>${esc(listCustomerLabel(o))}</b><small${o.phone ? '' : ' class="is-muted"'}>${esc(o.phone || 'Không có số điện thoại')}</small></span></span>
     <span class="is-num t5w-total${void_ ? ' is-void' : ''}">${money(o.total)}</span>
     <span>${settle}</span><span>${badge(void_ ? 'Đã hủy' : 'Hoàn tất', { tone: void_ ? 'danger' : 'success', small: true })}</span><span class="t5w-act"><i class="t5w-go">${icon('chevronRight')}</i></span></div>`;

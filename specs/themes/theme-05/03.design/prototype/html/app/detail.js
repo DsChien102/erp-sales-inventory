@@ -24,16 +24,44 @@ const LINES = [
 export const DETAIL_ORDERS = {
   o1: { number: 'DH-000130', at: '22/11/2026 10:32', customer: 'Nguyễn Văn Hùng', phone: '0912345678', customerId: 'c2', total: 441000, paid: 441000, outstanding: 0, lines: LINES },
   o2: { number: 'DH-000129', at: '22/11/2026 09:48', customer: 'Trần Thị Mai', phone: '0987654321', customerId: 'c4', total: 441000, paid: 0, outstanding: 441000, lines: LINES },
+  // Rà luồng 2026-12-06: nền của hộp SG-09b web "Trả một phần" / "Có cấn trừ" phải là đúng đơn trong hộp.
+  o3: {
+    number: 'DH-000128', at: '21/11/2026 17:40', customer: 'Công ty TNHH Thú y An Phát', phone: '0283 822 4567', customerId: 'c1', total: 2350000, paid: 1500000, outstanding: 850000,
+    lines: [
+      { name: 'Amoxicillin 500mg', unit: 'Hộp', qty: 10, price: 125000, total: 1250000 },
+      { name: 'Dầu tắm trị ve rận cho chó mèo 250ml', unit: 'Chai', qty: 10, price: 95000, total: 950000 },
+      { name: 'Pate cho mèo vị cá ngừ 85g', unit: 'Lon', qty: 10, price: 15000, original: 18000, total: 150000 },
+    ],
+  },
+  o2offset: { number: 'DH-000129', at: '22/11/2026 09:48', customer: 'Trần Thị Mai', phone: '0987654321', customerId: 'c4', total: 441000, paid: 120000, outstanding: 321000, lines: LINES },
   walkIn: { number: 'DH-000127', at: '21/11/2026 16:05', customer: 'Khách lẻ', phone: '', customerId: null, total: 125000, paid: 125000, outstanding: 0, lines: [{ name: 'Amoxicillin 500mg', unit: 'Hộp', qty: 1, price: 125000, total: 125000 }] },
   o5: {
-    number: 'DH-000126', at: '21/11/2026 11:20', customer: 'Đại lý Thuốc thú y Minh Tâm', phone: '0905112233', customerId: 'c3', total: 441000, paid: 0, outstanding: 441000, lines: LINES,
+    // Rà luồng 2026-12-06: khớp dòng DH-000126 ở danh sách (6.840.000đ, Đại lý Minh Tâm); đơn đã huỷ → Còn phải thu 0đ (BR-36 đảo công nợ).
+    number: 'DH-000126', at: '21/11/2026 11:20', customer: 'Đại lý Thuốc thú y Minh Tâm', phone: '0905112233', customerId: 'c3', total: 6840000, paid: 0, outstanding: 0,
+    lines: [
+      { name: 'Amoxicillin 500mg', unit: 'Hộp', qty: 24, price: 125000, total: 3000000 },
+      { name: 'Dầu tắm trị ve rận cho chó mèo 250ml', unit: 'Chai', qty: 24, price: 95000, total: 2280000 },
+      { name: 'Pate cho mèo vị cá ngừ 85g', unit: 'Lon', qty: 104, price: 15000, original: 18000, total: 1560000 },
+    ],
     cancelled: true, cancel: { reason: 'Khách đặt nhầm, sẽ lên đơn mới', by: 'Phạm Thu Hà', at: '21/11/2026 15:40' },
   },
 };
 
 /** Sau đổi/trả (o1 trả 1 chai dầu tắm 95.000): dòng hiện giữ = đơn giá áp × số còn giữ; phiếu DT-000012. */
-const CURRENT_LINES = LINES.slice(0, 2).map((l) => ({ ...l }));
 export const RETURN_SLIPS = [{ id: 'r1', number: 'DT-000012', type: 'Đổi/trả', at: '24/11/2026 09:15', status: 'Hoàn tất', diff: -95000 }];
+/**
+ * Rà luồng 2026-12-06 (người dùng chốt): DH-000130 có HAI phiếu (khớp SG-09d) — DT-000012 trả 1 chai dầu tắm (−95.000),
+ * DT-000014 trả 1 hộp Amoxicillin đổi 1 tuýp Frontline (+23.000). Dòng "Phiếu đổi/trả": "2 phiếu · Mới nhất 26/11".
+ * Sau đổi/trả: Amoxicillin 1 + Pate 6 + Frontline 1 = 369.000đ; đã thu 441.000 − 95.000 + 23.000 = 369.000đ.
+ */
+export const ORDER_RETURN_SLIPS = [{ id: 'r2', number: 'DT-000014', type: 'Đổi/trả', at: '26/11/2026 14:02', status: 'Hoàn tất', diff: 23000 }, ...RETURN_SLIPS];
+export const RETURN_NET = ORDER_RETURN_SLIPS.reduce((t, r) => t + r.diff, 0);
+export const CURRENT_LINES = [
+  { ...LINES[0], qty: 1, total: 125000 },
+  { ...LINES[1] },
+  { name: 'Frontline Plus cho chó 10–20kg', unit: 'Tuýp', qty: 1, price: 148000, total: 148000 },
+];
+export const returnsSummary = (returns) => `${returns.length} phiếu · Mới nhất ${returns[0].at.slice(0, 5)}`;
 
 /** _resolveProductIcon: đơn vị chứa "chai" / "lọ" / "lo" / "ống" / "ong" / "tuýp" / "tuyp" → tag; còn lại → inventory (Lucide box). "Lon" chứa "lo" → tag. */
 export function productIcon(unitName) {
@@ -48,10 +76,24 @@ export function diffText(amount) {
   return 'Không chênh lệch';
 }
 
-/** SalesOrderCancelSheet: "Hoàn lại <tổng SỐ LƯỢNG> mặt hàng" (0 → số dòng); "Giảm <tổng đơn>" (không phải còn phải thu). */
+/**
+ * Ảnh hưởng huỷ: "Hoàn lại <tổng số lượng> đơn vị · <số dòng> mặt hàng" (rà luồng 2026-12-06 — Flutter ghi "9 mặt hàng" cho 3 mặt hàng);
+ * "Giảm <tổng đơn>" (không phải còn phải thu).
+ */
 export function cancelImpact(order) {
   const qty = order.lines.reduce((s, l) => s + l.qty, 0);
-  return { stock: `Hoàn lại ${qty > 0 ? qty : order.lines.length} mặt hàng`, debt: `Giảm ${money(order.total)}` };
+  return { stock: `Hoàn lại ${qty} đơn vị · ${order.lines.length} mặt hàng`, debt: `Giảm ${money(order.total)}`, qty, items: order.lines.length };
+}
+
+/** Lý do huỷ chọn nhanh (rà luồng 2026-12-06): ô chữ chỉ hiện khi chọn "Lý do khác". */
+export const CANCEL_REASONS = ['Khách yêu cầu hủy', 'Tạo trùng đơn', 'Lý do khác'];
+const reasonChips = (sel, dis) => `<div class="t5hz-chips" role="radiogroup" aria-label="Lý do hủy">${CANCEL_REASONS.map((r, i) => `<button type="button" role="radio" aria-checked="${i === sel}" class="t5hz-chip${i === sel ? ' is-on' : ''}"${dis}>${r}</button>`).join('')}</div>`;
+/** reason: '' = chưa chọn; một trong CANCEL_REASONS (trừ "Lý do khác") = chọn chip; chuỗi khác = "Lý do khác" + ô chữ. */
+export function cancelReasonUi(reason) {
+  if (!reason) return { sel: -1, other: false, text: '' };
+  const i = CANCEL_REASONS.indexOf(reason);
+  if (i >= 0 && i < 2) return { sel: i, other: false, text: '' };
+  return { sel: 2, other: true, text: reason === 'Lý do khác' ? '' : reason };
 }
 
 /** Thẻ "Lý do hủy": "<người> · <thời gian>" bỏ phần rỗng. */
@@ -60,7 +102,7 @@ export const cancelSubtitle = (c) => [c.by.trim(), c.at].filter(Boolean).join(' 
 // ---------------------------------------------------------------- khối (iPhone — chốt Impeccable Live 2026-12-04, "giống Kết quả bán hàng", bản gọn)
 
 const chev = () => `<i class="t5dt-chev">${icon('chevronRight')}</i>`;
-const initials = (name) => name.trim().split(/\s+/).slice(-2).map((w) => w[0]).join('').toUpperCase();
+const initials = (name) => { const w = name.trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0][0]).toUpperCase(); }; // tên đầu + tên cuối (rà luồng 2026-12-06)
 
 /** Dòng đầu: số đơn 20 w700 + nhãn "Hoàn tất" (xanh) | "Đã hủy" (đỏ) + ngày giờ "dd/MM/yyyy · HH:mm" bên phải. */
 const band = (o) => `<div class="t5dt-band"><span class="t5dt-no">${esc(o.number)}</span><span class="t5dt-tag ${o.cancelled ? 'is-danger' : 'is-ok'}">${o.cancelled ? 'Đã hủy' : 'Hoàn tất'}</span><span class="t5dt-at">${esc(o.at.replace(' ', ' · '))}</span></div>`;
@@ -124,7 +166,7 @@ function documentsSection(o, { history = 'loaded', returns = [], hd = HD_DEFAULT
   if (showReturns) {
     if (history === 'loading') rows.push(wrapMsg(loadingLine('Đang tải phiếu đổi/trả…')));
     else if (history === 'error') rows.push(wrapMsg(messageLine('Không tải được phiếu đổi/trả.', true)));
-    else rows.push(docRow('receiptText', 'Phiếu đổi/trả', `${returns.length} phiếu · Mới nhất ${returns[0].at}`));
+    else rows.push(docRow('receiptText', 'Phiếu đổi/trả', returnsSummary(returns)));
   }
   if (history === 'loading') rows.push(wrapMsg(loadingLine('Đang tải lịch sử…')));
   else if (history === 'error') rows.push(wrapMsg(messageLine('Không tải được lịch sử.', true)));
@@ -138,6 +180,8 @@ export const CASES = {
   paid: {},
   'paid-end': { scrollEnd: true },
   unpaid: { order: 'o2' },
+  'bg-partial': { order: 'o3' },
+  'bg-offset': { order: 'o2offset' },
   'walk-in': { order: 'walkIn' },
   'returned-after': { tab: 1, returned: true },
   'returned-original': { tab: 0, returned: true },
@@ -163,11 +207,11 @@ const actionBar = (ready) => `<footer class="t5dt-foot"><button type="button" cl
 export function detailPage(state, v, { toastHtml = '', hd } = {}) {
   const c = CASES[state] || {};
   const o = DETAIL_ORDERS[c.order || 'o1'];
-  const returns = c.returned ? RETURN_SLIPS : [];
+  const returns = c.returned ? ORDER_RETURN_SLIPS : [];
   const showAfter = c.returned && c.tab === 1;
   const lines = showAfter ? CURRENT_LINES : o.lines;
   const total = showAfter ? lines.reduce((s, l) => s + l.total, 0) : o.total;
-  const paid = c.returned ? o.paid - 95000 : o.paid;
+  const paid = c.returned ? o.paid + RETURN_NET : o.paid;
   const outstanding = showAfter ? Math.max(0, total - paid) : o.outstanding;
   const cancel = o.cancelled && !c.noReason ? cancelReasonCard(c.cancelKind || 'loaded', o.cancel) : '';
   const seg = c.returned ? `<div class="t5dt-tabs"><div class="t5dt-seg" role="tablist">${['Đơn gốc', 'Sau đổi/trả'].map((t, i) => `<button type="button" role="tab" class="${i === c.tab ? 'is-on' : ''}" aria-selected="${i === c.tab}">${t}</button>`).join('')}</div></div>` : '';
@@ -224,11 +268,12 @@ export function actionsSheet({ canReturn = true, canCancel = false, cancelReason
  */
 export function cancelSheet({ reason = '', submitting = false, error = '' } = {}) {
   const o = DETAIL_ORDERS.o2;
-  const qty = o.lines.reduce((t, l) => t + l.qty, 0) || o.lines.length;
+  const imp = cancelImpact(o);
   const dis = submitting ? ' disabled' : '';
+  const r = cancelReasonUi(reason);
   return `<div class="t5hz"><span class="t5hz-ic">${icon('fileXCorner')}</span><h2>Hủy đơn ${esc(o.number)}?</h2><p class="t5hz-p">Đơn sẽ chuyển sang Đã hủy và không thể mở lại.</p>
-    <div class="t5hz-tiles"><div><span>Tồn kho</span><b>+${qty} mặt hàng</b></div><div><span>Công nợ</span><b>−${esc(money(o.total))}</b></div></div>
-    <label class="t5hz-f"><span class="t5hz-l">Lý do hủy <small>· Không bắt buộc</small></span><textarea rows="2" placeholder="Nhập lý do nếu cần"${dis}>${esc(reason)}</textarea></label>
+    <div class="t5hz-tiles"><div><span>Tồn kho</span><b>+${imp.qty} đơn vị · ${imp.items} mặt hàng</b></div><div><span>Công nợ</span><b>−${esc(money(o.total))}</b></div></div>
+    <div class="t5hz-f"><span class="t5hz-l">Lý do hủy <small>· Không bắt buộc</small></span>${reasonChips(r.sel, dis)}${r.other ? `<textarea rows="2" placeholder="Nhập lý do khác"${dis}>${esc(r.text)}</textarea>` : ''}</div>
     ${error ? `<div class="t5-banner t5-banner--warning t5ra-err t5hz-err" role="alert">${icon('alert')}<p>${esc(error)}</p></div>` : ''}
     <div class="t5hz-btns"><button type="button" class="t5-btn t5-btn--secondary"${dis}><span>Quay lại</span></button><button type="button" class="t5-btn t5hz-danger"${dis}><span>${submitting ? 'Đang hủy...' : 'Hủy đơn hàng'}</span></button></div></div>`;
 }

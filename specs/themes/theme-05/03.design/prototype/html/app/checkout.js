@@ -5,7 +5,7 @@
 //   sales_amount_highlight_row}.dart, models/sales_order/sales_checkout_vm.dart, logic/sales_checkout_cubit.dart (selectPaymentMode / selectPercent).
 // Key trong Dart dùng tiền tố "sg05" (đánh số cũ); TH-05 / CHECKLIST gọi màn này là SG-06.
 import {
-  appBar, button, datePicker, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, keypadSheet, scaffold,
+  appBar, banner, button, datePicker, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, keypadSheet, scaffold,
 } from './ds.js';
 import { money } from './data.js';
 
@@ -13,18 +13,20 @@ import { money } from './data.js';
 export const digitsDot = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 /**
- * SalesCheckoutVm: đã trả = mặt + chuyển; tiền thừa = đã trả − tổng (≥ 0); công nợ = tổng − đã trả (≥ 0);
- * Khách lẻ chỉ hoàn tất khi trả đúng bằng tổng; có công nợ thì phải có ngày hẹn.
+ * SalesCheckoutVm: đã trả = mặt + chuyển; công nợ = tổng − đã trả (≥ 0); Khách lẻ chỉ hoàn tất khi trả đúng bằng tổng; có công nợ thì phải có ngày hẹn.
+ * Rà luồng 2026-12-06 (người dùng chốt): KHÔNG có tiền thừa — nhập vượt tổng là lỗi "Số tiền thanh toán không được vượt quá tổng cần trả." (BR-19),
+ * không hoàn tất được (bỏ dòng "Tiền thừa" và ca "Có tiền thừa" của Flutter; TH-05 BR-18 sửa theo).
  */
+export const OVER_TOTAL_MESSAGE = 'Số tiền thanh toán không được vượt quá tổng cần trả.';
 export function checkoutVm({ total, cash = 0, bank = 0, walkIn = false, mode = 'cash', due = null }) {
   const paid = cash + bank;
+  const over = paid > total;
   return {
-    total, cash, bank, walkIn, mode, due, paid,
-    change: paid > total ? paid - total : 0,
+    total, cash, bank, walkIn, mode, due, paid, over,
     receivable: total > paid ? total - paid : 0,
     canEditCash: !(walkIn && mode === 'cash'),
     canEditBank: !(walkIn && mode === 'bank'),
-    canFinalize: (!walkIn || paid === total) && (total <= paid || due != null),
+    canFinalize: !over && (!walkIn || paid === total) && (total <= paid || due != null),
   };
 }
 
@@ -49,14 +51,28 @@ const STATES = {
   debt: { mode: 'cash', cash: 220500 },
   'debt-dated': { mode: 'cash', cash: 220500, due: '30/11/2026' },
   'debt-zero': { mode: 'cash', cash: 0, due: '05/12/2026' },
-  change: { mode: 'cash', cash: 500000 },
+  over: { mode: 'cash', cash: 500000 },
   prechecking: { mode: 'cash', cash: TOTAL, busy: true },
+  // Rà luồng 2026-12-06: trạng thái đặc tả SG-06 D-04 / D-06 (chống thu tiền hai lần, BR-27).
+  'precheck-error': { mode: 'cash', cash: TOTAL, precheckError: true },
+  finalizing: { mode: 'cash', cash: TOTAL, finalizing: true },
 };
+
+/**
+ * Trạng thái sau khi đã gửi hoàn tất (SG-06 D-07…D-09) — thay cả thân màn, không cho sửa tiền / thanh toán lại:
+ * recovering = mất kết nối, đang tra kết quả bằng chính idempotency_key; unknown = hết lượt tra, chưa biết kết quả; blocked-finalize = server chặn.
+ */
+export const CHECKOUT_STATUS = {
+  recovering: { media: 'refresh', tone: '', title: 'Đang kiểm tra kết quả…', desc: 'Mất kết nối khi hoàn tất đơn. Hệ thống đang tra lại kết quả — không thanh toán lại.', action: '', spin: true },
+  unknown: { media: 'alert', tone: 'warning', title: 'Chưa xác định được kết quả', desc: 'Chưa biết đơn đã hoàn tất hay chưa. Kiểm tra lại trước khi thu tiền lần nữa.', action: 'Kiểm tra lại' },
+  'blocked-finalize': { media: 'close', tone: 'danger', title: 'Đơn bị chặn khi hoàn tất', desc: 'Sản phẩm "Dầu tắm trị ve rận cho chó mèo 250ml" đã ngừng bán. Đơn chưa được tạo và chưa thu tiền.', action: 'Quay lại đơn' },
+};
+export const PRECHECK_ERROR = ['Không kiểm tra được thanh toán', 'Kiểm tra kết nối rồi thử lại.'];
 
 export function checkoutState(state) {
   const s = STATES[state] || STATES.cash;
   const vm = checkoutVm({ total: s.total || TOTAL, cash: s.cash || 0, bank: s.bank || 0, walkIn: !!s.walkIn, mode: s.mode, due: s.due || null });
-  return { ...vm, code: s.code || '', busy: !!s.busy, customer: s.walkIn ? null : { name: 'Nguyễn Văn Hùng', phone: '0912345678' } };
+  return { ...vm, code: s.code || '', busy: !!s.busy, precheckError: !!s.precheckError, finalizing: !!s.finalizing, customer: s.walkIn ? null : { name: 'Nguyễn Văn Hùng', phone: '0912345678' } };
 }
 
 /** Hình QR mẫu (không quét được) — dùng chung iPhone + web. Thật: VietQR theo tài khoản nhận tiền của cửa hàng + số tiền. */
@@ -89,7 +105,7 @@ export function qrCard(vm) {
 }
 
 /** Ô tiền iPhone (chốt 2026-12-04): ô 48, số 18 w600 dấu chấm + "đ" xám; chạm mở bàn phím số. */
-const amountField = (value) => `<span class="t5-input t5co-in"><input type="text" readonly value="${esc(value)}"><span>đ</span></span>`;
+const amountField = (value, invalid = false) => `<span class="t5-input t5co-in${invalid ? ' is-invalid' : ''}"><input type="text" readonly value="${esc(value)}"><span>đ</span></span>`;
 const field = (label, ctl, hint) => `<label class="t5co-f"><span class="t5co-l">${esc(label)}</span>${ctl}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`;
 
 /** Hàng %: thanh phân đoạn iOS "0% | 50% | 100%"; Khách lẻ → 0% / 50% mờ (không bấm được), chỉ 100%. */
@@ -106,12 +122,13 @@ function payInputs(vm) {
   let html = '';
   if (vm.mode === 'cash' || mixed) {
     const hint = mixed ? 'Nhập phần khách trả bằng tiền mặt.' : (vm.canEditCash ? 'Có thể nhập số tiền khác.' : 'Tự động bằng tổng đơn.');
-    html += field(mixed ? 'Tiền mặt' : 'Số tiền mặt', amountField(digitsDot(vm.cash)), hint);
+    html += field(mixed ? 'Tiền mặt' : 'Số tiền mặt', amountField(digitsDot(vm.cash), vm.over), hint);
   }
   if (vm.mode === 'bank' || mixed) {
     const hint = mixed ? 'Nhập phần khách trả bằng chuyển khoản.' : (vm.canEditBank ? 'Có thể nhập số tiền khác.' : 'Tự động bằng tổng đơn.');
-    html += field(mixed ? 'Chuyển khoản' : 'Số tiền chuyển khoản', amountField(digitsDot(vm.bank)), hint);
+    html += field(mixed ? 'Chuyển khoản' : 'Số tiền chuyển khoản', amountField(digitsDot(vm.bank), vm.over), hint);
   }
+  if (vm.over) html += `<p class="t5co-err" role="alert">${icon('alert')}<span>${OVER_TOTAL_MESSAGE}</span></p>`;
   if (!mixed) html += percentRow(vm);
   if (vm.mode === 'mixed' || (vm.mode === 'bank' && vm.bank > 0)) html += qrCard(vm);
   if (vm.mode !== 'cash') html += field('Mã giao dịch', `<span class="t5-input t5co-in t5co-in--text"><input type="text" value="${esc(vm.code || '')}" placeholder="Nhập mã giao dịch"></span>`, 'Không bắt buộc.');
@@ -119,7 +136,7 @@ function payInputs(vm) {
 }
 
 /**
- * Khung phiếu thu: "Khách phải trả" (17 w700) / "Khách trả" (= mặt + chuyển); vạch đứt; "Tiền thừa" / "Công nợ phát sinh" (> 0 → chữ vàng);
+ * Khung phiếu thu: "Khách phải trả" (17 w700) / "Khách trả" (= mặt + chuyển); vạch đứt; "Công nợ phát sinh" (> 0 → chữ vàng; không còn "Tiền thừa");
  * nợ > 0 → VDatePicker "Ngày hẹn thanh toán *" + "Bắt buộc khi phát sinh công nợ."; = 0 → "Không phát sinh công nợ.".
  */
 function receipt(vm) {
@@ -128,12 +145,12 @@ function receipt(vm) {
     ? `<div class="t5co-due">${datePicker({ label: 'Ngày hẹn thanh toán', required: true, hint: 'Chọn ngày hẹn', value: vm.due || '' })}<p>Bắt buộc khi phát sinh công nợ.</p></div>`
     : '<p>Không phát sinh công nợ.</p>';
   return `<div class="t5co-rcpt">${row('Khách phải trả', money(vm.total), ' is-total')}${row('Khách trả', money(vm.paid))}<hr>
-    ${row('Tiền thừa', money(vm.change))}${row('Công nợ phát sinh', money(vm.receivable), vm.receivable > 0 ? ' is-warn' : '')}${tail}</div>`;
+    ${row('Công nợ phát sinh', money(vm.receivable), vm.receivable > 0 ? ' is-warn' : '')}${tail}</div>`;
 }
 
 /** Hàng khách: ô tròn 40 chữ cái đầu nền xanh nhạt (Khách lẻ: icon người) + tên 15 w600 / SĐT (Khách lẻ: "Không bắt buộc thông tin"). */
 function customerRow(c) {
-  const av = c ? esc(c.name.trim().split(/\s+/).slice(-2).map((w) => w[0]).join('').toUpperCase()) : icon('user');
+  const av = c ? esc(((w) => (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0][0]).toUpperCase())(c.name.trim().split(/\s+/))) : icon('user');
   return `<div class="t5co-cust"><span class="t5co-av${c ? '' : ' is-walk'}">${av}</span><span class="t5co-ct"><b>${esc(c ? c.name : 'Khách lẻ')}</b><span>${esc(c ? c.phone : 'Không bắt buộc thông tin')}</span></span></div>`;
 }
 
@@ -146,11 +163,26 @@ function customerRow(c) {
 export function checkoutPage(state, v, { toastHtml = '' } = {}) {
   const vm = checkoutState(state);
   const tile = (ic, t, key) => `<button type="button" class="t5co-tile${vm.mode === key ? ' is-on' : ''}" role="radio" aria-checked="${vm.mode === key}">${icon(ic)}<span>${t}</span></button>`;
-  const body = `<div class="t5co-scroll">${customerRow(vm.customer)}
+  if (CHECKOUT_STATUS[state]) return checkoutStatusPage(state, v);
+  // D-04: lỗi kiểm tra trước thanh toán → banner đỏ + "Thử lại" đầu thân, "Tiếp tục" mờ.
+  const err = vm.precheckError ? `<div class="t5co-pre">${banner('error', PRECHECK_ERROR[0], PRECHECK_ERROR[1], { footer: button('Thử lại', { variant: 'secondary', size: 'small' }) })}</div>` : '';
+  const body = `<div class="t5co-scroll${vm.finalizing ? ' t5co-lock' : ''}"${vm.finalizing ? ' aria-busy="true"' : ''}>${err}${customerRow(vm.customer)}
     <div class="t5co-tiles" role="radiogroup" aria-label="Phương thức">${tile('coins', 'Tiền mặt', 'cash')}${tile('qrCode', 'Chuyển khoản', 'bank')}${tile('wallet', 'Kết hợp', 'mixed')}</div>
     ${payInputs(vm)}${receipt(vm)}</div>`;
-  return `<div class="t5-page t5co">${appBar('Thanh toán', { back: true })}${body}
-    <footer class="t5co-foot">${button('Tiếp tục', { full: true, loading: vm.busy, disabled: !vm.canFinalize })}</footer>${toastHtml}</div>`;
+  // D-06 Đang hoàn tất: khoá toàn màn (thân mờ không bấm được, ← tắt), nút "Đang hoàn tất..." xoay.
+  const bar = vm.finalizing ? appBar('Thanh toán', { leading: `<button type="button" class="t5-appbar__back" aria-label="Quay lại" disabled>${icon('chevronLeft')}</button>` }) : appBar('Thanh toán', { back: true });
+  const cta = vm.finalizing ? button('Đang hoàn tất...', { full: true, loading: true }) : button('Tiếp tục', { full: true, loading: vm.busy, disabled: !vm.canFinalize || vm.precheckError });
+  return `<div class="t5-page t5co">${bar}${body}
+    <footer class="t5co-foot">${cta}</footer>${toastHtml}</div>`;
+}
+
+/** SG-06 D-07…D-09 iPhone: trạng thái giữa màn (VEmptyState), ← tắt khi đang tra kết quả. */
+export function checkoutStatusPage(state, v) {
+  const c = CHECKOUT_STATUS[state];
+  const media = c.spin ? '<span class="t5-spin t5-spin--material t5co-statspin"></span>' : emptyMedia(c.media);
+  const body = emptyState({ header: [media, emptyTitle(c.title), emptyDesc(c.desc)], tone: c.tone, content: c.action ? `${gap(8)}${button(c.action)}` : '' });
+  const bar = c.spin ? appBar('Thanh toán', { leading: `<button type="button" class="t5-appbar__back" aria-label="Quay lại" disabled>${icon('chevronLeft')}</button>` }) : appBar('Thanh toán', { back: true });
+  return scaffold({ appbar: bar, body, placeWidth: v.width, windowWidth: v.width });
 }
 
 /** Mở thẳng /sales/checkout không kèm đơn: câu bodyDefault trong lề 16 (không icon, không hộp) + khe 16 + "Quay lại tạo đơn" xanh đầy ngang. */
@@ -168,7 +200,7 @@ export function finalizeSheet() {
 }
 
 /** Chạm ô tiền → showVNumericKeypadSheet(money, "Nhập số tiền mặt" / "Nhập số tiền chuyển khoản", "Đơn vị: VND", tone success). */
-export const cashKeypad = () => keypadSheet({ title: 'Nhập số tiền mặt', unit: 'Đơn vị: VND', value: '441,000', money: true });
+export const cashKeypad = () => keypadSheet({ title: 'Nhập số tiền mặt', unit: 'Đơn vị: VND', value: '441.000', money: true });
 
 /**
  * "Hoàn tất đơn?" iPhone (chốt Impeccable Live 2026-12-04, phương án "gọn"): tiêu đề 20 w700; câu giải thích giữ nguyên (13/20 xám);

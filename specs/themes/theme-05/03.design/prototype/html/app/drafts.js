@@ -9,11 +9,13 @@ import {
 import { DRAFTS, draftTimestamp, money, phoneLabel } from './data.js';
 
 const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-const PHONE = /^\+?[0-9\s.\-()]{8,15}$/;
-/** SalesDraftListItemVm.creatorLabel: bỏ tên rỗng, dạng UUID hoặc dạng SĐT. */
+/**
+ * SalesDraftListItemVm.creatorLabel: bỏ tên rỗng hoặc dạng UUID.
+ * Rà luồng 2026-12-06 (người dùng chốt): người tạo chỉ có SĐT thì VẪN hiện SĐT (Flutter cũ ẩn → nháp không biết ai tạo).
+ */
 export function creatorLabel(name) {
   const n = (name || '').trim();
-  if (!n || UUID.test(n) || PHONE.test(n)) return null;
+  if (!n || UUID.test(n)) return null;
   return n;
 }
 
@@ -54,12 +56,16 @@ function boxedEmpty({ media, title, desc, action, tone = '', titleHtml = '' }) {
   return `<div class="t5-boxpad">${emptyState({ header: head, content: action ? `${gap(4)}${action}` : '', tone, fill: false, cls: 't5-empty--boxed' })}</div>`;
 }
 
+/** Nháp bị xoá ở ca "Vừa xoá" (toast nói tên khách này) — rà luồng 2026-12-06: dòng phải biến mất khỏi danh sách. */
+export const DELETED_DRAFT = DRAFTS[3];
+
 export function draftListState(state) {
   const all = state === 'all' || state === 'all-swipe';
+  const pool = state === 'toast-deleted' ? DRAFTS.filter((d) => d !== DELETED_DRAFT) : DRAFTS;
   return {
     tab: all ? 1 : 0,
     query: { 'no-result': 'xyz', search: 'hùng' }[state] || '',
-    items: all ? DRAFTS : DRAFTS.filter((d) => d.mine),
+    items: all ? pool : pool.filter((d) => d.mine),
   };
 }
 
