@@ -93,6 +93,8 @@ deploy/deploy.env
 
 # Local agent plans and specs
 docs/superpowers/
+# Ảnh chụp minh hoạ trong plan refactor (chỉ để ở máy)
+docs/refactor/plans/*/img/
 
 
 # Flutter iOS generated files (machine-specific paths)
