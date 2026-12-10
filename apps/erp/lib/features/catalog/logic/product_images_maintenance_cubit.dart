@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -91,20 +92,28 @@ class ProductImagesMaintenanceCubit extends Cubit<ProductImagesMaintenanceState>
     required ProductRepository productRepository,
     required this.productId,
     required List<String> initialImages,
-  })  : _productRepository = productRepository,
-        _initialSignature = _signatureOf(_initialImageItems(initialImages)),
-        super(
-          ProductImagesMaintenanceState(
-            images: _initialImageItems(initialImages),
-          ),
-        );
+    this.expectedVersion,
+  }) : _productRepository = productRepository,
+       _initialSignature = _signatureOf(_initialImageItems(initialImages)),
+       super(
+         ProductImagesMaintenanceState(
+           images: _initialImageItems(initialImages),
+         ),
+       );
 
   final ProductRepository _productRepository;
   final String productId;
+  final int? expectedVersion;
   final ImagePicker _picker = ImagePicker();
   final String _initialSignature;
 
   bool get hasChanges => _signatureOf(state.images) != _initialSignature;
+
+  /// Lưu được khi có đổi và không đang tải ảnh / đang lưu (tránh gửi danh sách thiếu ảnh).
+  bool get canSave =>
+      hasChanges &&
+      state.status != ProductImagesMaintenanceStatus.uploading &&
+      state.status != ProductImagesMaintenanceStatus.submitting;
 
   static String _signatureOf(List<ProductImageStateItem> images) {
     return images.map((image) => '${image.storageKey}|${image.isPrimary}').join(';');
@@ -219,33 +228,25 @@ class ProductImagesMaintenanceCubit extends Cubit<ProductImagesMaintenanceState>
     }
 
     try {
-      List<String> paths = [];
+      final picked = <XFile>[];
 
       if (source == ProductImageSource.camera) {
-        final picked = await _picker.pickImage(source: ImageSource.camera, imageQuality: 85);
-        if (picked != null) {
-          paths.add(picked.path);
-        }
+        final one = await _picker.pickImage(source: ImageSource.camera, imageQuality: 85);
+        if (one != null) picked.add(one);
       } else if (source == ProductImageSource.gallery) {
-        final picked = await _picker.pickMultiImage(imageQuality: 85);
-        paths.addAll(picked.map((e) => e.path));
+        picked.addAll(await _picker.pickMultiImage(imageQuality: 85));
       } else if (source == ProductImageSource.file) {
+        // Web: `paths` ném UnsupportedError → lấy `xFiles` (kèm bytes).
         final result = await FilePicker.pickFiles(
           type: FileType.custom,
-          allowedExtensions: ['jpg', 'jpeg', 'png', 'heic', 'webp'],
+          allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
           allowMultiple: true,
+          withData: kIsWeb,
         );
-        if (result != null) {
-          paths.addAll(result.paths.whereType<String>());
-        }
+        if (result != null) picked.addAll(result.xFiles);
       }
 
-      if (paths.isEmpty) {
-        return;
-      }
-
-      final toAdd = paths.take(maxAllowed).map((p) => XFile(p)).toList();
-      await _uploadPickedFiles(toAdd);
+      await addFiles(picked);
     } catch (_) {
       emit(
         state.copyWith(
@@ -256,15 +257,53 @@ class ProductImagesMaintenanceCubit extends Cubit<ProductImagesMaintenanceState>
     }
   }
 
-  Future<void> _uploadPickedFiles(List<XFile> files) async {
+  /// Nhận tệp từ trình chọn hoặc thả: lọc JPG / PNG / WebP, cắt còn `8 - đang có`, tải lần lượt.
+  /// Mỗi lần chỉ một thông báo lỗi.
+  Future<void> addFiles(List<XFile> files) async {
     if (files.isEmpty) return;
+    final room = 8 - state.images.length;
+    if (room <= 0) {
+      _toastFailure('Chỉ được tải lên tối đa 8 ảnh.');
+      return;
+    }
 
+    final accepted = <XFile>[];
+    final contentTypes = <String>[];
     for (final file in files) {
+      final type = ProductImageUploadClient.contentTypeOf(file);
+      if (type == null) continue;
+      accepted.add(file);
+      contentTypes.add(type);
+    }
+    final wrongType = accepted.length < files.length;
+    final overflow = accepted.length > room;
+    final toUpload = accepted.take(room).toList();
+    final types = contentTypes.take(room).toList();
+
+    if (toUpload.isNotEmpty) {
+      final ok = await _uploadPickedFiles(toUpload, types);
+      if (!ok) return;
+    }
+    if (wrongType) {
+      _toastFailure('Chỉ nhận ảnh JPG, PNG hoặc WebP.');
+    } else if (overflow) {
+      _toastFailure('Chỉ được tải lên tối đa 8 ảnh.');
+    }
+  }
+
+  void _toastFailure(String message) {
+    emit(state.copyWith(status: ProductImagesMaintenanceStatus.failure, errorMessage: message));
+    emit(state.copyWith(status: ProductImagesMaintenanceStatus.initial, clearError: true));
+  }
+
+  Future<bool> _uploadPickedFiles(List<XFile> files, List<String> contentTypes) async {
+    for (var i = 0; i < files.length; i++) {
+      final file = files[i];
+      final contentType = contentTypes[i];
       try {
         emit(state.copyWith(status: ProductImagesMaintenanceStatus.uploading, clearError: true));
 
         final fileName = file.name.isNotEmpty ? file.name : file.path.split('/').last;
-        final contentType = ProductImageUploadClient.contentTypeForFileName(fileName);
         final bytes = await file.readAsBytes();
 
         final slot = await _productRepository.requestMaintenanceImageUpload(
@@ -292,9 +331,10 @@ class ProductImagesMaintenanceCubit extends Cubit<ProductImagesMaintenanceState>
             errorMessage: catalogErrorMessage(e, fallback: 'Lỗi tải ảnh'),
           ),
         );
-        return;
+        return false;
       }
     }
+    return true;
   }
 
   Future<void> submit() async {
@@ -316,7 +356,7 @@ class ProductImagesMaintenanceCubit extends Cubit<ProductImagesMaintenanceState>
       await _productRepository.updateImages(
         productId: productId,
         images: inputImages,
-        expectedVersion: null,
+        expectedVersion: expectedVersion,
       );
 
       emit(state.copyWith(status: ProductImagesMaintenanceStatus.success));
@@ -324,7 +364,10 @@ class ProductImagesMaintenanceCubit extends Cubit<ProductImagesMaintenanceState>
       emit(
         state.copyWith(
           status: ProductImagesMaintenanceStatus.failure,
-          errorMessage: catalogErrorMessage(e, fallback: 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.'),
+          errorMessage: catalogErrorMessage(
+            e,
+            fallback: 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.',
+          ),
         ),
       );
     }

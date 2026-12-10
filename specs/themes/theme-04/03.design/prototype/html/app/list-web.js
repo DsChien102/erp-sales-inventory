@@ -12,7 +12,7 @@
 //   - Lỗi tải / không quyền / rỗng vẽ trong thẻ bảng, giữ nguyên chữ của list.js.
 import { badge, button, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, gap, icon, initials, searchBar, skeleton } from './ds.js';
 import { STATUS, money } from './data.js';
-import { SORTS, activeCount, bodyBranch, effectiveText, sortLabel } from './list.js';
+import { SORTS, activeCount, bodyBranch, effectiveText, isNoResult, noResultParts, sortLabel } from './list.js';
 
 /** Số mẫu cho tab không chọn (Tất cả 24 · Đang áp dụng 15 · Dưới giá sàn 1, cùng số với các ca chip). */
 const TAB_SAMPLE = { all: 24, applying: 15, belowFloor: 1 };
@@ -73,8 +73,15 @@ function table(s) {
   const branch = bodyBranch({ kind: s.kind, items: s.items.length });
   if (branch === 'skeleton') return `<div class="t4w-table">${HEAD_ROW}<div class="t4w-rows">${skelRow().repeat(8)}</div></div>`;
   if (branch === 'no-permission') return center(legacy({ ic: 'lock', title: 'Không có quyền truy cập', desc: 'Bạn không có quyền xem danh sách giá riêng.' }));
+  // Rà luồng 2026-12-06: tìm / lọc không ra có trạng thái riêng (L-04) như iPhone; lỗi tải thêm có "Thử lại".
+  if (branch === 'empty' && isNoResult(s)) {
+    const n = noResultParts(s);
+    return center(emptyState({ header: [emptyMedia('searchOff'), emptyTitle(n.title), emptyDesc(n.desc)], fill: false, content: `${gap(24)}${button(n.action, { variant: 'secondary' })}` }));
+  }
   if (branch === 'empty') return center(legacy({ ic: 'tag', title: 'Chưa có giá riêng nào', desc: 'Tạo giá riêng để bắt đầu.', action: s.canCreate ? 'Thêm giá riêng' : '' }));
-  const loader = s.reachedMax ? '' : skelRow();
+  const loader = s.kind === 'error'
+    ? '<div class="t4w-more-err"><span>Không tải thêm được.</span><button type="button" class="t4w-link">Thử lại</button></div>'
+    : s.reachedMax ? '' : skelRow();
   return `<div class="t4w-table">${HEAD_ROW}<div class="t4w-rows"${s.scrollEnd ? ' data-scroll-end' : ''}>${s.items.map(row).join('')}${loader}</div></div>
     <div class="t4w-foot"><span>Hiển thị <b>${s.items.length}</b> / ${s.total} giá riêng</span></div>`;
 }
@@ -85,18 +92,21 @@ export function webListPage(s) {
   const cardBody = initialError
     ? center(legacy({ ic: 'cloudOff', tone: 'danger', title: 'Không tải được danh sách', desc: 'Vui lòng kiểm tra kết nối internet\nhoặc thử lại sau.', action: 'Thử lại' }))
     : `${tabs(s)}${tools(s)}${table(s)}`;
-  return `<div class="t4-page"><div class="t4w">${head({ ...s, canCreate: s.canCreate && !initialError })}<div class="t4w-card">${cardBody}</div></div></div>`;
+  // Danh sách rỗng: chỉ nút "Thêm giá riêng" giữa thẻ, đầu trang không lặp lại (rà luồng 2026-12-06, như iPhone).
+  const emptyCta = s.kind === 'loaded' && s.items.length === 0 && !isNoResult(s);
+  return `<div class="t4-page"><div class="t4w">${head({ ...s, canCreate: s.canCreate && !initialError && !emptyCta })}<div class="t4w-card">${cardBody}</div></div></div>`;
 }
 
 // ---------------------------------------------------------------- PR-02 Bộ lọc trên web (chốt Impeccable Live 2026-12-01, phương án 3)
 // Bảng nổi 680 neo dưới nút "Bộ lọc" (không phủ tối trang), mỗi nhóm một hàng: tên nhóm | nút phân đoạn chọn một.
 // Sửa lỗi Flutter: lựa chọn đang chọn khác hẳn lựa chọn chưa chọn (sheet cũ để mọi chip tone primary).
-// Giữ nguyên nhóm, nhãn và chữ của filterSheet (list.js), kể cả "Nhập Excel"; "Thời gian cập nhật" không có "Tất cả" (bấm lại để bỏ).
+// Rà luồng 2026-12-06 (người dùng chốt): cùng lựa chọn với sheet iPhone — thêm "Chưa hiệu lực" (RPC nhận not_yet_effective), bỏ "Nhập Excel",
+// "Thời gian cập nhật" có "Mọi lúc".
 const FILTER_GROUPS = [
-  ['Trạng thái', 'status', [[null, 'Tất cả'], ['applying', 'Đang áp dụng'], ['disabled', 'Đã tắt'], ['expired', 'Hết hiệu lực'], ['needsReview', 'Cần kiểm tra']]],
+  ['Trạng thái', 'status', [[null, 'Tất cả'], ['applying', 'Đang áp dụng'], ['notYetEffective', 'Chưa hiệu lực'], ['disabled', 'Đã tắt'], ['expired', 'Hết hiệu lực'], ['needsReview', 'Cần kiểm tra']]],
   ['Cảnh báo', 'warning', [[null, 'Tất cả'], ['belowFloor', 'Dưới giá sàn']]],
-  ['Nguồn tạo', 'source', [[null, 'Tất cả'], ['manual', 'Tạo thủ công'], ['excelImport', 'Nhập Excel']]],
-  ['Thời gian cập nhật', 'updatedWithin', [['last7Days', '7 ngày gần đây'], ['last30Days', '30 ngày gần đây']]],
+  ['Nguồn tạo', 'source', [[null, 'Tất cả'], ['manual', 'Tạo thủ công']]],
+  ['Thời gian cập nhật', 'updatedWithin', [[null, 'Mọi lúc'], ['last7Days', '7 ngày gần đây'], ['last30Days', '30 ngày gần đây']]],
 ];
 
 export function webFilterPanel(f) {
@@ -112,7 +122,7 @@ export function webFilterPanel(f) {
 
 // ---------------------------------------------------------------- PR-02 Sắp xếp trên web (chốt Impeccable Live 2026-12-01, phương án 1)
 // Menu 300 thả xuống, canh phải dưới nút "Sắp xếp: …" (không phủ tối). 7 lựa chọn giữ chữ SORTS; lựa chọn đang dùng nền xanh nhạt + ✓.
-// Đổi hành vi so với Flutter: bấm một lựa chọn là áp ngay, không còn nút "Áp dụng" (iPhone giữ sheet + "Áp dụng").
+// Đổi hành vi so với Flutter: bấm một lựa chọn là áp ngay, không còn nút "Áp dụng" (iPhone cũng là menu áp ngay — list.js sortMenu, chốt 2026-12-04).
 export function webSortMenu(sel = 'updatedAtDesc') {
   const items = SORTS.map(([id, label]) => {
     const on = id === sel;

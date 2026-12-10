@@ -161,6 +161,18 @@ final class ProductUnitPriceBandRowDto {
   @Deprecated('Use sourceType == PriceBandSourceType.customConfig instead.')
   final bool isCustomOverride;
 
+  /// Khung tự động (customConfig / ruleBased) đang chờ giá cơ sở / khung cửa hàng:
+  /// máy chủ lưu giá 0 (migration 20260722001), không NULL.
+  bool get isPending =>
+      isActive &&
+      (sourceType == PriceBandSourceType.customConfig ||
+          sourceType == PriceBandSourceType.ruleBased) &&
+      (listAfterVat ?? 0) == 0;
+
+  /// Giá sàn để hiện: khung tự động không có tỷ lệ sàn được lưu sàn = 0 → coi như không có.
+  int? get displayFloorAfterVat =>
+      floorAfterVat == 0 && sourceType != PriceBandSourceType.manual ? null : floorAfterVat;
+
   factory ProductUnitPriceBandRowDto.fromRow(Map<String, dynamic> row) {
     final listBeforeVat = _readOptionalPrice(row, const [
       'list_price_before_vat',
@@ -233,10 +245,12 @@ final class ProductPriceBandSnapshotDto {
     return ProductPriceBandSnapshotDto(
       items: rawItems
           .whereType<Map>()
-          .map((item) => ProductPriceBandSnapshotItemDto.fromJson(
-                item.cast<String, dynamic>(),
-                capturedAt: capturedAt,
-              ))
+          .map(
+            (item) => ProductPriceBandSnapshotItemDto.fromJson(
+              item.cast<String, dynamic>(),
+              capturedAt: capturedAt,
+            ),
+          )
           .toList(growable: false),
     );
   }
@@ -386,10 +400,10 @@ final class ProductUnitPriceSuggestionDto {
       currency: row['currency'] as String? ?? 'VND',
       suggestedListBeforeVat:
           (row['suggested_list_price_before_vat'] as num?)?.round() ??
-              (row['suggested_list_price'] as num?)?.round(),
+          (row['suggested_list_price'] as num?)?.round(),
       suggestedFloorBeforeVat:
           (row['suggested_floor_price_before_vat'] as num?)?.round() ??
-              (row['suggested_floor_price'] as num?)?.round(),
+          (row['suggested_floor_price'] as num?)?.round(),
       storePriceRuleId: row['store_price_rule_id'] as String?,
       storePriceRuleName: row['store_price_rule_name'] as String?,
       basePriceVersion: (row['base_price_version'] as num?)?.toInt(),
@@ -398,4 +412,3 @@ final class ProductUnitPriceSuggestionDto {
     );
   }
 }
-

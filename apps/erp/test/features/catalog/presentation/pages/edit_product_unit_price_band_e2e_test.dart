@@ -48,17 +48,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Tự động riêng theo cấu hình'), findsOneWidget);
-    expect(find.text('Nhập cấu hình tính toán'), findsOneWidget);
+    expect(find.text('Tự động riêng'), findsOneWidget);
+    expect(find.text('Tỷ lệ so với giá cơ sở'), findsOneWidget);
     final inputValues = tester
         .widgetList<EditableText>(find.byType(EditableText))
         .map((field) => field.controller.text)
         .toList();
     expect(inputValues, containsAll(<String>['30', '10']));
 
-    await tester.tap(find.text('Nhập thủ công'));
+    await tester.tap(find.text('Thủ công'));
     await tester.pumpAndSettle();
-    expect(find.text('Nhập giá thủ công'), findsOneWidget);
+    expect(find.text('Giá nhập'), findsOneWidget);
   });
 
   testWidgets('enables save when applying store rule to a new price band', (

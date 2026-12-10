@@ -5,13 +5,13 @@
 // Chi phí / Chiết khấu, giá gốc từng mặt hàng đã phân bổ, đáy "Tổng giá gốc" + "Ghi nhận và tăng tồn". Xong: biểu tượng, số phiếu, tồn trước → sau.
 // Web giữ các tệp *-web.js; CSS .t7rf cuối styles/t7.css.
 import { appBar, banner, button, esc, icon, invEmpty, invLoading, skeleton } from './ds.js';
-import { DRAFT_LINES, LINE_SETS, SUPPLIERS, costBreakdown, invalidReason, purchaseOf } from './receipt.js';
+import { DETAIL_COST, DETAIL_LINES, EDITOR_CASES, LINE_SETS, SUPPLIERS, costBreakdown, invalidReason, offerText, purchaseOf } from './receipt.js';
 
 const vnd = (n) => `${Math.round(n).toLocaleString('de-DE')} đ`;
 const plain = (n) => Math.round(n).toLocaleString('de-DE');
 const tq = (l) => l.lots.reduce((s, x) => s + x.qty, 0);
 const paid = (l) => tq(l) - l.free;
-const offerOf = (l) => { const p = []; if (l.tier) p.push(`Giảm ${l.tier}%`); if (l.free) p.push(`tặng ${l.free} ${l.unit}`); return p.join(' · '); };
+const offerOf = offerText;
 const S = SUPPLIERS[0];
 const DOC = 'HĐ 0001523';
 const SUB = `${S.name} · ${DOC}`;
@@ -60,7 +60,7 @@ function lineRow(l) {
   return `<li role="button"${r ? ' class="is-todo"' : ''}><div class="t7rf-gl"><b>${esc(l.name)}</b><span>${esc(meta)}</span>${r ? `<span class="t7rf-warn">${icon('alert')}${esc(r)}</span>` : ''}</div>
     <b class="t7-mono">${l.price ? vnd(purchaseOf(l)) : '—'}</b>${chev}</li>`;
 }
-/** state: first | several | from-product | done | empty */
+/** state: first | several | done | empty */
 export function mReceiptLines(state) {
   const lines = LINE_SETS[state] || LINE_SETS.several;
   const todo = lines.filter((l) => invalidReason(l)).length;
@@ -82,7 +82,8 @@ function lotCard(l, x, i) {
 }
 /** state: lots | untracked | offer-loading | free-error | incomplete */
 export function mReceiptEditor(state) {
-  const l = { lots: DRAFT_LINES[0], untracked: DRAFT_LINES[1], 'offer-loading': DRAFT_LINES[0], 'free-error': DRAFT_LINES[1], incomplete: LINE_SETS.first[0] }[state] || DRAFT_LINES[0];
+  // Ca giảm bậc / tặng vẽ bằng NCC khác An Việt (rà luồng 2026-12-06 — EDITOR_CASES).
+  const l = state === 'incomplete' ? LINE_SETS.first[0] : (EDITOR_CASES[state] || EDITOR_CASES.lots).line;
   const freeErr = state === 'free-error';
   const reason = invalidReason(l);
   const qtyBlock = l.lotTracked
@@ -108,7 +109,7 @@ export function mReceiptReview(state) {
   const freight = 300000; const discount = state === 'discount-too-large' ? 99000000 : 150000;
   const b = costBreakdown(LINE_SETS.done, freight, discount);
   const top = [
-    state === 'attention' ? banner('info', 'Ưu đãi đã cập nhật', 'Ưu đãi cho Nobivac DHPPi đã thay đổi thành "Giảm theo bậc · An Việt Q4/2026".') : '',
+    state === 'attention' ? banner('info', 'Ưu đãi đã cập nhật', 'Nobivac DHPPi giờ được tính vào "Chiết khấu đạt mốc · An Việt 2026" (không đổi giá mua).') : '',
     state === 'network-error' ? banner('error', 'Chưa ghi nhận được do mất kết nối.', '', { footer: button('Thử lại', { size: 'small' }) }) : '',
   ].filter(Boolean).map((x) => `<div class="t7rf-block">${x}</div>`).join('');
   const strip = `<div class="t7rf-strip">${[['Giá mua', b.purchaseTotal], ['Chi phí (+)', freight], ['Chiết khấu (−)', discount]].map(([k, n]) => `<div><small>${k}</small><b class="t7-mono">${vnd(n)}</b></div>`).join('')}</div>`;
@@ -124,7 +125,7 @@ export function mReceiptReview(state) {
 /** state: success | reached */
 export function mReceiptResult(state) {
   const b = costBreakdown(LINE_SETS.done, 300000, 150000);
-  const facts = [['Số chứng từ', DOC], ['Người nhận', 'Phạm Thu Hà'], ['Ngày nhập', '01/12/2026'], ['Số dòng hàng', '3 dòng (4 lô)']];
+  const facts = [['Số chứng từ', DOC], ['Người nhận', 'Phạm Thu Hà'], ['Ngày nhập', '01/12/2026'], ['Số dòng hàng', '3 dòng (3 lô)']];
   const stock = [['Nobivac DHPPi', '120 → 180 hộp'], ['Amox 500', '41 → 65 hộp'], ['Tylosin 20%', '14 → 26 lọ']];
   const reached = state === 'reached' ? `<div class="t7rf-reach"><span class="t7-badge t7-badge--sm t7-badge--warning">Đạt mốc</span><b>Chiết khấu đạt mốc · An Việt 2026</b><button type="button" class="t7-linkbtn">Xem chương trình</button></div>` : '';
   const body = `<div class="t7rf-res"><i class="t7rf-okic">${icon('checkCircle')}</i><h2>Đã ghi nhận <span class="t7-mono">PN-261201-02</span></h2><p>${esc(S.name)} · giá gốc ${vnd(b.landedTotal)}</p></div>
@@ -135,20 +136,25 @@ export function mReceiptResult(state) {
 }
 
 // ---------------------------------------------------------------- phiếu đã ghi · SCR-011 (chốt Live 2026-12-05, PA1 "Tóm tắt trước")
-/** state: loaded | loading | not-found | error */
+/**
+ * state: loaded (PN-261201-01, mở từ danh sách) | saved (PN-261201-02, mở từ "Xem phiếu" ở kết quả — rà luồng 2026-12-06) | loading | not-found | error.
+ * Hàng không theo lô không tính là lô.
+ */
 export function mReceiptDetail(state) {
-  if (state !== 'loaded') {
+  if (state !== 'loaded' && state !== 'saved') {
     const msg = { loading: '<span class="t7-spin t7-spin--material"></span>', 'not-found': invEmpty({ title: 'Không tìm thấy phiếu nhận hàng.', desc: 'Phiếu có thể đã bị xoá hoặc đường dẫn không đúng.', fill: false }), error: invEmpty({ title: 'Đã có lỗi xảy ra khi tải phiếu nhận.', desc: 'Vui lòng kiểm tra lại kết nối và thử lại.', action: 'Thử lại', fill: false }) }[state];
-    return `<div class="t7-page t7rf">${appBar('Phiếu nhận hàng', { leading: backBtn() })}<div class="t7-scroll t7-vcenter">${msg}</div></div>`;
+    return `<div class="t7-page t7rf">${appBar('PN-261201-01', { leading: backBtn() })}<div class="t7-scroll t7-vcenter">${msg}</div></div>`;
   }
-  const b = costBreakdown(LINE_SETS.done, 300000, 150000);
+  const saved = state === 'saved';
+  const F = saved ? 300000 : DETAIL_COST.freight; const D = saved ? 150000 : DETAIL_COST.discount;
+  const b = costBreakdown(saved ? LINE_SETS.done : DETAIL_LINES, F, D);
   const lots = b.rows.reduce((s, r) => s + (r.l.lotTracked ? r.l.lots.length : 0), 0);
   const hero = `<div class="t7rf-hero"><span class="t7-badge t7-badge--sm t7-badge--success">Đã ghi nhận · tồn đã tăng</span>
     <small>Tổng giá gốc</small><b class="t7-mono">${vnd(b.landedTotal)}</b><span>${b.rows.length} mặt hàng · ${lots} lô · Kho chính</span></div>`;
-  const strip = `<div class="t7rf-strip">${[['Giá mua', b.purchaseTotal], ['Chi phí (+)', 300000], ['Chiết khấu (−)', 150000]].map(([k, n]) => `<div><small>${k}</small><b class="t7-mono">${vnd(n)}</b></div>`).join('')}</div>`;
+  const strip = `<div class="t7rf-strip">${[['Giá mua', b.purchaseTotal], ['Chi phí (+)', F], ['Chiết khấu (−)', D]].map(([k, n]) => `<div><small>${k}</small><b class="t7-mono">${vnd(n)}</b></div>`).join('')}</div>`;
   const rows = b.rows.map((r) => `<li role="button"><div class="t7rf-gl"><b>${esc(r.l.name)}</b><span>${tq(r.l)} ${esc(r.l.unit)} · ${r.l.lotTracked ? `${r.l.lots.length} lô` : 'Không theo lô'} · ${vnd(r.unit)}/${esc(r.l.unit)}</span>${offerOf(r.l) ? `<span class="t7rf-off">${esc(offerOf(r.l))}</span>` : ''}</div><b class="t7-mono">${vnd(r.landed)}</b>${chev}</li>`).join('');
-  const facts = [['Số chứng từ NCC', DOC], ['Ngày nhập', '01/12/2026'], ['Người nhận', 'Phạm Thu Hà'], ['Kho nhập', 'Kho chính']];
+  const facts = [['Số chứng từ NCC', saved ? DOC : 'HĐ 0001498'], ['Ngày nhập', '01/12/2026'], ['Người nhận', 'Phạm Thu Hà'], ['Kho nhập', 'Kho chính']];
   const body = `${hero}${sec('Chi phí')}${strip}${sec('Hàng nhận', `${b.rows.length} mặt hàng`)}<ul class="t7rf-group">${rows}</ul>
     ${sec('Thông tin phiếu')}<ul class="t7rf-group">${facts.map(([k, val]) => `<li class="t7rf-kv"><span>${k}</span><b>${esc(val)}</b></li>`).join('')}</ul>`;
-  return page({ title: 'PN-261201-01', sub: S.name, body, bottom: `<div class="t7rf-row2">${button('In phiếu', { variant: 'secondary', full: true })}${button('Chia sẻ', { variant: 'secondary', full: true })}</div>` });
+  return page({ title: saved ? 'PN-261201-02' : 'PN-261201-01', sub: S.name, body, bottom: `<div class="t7rf-row2">${button('In phiếu', { variant: 'secondary', full: true })}${button('Chia sẻ', { variant: 'secondary', full: true })}</div>` });
 }

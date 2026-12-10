@@ -1,4 +1,9 @@
 import 'package:erp/features/catalog/presentation/pages/product_change_history_page.dart';
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/errors/app_exception.dart';
+import 'package:erp/features/catalog/data/models.dart' hide ProductChangeHistoryPage;
+import 'package:erp/features/catalog/data/product_repository.dart';
+import 'package:erp/features/catalog/presentation/routing/product_subroute_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -82,5 +87,68 @@ void main() {
 
       expect(find.text('Thử lại'), findsOneWidget);
     });
+
+    testWidgets('load more failure toasts once', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repo = _PagedRepository();
+      getIt.registerSingleton<ProductRepository>(repo);
+      final router = GoRouter(
+        initialLocation: '/change-history',
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const Scaffold()),
+          GoRoute(
+            path: '/change-history',
+            pageBuilder: (context, state) => ProductSubroutePage<void>(
+              key: state.pageKey,
+              maxWidth: 880,
+              child: const ProductChangeHistoryPage(productId: 'p', productName: 'Thuốc A'),
+            ),
+          ),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.textContaining('Không tải thêm được'), findsOneWidget);
+      expect(find.text('mục 19'), findsOneWidget);
+      expect(repo.offsets, [0, 20]); // không gọi lại liên tục theo đà cuộn
+    });
   });
 }
+
+final class _PagedRepository extends Fake implements ProductRepository {
+  final offsets = <int>[];
+
+  @override
+  Future<ProductChangeHistoryResultDto> getChangeHistory({
+    required String productId,
+    List<String>? changeCategories,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    offsets.add(offset);
+    if (offset > 0) throw const AppException(AppErrorCode.unknown);
+    return ProductChangeHistoryResultDto(
+      productId: productId,
+      totalCount: 45,
+      items: [
+        for (var i = 0; i < 20; i++)
+          ProductChangeHistoryEntryDto(
+            id: 'h$i',
+            summary: 'mục $i',
+            changeType: null,
+            actorDisplayName: 'A',
+            occurredAt: DateTime.utc(2026, 11, 3),
+          ),
+      ],
+    );
+  }
+}
+

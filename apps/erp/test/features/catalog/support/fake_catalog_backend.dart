@@ -825,7 +825,15 @@ class FakeCatalogBackend {
     }
 
     final effectiveCriteria = criteria ?? ProductSearchCriteria();
-    final filtered = _visibleProducts(effectiveCriteria);
+    final visible = _visibleProducts(effectiveCriteria);
+    bool inStock(FakeStoredProduct p) => (p.stockQty ?? 0) > 0;
+    final filtered = visible.where((p) {
+      return switch (effectiveCriteria.stockFilter) {
+        ProductStockFilter.inStock => inStock(p),
+        ProductStockFilter.outOfStock => !inStock(p),
+        null => true,
+      };
+    });
     final items = filtered.map(_toListItemDto).toList(growable: false);
 
     final start = offset.clamp(0, items.length);
@@ -835,6 +843,8 @@ class FakeCatalogBackend {
     int? readyToSellCount;
     int? incompleteCount;
     int? inactiveCount;
+    int? inStockCount;
+    int? outOfStockCount;
 
     if (effectiveCriteria.keyword == null &&
         effectiveCriteria.readinessFilter == null &&
@@ -850,6 +860,8 @@ class FakeCatalogBackend {
       inactiveCount = allCatalogVisible
           .where((p) => p.businessStatus == ProductBusinessStatus.inactive)
           .length;
+      inStockCount = visible.where(inStock).length;
+      outOfStockCount = visible.length - inStockCount;
     }
 
     return ProductSearchResultDto(
@@ -858,6 +870,8 @@ class FakeCatalogBackend {
       readyToSellCount: readyToSellCount,
       incompleteCount: incompleteCount,
       inactiveCount: inactiveCount,
+      inStockCount: inStockCount,
+      outOfStockCount: outOfStockCount,
     );
   }
 
@@ -1230,7 +1244,8 @@ class FakeCatalogBackend {
       throw const AppException(AppErrorCode.noPermission, serverMessage: 'Permission denied');
     }
     final product = _resolveControlCenterProduct(productId);
-    if (product == null) {
+    // Máy chủ lọc `business_status <> 'soft_deleted'`.
+    if (product == null || product.businessStatus.isSoftDeleted) {
       throw const AppException(CatalogErrorCodes.productNotFound, serverMessage: 'Product not found');
     }
     return _toControlCenterDto(product);
@@ -1423,38 +1438,6 @@ class FakeCatalogBackend {
       summary: 'Xóa mềm sản phẩm',
       valueBefore: 'false',
       valueAfter: 'true',
-    );
-    product.statusHistory = [historyEntry, ...product.statusHistory];
-  }
-
-  Future<void> handleRestore({
-    required String productId,
-    int? expectedVersion,
-    String? reason,
-  }) async {
-    final product = _findProduct(productId);
-    if (product == null) {
-      throw const AppException(CatalogErrorCodes.productNotFound, serverMessage: 'Product not found');
-    }
-    _prepareSoftDeletedRestoreScenario(product);
-    _ensureSoftDeleteVersion(product, expectedVersion);
-    if (!product.isSoftDeleted) {
-      throw const AppException(CatalogErrorCodes.productRestoreBlocked, serverMessage: 'product is not soft-deleted');
-    }
-    _ensureUniqueActiveSku(product, product.sku);
-    _ensureUniqueActiveBarcode(product, product.barcode);
-
-    product.businessStatus = ProductBusinessStatus.inactive;
-    _markUpdated(product);
-
-    final historyEntry = ProductChangeHistoryEntryDto(
-      id: 'history-${product.id}-restore-${product.version}',
-      occurredAt: product.updatedAt,
-      actorDisplayName: 'user-1',
-      changeType: ProductChangeHistoryAction.restored,
-      summary: 'Khôi phục sản phẩm đã xóa mềm',
-      valueBefore: 'true',
-      valueAfter: 'false',
     );
     product.statusHistory = [historyEntry, ...product.statusHistory];
   }
@@ -2888,14 +2871,6 @@ class FakeCatalogBackend {
     }
   }
 
-  void _ensureUniqueActiveSku(FakeStoredProduct target, String sku) {
-    _ensureUniqueSku(target, sku);
-  }
-
-  void _ensureUniqueActiveBarcode(FakeStoredProduct target, String barcode) {
-    _ensureUniqueBarcode(target, barcode);
-  }
-
   List<ProductBusinessStatusWarningDto> _businessStatusWarningsFor(FakeStoredProduct product) {
     if (scenario == FakeCatalogScenario.scnContractE07U02Fr01_02 &&
         product.stockQty != null &&
@@ -2969,17 +2944,6 @@ class FakeCatalogBackend {
       issues: issues,
       suggestedActionId: suggestedActionId,
     );
-  }
-
-  void _prepareSoftDeletedRestoreScenario(FakeStoredProduct product) {
-    if (product.id != 'product-7') return;
-    if (scenario == FakeCatalogScenario.scnContractE07U03Fr03_02) {
-      product.businessStatus = ProductBusinessStatus.softDeleted;
-      product.sku = 'SP0001';
-    } else if (scenario == FakeCatalogScenario.scnContractE07U03Fr03_03) {
-      product.businessStatus = ProductBusinessStatus.softDeleted;
-      product.barcode = '8930000000001';
-    }
   }
 
   // ---------------------------------------------------------------------------
@@ -3073,6 +3037,7 @@ class FakeCatalogBackend {
       trackingMode: product.trackingMode,
       expiryRequired: product.expiryRequired,
       hasInventoryMovements: product.hasInventoryMovements,
+      version: product.version,
     );
 
     final readiness = _buildReadinessView(product);
@@ -3085,6 +3050,9 @@ class FakeCatalogBackend {
       priceBand: ProductPriceBandCardDto(
         listBeforeVat: product.listBeforeVat,
         floorBeforeVat: product.floorBeforeVat,
+        // Chờ tính (cấu hình riêng chưa có giá cơ sở) thì máy chủ không trả giá.
+        listAfterVat: product.hasBasePrice ? product.listAfterVat : null,
+        floorAfterVat: product.hasBasePrice ? product.floorAfterVat : null,
         unitName: built.priceBand.unitName,
         isMissing: !bandConfigured,
         isPendingCalculation: _isPendingAutomaticPriceBand(

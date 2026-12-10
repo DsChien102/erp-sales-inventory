@@ -86,6 +86,7 @@ abstract final class FakeCatalogProductBuilder {
   }
 
   static ProductControlCenterDto toControlCenter({
+    int? version,
     required String id,
     required String name,
     String? tradeName,
@@ -175,6 +176,7 @@ abstract final class FakeCatalogProductBuilder {
         trackingMode: trackingMode,
         expiryRequired: expiryRequired,
         hasInventoryMovements: hasInventoryMovements,
+        version: version,
       ),
       units: ProductUnitsCardDto(
         baseUnitName: hasBaseUnit ? baseUnit : null,

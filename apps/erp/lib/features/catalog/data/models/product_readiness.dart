@@ -62,10 +62,12 @@ final class ReadinessSummaryDto {
     };
 
     final rawBlockers = row['readiness_blockers'] as List<dynamic>? ?? const [];
-    final blockers = rawBlockers.map((item) {
-      final map = Map<String, dynamic>.from(item as Map);
-      return ReadinessBlockerDto.fromJson(map);
-    }).toList(growable: false);
+    final blockers = rawBlockers
+        .map((item) {
+          final map = Map<String, dynamic>.from(item as Map);
+          return ReadinessBlockerDto.fromJson(map);
+        })
+        .toList(growable: false);
 
     return ReadinessSummaryDto(
       status: status,
@@ -262,17 +264,17 @@ final class ProductReadinessFacts {
 
   @override
   int get hashCode => Object.hash(
-        productId,
-        productName,
-        hasBaseUnit,
-        hasImages,
-        hasStock,
-        hasBasePrice,
-        hasPriceBand,
-        hasRequiredCustomFields,
-        stockMode,
-        basePriceMode,
-      );
+    productId,
+    productName,
+    hasBaseUnit,
+    hasImages,
+    hasStock,
+    hasBasePrice,
+    hasPriceBand,
+    hasRequiredCustomFields,
+    stockMode,
+    basePriceMode,
+  );
 }
 
 final class ContextualActionDto {
@@ -361,4 +363,3 @@ final class ProductReadinessViewDto {
   final List<ContextualActionDto> suggestedActions;
   final String? primaryActionId;
 }
-

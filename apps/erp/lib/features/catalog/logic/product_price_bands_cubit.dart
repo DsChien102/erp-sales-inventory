@@ -10,14 +10,16 @@ class ProductPriceBandsCubit extends Cubit<ProductPriceBandsState> {
   ProductPriceBandsCubit({
     required ProductPriceRepository productPriceRepository,
     required this.productId,
-  })  : _productPriceRepository = productPriceRepository,
-        super(ProductPriceBandsInitial());
+  }) : _productPriceRepository = productPriceRepository,
+       super(ProductPriceBandsInitial());
 
   final ProductPriceRepository _productPriceRepository;
   final String productId;
 
-  Future<void> loadPriceBands() async {
-    emit(ProductPriceBandsLoading());
+  /// [silent]: đã có bảng thì giữ bảng cũ đến khi có kết quả mới (trở lại từ SP-13 — không co hộp
+  /// về vòng quay rồi giãn lại, review N1). Lỗi vẫn thay bảng bằng câu lỗi.
+  Future<void> loadPriceBands({bool silent = false}) async {
+    if (!(silent && state is ProductPriceBandsLoaded)) emit(ProductPriceBandsLoading());
     try {
       final result = await _productPriceRepository.listUnitPriceBands(productId);
       emit(ProductPriceBandsLoaded(result));
@@ -26,7 +28,8 @@ class ProductPriceBandsCubit extends Cubit<ProductPriceBandsState> {
         emit(ProductPriceBandsMissingBaseUnit());
         return;
       }
-      emit(ProductPriceBandsFailure(catalogErrorMessage(e)));
+      // Không có quyền: thử lại vẫn lỗi y vậy → ẩn "Thử lại" (như SP-09 `unitsCanRetry`, review N2).
+      emit(ProductPriceBandsFailure(catalogErrorMessage(e), canRetry: !e.isNoPermission));
     } catch (e) {
       emit(ProductPriceBandsFailure(catalogErrorMessage(e)));
     }

@@ -19,17 +19,21 @@ abstract final class CatalogErrorCodes {
   static const missingBasePrice = 'MISSING_BASE_PRICE';
   static const floorGreaterThanList = 'FLOOR_GREATER_THAN_LIST';
   static const inactiveProductUnit = 'INACTIVE_PRODUCT_UNIT';
-  static const conversionUnitDeleteBlocked = 'CONVERSION_UNIT_DELETE_BLOCKED'; // serverMessage: lý do (đã bỏ tiền tố)
+  static const conversionUnitDeleteBlocked =
+      'CONVERSION_UNIT_DELETE_BLOCKED'; // serverMessage: lý do (đã bỏ tiền tố)
   static const duplicateCustomFieldGroupName = 'DUPLICATE_CUSTOM_FIELD_GROUP_NAME';
   static const duplicateCustomFieldName = 'DUPLICATE_CUSTOM_FIELD_NAME';
   static const customFieldGroupNotFound = 'CUSTOM_FIELD_GROUP_NOT_FOUND';
-  static const customFieldValueValidation = 'CUSTOM_FIELD_VALUE_VALIDATION'; // details: {'errors': [{field_id, group_id, code, message}]}
+  static const customFieldValueValidation =
+      'CUSTOM_FIELD_VALUE_VALIDATION'; // details: {'errors': [{field_id, group_id, code, message}]}
   static const customFieldNotFound = 'CUSTOM_FIELD_NOT_FOUND';
   static const customFieldTypeChangeBlocked = 'CUSTOM_FIELD_TYPE_CHANGE_BLOCKED';
   static const staleStockQuantity = 'STALE_STOCK_QUANTITY';
   static const invalidStockQuantity = 'INVALID_STOCK_QUANTITY';
-  static const staleProductVersion = 'STALE_PRODUCT_VERSION'; // details: {'expected': int, 'current': int}
-  static const statusWarningsRequireAck = 'BUSINESS_STATUS_WARNINGS_REQUIRE_ACK'; // details: {'warnings': [{code, message}]}
+  static const staleProductVersion =
+      'STALE_PRODUCT_VERSION'; // details: {'expected': int, 'current': int}
+  static const statusWarningsRequireAck =
+      'BUSINESS_STATUS_WARNINGS_REQUIRE_ACK'; // details: {'warnings': [{code, message}]}
   static const productDeleteBlocked = 'PRODUCT_DELETE_BLOCKED'; // serverMessage: phần sau tiền tố
   static const productRestoreBlocked = 'PRODUCT_RESTORE_BLOCKED'; // serverMessage: phần sau tiền tố
   static const productSoftDeleted = 'PRODUCT_SOFT_DELETED';
@@ -74,8 +78,7 @@ AppException catalogException(AppException error) {
     );
   }
 
-  if (lower.contains('duplicate measurement unit') ||
-      lower.contains('duplicate product unit')) {
+  if (lower.contains('duplicate measurement unit') || lower.contains('duplicate product unit')) {
     return AppException(
       CatalogErrorCodes.duplicateProductUnit,
       serverMessage: m,
@@ -400,4 +403,3 @@ List<dynamic>? _extractJsonArray(String message) {
     return null;
   }
 }
-

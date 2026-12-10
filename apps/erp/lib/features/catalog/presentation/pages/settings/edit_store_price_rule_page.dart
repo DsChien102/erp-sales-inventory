@@ -1,17 +1,21 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
-import 'package:go_router/go_router.dart';
-import 'package:erp/features/catalog/presentation.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../data/models.dart';
-import '../../../data/product_price_repository.dart';
-
-import '../../widgets/product_form_bottom_bar.dart';
+import '../../../logic/product_price_view.dart';
+import '../../../logic/store_price_rule_settings_cubit.dart';
+import '../../../logic/store_price_rule_settings_state.dart';
+import '../../routing/product_leave_guard.dart';
+import '../../routing/product_subroute_page.dart';
+import '../../utils/catalog_currency_formatters.dart';
+import '../../widgets/settings/settings_widgets.dart';
+import '../../widgets/settings/store_rule_edit_bodies.dart';
 import '../../widgets/store_price_rule_save_confirm_sheet.dart';
+import '../../widgets/unsaved_changes_confirm_sheet.dart';
 
+/// SP-19 Chỉnh sửa khung giá cửa hàng (Q24, Q25, Q26, R4, R5).
 class EditStorePriceRulePage extends StatefulWidget {
   const EditStorePriceRulePage({
     super.key,
@@ -25,425 +29,238 @@ class EditStorePriceRulePage extends StatefulWidget {
 }
 
 class _EditStorePriceRulePageState extends State<EditStorePriceRulePage> {
-  late final TextEditingController _listMarkupController;
-  late final TextEditingController _floorMarkupController;
-  late final TextEditingController _basePriceExampleController;
+  final _listMarkupController = TextEditingController();
+  final _floorMarkupController = TextEditingController();
+  final _basePriceExampleController = TextEditingController(
+    text: formatCatalogCurrencyAmount(_defaultExampleBasePrice) ?? '',
+  );
 
   static const double _defaultExampleBasePrice = 100000;
+
+  double? _initialListPct;
+  double? _initialFloorPct;
+  bool _seeded = false;
+  bool _leaving = false;
+
+  String _formatPctComma(double ratio) => (ratio * 100).toStringAsFixed(1).replaceAll('.', ',');
 
   @override
   void initState() {
     super.initState();
-    final rule = widget.existingRule;
-    _listMarkupController = TextEditingController(
-      text: rule != null ? (rule.listMarkupRatio * 100).toStringAsFixed(1) : '',
-    );
-    _floorMarkupController = TextEditingController(
-      text: rule != null ? (rule.floorMarkupRatio * 100).toStringAsFixed(1) : '',
-    );
-    _basePriceExampleController = TextEditingController(
-      text: formatCatalogCurrencyAmount(_defaultExampleBasePrice) ?? '',
-    );
+    final cubit = context.read<StorePriceRuleSettingsCubit>();
+    if (widget.existingRule != null) {
+      _seedRule(widget.existingRule);
+    } else if (cubit.state.status == StoreRuleLoadStatus.loaded || cubit.state.rule != null) {
+      _seedRule(cubit.state.rule);
+    }
+    ProductLeaveGuard.register(_confirmLeave);
+  }
+
+  void _seedRule(StorePriceRuleDto? rule) {
+    if (_seeded) return;
+    _seeded = true;
+    if (rule != null) {
+      _initialListPct = double.parse((rule.listMarkupRatio * 100).toStringAsFixed(1));
+      _initialFloorPct = double.parse((rule.floorMarkupRatio * 100).toStringAsFixed(1));
+      _listMarkupController.text = _formatPctComma(rule.listMarkupRatio);
+      _floorMarkupController.text = _formatPctComma(rule.floorMarkupRatio);
+    }
   }
 
   @override
   void dispose() {
+    ProductLeaveGuard.unregister(_confirmLeave);
     _listMarkupController.dispose();
     _floorMarkupController.dispose();
     _basePriceExampleController.dispose();
     super.dispose();
   }
 
-  double? _parseListMarkup() {
+  double? _parseListMarkup() => parseMarginInput(_listMarkupController.text);
+
+  double? _parseFloorMarkup() => parseMarginInput(_floorMarkupController.text);
+
+  double? _parseExampleBasePrice() =>
+      parseCatalogCurrencyAmount(_basePriceExampleController.text)?.toDouble();
+
+  String? get _listMarkupError {
     final text = _listMarkupController.text.trim();
     if (text.isEmpty) return null;
-    return double.tryParse(text);
+    final val = _parseListMarkup();
+    if (val == null) return 'Giá trị không hợp lệ';
+    if (val < 0) return 'Giá trị phải lớn hơn hoặc bằng 0';
+    return null;
   }
 
-  double? _parseFloorMarkup() {
+  String? get _floorMarkupError {
     final text = _floorMarkupController.text.trim();
     if (text.isEmpty) return null;
-    return double.tryParse(text);
-  }
-
-  bool _isNonNegative(double? value) => value != null && value >= 0;
-
-  double _parseExampleBasePrice() {
-    return (parseCatalogCurrencyAmount(_basePriceExampleController.text) ??
-            _defaultExampleBasePrice.toInt())
-        .toDouble();
-  }
-
-  double? _calculatePreviewPrice(double basePrice, double? markupPercent) {
-    if (markupPercent == null) return null;
-    return (basePrice * (1 + markupPercent / 100)).roundToDouble();
-  }
-
-  bool get _hasChanges {
-    final rule = widget.existingRule;
-    if (rule == null) return true;
-    final listMarkup = _parseListMarkup();
-    final floorMarkup = _parseFloorMarkup();
-    if (listMarkup == null || floorMarkup == null) return true;
-
-    final listChanged = (listMarkup / 100 - rule.listMarkupRatio).abs() > 1e-6;
-    final floorChanged = (floorMarkup / 100 - rule.floorMarkupRatio).abs() > 1e-6;
-    return listChanged || floorChanged;
-  }
-
-  bool get _canSubmit {
-    final listMarkup = _parseListMarkup();
-    final floorMarkup = _parseFloorMarkup();
-    return _isNonNegative(listMarkup) &&
-        _isNonNegative(floorMarkup) &&
-        floorMarkup! <= listMarkup! &&
-        _hasChanges;
-  }
-
-  String? _markupFieldError({
-    required double? value,
-    required double? peerListMarkup,
-    required bool isFloorField,
-  }) {
-    if (value != null && value < 0) {
-      return 'Giá trị phải lớn hơn hoặc bằng 0';
-    }
-    if (isFloorField && value != null && peerListMarkup != null && value > peerListMarkup) {
+    final val = _parseFloorMarkup();
+    if (val == null) return 'Giá trị không hợp lệ';
+    if (val < 0) return 'Giá trị phải lớn hơn hoặc bằng 0';
+    final listVal = _parseListMarkup();
+    if (listVal != null && val > listVal) {
       return 'Giá sàn không được lớn hơn giá niêm yết.';
     }
     return null;
   }
 
-  void _adjustValue(TextEditingController controller, double delta) {
-    final current = double.tryParse(controller.text.trim()) ?? 0;
-    final newVal = (current + delta).clamp(0, double.infinity).toDouble();
-    controller.text = newVal.toStringAsFixed(1);
+  bool get _hasChanges {
+    final listVal = _parseListMarkup();
+    final floorVal = _parseFloorMarkup();
+    if (_initialListPct == null && _initialFloorPct == null) {
+      return _listMarkupController.text.trim().isNotEmpty ||
+          _floorMarkupController.text.trim().isNotEmpty;
+    }
+    return listVal != _initialListPct || floorVal != _initialFloorPct;
+  }
+
+  bool get _canSubmit {
+    final listVal = _parseListMarkup();
+    final floorVal = _parseFloorMarkup();
+    if (listVal == null || floorVal == null) return false;
+    if (_listMarkupError != null || _floorMarkupError != null) return false;
+    return _hasChanges;
+  }
+
+  void _stepMarkup(TextEditingController controller, double delta) {
+    final current = parseMarginInput(controller.text) ?? 0.0;
+    final next = (current + delta).clamp(0.0, 9999.0);
+    controller.text = next.toStringAsFixed(1).replaceAll('.', ',');
     setState(() {});
+  }
+
+  Future<bool> _confirmLeave() async {
+    if (!_hasChanges || _leaving) return true;
+    final leave = await UnsavedChangesConfirmSheet.show(context);
+    return leave == true;
+  }
+
+  Future<void> _handleLeave() async {
+    if (await _confirmLeave() && mounted) {
+      _leaving = true;
+      context.pop();
+    }
+  }
+
+  Future<void> _handleSave() async {
+    final confirmed = await showStorePriceRuleSaveConfirmSheet(context);
+    if (confirmed != true || !mounted) return;
+
+    final listMarkup = _parseListMarkup()!;
+    final floorMarkup = _parseFloorMarkup()!;
+    final err = await context.read<StorePriceRuleSettingsCubit>().saveRule(
+      listMarkupRatio: listMarkup / 100,
+      floorMarkupRatio: floorMarkup / 100,
+    );
+    if (!mounted) return;
+    if (err != null) {
+      VToast.show(
+        context,
+        title: 'Lỗi',
+        message: err,
+        type: VToastType.danger,
+      );
+      return;
+    }
+    _leaving = true;
+    VToast.show(
+      context,
+      title: 'Thành công',
+      message: 'Đã cập nhật khung giá cửa hàng.',
+      type: VToastType.success,
+    );
+    context.pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => StorePriceRuleSettingsCubit(
-        productPriceRepository: GetIt.instance<ProductPriceRepository>(),
-      ),
-      child: BlocConsumer<StorePriceRuleSettingsCubit, StorePriceRuleSettingsState>(
-        listener: (context, state) {
-          if (state is StorePriceRuleSettingsError) {
-            VToast.show(
-              context,
-              title: 'Lỗi',
-              message: state.message,
-              type: VToastType.danger,
-            );
-          }
-        },
-        builder: (context, state) {
-          final isSaving = state is StorePriceRuleSettingsSaving;
+    final isDialog = ProductSubrouteScope.maybeOf(context)?.isDialog ?? false;
 
-          return GestureDetector(
-            onTap: () => FocusScope.of(context).unfocus(),
-            behavior: HitTestBehavior.translucent,
-            child: VPageScaffold(
-              title: 'Chỉnh sửa khung giá',
-              showBackButton: true,
-              resizeToAvoidBottomInset: true,
-              body: SingleChildScrollView(
-                padding: const EdgeInsets.all(VSpacing.screenMobile),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildInfoBanner(context),
-                    const SizedBox(height: VSpacing.space5),
-                    _buildMarkupInput(
-                      context,
-                      label: 'Giá niêm yết (tỷ lệ lãi)',
-                      controller: _listMarkupController,
-                      helperText: 'Tính theo % trên Giá cơ sở',
-                      errorText: _markupFieldError(
-                        value: _parseListMarkup(),
-                        peerListMarkup: null,
-                        isFloorField: false,
-                      ),
-                    ),
-                    const SizedBox(height: VSpacing.space5),
-                    _buildMarkupInput(
-                      context,
-                      label: 'Giá sàn (tỷ lệ sàn)',
-                      controller: _floorMarkupController,
-                      helperText: 'Tính theo % trên Giá cơ sở',
-                      errorText: _markupFieldError(
-                        value: _parseFloorMarkup(),
-                        peerListMarkup: _parseListMarkup(),
-                        isFloorField: true,
-                      ),
-                    ),
-                    const SizedBox(height: VSpacing.space5),
-                    _buildPreviewSection(context),
-                  ],
-                ),
-              ),
-              bottomBar: ProductFormBottomBar(
-                onCancel: () => context.pop(),
-                isLoading: isSaving,
-                saveEnabled: _canSubmit,
-                onSave: () async {
-                  final confirmed = await showStorePriceRuleSaveConfirmSheet(context);
-                  if (confirmed != true || !context.mounted) return;
-
-                  final listMarkup = _parseListMarkup()!;
-                  final floorMarkup = _parseFloorMarkup()!;
-                  final success = await context.read<StorePriceRuleSettingsCubit>().saveRule(
-                    listMarkupRatio: listMarkup / 100,
-                    floorMarkupRatio: floorMarkup / 100,
-                  );
-                  if (!context.mounted || !success) {
-                    return;
-                  }
-                  VToast.show(
-                    context,
-                    title: 'Thành công',
-                    message: 'Đã cập nhật khung giá cửa hàng.',
-                    type: VToastType.success,
-                  );
-                  context.pop(true);
-                },
-              ),
-            ),
+    return BlocConsumer<StorePriceRuleSettingsCubit, StorePriceRuleSettingsState>(
+      listenWhen: (_, cur) =>
+          !_seeded && (cur.status == StoreRuleLoadStatus.loaded || cur.rule != null),
+      listener: (context, state) {
+        setState(() => _seedRule(state.rule));
+      },
+      builder: (context, state) {
+        final loadingInitial =
+            !_seeded &&
+            (state.status == StoreRuleLoadStatus.initial ||
+                state.status == StoreRuleLoadStatus.loading);
+        if (loadingInitial) {
+          return const SizedBox(
+            height: 220,
+            child: Center(child: CircularProgressIndicator()),
           );
-        },
-      ),
-    );
-  }
+        }
 
-  Widget _buildInfoBanner(BuildContext context) {
-    final colors = context.vColors;
-
-    return Container(
-      padding: const EdgeInsets.all(VSpacing.space3),
-      decoration: BoxDecoration(
-        color: colors.warningBg,
-        border: Border.all(color: colors.warning.withValues(alpha: 0.3)),
-        borderRadius: BorderRadius.circular(VRadius.r12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          VIcon(icon: VIcons.info, size: 18, color: colors.warning),
-          const SizedBox(width: VSpacing.space2),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  const TextSpan(text: 'Tỷ lệ dưới đây sẽ được áp dụng cho mọi đơn vị chọn '),
-                  TextSpan(
-                    text: '"Theo khung giá cửa hàng"',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const TextSpan(text: '.'),
-                ],
+        // Review T2-F6 #2: tải lỗi mà chưa có khung → không cho nhập form trống
+        // (lưu sẽ ghi đè khung đang có trên máy chủ).
+        if (!_seeded && state.status == StoreRuleLoadStatus.failure) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SettingsStateBody.error(
+                message: state.loadError ?? 'Không tải được khung giá.',
+                canRetry: state.loadErrorRetryable,
+                onRetry: () => context.read<StorePriceRuleSettingsCubit>().loadRule(),
               ),
-              style: VTypography.bodySmall.copyWith(
-                color: colors.warning,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMarkupInput(
-    BuildContext context, {
-    required String label,
-    required TextEditingController controller,
-    required String helperText,
-    String? errorText,
-  }) {
-    final colors = context.vColors;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        VText(
-          label,
-          variant: VTextVariant.bodyDefault,
-          color: colors.textPrimary,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        const VGap.sm(),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: VField(
-                invalid: errorText != null,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    VTextField(
-                      controller: controller,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-                      ],
-                      onChanged: (_) => setState(() {}),
-                      suffixText: '%',
-                      textStyle: VTypography.headingH4.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (errorText != null)
-                      VFieldError(errorText)
-                    else
-                      VFieldDescription(helperText),
-                  ],
+              Padding(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: VButton(
+                  label: 'Đóng',
+                  variant: VButtonVariant.secondary,
+                  onPressed: () => context.pop(),
                 ),
               ),
-            ),
-            const VGap.horizontalSm(),
-            Column(
-              children: [
-                _buildAdjustButton(
-                  context,
-                  icon: VIcons.chevronUp,
-                  onTap: () => _adjustValue(controller, 0.1),
+            ],
+          );
+        }
+
+        return PopScope(
+          canPop: !_hasChanges || _leaving,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+            await _handleLeave();
+          },
+          child: isDialog
+              ? StoreRuleEditWebBody(
+                  listController: _listMarkupController,
+                  floorController: _floorMarkupController,
+                  basePriceController: _basePriceExampleController,
+                  listError: _listMarkupError,
+                  floorError: _floorMarkupError,
+                  listMarkupPct: _parseListMarkup(),
+                  floorMarkupPct: _parseFloorMarkup(),
+                  basePriceExample: _parseExampleBasePrice(),
+                  onStepList: (d) => _stepMarkup(_listMarkupController, d),
+                  onStepFloor: (d) => _stepMarkup(_floorMarkupController, d),
+                  onChanged: () => setState(() {}),
+                  saveEnabled: _canSubmit && !state.isSaving,
+                  isSaving: state.isSaving,
+                  onCancel: state.isSaving ? null : _handleLeave,
+                  onSave: _handleSave,
+                )
+              : StoreRuleEditMobileBody(
+                  listController: _listMarkupController,
+                  floorController: _floorMarkupController,
+                  basePriceController: _basePriceExampleController,
+                  listError: _listMarkupError,
+                  floorError: _floorMarkupError,
+                  listMarkupPct: _parseListMarkup(),
+                  floorMarkupPct: _parseFloorMarkup(),
+                  basePriceExample: _parseExampleBasePrice(),
+                  onStepList: (d) => _stepMarkup(_listMarkupController, d),
+                  onStepFloor: (d) => _stepMarkup(_floorMarkupController, d),
+                  onChanged: () => setState(() {}),
+                  saveEnabled: _canSubmit && !state.isSaving,
+                  isSaving: state.isSaving,
+                  onCancel: state.isSaving ? null : _handleLeave,
+                  onSave: _handleSave,
                 ),
-                const VGap.xs(),
-                _buildAdjustButton(
-                  context,
-                  icon: VIcons.chevronDown,
-                  onTap: () => _adjustValue(controller, -0.1),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const VGap.xs(),
-        VText(
-          helperText,
-          variant: VTextVariant.bodySmall,
-          color: colors.textSecondary,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAdjustButton(
-    BuildContext context, {
-    required VIcons icon,
-    required VoidCallback onTap,
-  }) {
-    final colors = context.vColors;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(VRadius.r8),
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          border: Border.all(color: colors.borderDefault),
-          borderRadius: BorderRadius.circular(VRadius.r8),
-        ),
-        child: VIcon(icon: icon, size: 20, color: colors.textSecondary),
-      ),
-    );
-  }
-
-  Widget _buildPreviewSection(BuildContext context) {
-    final colors = context.vColors;
-    final exampleBase = _parseExampleBasePrice();
-    final listMarkup = _parseListMarkup();
-    final floorMarkup = _parseFloorMarkup();
-    final previewList = _calculatePreviewPrice(exampleBase, listMarkup);
-    final previewFloor = _calculatePreviewPrice(exampleBase, floorMarkup);
-
-    return Container(
-      padding: const EdgeInsets.all(VSpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(VRadius.r12),
-        border: Border.all(color: colors.borderDefault),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          VText(
-            'XEM TRƯỚC VỚI VÍ DỤ',
-            style: VTypography.caption.copyWith(
-              color: colors.textSecondary,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: VSpacing.space3),
-
-          // Giá cơ sở (ví dụ) input
-          VText(
-            'Giá cơ sở (ví dụ)',
-            variant: VTextVariant.bodySmall,
-            color: colors.textSecondary,
-          ),
-          const SizedBox(height: VSpacing.space2),
-          VMoneyField(
-            controller: _basePriceExampleController,
-            suffixText: 'đ',
-            textStyle: VTypography.headingH4.copyWith(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: VSpacing.space3),
-
-          // Giá niêm yết (dự kiến)
-          _buildPreviewRow(
-            context,
-            label: 'Giá niêm yết (dự kiến)',
-            value: previewList,
-            valueColor: colors.success,
-          ),
-          const SizedBox(height: VSpacing.space2),
-
-          // Giá sàn (dự kiến)
-          _buildPreviewRow(
-            context,
-            label: 'Giá sàn (dự kiến)',
-            value: previewFloor,
-            valueColor: colors.danger,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPreviewRow(
-    BuildContext context, {
-    required String label,
-    required double? value,
-    required Color valueColor,
-  }) {
-    final colors = context.vColors;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        VText(
-          label,
-          variant: VTextVariant.bodyDefault,
-          color: colors.textSecondary,
-        ),
-        VText(
-          value != null ? formatCatalogCurrency(value) : '—',
-          style: VTypography.bodyDefault.copyWith(
-            color: valueColor,
-            fontWeight: FontWeight.w700,
-            fontFeatures: [const FontFeature.tabularFigures()],
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }

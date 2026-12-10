@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/catalog/data/models.dart';
 import 'package:erp/features/catalog/data/product_repository.dart';
@@ -105,6 +107,104 @@ void main() {
 
       expect(cubit.state.status, ProductChangeHistoryStatus.failure);
       expect(cubit.state.errorMessage, 'Bạn không có quyền thực hiện thao tác này.');
+    });
+
+    ProductChangeHistoryResultDto page(String productId, int count, {String prefix = 'h'}) =>
+        ProductChangeHistoryResultDto(
+          productId: productId,
+          items: [
+            for (var i = 0; i < count; i++)
+              ProductChangeHistoryEntryDto(
+                id: '$prefix$i',
+                summary: 'x',
+                changeType: null,
+                actorDisplayName: 'A',
+                occurredAt: DateTime.utc(2026, 11, 3),
+              ),
+          ],
+          totalCount: 45,
+        );
+
+    test('ignores load while loading', () async {
+      final gate = Completer<void>();
+      final offsets = <int>[];
+      final cubit = ProductChangeHistoryCubit(
+        productRepository: _MockProductRepository(
+          onGetChangeHistory: ({required productId, changeCategories, limit = 20, offset = 0}) async {
+            offsets.add(offset);
+            await gate.future;
+            return page(productId, 20);
+          },
+        ),
+      );
+
+      final calls = [cubit.loadHistory('p'), cubit.loadHistory('p'), cubit.loadHistory('p')];
+      gate.complete();
+      await Future.wait(calls);
+
+      expect(offsets, [0]);
+      expect(cubit.state.items, hasLength(20));
+    });
+
+    test('page 2 failure keeps items and sets loadMoreError', () async {
+      final offsets = <int>[];
+      var failed = false;
+      final cubit = ProductChangeHistoryCubit(
+        productRepository: _MockProductRepository(
+          onGetChangeHistory: ({required productId, changeCategories, limit = 20, offset = 0}) async {
+            offsets.add(offset);
+            if (offset == 20 && !failed) {
+              failed = true;
+              throw const AppException(AppErrorCode.unknown);
+            }
+            return page(productId, 20);
+          },
+        ),
+      );
+
+      await cubit.loadHistory('p');
+      await cubit.loadHistory('p');
+
+      expect(cubit.state.status, ProductChangeHistoryStatus.success);
+      expect(cubit.state.items, hasLength(20));
+      expect(cubit.state.loadMoreError, isNotNull);
+
+      cubit.clearLoadMoreError();
+      expect(cubit.state.loadMoreError, isNull);
+
+      await cubit.loadHistory('p');
+      expect(offsets, [0, 20, 20]);
+      expect(cubit.state.items, hasLength(40));
+    });
+
+    test('refresh not blocked by pending load more', () async {
+      final slow = Completer<void>();
+      final offsets = <int>[];
+      var firstPages = 0;
+      final cubit = ProductChangeHistoryCubit(
+        productRepository: _MockProductRepository(
+          onGetChangeHistory: ({required productId, changeCategories, limit = 20, offset = 0}) async {
+            offsets.add(offset);
+            if (offset == 20) {
+              await slow.future;
+              return page(productId, 20, prefix: 'cu');
+            }
+            firstPages++;
+            return page(productId, 20, prefix: 'lan$firstPages-');
+          },
+        ),
+      );
+
+      await cubit.loadHistory('p');
+      final pending = cubit.loadHistory('p');
+      await cubit.loadHistory('p', refresh: true);
+      slow.complete();
+      await pending;
+
+      expect(offsets, [0, 20, 0]);
+      expect(cubit.state.items, hasLength(20));
+      expect(cubit.state.items.first.id, 'lan2-0');
+      expect(cubit.state.offset, 20);
     });
   });
 }

@@ -121,7 +121,17 @@ begin
          where o.id = v_option_id
            and o.field_id = v_field.id
            and o.tenant_id = p_tenant_id
-           and o.is_active
+           and (
+             o.is_active
+             -- T2-F6 Q20: tuỳ chọn đã tắt nhưng sản phẩm đang giữ → lưu lại được
+             or exists (
+               select 1
+               from catalog.product_custom_field_values pv
+               where pv.product_id = p_product_id
+                 and pv.custom_field_id = v_field.id
+                 and pv.value_option_id = o.id
+             )
+           )
        ) then
       v_errors := v_errors || jsonb_build_array(jsonb_build_object(
         'field_id', v_field.id,

@@ -1,7 +1,7 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/catalog/presentation/pages/product_control_center_page.dart';
 import 'package:erp/features/catalog/presentation/pages/product_manual_base_price_page.dart';
-import 'package:erp/features/catalog/presentation/widgets/product_control_center_section_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -76,8 +76,7 @@ void main() {
 
     expect(find.byKey(const Key('wgt_e01_u02_fr01_01')), findsOneWidget);
     expect(find.text('Giá cơ sở'), findsOneWidget);
-    expect(find.textContaining('80,000 đ'), findsWidgets);
-    expect(find.text('Sửa'), findsWidgets);
+    expect(pccRowText('basePrice', '80,000 đ'), findsOneWidget);
   });
 
   testWidgets('e2e_e06_u01_fr01_02: costing mode does not open manual base price page', (
@@ -101,7 +100,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Giá cơ sở'), findsOneWidget);
-    expect(find.textContaining('Thiếu Giá cơ sở định giá'), findsWidgets);
+    expect(pccRowText('basePrice', 'Thiếu'), findsOneWidget);
   });
 
   testWidgets('e2e_e06_u01_fr02_01: set manual base price from PCC', (tester) async {
@@ -110,7 +109,7 @@ void main() {
     await tester.pumpWidget(_buildPccRouter(_product7()));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Thiếu Giá cơ sở định giá'), findsWidgets);
+    expect(pccRowText('basePrice', 'Thiếu'), findsOneWidget);
     await tapEditBasePrice(tester);
 
     expect(find.byKey(const Key('wgt_e06_u01_fr01_01')), findsOneWidget);
@@ -123,7 +122,7 @@ void main() {
 
     expect(find.byKey(const Key('wgt_e06_u01_fr01_01')), findsNothing);
     expect(find.textContaining('45,000 đ'), findsWidgets);
-    expect(find.textContaining('Thiếu Giá cơ sở định giá'), findsNothing);
+    expect(pccRowText('basePrice', 'Thiếu'), findsNothing);
   });
 
   testWidgets('e2e_e06_u01_fr02_02: missing base unit cannot open manual base price page', (
@@ -134,17 +133,19 @@ void main() {
     await tester.pumpWidget(_buildPccRouter(productWithoutBaseUnit()));
     await tester.pumpAndSettle();
 
-    final basePriceCard = find.widgetWithText(ProductControlCenterSectionCard, 'Giá cơ sở');
-    await tester.ensureVisible(basePriceCard);
-
-    final editButton = find.descendant(
-      of: basePriceCard,
-      matching: find.widgetWithText(TextButton, 'Sửa'),
+    final row = find.byKey(const Key('pcc_row_basePrice'));
+    await tester.ensureVisible(row);
+    // Dòng mờ: không có › và chạm không mở gì.
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.byWidgetPredicate((w) => w is VIcon && w.icon == VIcons.chevronRight),
+      ),
+      findsNothing,
     );
-    expect(editButton, findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
 
-    final button = tester.widget<TextButton>(editButton);
-    expect(button.onPressed, isNull);
     expect(find.byKey(const Key('wgt_e06_u01_fr01_01')), findsNothing);
   });
 
@@ -161,7 +162,7 @@ void main() {
     ).clearSnackBars();
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Thiếu Giá cơ sở định giá'), findsWidgets);
+    expect(pccRowText('basePrice', 'Thiếu'), findsOneWidget);
 
     await tapEditBasePrice(tester);
     await tester.enterText(find.byKey(const Key('input_base_price_amount')), '25000');
@@ -170,6 +171,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('25,000 đ'), findsWidgets);
-    expect(find.textContaining('Thiếu Giá cơ sở định giá'), findsNothing);
+    expect(pccRowText('basePrice', 'Thiếu'), findsNothing);
   });
 }

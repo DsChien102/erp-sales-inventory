@@ -115,10 +115,12 @@ final class ProductDeletionEligibilityDto {
 
   factory ProductDeletionEligibilityDto.fromRow(Map<String, dynamic> row) {
     final issuesRaw = row['issues'] as List<dynamic>? ?? const [];
-    final issues = issuesRaw.map((item) {
-      final map = Map<String, dynamic>.from(item as Map);
-      return ProductDeletionIssueDto.fromJson(map);
-    }).toList(growable: false);
+    final issues = issuesRaw
+        .map((item) {
+          final map = Map<String, dynamic>.from(item as Map);
+          return ProductDeletionIssueDto.fromJson(map);
+        })
+        .toList(growable: false);
 
     return ProductDeletionEligibilityDto(
       productId: row['product_id'] as String,
@@ -145,4 +147,3 @@ final class ProductBusinessStatusWarningDto {
     );
   }
 }
-

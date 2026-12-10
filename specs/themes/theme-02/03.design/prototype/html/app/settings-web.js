@@ -10,10 +10,12 @@ export const SETTINGS_ITEMS = [
   ['list', 'Nhóm & trường thông tin', 'Cấu hình các nhóm và trường thông tin bổ sung cho sản phẩm'],
 ];
 
-/** active: 0 = khung giá cửa hàng, 1 = nhóm & trường; right: HTML trang của mục (storeRulePage / groupsPage). */
-export function settingsWebPage(active, right) {
+/** active: 0 = khung giá cửa hàng, 1 = nhóm & trường; right: HTML trang của mục (storeRulePage / groupsPage).
+ *  back (T2-F6, 2026-12-08): cửa sổ 840–1023 không có thanh bên, route ngoài nhánh tab nên không có thanh dưới → nút ← trước "Sản phẩm" về Thiết lập (/more/settings). */
+export function settingsWebPage(active, right, back = false) {
   const nav = SETTINGS_ITEMS.map(([ic, t, d], i) => `<button type="button" class="t2st-nav__i${i === active ? ' is-on' : ''}"${i === active ? ' aria-current="page"' : ''}><span class="t2st-nav__ic">${icon(ic)}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></button>`).join('');
-  return `<div class="t2-page t2st2"><nav class="t2st-nav" aria-label="Cài đặt sản phẩm"><h1>Sản phẩm</h1>${nav}</nav><section class="t2st2-main">${right}</section></div>`;
+  const h1 = back ? `<div class="t2st-navhead"><button type="button" class="t2st-back" aria-label="Quay lại">${icon('arrowLeft')}</button><h1>Sản phẩm</h1></div>` : '<h1>Sản phẩm</h1>';
+  return `<div class="t2-page t2st2"><nav class="t2st-nav" aria-label="Cài đặt sản phẩm">${h1}${nav}</nav><section class="t2st2-main">${right}</section></div>`;
 }
 
 // SP-15 nhóm & trường thông tin trên web (chốt Impeccable Live 2026-12-01): cột phải của trang thiết lập.
@@ -34,7 +36,8 @@ export function groupsWebBody(kind) {
 // SP-16 chi tiết nhóm trên web (chốt Impeccable Live 2026-12-01): cột phải của trang thiết lập (mục 2 sáng).
 // Đường dẫn "‹ Nhóm & trường thông tin"; đầu: emoji 48 + tên + pill trạng thái + "n trường • m bắt buộc" + nút viền "Sửa nhóm" | "+ Thêm trường";
 // "TRƯỜNG THÔNG TIN" + bảng: tay kéo · Tên trường (*) · Kiểu · Thuộc tính (chip) · [Tạm tắt] · ›. Rỗng: khung như iPhone.
-import { FIELDS, TYPE_CARD } from './settings.js';
+// T2-F6 (2026-12-08): cột Kiểu dùng tên tiếng Việt như iPhone (FIELD_TYPE_VI), bỏ "Text" / "Single select".
+import { FIELDS, FIELD_TYPE_VI } from './settings.js';
 
 export function groupDetailWebBody(kind) {
   const active = kind !== 'inactive';
@@ -45,15 +48,15 @@ export function groupDetailWebBody(kind) {
   if (empty) return `<div class="t2gr">${head}<div class="t2gd-empty"><span class="t2gd-empty__ic">${icon('listCheck')}</span><b>Chưa có trường nào</b><p>Thêm trường đầu tiên cho nhóm này.</p></div></div>`;
   const grip = `<span class="t2gr-grip" aria-hidden="true">${icon('grip')}</span>`;
   const flags = (f) => [f.required && 'Bắt buộc', f.search && 'Tìm kiếm', f.filter && 'Lọc', f.list && 'Hiển thị'].filter(Boolean);
-  const rows = FIELDS.map((f) => `<div class="t2gr-tr t2gd-tr${f.active ? '' : ' is-off'}" role="row">${grip}<span class="t2gr-name"><b>${esc(f.name)}</b>${f.required ? '<i class="t2-req">*</i>' : ''}</span><span class="t2gr-meta">${TYPE_CARD[f.type]}</span><span class="t2gd-flags">${flags(f).map((x) => `<em>${x}</em>`).join('') || '<i class="t2gd-none">—</i>'}</span><span>${f.active ? '' : badge('Tạm tắt', { tone: 'neutral', small: true })}</span><span class="t2gr-chev">${icon('chevronRight')}</span></div>`).join('');
+  const rows = FIELDS.map((f) => `<div class="t2gr-tr t2gd-tr${f.active ? '' : ' is-off'}" role="row">${grip}<span class="t2gr-name"><b>${esc(f.name)}</b>${f.required ? '<i class="t2-req">*</i>' : ''}</span><span class="t2gr-meta">${FIELD_TYPE_VI[f.type]}</span><span class="t2gd-flags">${flags(f).map((x) => `<em>${x}</em>`).join('') || '<i class="t2gd-none">—</i>'}</span><span>${f.active ? '' : badge('Tạm tắt', { tone: 'neutral', small: true })}</span><span class="t2gr-chev">${icon('chevronRight')}</span></div>`).join('');
   return `<div class="t2gr">${head}<p class="t2-caps t2gd-caps">TRƯỜNG THÔNG TIN</p><div class="t2gr-table" role="table"><div class="t2gr-tr t2gd-tr t2gr-tr--head" role="row"><span></span><span>Tên trường</span><span>Kiểu</span><span>Thuộc tính</span><span></span><span></span></div>${rows}</div></div>`;
 }
 
 // SP-16 tạo / sửa nhóm trên web (chốt Impeccable Live 2026-12-01): thân của formDialog 600 (pcc-web.js) mở trên trang thiết lập.
 // Ô icon 56×44 đứng cạnh ô "Tên nhóm *" trên một hàng; câu gợi ý icon; lưới emoji 10 cột thu trong khung cao 2 hàng có cuộn;
-// "Mô tả (tuỳ chọn)"; sửa → thêm "Trạng thái hoạt động". Chữ và ô như upsertGroupParts (settings.js).
+// sửa → (T2-F6 2026-12-08: bỏ "Mô tả (tuỳ chọn)", RPC không lưu)  thêm "Trạng thái hoạt động". Chữ và ô như upsertGroupParts (settings.js).
 export function upsertGroupWebBody(P) {
-  return `<div class="t2ug-row"><div class="t2ug-ic"><span class="t2-label">Icon</span><button type="button" class="t2ug-big" aria-label="Chọn icon">${P.sel}</button></div><div class="t2ug-name">${P.name}</div></div><p class="t2-small t2ug-hint">Icon sẽ hiển thị trên card nhóm ở màn hình chi tiết sản phẩm và tạo sản phẩm.</p><div class="t2ug-grid">${P.grid}</div>${P.desc}${P.status ? `<div class="t2ug-status">${P.status}</div>` : ''}`;
+  return `<div class="t2ug-row"><div class="t2ug-ic"><span class="t2-label">Icon</span><button type="button" class="t2ug-big" aria-label="Chọn icon">${P.sel}</button></div><div class="t2ug-name">${P.name}</div></div><p class="t2-small t2ug-hint">Icon sẽ hiển thị trên card nhóm ở màn hình chi tiết sản phẩm và tạo sản phẩm.</p><div class="t2ug-grid">${P.grid}</div>${P.status ? `<div class="t2ug-status">${P.status}</div>` : ''}`;
 }
 
 // SP-17 "THUỘC TÍNH" trên web (chốt Impeccable Live 2026-12-01): nhóm chip bật / tắt thay các hàng công tắc.

@@ -20,7 +20,6 @@ const center = (ic, tone, t, d, a) => `<section class="t7hw-card"><div class="t7
 export function webRebatePage(state) {
   if (state === 'loading') return { page: flow(`<div class="t7pf1"><section class="t7hw-card t7pf-sk">${skeleton(48, { radius: 8 })}</section><section class="t7hw-card t7pf-sk">${skeleton(18, { radius: 4, w: '30%' })}${skeleton(40, { radius: 8 })}</section><section class="t7hw-card t7pf-sk">${skeleton(140, { radius: 8 })}</section></div>`) };
   if (state === 'error') return { page: flow(center('error', 'danger', 'Không tải được chương trình', 'Kiểm tra kết nối rồi thử lại.', button('Thử lại', { variant: 'secondary' }))) };
-  if (state === 'not-owner') return { page: flow(center('lock', 'warn', 'Chỉ chủ cửa hàng ghi nhận được chiết khấu.', '', button('Về chương trình', { variant: 'secondary' }))) };
   if (state === 'not-reached') return { page: flow(center('lock', 'warn', 'Chương trình chưa đạt mốc hoặc đã ghi nhận.', '', button('Về chương trình', { variant: 'secondary' }))) };
   if (state === 'stale') return { page: flow(center('alert', 'warn', 'Chương trình đã được ghi nhận chiết khấu', 'Có người vừa ghi nhận chiết khấu cho chương trình này.', button('Xem chương trình', { variant: 'secondary' }))) };
 

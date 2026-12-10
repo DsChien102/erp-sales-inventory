@@ -71,4 +71,56 @@ void main() {
       }
     });
   });
+
+  group('T2-F2 — giá trị lịch sử', () {
+    ProductChangeHistoryEntryDto entry(
+      ProductChangeHistoryAction type, {
+      String? before,
+      String? after,
+      bool masked = false,
+    }) => ProductChangeHistoryEntryDto(
+      id: 'h',
+      occurredAt: DateTime.utc(2026, 11, 20),
+      actorDisplayName: 'Lan Anh',
+      changeType: type,
+      summary: type.labelVi,
+      valueBefore: before,
+      valueAfter: after,
+      isSensitiveMasked: masked,
+    );
+
+    test('status values in words', () {
+      expect(
+        productHistoryValueText(
+          entry(ProductChangeHistoryAction.statusChanged, before: 'active', after: 'inactive'),
+        ),
+        'Đang kinh doanh — Ngừng kinh doanh',
+      );
+      expect(
+        productHistoryValueText(
+          entry(ProductChangeHistoryAction.deactivated, after: 'soft_deleted'),
+        ),
+        'Đã xoá',
+      );
+      expect(
+        productHistoryValueText(
+          entry(ProductChangeHistoryAction.reactivated, before: 'a', after: 'b', masked: true),
+        ),
+        '*** — ***',
+      );
+      expect(
+        productHistoryValueText(
+          entry(ProductChangeHistoryAction.profileUpdated, before: 'active', after: 'b'),
+        ),
+        'active — b',
+      );
+      expect(productHistoryValueText(entry(ProductChangeHistoryAction.created)), '');
+    });
+
+    test('day and time ICT', () {
+      final at = DateTime.utc(2026, 11, 20, 8, 42);
+      expect(productHistoryDay(at), '20/11/2026');
+      expect(productHistoryTime(at), '15:42');
+    });
+  });
 }

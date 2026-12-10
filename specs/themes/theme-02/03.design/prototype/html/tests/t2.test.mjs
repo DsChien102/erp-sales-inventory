@@ -1,10 +1,10 @@
 // Hàm thuần đối chiếu Dart + mọi ca vẽ được. Chạy: node --test (từ thư mục html/).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { render } from '../app/main.js';
+import { render, caseView, renderView } from '../app/main.js';
 import { CASES, SCREENS, GROUPS } from '../app/cases.js';
 import { chipLabel, emptyCopy, localStockFilter, stockText, cfDisplay, filterLabel } from '../app/list.js';
-import { dartDouble, pricePercentLabel, stepTitles, hasAnyData, matchUnits, createState } from '../app/create.js';
+import { pctShort, pricePercentLabel, stepTitles, hasAnyData, matchUnits, createState } from '../app/create.js';
 import { money } from '../app/data.js';
 
 test('formatCatalogCurrency', () => {
@@ -38,10 +38,11 @@ test('Lọc tồn cục bộ + ô tồn', () => {
   assert.equal(cfDisplay('Viên nén'), 'Viên nén');
 });
 
-test('Dart double.toString trong nhãn gợi ý giá', () => {
-  assert.equal(dartDouble(35), '35.0');
-  assert.equal(dartDouble(12.5), '12.5');
-  assert.equal(pricePercentLabel('Giá niêm yết gợi ý', 0.28 * 100), 'Giá niêm yết gợi ý (+28.000000000000004%)');
+test('T2-F5: nhãn gợi ý giá gọn (pctShort) cả web lẫn iPhone', () => {
+  assert.equal(pctShort(0.28 * 100), '28');
+  assert.equal(pctShort(12.5), '12,5');
+  assert.equal(pricePercentLabel('Giá niêm yết gợi ý', 0.28 * 100), 'Giá niêm yết gợi ý (+28%)');
+  assert.equal(pricePercentLabel('Giá bán sàn gợi ý', 12.5), 'Giá bán sàn gợi ý (+12,5%)');
 });
 
 test('Bước tạo: số thứ tự, hasAnyData, gợi ý đơn vị', () => {
@@ -104,6 +105,8 @@ test('Màn con: tỉ lệ khung cửa hàng, nút lưu màn đơn vị', () => {
   assert.equal(unitsSaveEnabled({ persisted: false, editingBase: false }), false);
   assert.equal(unitsSaveEnabled({ persisted: false, editingBase: true, input: 'Hộp', base: '' }), true);
   assert.equal(unitsSaveEnabled({ persisted: false, editingBase: true, input: 'HỘP', base: 'hộp' }), false);
+  assert.equal(unitsSaveEnabled({ persisted: false, editingBase: false, adding: true, convName: ' ' }), false);
+  assert.equal(unitsSaveEnabled({ persisted: false, editingBase: false, adding: true, convName: 'Thùng' }), true);
   assert.equal(formatRate(20), '20');
   assert.equal(formatRate(2.5), '2.5');
 });
@@ -138,5 +141,58 @@ test('Sửa 2026-12-06: trạng thái PCC, thử lại, nút lưu iPhone, ô đ�
     assert.ok(saveOff(render(s, st, 'iphone')), `${s}/${st} iPhone: Lưu phải mờ`);
   }
   const web = render('create', 'unit-dropdown', 'web');
-  assert.ok(!web.includes('Giá cơ sở (h)') && web.includes('Cần thiết lập đơn vị cơ sở ở bước trước'));
+  // T2-F5: web mỗi lần một mục → kiểm ở mục lục: bước giá vẫn "Cần đơn vị cơ sở" khi ô đơn vị còn đang gõ.
+  assert.ok(!web.includes('Giá cơ sở (h)') && web.includes('Cần đơn vị cơ sở') && !web.includes('<small>h</small>'));
+});
+
+test('T2-F4 (2026-12-07): đơn vị / khung giá — thử lại, chờ giá cơ sở, lỗi sàn, hộp thoại từ 840', () => {
+  for (const d of ['iphone', 'web']) {
+    assert.ok(render('units', 'error', d).includes('Thử lại'), `units error ${d}`);
+    assert.ok(render('price-bands', 'error', d).includes('Thử lại'), `price-bands error ${d}`);
+    assert.ok(render('edit-band', 'floor-error', d).includes('Giá sàn không được lớn hơn giá niêm yết.'), `floor ${d}`);
+    assert.ok(render('edit-band', 'store-unavailable', d).includes('Cần có Giá cơ sở trước khi áp dụng khung giá cửa hàng.'), `store ${d}`);
+  }
+  assert.ok(render('price-bands', 'pending', 'iphone').includes('Chờ giá cơ sở'));
+  assert.ok(render('price-bands', 'pending', 'web').includes('Đã cấu hình – chờ Giá cơ sở'));
+});
+
+test('T2-F5 (2026-12-08): màn tạo web từ 840, câu giá cơ sở TH-02, Tiếp khoá khi khung cửa hàng chưa sẵn', () => {
+  const at = (st, w, d = 'web') => { const v = caseView('create', st, d); v.width = w; return renderView(v); };
+  assert.ok(at('new', 900).includes('t2cw-nav'), '900: bố cục web');
+  assert.ok(!at('new', 839, 'iphone').includes('t2cw-nav'), '839: bố cục iPhone');
+  assert.ok(render('create', 'cost', 'web').includes('Giá cơ sở dùng để tính giá bán gợi ý.'));
+  assert.ok(render('create', 'price-store', 'web').includes('(+28%)'));
+  assert.ok(!render('create', 'price-store', 'web').includes('000000'));
+  // Người dùng chốt 2026-12-08: iPhone chân "Quay lại | Tiếp" (không "Bỏ qua", không màn "Các mục"); web mỗi lần một mục.
+  const ip = (st) => render('create', st, 'iphone');
+  assert.ok(!ip('new').includes('Bỏ qua') && !ip('new').includes('Quay lại</span>'), 'bước 1: không Bỏ qua, không Quay lại');
+  assert.ok(ip('images').includes('Quay lại</span>') && ip('images').includes('>Tiếp<'), 'bước 2: Quay lại | Tiếp');
+  assert.ok(ip('note').includes('Quay lại</span>') && ip('note').includes('Lưu sản phẩm'), 'bước cuối: Quay lại | Lưu sản phẩm');
+  assert.ok(!CASES.create.includes('collapsed') && !ip('submitting').includes('Các mục</h2>'));
+  const nextOff = (h) => /<button[^>]*t2cm-next[^>]*disabled/.test(h);
+  assert.ok(nextOff(ip('price-store-missing')) && nextOff(ip('price-store-loading')), 'Tiếp mờ khi chưa có khung cửa hàng');
+  assert.ok(!nextOff(ip('price-store')) && !nextOff(ip('price-custom')) && !nextOff(ip('price-no-unit')));
+  const web = render('create', 'price-store', 'web');
+  assert.equal((web.match(/class="t2cw-sec"/g) || []).length, 1, 'web: chỉ một thẻ mục');
+  assert.ok(web.includes('Khung giá bán</h2>') && !web.includes('Nhận diện</h2>'));
+  const iv = caseView('image-add', 'default', 'web'); iv.width = 900;
+  assert.ok(renderView(iv).includes('Kéo thả ảnh vào đây'), 'image-add 900: hộp thoại web');
+});
+
+test('T2-F6 (2026-12-08): Cài đặt web từ 840 (← khi không thanh bên), tên kiểu tiếng Việt, thuộc tính theo BR-48, người làm là tên', () => {
+  const at = (sc, st, w) => { const v = caseView(sc, st, 'web'); v.width = w; return renderView(v); };
+  assert.ok(at('settings', 'default', 900).includes('t2st-nav'), '900: trang hai cột');
+  assert.ok(at('settings', 'default', 900).includes('t2st-back'), '900: có ← (không thanh bên)');
+  assert.ok(!at('settings', 'default', 1280).includes('t2st-back'), '1280: có thanh bên, không ←');
+  assert.ok(!at('upsert-field', 'select', 839).includes('t2fd'), '839: bố cục iPhone');
+  const g = render('cf-group', 'loaded', 'web');
+  assert.ok(g.includes('Tuỳ chọn') && !g.includes('Single select') && !/>Text</.test(g), 'cột Kiểu tiếng Việt');
+  for (const d of ['iphone', 'web']) {
+    const f = render('upsert-field', 'select', d);
+    assert.ok(!/readiness|field\./.test(f), `không chữ Anh ${d}`);
+    assert.ok(!render('upsert-field', 'required-confirm', d).includes('blocker'), `hộp bắt buộc ${d}`);
+  }
+  assert.ok(render('store-rule-history', 'loaded', 'web').includes('Lan Anh'));
+  for (const d of ['iphone', 'web']) for (const [sc, st] of [['upsert-group', 'create'], ['upsert-group', 'edit'], ['upsert-field', 'create'], ['upsert-field', 'edit']])
+    assert.ok(!render(sc, st, d).includes('Mô tả'), `bỏ ô Mô tả ${sc}/${st} ${d} (H1 = A)`);
 });

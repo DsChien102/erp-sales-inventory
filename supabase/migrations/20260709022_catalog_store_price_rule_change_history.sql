@@ -4,6 +4,7 @@
 -- EPIC-06/US-02 extension: Store Price Rule change history (tenant-scoped audit log).
 -- Apply: supabase db query --file supabase/migrations/_drafts/04_catalog_store_price_rule_change_history.sql
 -- Depends on: store_price_rules table; includes fix from 01_catalog_store_price_rule_fix_ambiguous_tenant.sql
+-- Depends on: 20261105001_iam_member_display_name
 
 create table if not exists catalog.store_price_rule_change_history (
   id uuid primary key default gen_random_uuid(),
@@ -199,7 +200,7 @@ begin
     select
       h.id,
       h.created_at as occurred_at,
-      left(h.actor_id::text, 8) as actor_display_name,
+      coalesce(iam._member_display_name(h.actor_id), left(h.actor_id::text, 8)) as actor_display_name,
       coalesce(h.payload ->> 'summary', h.action) as summary,
       (h.payload ->> 'previous_list_markup_ratio')::numeric as list_markup_before,
       (h.payload ->> 'new_list_markup_ratio')::numeric as list_markup_after,

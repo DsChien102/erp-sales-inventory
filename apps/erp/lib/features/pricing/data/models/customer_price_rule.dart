@@ -1,3 +1,5 @@
+import 'package:equatable/equatable.dart';
+
 import 'pricing_common.dart';
 import 'pricing_enums.dart';
 
@@ -119,16 +121,41 @@ final class CustomerPriceRuleListItemDto {
   final DateTime updatedAt;
 }
 
+final class PriceRuleQuickCounts extends Equatable {
+  const PriceRuleQuickCounts({
+    required this.all,
+    required this.applying,
+    required this.belowFloor,
+  });
+
+  final int all;
+  final int applying;
+  final int belowFloor;
+
+  int of(CustomerPriceRuleQuickFilter filter) => switch (filter) {
+    CustomerPriceRuleQuickFilter.all => all,
+    CustomerPriceRuleQuickFilter.applying => applying,
+    CustomerPriceRuleQuickFilter.belowFloor => belowFloor,
+  };
+
+  @override
+  List<Object?> get props => [all, applying, belowFloor];
+}
+
 final class CustomerPriceRuleSearchResultDto {
   const CustomerPriceRuleSearchResultDto({
     required this.page,
     required this.availableActions,
     required this.totalCount,
+    this.quickCounts,
+    this.overallCount,
   });
 
   final CursorPageDto<CustomerPriceRuleListItemDto> page;
   final List<String> availableActions;
   final int totalCount;
+  final PriceRuleQuickCounts? quickCounts;
+  final int? overallCount;
 }
 
 final class CreateCustomerPriceRuleResult {

@@ -1,14 +1,21 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:erp/features/catalog/data/models.dart';
-import 'package:erp/features/catalog/data/product_price_repository.dart';
-import 'package:erp/features/catalog/presentation.dart';
-import 'package:c45_design_system/design_system.dart';
 
-import '../widgets/dashed_border_container.dart';
+import '../../data/models.dart';
+import '../../data/product_price_repository.dart';
+import '../../logic/product_price_bands_cubit.dart';
+import '../../logic/product_price_bands_state.dart';
+import '../routing/product_subroute_page.dart';
+import '../widgets/pcc/product_form_dialog.dart';
+import '../widgets/price/base_unit_required_box.dart';
+import '../widgets/price/price_bands_narrow_body.dart';
+import '../widgets/price/price_bands_web_body.dart';
+import '../widgets/price/product_retry_body.dart';
 import '../widgets/product_form_bottom_bar.dart';
+import '../routing/product_pcc_base.dart';
 import 'edit_product_unit_price_band_page.dart';
 
 class ProductPriceBandsRouteArgs {
@@ -21,255 +28,175 @@ class ProductPriceBandsRouteArgs {
   });
 }
 
+/// Tên sản phẩm đã biết theo `productId`. Back trình duyệt từ `…/price-bands/edit` dựng lại SP-12
+/// **không** `extra` và với State mới (route mở bằng `push` có `pageKey` ngẫu nhiên, route dựng từ
+/// URL có `pageKey` theo đường dẫn) ⇒ giữ tên ngoài State để phụ đề SP-12 và tên gửi sang SP-13 không mất.
+final _knownProductNames = <String, String>{};
+
+String _productNameFor(ProductPriceBandsRouteArgs args) {
+  if (args.productName.isNotEmpty) {
+    _knownProductNames[args.productId] = args.productName;
+    return args.productName;
+  }
+  return _knownProductNames[args.productId] ?? '';
+}
+
 class ProductPriceBandsPage extends StatelessWidget {
-  const ProductPriceBandsPage({
-    super.key,
-    required this.args,
-  });
+  const ProductPriceBandsPage({super.key, required this.args});
 
   final ProductPriceBandsRouteArgs args;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ProductPriceBandsCubit(
+      create: (_) => ProductPriceBandsCubit(
         productPriceRepository: GetIt.instance<ProductPriceRepository>(),
         productId: args.productId,
       )..loadPriceBands(),
-      child: BlocBuilder<ProductPriceBandsCubit, ProductPriceBandsState>(
-        builder: (context, state) {
-          final isLoading = state is ProductPriceBandsInitial || state is ProductPriceBandsLoading;
+      child: _PriceBandsView(args: args),
+    );
+  }
+}
 
-          return VPageScaffold(
-            title: 'Khung giá bán',
-            titleStyle: VTypography.headingH3.copyWith(fontWeight: FontWeight.bold),
-            subtitle: args.productName.isNotEmpty ? args.productName : null,
-            centerTitle: false,
-            leading: IconButton(
-              icon: const VIcon(icon: VIcons.arrowBack),
-              onPressed: () => context.pop(),
-            ),
-            body: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : state is ProductPriceBandsFailure
-                ? Center(child: VText(state.error))
-                : state is ProductPriceBandsMissingBaseUnit
-                ? _buildMissingBaseUnit(context)
-                : state is ProductPriceBandsLoaded
-                ? _buildContent(context, state.data)
-                : const SizedBox.shrink(),
-          );
-        },
+class _PriceBandsView extends StatefulWidget {
+  const _PriceBandsView({required this.args});
+
+  final ProductPriceBandsRouteArgs args;
+
+  @override
+  State<_PriceBandsView> createState() => _PriceBandsViewState();
+}
+
+class _PriceBandsViewState extends State<_PriceBandsView> {
+  bool? _wasCurrent;
+  late String _productName = _productNameFor(widget.args);
+
+  @override
+  void didUpdateWidget(covariant _PriceBandsView old) {
+    super.didUpdateWidget(old);
+    final name = _productNameFor(widget.args);
+    if (name.isNotEmpty) _productName = name;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    // Trở lại trên cùng (đóng SP-13 hoặc Back) → tải lại; `await push` không tin cậy với Back trình duyệt.
+    if (_wasCurrent == false && current) {
+      context.read<ProductPriceBandsCubit>().loadPriceBands(silent: true);
+    }
+    _wasCurrent = current;
+  }
+
+  void _close() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.pop();
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  void _edit(ProductUnitPriceBandRowDto row) {
+    final base = productPccBase(GoRouterState.of(context).matchedLocation);
+    context.push(
+      '$base/price-bands/edit',
+      extra: EditProductUnitPriceBandRouteArgs(
+        row: row,
+        productId: widget.args.productId,
+        productName: _productName,
       ),
     );
   }
 
-  Widget _buildMissingBaseUnit(BuildContext context) {
-    final dynamicColors = context.vColors;
+  @override
+  Widget build(BuildContext context) {
+    final isDialog = ProductSubrouteScope.maybeOf(context)?.isDialog ?? false;
+    final cubit = context.read<ProductPriceBandsCubit>();
+    return BlocBuilder<ProductPriceBandsCubit, ProductPriceBandsState>(
+      builder: (context, state) {
+        final loading = state is ProductPriceBandsInitial || state is ProductPriceBandsLoading;
+        final noUnit = state is ProductPriceBandsMissingBaseUnit;
 
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(VSpacing.space4),
-              child: DashedBorderContainer(
-                padding: const EdgeInsets.all(VSpacing.space4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    RichText(
-                      text: TextSpan(
-                        style: VTypography.bodyDefault.copyWith(
-                          color: dynamicColors.textPrimary,
-                        ),
-                        children: [
-                          const TextSpan(text: 'Cần thiết lập '),
-                          TextSpan(
-                            text: 'đơn vị cơ sở',
-                            style: VTypography.bodyDefault.copyWith(
-                              color: dynamicColors.textPrimary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const TextSpan(text: ' cho sản phẩm trước khi thiết lập khung giá bán.'),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: VSpacing.space2),
-                    VText(
-                      'Khung giá bán được tính theo đơn vị cơ sở của sản phẩm.',
-                      variant: VTextVariant.bodySmall,
-                      color: dynamicColors.textSecondary,
-                    ),
-                  ],
-                ),
+        if (isDialog) {
+          final Widget body;
+          if (loading) {
+            body = const SizedBox(
+              height: 160,
+              child: Center(
+                child: SizedBox(width: 36, height: 36, child: CircularProgressIndicator()),
               ),
-            ),
-          ),
-        ),
-        ProductFormBottomBar(
-          onCancel: () => context.pop(),
-          saveEnabled: false,
-          onSave: null,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildContent(BuildContext context, ProductUnitPriceBandsDto data) {
-    if (data.rows.isEmpty) {
-      return const Center(child: VText('Chưa có đơn vị bán nào.'));
-    }
-
-    final dynamicColors = context.vColors;
-
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      itemCount: data.rows.length + 1,
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: VText(
-              'ĐƠN VỊ & KHUNG GIÁ BÁN',
-              variant: VTextVariant.caption,
-              color: dynamicColors.textSecondary,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            );
+          } else if (state is ProductPriceBandsFailure) {
+            body = ProductRetryBody(
+              message: state.error,
+              onRetry: state.canRetry ? cubit.loadPriceBands : null,
+              dialog: true,
+            );
+          } else if (noUnit) {
+            body = const BaseUnitRequiredBox(kind: BaseUnitRequiredKind.priceBands);
+          } else if (state is ProductPriceBandsLoaded && state.data.rows.isEmpty) {
+            body = const Center(child: VText('Chưa có đơn vị bán nào.'));
+          } else if (state is ProductPriceBandsLoaded) {
+            body = PriceBandsWebBody(data: state.data, onEdit: _edit);
+          } else {
+            body = const SizedBox.shrink();
+          }
+          return KeyedSubtree(
+            key: const Key('wgt_e06_u02_fr01_01'),
+            child: ProductFormDialog(
+              title: 'Khung giá bán',
+              subtitle: _productName,
+              groups: [body],
             ),
           );
         }
 
-        final row = data.rows[index - 1];
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: _buildUnitCard(context, row, data),
+        final colors = context.vColors;
+        final Widget body;
+        if (loading) {
+          body = const Center(child: CircularProgressIndicator());
+        } else if (state is ProductPriceBandsFailure) {
+          body = ProductRetryBody(
+            message: state.error,
+            onRetry: state.canRetry ? cubit.loadPriceBands : null,
+          );
+        } else if (noUnit) {
+          body = Column(
+            children: [
+              const Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(VSpacing.space4),
+                  child: BaseUnitRequiredBox(kind: BaseUnitRequiredKind.priceBands),
+                ),
+              ),
+              ProductFormBottomBar(onCancel: _close, saveEnabled: false, onSave: null),
+            ],
+          );
+        } else if (state is ProductPriceBandsLoaded && state.data.rows.isEmpty) {
+          body = const Center(child: VText('Chưa có đơn vị bán nào.'));
+        } else if (state is ProductPriceBandsLoaded) {
+          body = PriceBandsNarrowBody(data: state.data, onEdit: _edit);
+        } else {
+          body = const SizedBox.shrink();
+        }
+        return VPageScaffold(
+          key: const Key('wgt_e06_u02_fr01_01'),
+          title: 'Khung giá bán',
+          titleStyle: VTypography.headingH3.copyWith(
+            color: colors.textPrimary,
+            fontWeight: FontWeight.bold,
+          ),
+          subtitle: _productName.isNotEmpty ? _productName : null,
+          centerTitle: false,
+          leading: IconButton(
+            icon: VIcon(icon: VIcons.arrowBack, color: colors.textPrimary),
+            onPressed: _close,
+          ),
+          body: body,
         );
       },
-    );
-  }
-
-  Widget _buildUnitCard(
-    BuildContext context,
-    ProductUnitPriceBandRowDto row,
-    ProductUnitPriceBandsDto data,
-  ) {
-    final productId = data.productId;
-    final dynamicColors = context.vColors;
-
-    if (!row.isActive) {
-      return Container(
-        padding: const EdgeInsets.all(VSpacing.space4),
-        decoration: BoxDecoration(
-          color: dynamicColors.background,
-          border: Border.all(color: dynamicColors.borderDefault),
-          borderRadius: BorderRadius.circular(VRadius.r8),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                VText(
-                  row.unitName,
-                  variant: VTextVariant.bodyDefault,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                VText(
-                  'Đơn vị ngừng hoạt động',
-                  variant: VTextVariant.bodySmall,
-                  color: dynamicColors.textSecondary,
-                ),
-              ],
-            ),
-            const VBadge(
-              label: 'Không hoạt động',
-              tone: VComponentTone.neutral,
-              isSmall: true,
-            ),
-          ],
-        ),
-      );
-    }
-
-    final hasPrice = !row.isMissing;
-
-    return Container(
-      padding: const EdgeInsets.all(VSpacing.space4),
-      decoration: BoxDecoration(
-        color: dynamicColors.surface,
-        border: Border.all(color: dynamicColors.borderDefault),
-        borderRadius: BorderRadius.circular(VRadius.r8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              VText(
-                row.unitName,
-                variant: VTextVariant.bodyDefault,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              InkWell(
-                onTap: () async {
-                  final didChange = await context.push<bool>(
-                    '/products/items/$productId/price-bands/edit',
-                    extra: EditProductUnitPriceBandRouteArgs(
-                      row: row,
-                      productId: productId,
-                      productName: args.productName,
-                    ),
-                  );
-                  if (didChange == true && context.mounted) {
-                    context.read<ProductPriceBandsCubit>().loadPriceBands();
-                  }
-                },
-                child: VText(
-                  hasPrice ? 'Sửa' : 'Thiết lập',
-                  variant: VTextVariant.bodyDefault,
-                  color: dynamicColors.success,
-                  style: const TextStyle(fontWeight: FontWeight.normal),
-                ),
-              ),
-            ],
-          ),
-          if (row.isBaseUnit) ...[
-            const SizedBox(height: VSpacing.space1),
-            VText(
-              'Đơn vị cơ sở',
-              variant: VTextVariant.bodySmall,
-              color: dynamicColors.textSecondary,
-            ),
-          ],
-          const SizedBox(height: VSpacing.space4),
-          _buildPriceRow(context, 'Giá cơ sở', row.basePrice ?? data.basePrice),
-          const SizedBox(height: VSpacing.space2),
-          _buildPriceRow(context, 'Giá niêm yết', row.listAfterVat),
-          const SizedBox(height: VSpacing.space2),
-          _buildPriceRow(context, 'Giá sàn', row.floorAfterVat),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPriceRow(BuildContext context, String label, num? price) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        VText(
-          label,
-          variant: VTextVariant.bodyDefault,
-          color: context.vColors.textSecondary,
-        ),
-        VText(
-          price != null ? formatCatalogCurrency(price) : '—',
-          variant: VTextVariant.bodyDefault,
-          color: context.vColors.textPrimary,
-        ),
-      ],
     );
   }
 }

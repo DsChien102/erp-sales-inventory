@@ -72,36 +72,42 @@ Widget buildPricingRouter({
       GoRoute(
         path: '/pricing',
         builder: (context, state) => const PricingListPage(),
-      ),
-      GoRoute(
-        path: '/pricing/new',
-        builder: (context, state) => const PricingFormPage(),
-      ),
-      GoRoute(
-        path: '/pricing/:ruleId',
-        builder: (context, state) {
-          final ruleId = state.pathParameters['ruleId']!;
-          return PricingDetailPage(ruleId: ruleId);
-        },
-      ),
-      GoRoute(
-        path: '/pricing/:ruleId/edit',
-        builder: (context, state) {
-          final rule = state.extra as CustomerPriceRuleDetailDto?;
-          if (rule == null) {
-            return const Scaffold(
-              body: Center(child: Text('missing rule extra')),
-            );
-          }
-          return PricingFormPage(initialRule: rule);
-        },
-      ),
-      GoRoute(
-        path: '/pricing/:ruleId/history',
-        builder: (context, state) {
-          final ruleId = state.pathParameters['ruleId']!;
-          return PricingHistoryPage(ruleId: ruleId);
-        },
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => PricingFormPage(
+              returnCreatedToCaller: state.extra == true,
+            ),
+          ),
+          GoRoute(
+            path: ':ruleId',
+            builder: (context, state) {
+              final ruleId = state.pathParameters['ruleId']!;
+              return PricingDetailPage(ruleId: ruleId);
+            },
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (context, state) {
+                  final rule = state.extra as CustomerPriceRuleDetailDto?;
+                  if (rule == null) {
+                    return const Scaffold(
+                      body: Center(child: Text('missing rule extra')),
+                    );
+                  }
+                  return PricingFormPage(initialRule: rule);
+                },
+              ),
+              GoRoute(
+                path: 'history',
+                builder: (context, state) {
+                  final ruleId = state.pathParameters['ruleId']!;
+                  return PricingHistoryPage(ruleId: ruleId);
+                },
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );

@@ -9,12 +9,24 @@ import 'product_custom_field_group_edit_state.dart';
 class ProductCustomFieldGroupEditCubit extends Cubit<ProductCustomFieldGroupEditState> {
   ProductCustomFieldGroupEditCubit({
     required CustomFieldRepository customFieldRepository,
-  })  : _customFieldRepository = customFieldRepository,
-        super(ProductCustomFieldGroupEditInitial());
+  }) : _customFieldRepository = customFieldRepository,
+       super(ProductCustomFieldGroupEditInitial());
 
   final CustomFieldRepository _customFieldRepository;
+  String? _productId;
+  String? _groupId;
+
+  /// Gọi lại lần `loadGroup` gần nhất (nút "Thử lại"); chưa từng tải thì không làm gì.
+  Future<void> retry() async {
+    final productId = _productId;
+    final groupId = _groupId;
+    if (productId == null || groupId == null) return;
+    await loadGroup(productId, groupId);
+  }
 
   Future<void> loadGroup(String productId, String groupId) async {
+    _productId = productId;
+    _groupId = groupId;
     try {
       emit(ProductCustomFieldGroupEditLoading());
 
@@ -25,18 +37,7 @@ class ProductCustomFieldGroupEditCubit extends Cubit<ProductCustomFieldGroupEdit
 
       final group = result.groups.where((g) => g.groupId == groupId).firstOrNull;
       if (group == null) {
-        emit(
-          ProductCustomFieldGroupEditLoaded(
-            group: ProductCustomFieldValueGroupDto(
-              groupId: groupId,
-              name: '',
-              sortOrder: 0,
-              fields: const [],
-            ),
-            inputs: const {},
-            error: 'Nhóm thông tin không tồn tại',
-          ),
-        );
+        emit(const ProductCustomFieldGroupEditError('Nhóm thông tin không tồn tại'));
         return;
       }
 
@@ -60,18 +61,7 @@ class ProductCustomFieldGroupEditCubit extends Cubit<ProductCustomFieldGroupEdit
         ),
       );
     } catch (e) {
-      emit(
-        ProductCustomFieldGroupEditLoaded(
-          group: ProductCustomFieldValueGroupDto(
-            groupId: groupId,
-            name: '',
-            sortOrder: 0,
-            fields: const [],
-          ),
-          inputs: const {},
-          error: catalogErrorMessage(e, fallback: 'Lỗi tải dữ liệu'),
-        ),
-      );
+      emit(ProductCustomFieldGroupEditError(catalogErrorMessage(e, fallback: 'Lỗi tải dữ liệu')));
     }
   }
 

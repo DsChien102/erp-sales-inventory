@@ -23,9 +23,10 @@ const prodRows = (rows) => rows.map((l) => `<tr class="${l.lineAdjust !== 0 ? 'i
   <td class="is-num t7-mono">${l.closingQty} ${esc(l.uom)}</td><td class="is-num">${adjCell(l)}</td></tr>`).join('');
 
 /** Thân ca Sẵn sàng (dùng lại làm nền cho hộp Công bố / Đối chiếu / Chi tiết tính). */
-function readyBody(view = 'summary') {
+function readyBody(view = 'summary', published = false) {
+  const w = published ? 'Đã ghi' : 'Ghi khi công bố';
   const strip = `<div class="t7cr1-strip"><div><span>Giá trị tồn cuối</span><b class="t7-mono">${esc(moneyWithSpace(TOTALS.closingValue))}</b></div><div><span>Giá vốn xuất</span><b class="t7-mono">${esc(moneyWithSpace(TOTALS.cogsValue))}</b></div>
-    <div class="is-w"><span>Ghi khi công bố · giá vốn xuất</span><b class="t7-mono">${esc(signedMoney(TOTALS.cogsAdjust))}</b></div><div class="is-w"><span>Ghi khi công bố · giá trị tồn</span><b class="t7-mono">${esc(signedMoney(TOTALS.valueAdjust))}</b></div></div>`;
+    <div class="is-w"><span>${w} · giá vốn xuất</span><b class="t7-mono">${esc(signedMoney(TOTALS.cogsAdjust))}</b></div><div class="is-w"><span>${w} · giá trị tồn</span><b class="t7-mono">${esc(signedMoney(TOTALS.valueAdjust))}</b></div></div>`;
   const detail = view === 'detail';
   const views = seg([['Tóm tắt', null, !detail], ['Chi tiết tính', null, detail]]);
   const tool = `<div class="t7k-tool"><div class="t7sl-left">${views}${detail ? '' : seg([['Có điều chỉnh', changed.length, true], ['Tất cả', RUN_LINES.length]])}</div>${button('Đối chiếu Bình quân cuối kỳ', { variant: 'tertiary' })}</div>`;
@@ -52,10 +53,9 @@ function detailTable() {
     <tbody>${rows}</tbody><tfoot>${tot}</tfoot></table></div>`;
 }
 
-/** state: ready | detail (Chi tiết tính trong thẻ) | publish-error | draft | calculating | blocked | blocked-cleared | stale | superseded | denied | error. Trả { page, overlay }. */
+/** state: ready | detail (Chi tiết tính trong thẻ) | publish-error | published | draft | calculating | blocked | blocked-cleared | stale | superseded | error. Trả { page, overlay }. */
 export function webCostRunPage(state) {
   const out = (page, overlay = '') => ({ page, overlay });
-  if (state === 'denied') return out(flow('', center('lock', 'warn', 'Bạn chưa có quyền tính và công bố giá vốn', 'Chỉ chủ cửa hàng thực hiện việc này.', button('Về Kho', { variant: 'secondary' })), '', ''));
   if (state === 'error') return out(flow('', center('error', 'danger', 'Không tải được lần tính giá vốn', 'Kiểm tra kết nối rồi thử lại.', button('Thử lại', { variant: 'secondary' })), '', ''));
   if (state === 'draft') {
     // Lần tính mới (chốt Live 2026-12-02 PA1 "Thẻ khởi động giữa trang"): thẻ 560 — biểu tượng, "Tính giá vốn kỳ 11/2026" + câu; 3 ô Kỳ · Phạm vi · Thời điểm chốt;
@@ -82,6 +82,8 @@ export function webCostRunPage(state) {
   }
   if (state === 'stale') return out(flow(badge('Cần tính lại', { tone: 'warning' }), center('refresh', 'warn', 'Dữ liệu đầu vào đã thay đổi', 'Kết quả cũ được giữ để truy vết nhưng không còn đủ điều kiện công bố.', button('Tạo lần tính kế tiếp')), ''));
   if (state === 'superseded') return out(flow(badge('Đã được thay', { tone: 'neutral' }), center('info', '', 'Lần tính đã được thay', 'Lần tính này đã bị bỏ hoặc thay bằng lần tính kế tiếp.', button('Về Giá trị kho', { variant: 'secondary' })), ''));
+  // Đã công bố (rà luồng 2026-12-06): mở từ dòng "Đã công bố" của tab Giá trị kho / hộp Lịch sử giá vốn — chỉ đọc, cùng khung ca Sẵn sàng; dòng phụ có giờ công bố, không chân trang.
+  if (state === 'published') return out(flow(badge('Đã công bố', { tone: 'success' }), readyBody('summary', true), '', `${SUB} · Công bố 01/12/2026 · 09:41`));
   const page = flow(badge('Sẵn sàng công bố', { tone: 'success' }), readyBody(state === 'detail' ? 'detail' : 'summary'), `${discard}<span>Chỉ ghi phần chênh lệch; chứng từ lịch sử không bị sửa.</span>${button('Công bố giá vốn')}`);
   const overlay = state === 'publish-error' ? toast('danger', 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.', '', { bottom: 88 }) : '';
   return out(page, overlay);

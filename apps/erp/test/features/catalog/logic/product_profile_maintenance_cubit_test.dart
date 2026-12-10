@@ -82,7 +82,7 @@ void main() {
       await cubit.submit();
 
       expect(cubit.state.status, ProductProfileMaintenanceStatus.failure);
-      expect(cubit.state.skuError, 'Mã SKU đã được sử dụng');
+      expect(cubit.state.skuError, 'SKU "SKU-A" đã được sử dụng');
     });
 
     test('2. duplicate barcode sets barcodeError', () async {
@@ -107,7 +107,7 @@ void main() {
       await cubit.submit();
 
       expect(cubit.state.status, ProductProfileMaintenanceStatus.failure);
-      expect(cubit.state.barcodeError, 'Mã vạch đã được sử dụng');
+      expect(cubit.state.barcodeError, 'Barcode "BAR-A" đã được sử dụng');
     });
 
     test('3. stale product version sets errorMessage', () async {
@@ -214,9 +214,94 @@ void main() {
       await cubit.submit();
 
       expect(cubit.state.status, ProductProfileMaintenanceStatus.failure);
-      expect(cubit.state.nameError, 'Tên sản phẩm là bắt buộc');
+      expect(cubit.state.nameError, 'Tên nội bộ không được bỏ trống');
       expect(repoCalled, isFalse);
+    });
+
+    test('profile_save_keeps_note', () async {
+      String? sentNote;
+      String? sentDescription;
+      final repo = _MockProductRepository(
+        onUpdateProfile: ({
+          required productId,
+          required productName,
+          commercialName,
+          sku,
+          barcode,
+          description,
+          note,
+          expectedVersion,
+          trackingMode,
+          expiryRequired,
+        }) async {
+          sentNote = note;
+          sentDescription = description;
+        },
+      );
+      final cubit = ProductProfileMaintenanceCubit(
+        productRepository: repo,
+        productId: 'prod-1',
+        initialName: 'Thuốc A',
+        initialNote: 'Hàng NCC A',
+        initialDescription: 'mô tả',
+      );
+      cubit.tradeNameChanged('Tên mới');
+      await cubit.submit();
+
+      expect(cubit.state.status, ProductProfileMaintenanceStatus.success);
+      expect(sentNote, 'Hàng NCC A');
+      expect(sentDescription, 'mô tả');
+    });
+
+    test('profile_sends_expected_version', () async {
+      int? sent;
+      final repo = _MockProductRepository(
+        onUpdateProfile: ({
+          required productId,
+          required productName,
+          commercialName,
+          sku,
+          barcode,
+          description,
+          note,
+          expectedVersion,
+          trackingMode,
+          expiryRequired,
+        }) async {
+          sent = expectedVersion;
+        },
+      );
+      final cubit = ProductProfileMaintenanceCubit(
+        productRepository: repo,
+        productId: 'prod-1',
+        initialName: 'Thuốc A',
+        expectedVersion: 7,
+      );
+      await cubit.submit();
+      expect(sent, 7);
+    });
+
+    test('duplicate SKU message uses trimmed upper-case value', () async {
+      final repo = _MockProductRepository(
+        onUpdateProfile: ({
+          required productId,
+          required productName,
+          commercialName,
+          sku,
+          barcode,
+          description,
+          note,
+          expectedVersion,
+          trackingMode,
+          expiryRequired,
+        }) async {
+          throw const AppException(CatalogErrorCodes.duplicateSku);
+        },
+      );
+      final cubit = buildCubit(repo);
+      cubit.skuChanged('pate85 ');
+      await cubit.submit();
+      expect(cubit.state.skuError, 'SKU "PATE85" đã được sử dụng');
     });
   });
 }
-

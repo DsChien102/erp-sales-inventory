@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 
+import 'catalog_confirm_sheet.dart';
+
 /// Hiển thị bottom sheet cảnh báo khi cập nhật quy tắc giá cửa hàng.
 Future<bool?> showStorePriceRuleSaveConfirmSheet(BuildContext context) {
-  return showVAdaptiveSheet<bool>(
-    context: context,
+  return showCatalogConfirmSheet<bool>(
+    context,
     child: const StorePriceRuleSaveConfirmSheet(),
   );
 }

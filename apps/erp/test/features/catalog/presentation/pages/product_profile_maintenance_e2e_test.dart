@@ -96,7 +96,7 @@ void main() {
     await tester.pump();
     await _saveProfile(tester);
 
-    expect(find.text('Tên sản phẩm là bắt buộc'), findsOneWidget);
+    expect(find.text('Tên nội bộ không được bỏ trống'), findsOneWidget);
     expect(find.byKey(const Key('wgt_e07_u01_fr01_01')), findsOneWidget);
   });
 
@@ -110,7 +110,7 @@ void main() {
     await tester.pump();
     await _saveProfile(tester);
 
-    expect(find.text('Mã SKU đã được sử dụng'), findsOneWidget);
+    expect(find.text('SKU "SP0002" đã được sử dụng'), findsOneWidget);
     expect(find.byKey(const Key('wgt_e07_u01_fr01_01')), findsOneWidget);
   });
 
@@ -124,7 +124,7 @@ void main() {
     await tester.pump();
     await _saveProfile(tester);
 
-    expect(find.text('Mã vạch đã được sử dụng'), findsOneWidget);
+    expect(find.text('Barcode "8930000000005" đã được sử dụng'), findsOneWidget);
     expect(find.byKey(const Key('wgt_e07_u01_fr01_01')), findsOneWidget);
   });
 

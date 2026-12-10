@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 
+import 'catalog_confirm_sheet.dart';
+
 import 'product_control_center_formatters.dart';
 
 /// Hiển thị bottom sheet cảnh báo ghi đè khi áp dụng quy tắc lên sản phẩm đã có giá.
@@ -10,8 +12,8 @@ Future<bool?> showPriceBandOverwriteDialog(
   int? existingListAfterVat,
   int? existingFloorAfterVat,
 }) {
-  return showVAdaptiveSheet<bool>(
-    context: context,
+  return showCatalogConfirmSheet<bool>(
+    context,
     child: PriceBandOverwriteBottomSheet(
       key: const Key('dlg_price_band_overwrite'),
       existingListAfterVat: existingListAfterVat,

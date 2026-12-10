@@ -1,5 +1,5 @@
 // SP-03 Tạo nhanh sản phẩm (/products/items/new, ngoài khung: web không có thanh bên) + sheet "Thêm ảnh sản phẩm".
-// Web (≥ 1024) thiết kế lại 2026-11-30: createPageWeb (mục lục trái + form một trang). iPhone thiết kế lại 2026-12-03: mỗi bước một màn (createPage).
+// Web (≥ 840, T2-F5 2026-12-08; trước là ≥ 1024) thiết kế lại 2026-11-30: createPageWeb (mục lục trái + form một trang). iPhone thiết kế lại 2026-12-03: mỗi bước một màn (createPage).
 // Nguồn Flutter (apps/erp/lib/features/catalog/):
 //   presentation/pages/product_guided_create_page.dart, widgets/{product_guided_create_body, product_guided_fields,
 //     product_guided_step_identification, product_guided_step_images, product_guided_step_base_unit, product_guided_step_base_cost,
@@ -8,17 +8,22 @@
 //     custom_fields/product_custom_field_input_widget}.dart
 //   logic/{product_guided_create_state, product_guided_create_cubit}.dart, presentation/mappers/guided_price_band_submission_resolver.dart
 import { icon } from '../shared/icons.js';
-import { DESKTOP } from '../shared/shell.js';
 import { appBar, button, esc, field, gap, input, select, suffixText, textAreaCounter, toast, vswitch } from './ds.js';
 import { CF_GROUPS, TENANT_UNITS, money, photo } from './data.js';
 
 // ---------------------------------------------------------------- hàm thuần (đối chiếu Dart)
 
-/** Dart double.toString(): số nguyên vẫn có ".0"; còn lại như JS (giữ cả sai số dấu phẩy động). */
-export const dartDouble = (n) => (Number.isInteger(n) ? `${n}.0` : String(n));
+/** Ngưỡng web của màn tạo = WIDE (840) ở main.js — không import main.js (vòng import). T2-F5 2026-12-08: trước dùng DESKTOP 1024. */
+const WIDE_CREATE = 840;
 
-/** _buildCalculatedPriceDisplay: phần trăm = tỉ lệ × 100 (double), in thẳng vào nhãn "(+…%)". */
-export const pricePercentLabel = (title, percent) => `${title} (+${dartDouble(percent)}%)`;
+/** Phần trăm gọn: tối đa 2 số lẻ, dấu phẩy thập phân ("28", "12,5") — thay double.toString() in cả sai số. */
+export const pctShort = (p) => Number(Number(p).toFixed(2)).toLocaleString('de-DE');
+
+/**
+ * Nhãn thẻ gợi ý giá web "(+…%)". T2-F5 (2026-12-08, sửa kèm): trước in thẳng double.toString() ("+28.000000000000004%", "+35.0%");
+ * nay dùng pctShort như iPhone ("+28%", "+12,5%").
+ */
+export const pricePercentLabel = (title, percent) => `${title} (+${pctShort(percent)}%)`;
 
 /** ProductGuidedCreateState.stepCount = 6 + số nhóm thông tin bổ sung; tiêu đề bước nhóm i = "${6 + i}. tên", Ghi chú = "${6 + n}. Ghi chú". */
 export function stepTitles(groups) {
@@ -127,7 +132,7 @@ function stepBaseUnit(s, nav = true, mobile = false) {
 function stepBaseCost(s, nav = true) {
   const tail = nav ? `${gap(16)}${navButtons()}` : '';
   if (!unitSet(s)) return `${warnBox('Cần thiết lập đơn vị cơ sở ở bước trước rồi mới nhập được giá cơ sở.')}${tail}`;
-  return `<p class="t2-small">Nhập giá cơ sở của sản phẩm. Giá này dùng để tính gợi ý giá bán.</p>${gap(12)}
+  return `<p class="t2-small">Giá cơ sở dùng để tính giá bán gợi ý.</p>${gap(12)}
     ${guidedLabel(`Giá cơ sở (${s.baseUnit})`)}${input({ value: s.baseCost, hint: 'Nhập giá cơ sở', suffix: suffixText('đ') })}
     ${tail}`;
 }
@@ -164,9 +169,6 @@ function stepPriceBands(s, nav = true, mobile = false) {
   return `<p class="t2-small">Thiết lập giá bán của sản phẩm. Bạn có thể chọn cách định giá tự động hoặc nhập thủ công.</p>${gap(12)}
     ${methodCards(s.method)}${gap(16)}${body}${tail}`;
 }
-
-/** Phần trăm gọn cho iPhone: tối đa 2 số lẻ, dấu phẩy thập phân ("28", "12,5") — thay double.toString() in cả sai số. */
-export const pctShort = (p) => Number(Number(p).toFixed(2)).toLocaleString('de-DE');
 
 /**
  * Bước 5 iPhone (chốt Live 2026-12-03): mô tả ở tiêu đề bước; cách tính là thanh phân đoạn 3 ô;
@@ -241,15 +243,15 @@ function stepNote(s, nav = true) { // bước cuối không có Bỏ qua / Tiế
  *   thanh tiêu đề ← · "Tạo nhanh sản phẩm" · nút chữ "Lưu" (tắt khi !hasAnyData; đang lưu → vòng xoay);
  *   dải tiến độ N đoạn (xong = xanh, đang làm = xanh đậm, lỗi = đỏ) + "Bước i/N · Tiếp theo: <mục sau>";
  *   thân chỉ một bước: tiêu đề 22 + mô tả + nội dung bước (bước 1 có hộp mẹo "Chỉ cần tên nội bộ là lưu được…");
- *   chân dính "Bỏ qua" | "Tiếp" (bước cuối: "Lưu sản phẩm" đủ ngang).
- *   Ca không mở bước nào (active = -1: đã gập / đang lưu / lỗi lưu) → màn "Các mục": danh sách mục + trạng thái, chân Huỷ | Lưu sản phẩm.
+ *   chân dính "Quay lại" | "Tiếp" (bước 1 không có "Quay lại"; bước cuối "Quay lại" | "Lưu sản phẩm").
+ *   T2-F5 (2026-12-08, người dùng chốt): bỏ "Bỏ qua" (thay bằng "Quay lại" về bước trước) và bỏ màn "Các mục"; đi giữa các bước chỉ bằng Quay lại / Tiếp.
  *   Toast nằm trên chân (không đè nút).
  */
 const STEP_SUBS = ['Tên nội bộ, tên thương mại, SKU, barcode', 'Ảnh bìa và ảnh phụ', 'Đơn vị gốc để tính tồn/giá. Có thể bổ sung sau.', 'Thiết lập giá cơ sở ban đầu', 'Thiết lập giá bán của sản phẩm. Bạn có thể chọn cách định giá tự động hoặc nhập thủ công.'];
 const CREATE_TIP = 'Chỉ cần tên nội bộ là lưu được. Các mục khác bổ sung sau cũng được.';
 
 export function createPage(s, v) {
-  if (v.width >= DESKTOP) return createPageWeb(s, v);
+  if (v.width >= WIDE_CREATE) return createPageWeb(s, v);
   const titles = stepTitles(s.groups).map((t) => t.replace(/^\d+\.\s*/, ''));
   const n = titles.length;
   const status = sectionStatus(s);
@@ -262,25 +264,14 @@ export function createPage(s, v) {
   const saving = s.submitting;
   const canSave = hasAnyData(s);
   const segs = titles.map((_, k) => `<i class="${k === i ? 'is-on' : status[k][1] ? `is-${status[k][1]}` : ''}"></i>`).join('');
-  const progress = i >= 0
-    ? `<p><b>Bước ${i + 1}/${n}</b>${i < n - 1 ? ` · Tiếp theo: ${esc(titles[i + 1])}` : ''}</p>`
-    : `<p><b>${status.filter(([, st]) => st === 'done').length}/${n}</b> mục đã nhập</p>`;
-  let body;
-  let foot;
-  if (i >= 0) {
-    body = `<h2 class="t2cm-h">${esc(titles[i])}</h2><p class="t2cm-d">${esc(subs[i])}</p><div class="t2cm-form">${content[i]()}</div>${i === 0 ? `<p class="t2cm-tip">${icon('info')}<span>${CREATE_TIP}</span></p>` : ''}`;
-    foot = i < n - 1
-      ? `<div class="t2-stickyfoot t2cm-foot"><button type="button" class="t2-skipbtn">Bỏ qua</button>${button('Tiếp', { cls: 't2cm-next' })}</div>`
-      : `<div class="t2-stickyfoot">${button('Lưu sản phẩm', { full: true, loading: saving, disabled: !canSave })}</div>`;
-  } else {
-    const mark = (k, st) => (st === 'done' ? icon('check') : st === 'error' ? '!' : String(k + 1));
-    const rows = titles.map((t, k) => {
-      const [txt, st] = status[k];
-      return `<li class="t2cm-row${st ? ` is-${st}` : ''}"><i class="t2cm-num">${mark(k, st)}</i><span class="t2cm-row__t"><b>${esc(t)}</b><small>${esc(txt)}</small></span><i class="t2cm-chev">${icon('chevronRight')}</i></li>`;
-    }).join('');
-    body = `<h2 class="t2cm-h">Các mục</h2><p class="t2cm-d">${CREATE_TIP}</p><ul class="t2cm-list">${rows}</ul>`;
-    foot = `<div class="t2-stickyfoot"><div class="t2-btnrow16">${button('Huỷ', { variant: 'secondary', full: true, disabled: saving })}${button('Lưu sản phẩm', { full: true, loading: saving, disabled: !canSave })}</div></div>`;
-  }
+  const progress = `<p><b>Bước ${i + 1}/${n}</b>${i < n - 1 ? ` · Tiếp theo: ${esc(titles[i + 1])}` : ''}</p>`;
+  const body = `<h2 class="t2cm-h">${esc(titles[i])}</h2><p class="t2cm-d">${esc(subs[i])}</p><div class="t2cm-form">${content[i]()}</div>${i === 0 ? `<p class="t2cm-tip">${icon('info')}<span>${CREATE_TIP}</span></p>` : ''}`;
+  const prev = i > 0 ? `<button type="button" class="t2-skipbtn t2cm-prev">${icon('chevronLeft')}<span>Quay lại</span></button>` : '<span></span>';
+  // T2-F5 (2026-12-08, TH-02 US-02.6 FR-04): bước Khung giá chọn "Giá cửa hàng" mà khung cửa hàng chưa sẵn (đang tải / chưa có / tắt) → "Tiếp" mờ
+  // tới khi chọn cách khác; vẫn "Quay lại" hoặc "Lưu" trên thanh trên được.
+  const nextOff = i === 4 && unitSet(s) && s.method === 'storeRule' && (s.ruleLoading || !!s.ruleUnavailable);
+  const next = i < n - 1 ? button('Tiếp', { cls: 't2cm-next', disabled: nextOff }) : button('Lưu sản phẩm', { cls: 't2cm-next', loading: saving, disabled: !canSave });
+  const foot = `<div class="t2-stickyfoot t2cm-foot">${prev}${next}</div>`;
   const back = `<button type="button" class="t2-appbar__back" aria-label="Quay lại">${icon('arrowLeft')}</button>`;
   const save = `<button type="button" class="t2cm-save"${!canSave || saving ? ' disabled' : ''}>${saving ? '<span class="t2-spin t2-spin--btn"></span>' : 'Lưu'}</button>`;
   const page = `<div class="t2-page t2-page--create t2cm">
@@ -293,7 +284,7 @@ export function createPage(s, v) {
   return `<div class="t2-area">${page}${t}</div>`;
 }
 
-// ---------------------------------------------------------------- web (≥ 1024): mục lục trái + form một trang (chốt Live 2026-11-30)
+// ---------------------------------------------------------------- web (≥ 840): mục lục trái + một mục bên phải (chốt Live 2026-11-30; T2-F5 2026-12-08)
 
 const METHOD_LABEL = { storeRule: 'Giá cửa hàng', customAuto: 'Tự động riêng', manual: 'Thủ công' };
 
@@ -313,8 +304,9 @@ function sectionStatus(s) {
 }
 
 /**
- * SP-03 web: app bar như cũ; thân = cột mục lục 264 (số / ✓ / !, tên mục, trạng thái; mục đang làm tô Leaf Wash) + form một trang:
- * mọi mục mở sẵn trong thẻ (không gập, không Bỏ qua / Tiếp), rộng tối đa 760, cuộn riêng; chân dính "Huỷ" | "Lưu sản phẩm" canh phải.
+ * SP-03 web: app bar như cũ; thân = cột mục lục 264 (số / ✓ / !, tên mục, trạng thái; mục đang chọn tô Leaf Wash) + vùng phải rộng tối đa 760;
+ * T2-F5 (2026-12-08, người dùng chốt): vùng phải chỉ hiện **thẻ của mục đang chọn** (không còn form dài để cuộn); ấn mục ở cột trái → mục đó tô đậm và thẻ đổi.
+ * Không Bỏ qua / Tiếp; chân dính "Huỷ" | "Lưu sản phẩm" canh phải.
  */
 function createPageWeb(s, v) {
   const titles = stepTitles(s.groups).map((t) => t.replace(/^\d+\.\s*/, ''));
@@ -329,8 +321,9 @@ function createPageWeb(s, v) {
     return `<a class="t2cw-nav__item${s.active === i ? ' is-on' : ''}${st ? ` is-${st}` : ''}" href="#t2cw-s${i}"${s.active === i ? ' aria-current="step"' : ''}><i>${mark(i, st)}</i><span><b>${esc(t)}</b><small>${esc(txt)}</small></span></a>`;
   }).join('');
   const secs = titles.map((t, i) => {
+    if (i !== s.active) return '';
     const st = status[i][1];
-    return `<section class="t2cw-sec${s.active === i && i > 0 ? ' t2-scrollhere' : ''}" id="t2cw-s${i}"><header><h2><i class="${st ? `is-${st}` : ''}">${mark(i, st)}</i>${esc(t)}</h2><p>${esc(subs[i])}</p></header><div class="t2cw-sec__body">${body[i](s)}</div></section>`;
+    return `<section class="t2cw-sec" id="t2cw-s${i}"><header><h2><i class="${st ? `is-${st}` : ''}">${mark(i, st)}</i>${esc(t)}</h2><p>${esc(subs[i])}</p></header><div class="t2cw-sec__body">${body[i](s)}</div></section>`;
   }).join('');
   const saving = s.submitting;
   const back = `<button type="button" class="t2-appbar__back" aria-label="Quay lại">${icon('arrowLeft')}</button>`;
@@ -339,7 +332,7 @@ function createPageWeb(s, v) {
     <div class="t2-body t2cw">
       <div class="t2cw-grid">
         <nav class="t2cw-nav" aria-label="Các mục của sản phẩm"><p class="t2cw-nav__head">Các mục</p>${nav}<p class="t2cw-nav__tip">Chỉ cần tên nội bộ là lưu được. Các mục khác bổ sung sau cũng được.</p></nav>
-        <div class="t2cw-main"${s.scrollEnd ? ' data-scroll-end' : ''}><div class="t2cw-form">${secs}</div></div>
+        <div class="t2cw-main"><div class="t2cw-form">${secs}</div></div>
       </div>
       <footer class="t2cw-foot">${button('Huỷ', { variant: 'secondary', disabled: saving })}${button('Lưu sản phẩm', { loading: saving, disabled: !hasAnyData(s) })}</footer>
     </div>
@@ -361,7 +354,7 @@ export function imageAddSheet(web = false) {
 }
 
 /**
- * Web (≥ 1024, chốt Live 2026-11-30): "Chọn từ thư viện" và "Chọn tệp" cùng mở hộp chọn tệp nên gộp thành một vùng kéo thả
+ * Web (≥ 840, chốt Live 2026-11-30): "Chọn từ thư viện" và "Chọn tệp" cùng mở hộp chọn tệp nên gộp thành một vùng kéo thả
  * (nét đứt, nút "Chọn ảnh từ máy", giới hạn 8 ảnh); "Chụp ảnh" thành link phụ; "Hủy" secondary canh phải ở chân.
  */
 function imageAddWeb() {
@@ -409,9 +402,8 @@ export function createState(state) {
     case 'custom-fields-error': return { ...WITH_UNIT, active: 5, cfErrors: { 'Dạng bào chế': 'Trường này là bắt buộc' }, toast: ['danger', 'Vui lòng điền đầy đủ các trường bắt buộc.'] };
     case 'note': return { ...WITH_UNIT, active: 6, note: 'Hàng nhập từ NCC Thú y Sài Gòn.', scrollEnd: true };
     case 'no-groups': return { ...WITH_UNIT, groups: [], active: 5, note: '', scrollEnd: true };
-    case 'collapsed': return { ...WITH_UNIT, active: -1 };
-    case 'submitting': return { ...WITH_UNIT, active: -1, submitting: true };
-    case 'save-error': return { ...WITH_UNIT, active: -1, toast: ['danger', 'Lỗi hệ thống khi tạo sản phẩm.'] };
+    case 'submitting': return { ...WITH_UNIT, active: 6, submitting: true };
+    case 'save-error': return { ...WITH_UNIT, active: 6, toast: ['danger', 'Lỗi hệ thống khi tạo sản phẩm.'] };
     default: return { ...BLANK };
   }
 }

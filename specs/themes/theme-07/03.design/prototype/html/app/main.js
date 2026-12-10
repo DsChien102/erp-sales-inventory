@@ -37,7 +37,7 @@ import { webCostVersionsDialog, webStockDetail, webSupplierCompare } from './sto
 import { webPolicyPage, webThresholdSingle } from './policy-web.js';
 import { lotSheet, provenanceSheet, stockDetailPage, stockListPage } from './stock.js';
 import { mReceiptDetail, mReceiptEditor, mReceiptHeader, mReceiptLines, mReceiptResult, mReceiptReview } from './receipt-mobile.js';
-import { addProductSheet, impactSheet, leaveDialog, policyPage, singlePage, thresholdEditSheet } from './policy.js';
+import { addProductSheet, expiryProductSheet, impactSheet, leaveDialog, policyPage, singlePage, thresholdEditSheet } from './policy.js';
 import { confirmSheet, matchedSheet, scopeSheet, stocktakeCountPage, stocktakeCreatePage, stocktakeListPage, stocktakeRecountPage, stocktakeResultPage, unexpectedSheet } from './stocktake.js';
 import { costCompareSheet, costDetailSheet, costMethodSheet, costOverviewPage, costProductsSheet, costPublishSheet, costResultPage, costRunPage, costVersionsSheet } from './costing.js';
 import { movementDetailPage, periodSheet, stockCardPage, stockReportPage } from './report.js';
@@ -65,9 +65,7 @@ export function renderView(v) {
     // SCR-090 web ≥ 1024: chốt Impeccable Live 2026-12-01 (hub-web.js); iPhone giữ hub.js.
     case 'hub': page = wide ? webHubPage(v.state) : hubPage(v.state, v); break;
     // SCR-001 web ≥ 1024: chốt Impeccable Live 2026-12-02 (stock-web.js, bảng đủ ngang); iPhone giữ stock.js.
-    // staff: chuyển từ ca Nhân viên của Kho web (soát 2026-12-02) — web thanh tab không có Giá trị kho; iPhone như Danh sách.
     case 'stock':
-      if (v.state === 'staff') { page = wide ? webStockListPage('loaded', { staff: true }) : stockListPage('loaded', v); break; }
       page = wide ? webStockListPage(v.state) : stockListPage(v.state, v);
       break;
     case 'stock-detail':
@@ -94,6 +92,7 @@ export function renderView(v) {
       if (v.state === 'edit') { page = policyPage('thresholds', v); overlay = thresholdEditSheet(v.width); break; }
       if (v.state === 'impact') { page = policyPage('thresholds-dirty', v); overlay = impactSheet(v.width); break; }
       if (v.state === 'add-product') { page = policyPage('expiry', v); overlay = addProductSheet(v.width); break; }
+      if (v.state === 'expiry-product') { page = policyPage('expiry', v); overlay = expiryProductSheet(v.width); break; }
       page = policyPage(wide ? 'thresholds-dirty' : 'expiry-dirty', v);
       overlay = leaveDialog(wide);
       break;

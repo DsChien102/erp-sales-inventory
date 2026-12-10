@@ -20,7 +20,6 @@ export function webSupplierPurchasePage(state) {
   const wrap = (inner) => kho('loaded', 'history', true, inner);
   const period = `<span class="t7nxp-w"><button type="button" class="t7-btn t7-btn--secondary t7rr-period">${icon('calendar')}<span>${reportPeriodLabel(LAST_MONTH)}</span>${icon('chevronDown')}</button></span>`;
   const tool = `<div class="t7k-tool">${seg(REPORTS.map((l, i) => [l, null, i === 2]))}<div class="t7rr-right">${period}</div></div>`;
-  if (state === 'denied') return { page: wrap(`<section class="t7hw-card t7hw1-start"><span class="t7hw-ic">${icon('lock')}</span><div><h2>Bạn chưa có quyền xem báo cáo nhập hàng</h2><p>Chỉ chủ cửa hàng xem báo cáo nhập hàng.</p>${button('Về Kho', { variant: 'secondary' })}</div></section>`) };
   const none = (t, d, a = '') => `<div class="t7sw-none"><b>${esc(t)}</b><span>${esc(d)}</span>${a}</div>`;
   if (state === 'loading') return { page: wrap(`<section class="t7hw-card">${tool}<div class="t7np-head">${skeleton(34, { radius: 6, w: '240px' })}</div><div class="t7gp-sk">${skeleton(14, { radius: 4 }).repeat(4)}</div></section>`) };
   if (state === 'error') return { page: wrap(`<section class="t7hw-card">${tool}${none('Không tải được báo cáo nhập hàng theo NCC.', 'Kiểm tra kết nối rồi thử lại.', button('Thử lại', { variant: 'secondary' }))}</section>`) };

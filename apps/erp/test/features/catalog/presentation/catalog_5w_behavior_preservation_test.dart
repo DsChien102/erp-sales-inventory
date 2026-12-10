@@ -20,6 +20,7 @@ import 'package:erp/features/catalog/presentation/pages/product_profile_maintena
 import 'package:erp/features/catalog/presentation/pages/product_readiness_checklist_page.dart';
 import 'package:erp/features/inventory/presentation/stock/stock_detail_page.dart';
 import 'package:erp/features/dashboard/presentation/widgets/erp_bottom_navigation.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -132,7 +133,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(pccKey), findsOneWidget);
-      expect(find.text('Đã điền ghi chú'), findsOneWidget);
+      expect(find.text('Đã điền'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -153,6 +154,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       await _openDangerSection(tester);
+      await tester.ensureVisible(find.text('Xoá sản phẩm'));
+      await tester.pump();
       await tester.tap(find.text('Xoá sản phẩm').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -221,7 +224,8 @@ void main() {
 
     testWidgets('w6_stock_opens', (tester) async {
       await openPcc(tester);
-      await tester.tap(find.text('Xem tồn kho'));
+      await tester.ensureVisible(find.byKey(const Key('pcc_row_stock')));
+      await tester.tap(find.byKey(const Key('pcc_row_stock')));
       await tester.pumpAndSettle();
       expect(find.byType(StockDetailPage), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -262,7 +266,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ProductPriceBandsPage), findsOneWidget);
 
-      await tester.tap(find.text('Sửa').first);
+      await tester.tap(
+        find
+            .byWidgetPredicate(
+              (w) =>
+                  w.key is ValueKey<String> &&
+                  (w.key! as ValueKey<String>).value.startsWith('btn_price_band_edit_'),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       expect(find.byType(EditProductUnitPriceBandPage), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -328,14 +340,14 @@ void main() {
     testWidgets('w9_sheets_are_bottom_sheets_390', (tester) async {
       await pumpCatalogApp(tester);
 
-      // 1. Sheet lọc danh sách
-      await tester.tap(find.byKey(const Key('btn_filter_custom_fields')));
+      // 1. Sheet lọc tồn (thay sheet SP-02 đã bỏ ở T2-F1)
+      await tester.tap(find.byKey(const Key('btn_product_stock_filter')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(find.byType(VSheetDialog), findsNothing);
       // Đóng sheet lọc
-      await tester.tap(find.byKey(const Key('btn_filter_reset')));
+      await tester.tap(find.byKey(const ValueKey('stock_option_all')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -372,11 +384,12 @@ void main() {
       await tester.tap(addImageBtn);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(BottomSheet), findsOneWidget);
+      // T2-F5 Q18: khổ hẹp là action sheet iOS (không phải BottomSheet Material).
+      expect(find.byType(CupertinoActionSheet), findsOneWidget);
       expect(find.byType(VSheetDialog), findsNothing);
 
       // Đóng sheet
-      await tester.tapAt(const Offset(10, 10));
+      await tester.tap(find.text('Hủy'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
@@ -390,8 +403,7 @@ void main() {
         'measurement-units',
         'note',
         'manual-base-price',
-        'price-bands',
-        'price-bands/edit',
+        // `price-bands` không đòi extra, `price-bands/edit` về `price-bands` (T2-F4 Q1): xem product_price_subroute_test.dart.
         'custom-fields/edit',
         'change-history',
       ];

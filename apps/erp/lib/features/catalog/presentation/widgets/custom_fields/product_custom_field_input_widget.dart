@@ -11,12 +11,16 @@ class ProductCustomFieldInputWidget extends StatefulWidget {
     required this.input,
     required this.onChanged,
     this.errorText,
+    this.bottomGap = 24,
   });
 
   final ProductCustomFieldValueFieldDto field;
   final ProductCustomFieldValueInput input;
   final ValueChanged<ProductCustomFieldValueInput> onChanged;
   final String? errorText;
+
+  /// Khoảng cách dưới ô (24 trên trang, 16 trong hộp thoại web `.t2fd-cf`).
+  final double bottomGap;
 
   @override
   State<ProductCustomFieldInputWidget> createState() => _ProductCustomFieldInputWidgetState();
@@ -64,7 +68,7 @@ class _ProductCustomFieldInputWidgetState extends State<ProductCustomFieldInputW
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24.0),
+      padding: EdgeInsets.only(bottom: widget.bottomGap),
       child: _buildInputContent(context),
     );
   }

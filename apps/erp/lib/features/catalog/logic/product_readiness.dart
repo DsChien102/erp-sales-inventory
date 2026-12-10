@@ -419,6 +419,7 @@ abstract final class ProductControlCenterAssembler {
         trackingMode: model.trackingMode,
         expiryRequired: model.expiryRequired,
         hasInventoryMovements: model.hasInventoryMovements,
+        version: model.version,
       ),
       units: ProductUnitsCardDto(
         baseUnitName: hasBaseUnit ? model.baseUnitName : null,
@@ -506,4 +507,3 @@ abstract final class ProductListItemAssembler {
     );
   }
 }
-

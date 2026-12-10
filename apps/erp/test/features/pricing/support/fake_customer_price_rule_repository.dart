@@ -95,6 +95,8 @@ class FakeCustomerPriceRuleRepository extends CustomerPriceRuleRepository {
       page: result.page,
       availableActions: overrideActions,
       totalCount: result.totalCount,
+      quickCounts: result.quickCounts,
+      overallCount: result.overallCount,
     );
   }
 

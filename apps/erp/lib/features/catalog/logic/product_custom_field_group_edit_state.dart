@@ -69,4 +69,10 @@ class ProductCustomFieldGroupEditLoaded extends ProductCustomFieldGroupEditState
   }
 }
 
+class ProductCustomFieldGroupEditError extends ProductCustomFieldGroupEditState {
+  const ProductCustomFieldGroupEditError(this.message);
+
+  final String message;
+}
+
 class ProductCustomFieldGroupEditSuccess extends ProductCustomFieldGroupEditState {}

@@ -576,6 +576,12 @@ declare
   v_next_cursor_json jsonb;
   v_next_cursor text;
   v_total_count integer := 0;
+  v_quick_counts jsonb := jsonb_build_object(
+    'all', 0,
+    'applying', 0,
+    'below_floor', 0
+  );
+  v_overall_count integer := 0;
   v_available_actions jsonb := '[]'::jsonb;
 begin
   if v_actor_id is null
@@ -740,7 +746,7 @@ begin
       (jsonb_array_length(w.effective_warning_codes) > 0) as has_warning
     from with_warnings w
   ),
-  filtered as (
+  prefiltered as (
     select f.*
     from with_flags f
     where (
@@ -761,11 +767,25 @@ begin
         p_updated_within_days is null
         or f.updated_at >= statement_timestamp() - make_interval(days => p_updated_within_days)
       )
-      and (
-        v_quick_filter = 'all'
-        or (v_quick_filter = 'applying' and f.derived_status = 'applying')
-        or (v_quick_filter = 'below_floor' and f.effective_warning_codes ? 'below_floor_price')
-      )
+  ),
+  filtered as (
+    select f.*
+    from prefiltered f
+    where (
+      v_quick_filter = 'all'
+      or (v_quick_filter = 'applying' and f.derived_status = 'applying')
+      or (v_quick_filter = 'below_floor' and f.effective_warning_codes ? 'below_floor_price')
+    )
+  ),
+  quick_counts_cte as (
+    select
+      count(*)::int as all_cnt,
+      count(*) filter (where derived_status = 'applying')::int as applying_cnt,
+      count(*) filter (where effective_warning_codes ? 'below_floor_price')::int as below_cnt
+    from prefiltered
+  ),
+  overall_cte as (
+    select count(*)::int as cnt from base_rules
   ),
   total_count_cte as (
     select count(*)::int as cnt from filtered
@@ -883,8 +903,20 @@ begin
         order by i.ordinal asc
       ) filter (where i.ordinal = p_limit)
     )[1],
-    coalesce((select cnt from total_count_cte), 0)
-  into v_items, v_has_more, v_next_cursor_json, v_total_count
+    coalesce((select cnt from total_count_cte), 0),
+    coalesce(
+      (
+        select jsonb_build_object(
+          'all', all_cnt,
+          'applying', applying_cnt,
+          'below_floor', below_cnt
+        )
+        from quick_counts_cte
+      ),
+      jsonb_build_object('all', 0, 'applying', 0, 'below_floor', 0)
+    ),
+    coalesce((select cnt from overall_cte), 0)
+  into v_items, v_has_more, v_next_cursor_json, v_total_count, v_quick_counts, v_overall_count
   from items i;
 
   if v_has_more then
@@ -912,6 +944,8 @@ begin
     'next_cursor', v_next_cursor,
     'has_more', v_has_more,
     'total_count', v_total_count,
+    'quick_counts', v_quick_counts,
+    'overall_count', v_overall_count,
     'available_actions', v_available_actions
   );
 end;

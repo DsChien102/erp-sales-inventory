@@ -1,4 +1,6 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:erp/features/catalog/presentation/routing/product_subroute_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -170,5 +172,125 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Ghi chú'), findsNothing);
+  });
+
+  // ---- T2-F4 Task 4: hai khuôn (hộp thoại web / trang iPhone) --------------------------------
+  for (final dialog in [true, false]) {
+    final tag = dialog ? 'web' : 'narrow';
+
+    Future<void> pumpPage(
+      WidgetTester tester, {
+      String? baseUnit = 'hộp',
+      double? amount = 80000,
+    }) async {
+      registerFakeCatalog(getIt);
+      tester.view.physicalSize = Size(dialog ? 1280 : 390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ProductSubrouteScope(
+              isDialog: dialog,
+              maxWidth: 600,
+              child: ProductManualBasePricePage(
+                product: ProductListItemModel(
+                  id: 'p1',
+                  name: 'Thuốc A',
+                  businessStatus: ProductBusinessStatus.active,
+                  readinessStatus: ProductReadinessStatus.needsReview,
+                  baseUnit: baseUnit,
+                ),
+                basePriceCard: ProductBasePriceCardDto(
+                  mode: BasePriceMode.manual,
+                  sourceLabel: 'Nhập thủ công',
+                  baseUnitName: baseUnit,
+                  amount: amount,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('labels_$tag', (tester) async {
+      await pumpPage(tester);
+      expect(find.byKey(const Key('wgt_e06_u01_fr01_01')), findsOneWidget);
+      expect(find.text('80,000 đ'), findsOneWidget);
+      expect(find.text('Giá cơ sở luôn gắn với đơn vị cơ sở của sản phẩm (hộp).'), findsOneWidget);
+      if (dialog) {
+        expect(find.text('Giá cơ sở hiện tại'), findsOneWidget);
+        expect(find.text('Giá cơ sở mới (đ / 1 hộp)'), findsOneWidget);
+      } else {
+        expect(find.text('Giá hiện tại'), findsOneWidget);
+        expect(find.text('Giá mới'), findsOneWidget);
+        expect(find.text('Thay đổi'), findsOneWidget);
+        expect(find.text('đ / hộp'), findsOneWidget);
+      }
+    });
+
+    testWidgets('change_row_updates_$tag', (tester) async {
+      await pumpPage(tester);
+      await tester.enterText(find.byKey(const Key('input_base_price_amount')), '85000');
+      await tester.pump();
+      if (dialog) {
+        expect(find.text('Thay đổi'), findsNothing);
+      } else {
+        expect(find.text('+5,000 đ (+6,3%)'), findsOneWidget);
+      }
+    });
+
+    testWidgets('save_disabled_until_change_$tag', (tester) async {
+      await pumpPage(tester);
+      VButton save() =>
+          tester.widget<VButton>(find.byKey(const Key('btn_manual_base_price_save')));
+      expect(save().onPressed, isNull);
+      await tester.enterText(find.byKey(const Key('input_base_price_amount')), '85000');
+      await tester.pump();
+      expect(save().onPressed, isNotNull);
+    });
+
+    testWidgets('no_unit_dashed_$tag', (tester) async {
+      await pumpPage(tester, baseUnit: null, amount: null);
+      expect(find.textContaining('Cần thiết lập', findRichText: true), findsOneWidget);
+      expect(find.byKey(const Key('input_base_price_amount')), findsNothing);
+      final save = tester.widget<VButton>(find.byKey(const Key('btn_manual_base_price_save')));
+      expect(save.onPressed, isNull);
+    });
+  }
+
+  testWidgets('text scale 2 at 320 no overflow', (tester) async {
+    registerFakeCatalog(getIt);
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(320, 700), textScaler: TextScaler.linear(2)),
+          child: const ProductManualBasePricePage(
+            product: ProductListItemModel(
+              id: 'p1',
+              name: 'Thuốc A',
+              businessStatus: ProductBusinessStatus.active,
+              readinessStatus: ProductReadinessStatus.needsReview,
+              baseUnit: 'hộp',
+            ),
+            basePriceCard: ProductBasePriceCardDto(
+              mode: BasePriceMode.manual,
+              sourceLabel: 'Nhập thủ công',
+              baseUnitName: 'hộp',
+              amount: 80000,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

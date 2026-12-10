@@ -175,10 +175,11 @@ Future<FakeCatalogBackend> pumpCatalogApp(
     getIt.registerSingleton<ProductRepository>(productRepository);
   }
 
+  // `go` trước khi dựng: không dựng thoáng qua trang chủ (cần HomeRepository).
+  appRouter.go(location);
   await tester.pumpWidget(
     MaterialApp.router(theme: VTheme.lightTheme, routerConfig: appRouter),
   );
-  appRouter.go(location);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 200));
   await tester.pump(const Duration(milliseconds: 200));

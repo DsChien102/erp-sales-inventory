@@ -212,20 +212,6 @@ class FakeProductRepository extends ProductRepository {
   }
 
   @override
-  Future<void> restore({
-    required String productId,
-    int? expectedVersion,
-    String? reason,
-  }) {
-    calls.add('restore');
-    return backend.handleRestore(
-      productId: productId,
-      expectedVersion: expectedVersion,
-      reason: reason,
-    );
-  }
-
-  @override
   Future<ProductChangeHistoryResultDto> getChangeHistory({
     required String productId,
     int limit = 50,

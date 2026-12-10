@@ -203,7 +203,7 @@ void main() {
 
         await tester.tap(find.text('Mở Pricing'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(VFloatingActionButton));
+        await tester.tap(find.byKey(const Key('btn_create_price_rule')));
         await tester.pumpAndSettle();
 
         final cubit = tester
@@ -262,7 +262,7 @@ void main() {
 
         await tester.tap(find.text('Mở Pricing'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(VFloatingActionButton));
+        await tester.tap(find.byKey(const Key('btn_create_price_rule')));
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Hủy'));

@@ -508,6 +508,9 @@
 .t4w-rows .t4w-tr:hover .t4w-go, .t4w-rows .t4w-tr:focus-visible .t4w-go { opacity: 1; }
 .t4w-foot { flex: 0 0 auto; padding: 10px 20px; border-top: 1px solid var(--c45-v2-border-default); font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }
 .t4w-foot b { color: var(--c45-v2-text-primary); font-weight: 600; }
+/* Lỗi tải thêm (rà luồng 2026-12-06). */
+.t4w-more-err { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; font-size: var(--sh-fs-sm); line-height: 20px; color: var(--c45-v2-text-danger); border-top: 1px solid var(--c45-v2-border-default); }
+.t4w-link { padding: 0 4px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--c45-v2-info-500); cursor: pointer; }
 .t4w-center { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 32px; }
 .t4w-status { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .t4w-floor { display: inline-flex; align-items: center; gap: 4px; font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-danger); white-space: nowrap; }
@@ -797,6 +800,9 @@
 .t4m .t4m-bar { flex: 0 0 auto; padding: 6px 16px 4px; background: var(--c45-v2-surface-default); }
 .t4m .t4m-bar h1 { margin: 0; font-size: 22px; line-height: 32px; font-weight: 700; letter-spacing: -0.3px; color: var(--c45-v2-text-primary); }
 .t4m .t4m-bar p { margin: 0; font-size: var(--sh-fs-xs); line-height: 16px; font-weight: 600; color: var(--c45-v2-text-secondary); font-variant-numeric: tabular-nums; }
+/* ← "Khác" trên danh sách iPhone (rà luồng 2026-12-06: /pricing không có thanh dưới, cần lối về). */
+.t4m .t4m-back { display: inline-flex; align-items: center; gap: 2px; height: 32px; margin: 0 0 0 -8px; padding: 0 8px 0 2px; border: 0; background: none; font: inherit; font-size: var(--sh-fs-md); font-weight: 500; color: var(--c45-v2-info-500); cursor: pointer; }
+.t4m .t4m-back svg { font-size: 22px; }
 .t4m .t4m-tools { flex: 0 0 auto; display: flex; gap: var(--c45-v2-space-2); padding: 8px 16px 10px; background: var(--c45-v2-surface-default); }
 .t4m .t4m-tools .t4-search { height: 44px; font-size: 18px; }
 .t4m .t4m-filter { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 1px solid var(--c45-v2-border-strong); border-radius: var(--c45-v2-radius-input); background: var(--c45-v2-surface-default); font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-primary); cursor: pointer; }
@@ -918,6 +924,9 @@
 .t4mfm .t4mfm-note-info b { font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-primary); }
 .t4mfm .t4mfm-note-info span { font-size: var(--sh-fs-xs); line-height: 16px; color: var(--c45-v2-text-secondary); }
 .t4mfm .t4mfm-link { min-height: 36px; margin: 0 -4px -8px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: var(--sh-fs-xs); font-weight: 600; color: var(--c45-v2-info-500); cursor: pointer; }
+/* F-07 dữ liệu đã thay đổi (rà luồng 2026-12-06): khối vàng đầu form, giữ form. */
+.t4mfm .t4mfm-note-info.is-warn { margin: 0 0 12px; border-color: var(--c45-v2-border-warning, #f5c26b); background: var(--c45-v2-warning-50, #fff8eb); color: var(--c45-v2-warning-500, #b45309); }
+.t4mfm .t4mfm-note-info.is-warn .t4mfm-link { color: var(--c45-v2-text-primary); }
 .t4mfm .t4mfm-dates { display: flex; gap: 8px; margin-top: 12px; }
 .t4mfm .t4mfm-date { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; min-height: 60px; padding: 8px 12px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); font: inherit; text-align: left; cursor: pointer; }
 .t4mfm .t4mfm-date span { display: inline-flex; align-items: center; gap: 6px; font-size: var(--sh-fs-md); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }

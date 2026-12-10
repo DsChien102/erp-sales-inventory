@@ -25,9 +25,10 @@ class ProductPriceBandsLoaded extends ProductPriceBandsState {
 
 class ProductPriceBandsFailure extends ProductPriceBandsState {
   final String error;
+  final bool canRetry;
 
-  const ProductPriceBandsFailure(this.error);
+  const ProductPriceBandsFailure(this.error, {this.canRetry = true});
 
   @override
-  List<Object?> get props => [error];
+  List<Object?> get props => [error, canRetry];
 }

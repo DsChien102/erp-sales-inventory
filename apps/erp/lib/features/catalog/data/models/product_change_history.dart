@@ -121,9 +121,9 @@ final class ProductChangeHistoryPage {
     final rawItems = json['items'];
     final items = rawItems is List
         ? rawItems
-            .whereType<Map>()
-            .map((item) => readRowFromJson(Map<String, dynamic>.from(item)))
-            .toList(growable: false)
+              .whereType<Map>()
+              .map((item) => readRowFromJson(Map<String, dynamic>.from(item)))
+              .toList(growable: false)
         : const <ProductChangeHistoryReadRow>[];
 
     return ProductChangeHistoryPage(
@@ -134,7 +134,8 @@ final class ProductChangeHistoryPage {
 
   static ProductChangeHistoryReadRow readRowFromJson(Map<String, dynamic> item) {
     final action = ProductChangeHistoryAction.tryParse(item['change_type'] as String?);
-    final category = ProductChangeCategory.tryParse(item['change_category'] as String?) ??
+    final category =
+        ProductChangeCategory.tryParse(item['change_category'] as String?) ??
         action?.category ??
         ProductChangeCategory.other;
     final isSensitiveMasked = item['is_sensitive_masked'] as bool? ?? false;
@@ -151,7 +152,9 @@ final class ProductChangeHistoryPage {
       valueBefore: item['value_before'] as String?,
       valueAfter: item['value_after'] as String?,
       reason: item['reason'] as String?,
-      priceBandChange: isSensitiveMasked ? null : _priceBandChangeFromJson(item['price_band_change']),
+      priceBandChange: isSensitiveMasked
+          ? null
+          : _priceBandChangeFromJson(item['price_band_change']),
     );
   }
 
@@ -224,4 +227,3 @@ final class ProductChangeHistoryResultDto {
   final List<ProductChangeHistoryEntryDto> items;
   final int totalCount;
 }
-

@@ -738,12 +738,13 @@ set search_path = catalog, iam, pg_temp
 as $$
 declare
   v_was_required boolean;
+  v_field_type text;
   v_missing_count int := 0;
 begin
   perform catalog._assert_custom_fields_permission(p_tenant_id);
 
-  select f.is_required
-  into v_was_required
+  select f.is_required, f.field_type
+  into v_was_required, v_field_type
   from catalog.custom_fields f
   where f.id = p_field_id
     and f.tenant_id = p_tenant_id;
@@ -755,8 +756,8 @@ begin
   update catalog.custom_fields f
   set
     is_required = coalesce(p_is_required, false),
-    is_searchable = coalesce(p_is_searchable, false),
-    is_filterable = coalesce(p_is_filterable, false),
+    is_searchable = coalesce(p_is_searchable, false) and v_field_type in ('text', 'singleSelect'),
+    is_filterable = coalesce(p_is_filterable, false) and v_field_type in ('singleSelect', 'boolean'),
     display_on_list = coalesce(p_display_on_list, false),
     updated_at = now()
   where f.id = p_field_id;

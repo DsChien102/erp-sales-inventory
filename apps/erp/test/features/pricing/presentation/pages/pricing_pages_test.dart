@@ -61,8 +61,7 @@ void main() {
         findsWidgets,
       );
       expect(find.byType(VSearchBar), findsOneWidget);
-      expect(find.byType(PriceRuleCard), findsWidgets);
-      expect(find.byType(VCard), findsWidgets);
+      expect(find.byKey(const ValueKey('price_rule_row_fake-rule-1')), findsOneWidget);
       expect(find.text('Khách hàng mẫu'), findsWidgets);
       expect(find.text('90.000đ'), findsWidgets);
     });
@@ -98,7 +97,7 @@ void main() {
         );
         expect(find.text('Thử lại'), findsOneWidget);
         expect(find.byType(VSearchBar), findsNothing);
-        expect(find.byType(VFloatingActionButton), findsNothing);
+        expect(find.byKey(const Key('btn_create_price_rule')), findsNothing);
 
         final emptyState = tester.widget<VEmptyState>(find.byType(VEmptyState));
         final emptyMedia = tester.widget<VEmptyMedia>(find.byType(VEmptyMedia));
@@ -157,9 +156,11 @@ void main() {
       await tester.pumpWidget(createTestWidget(const PricingListPage()));
       await tester.pumpAndSettle();
 
+      // T4-F1: PricingListPage dùng đầu trang riêng (Narrow / Wide) thay VPageScaffold.
       expect(
-        find.byWidgetPredicate(
-          (w) => w is VPageScaffold && w.title == 'Giá riêng',
+        find.descendant(
+          of: find.byKey(const Key('wgt_e02_u01_fr01_01')),
+          matching: find.text('Giá riêng'),
         ),
         findsOneWidget,
       );

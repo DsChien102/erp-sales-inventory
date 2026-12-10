@@ -104,6 +104,7 @@ final class CreateGuidedProductInput {
     this.customFieldValues = const [],
     this.trackingMode = ProductTrackingMode.none,
     this.expiryRequired = false,
+    this.idempotencyKey,
   });
 
   final String productName;
@@ -123,5 +124,6 @@ final class CreateGuidedProductInput {
   final List<ProductCustomFieldValueInput> customFieldValues;
   final ProductTrackingMode trackingMode;
   final bool expiryRequired;
+  final String? idempotencyKey;
 }
 

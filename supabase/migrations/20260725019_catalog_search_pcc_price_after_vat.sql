@@ -342,6 +342,7 @@ begin
 
   select jsonb_build_object(
     'product_id', p.id,
+    'version', p.version,
     'name', p.name,
     'trade_name', p.trade_name,
     'tracking_mode', p.tracking_mode,

@@ -6,9 +6,7 @@ enum ProductSoftDeleteStatus {
   checkingEligibility,
   eligibilityChecked,
   deleting,
-  restoring,
   success,
-  restored,
   error,
 }
 

@@ -37,22 +37,23 @@ const sub = (state) => (state === 'not-activated' ? 'Kho chính · Chưa có bi�
 /** Tab của trang Kho web: id khu → nhãn tab (khu 1 chức năng mang tên chức năng). */
 const TAB_LABEL = { inventory: 'Tồn kho', movement: 'Nhận hàng', control: 'Kiểm kê', valuation: 'Giá trị kho', history: 'Báo cáo', setup: 'Chính sách tồn' };
 /** Số việc chờ trên tab (thay tab Tổng quan, bỏ 2026-12-02): Tồn kho = sản phẩm cần chú ý, Kiểm kê = phiên dở, Giá trị kho = việc giá vốn / NCC. */
-function tabCount(id, isOwner) {
+function tabCount(id, isOwner, over = {}) {
+  if (over[id] != null) return over[id]; // số theo ca đang vẽ (rà luồng 2026-12-06: tab Giá trị kho = số việc trên dải "Cần bạn xử lý")
   if (id === 'inventory') return hubProblems()?.count || 0;
   if (id === 'control') return HUB.openStocktakes;
   // Web tab Giá trị kho (chốt Live 2026-12-02 lần 2): số = việc ở dải "Cần bạn xử lý"; "Kỳ chưa chốt" gộp vào việc công bố khi lần tính kỳ đó đã sẵn sàng.
   if (id === 'valuation') return tasks(isOwner).filter((t) => t.area === 'valuation' && t.act !== 'Chốt kỳ').length;
   return 0;
 }
-function tabs(activeId, isOwner, counts) {
+function tabs(activeId, isOwner, counts, over = {}) {
   const items = areasFor(isOwner).map((a) => ({ ...a, title: TAB_LABEL[a.id], icon: a.entries.length === 1 ? a.entries[0].icon : a.icon }));
   return `<nav class="t7k-tabs" aria-label="Kho">${items.map((x) => {
-    const n = counts ? tabCount(x.id, isOwner) : 0;
+    const n = counts ? tabCount(x.id, isOwner, over) : 0;
     return `<a class="t7k-tab${x.id === activeId ? ' is-on' : ''}"${x.id === activeId ? ' aria-current="page"' : ''}>${icon(x.icon)}<span>${esc(x.title)}</span>${n ? `<em>${n}</em>` : ''}</a>`;
   }).join('')}</nav>`;
 }
 /** Khung chung trang Kho web: đầu trang + nút + thanh tab, rồi nội dung tab. Dùng lại ở stock-web.js (tab Tồn kho). */
-export const kho = (state, activeId, isOwner, body) => `<div class="t7hw-page"><div class="t7k">${head(sub(state))}${tabs(activeId, isOwner, state === 'loaded' || state === 'staff')}<div class="t7k-body">${body}</div></div></div>`;
+export const kho = (state, activeId, isOwner, body, over = {}) => `<div class="t7hw-page"><div class="t7k">${head(sub(state))}${tabs(activeId, isOwner, state === 'loaded', over)}<div class="t7k-body">${body}</div></div></div>`;
 /** Nhóm nút viên lọc cấp 2 trong thẻ (chốt PA1): items = [[nhãn, số | null, đang chọn]]. Dùng ở Tồn kho, Chính sách tồn. */
 export const seg = (items) => `<div class="t7k-seg" role="tablist">${items.map(([l, n, on]) => `<a class="t7k-pill${on ? ' is-on' : ''}" role="tab" aria-selected="${!!on}">${esc(l)}${n != null ? `<em>${n}</em>` : ''}</a>`).join('')}</div>`;
 

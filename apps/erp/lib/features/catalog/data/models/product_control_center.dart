@@ -67,6 +67,7 @@ final class ProductProfileSummaryDto {
     this.trackingMode = ProductTrackingMode.none,
     this.expiryRequired = false,
     this.hasInventoryMovements = false,
+    this.version,
   });
 
   final String productId;
@@ -82,6 +83,9 @@ final class ProductProfileSummaryDto {
   final ProductTrackingMode trackingMode;
   final bool expiryRequired;
   final bool hasInventoryMovements;
+
+  /// Phiên bản sản phẩm, gửi kèm khi ngừng KD / kinh doanh lại / xoá.
+  final int? version;
 
   bool get isSoftDeleted => businessStatus.isSoftDeleted;
 }
@@ -249,9 +253,9 @@ final class CustomFieldGroupCardDto {
     final fieldsRaw = row['fields'];
     final fields = fieldsRaw is List
         ? fieldsRaw
-            .whereType<Map>()
-            .map((item) => CustomFieldCardFieldDto.fromJson(Map<String, dynamic>.from(item)))
-            .toList(growable: false)
+              .whereType<Map>()
+              .map((item) => CustomFieldCardFieldDto.fromJson(Map<String, dynamic>.from(item)))
+              .toList(growable: false)
         : const <CustomFieldCardFieldDto>[];
 
     return CustomFieldGroupCardDto(
@@ -327,8 +331,10 @@ final class ProductControlCenterReadModel {
     this.trackingMode = ProductTrackingMode.none,
     this.expiryRequired = false,
     this.hasInventoryMovements = false,
+    this.version,
   });
 
+  final int? version;
   final String productId;
   final String name;
   final String? tradeName;
@@ -428,7 +434,8 @@ final class ProductControlCenterReadModel {
       facts: facts,
       stockQuantity: _toInt(json['stock_qty']),
       stockVersion: _toInt(json['stock_version']),
-      basePriceAmount: _toDouble(json['base_price_after_vat']) ?? _toDouble(json['base_price_amount']),
+      basePriceAmount:
+          _toDouble(json['base_price_after_vat']) ?? _toDouble(json['base_price_amount']),
       basePriceCurrency: json['base_price_currency'] as String? ?? 'VND',
       listBeforeVat: _toInt(json['list_price_before_vat']) ?? _toInt(json['list_price']),
       floorBeforeVat: _toInt(json['floor_price_before_vat']) ?? _toInt(json['floor_price']),
@@ -447,6 +454,7 @@ final class ProductControlCenterReadModel {
       trackingMode: trackingMode,
       expiryRequired: expiryRequired,
       hasInventoryMovements: hasInventoryMovements,
+      version: _toInt(json['version']),
     );
   }
 
@@ -462,4 +470,3 @@ final class ProductControlCenterReadModel {
     return int.tryParse(value.toString());
   }
 }
-

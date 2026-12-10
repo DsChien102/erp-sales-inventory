@@ -66,17 +66,17 @@ Có 3 bản `ds.js` (Theme 1, 3, 2). Gom về `shared/` để làm sau. Đến l
 
 **Danh sách (SP-01)**
 
-1. Cột tồn trên thẻ là **số trơn, không có đơn vị** ("24"), vì `ProductListItemAssembler` gán `stockLabel = stockQuantity.toString()`. Hết hàng thì hiện "Hết" chữ vàng. "Chưa TL tồn" không bao giờ hiện, vì `stock_qty` là `coalesce(available, 0)`, không bao giờ null.
+1. Cột tồn trên thẻ là **số trơn, không có đơn vị** ("24"), vì `ProductListItemAssembler` gán `stockLabel = stockQuantity.toString()`. Hết hàng thì hiện "Hết" chữ vàng. "Chưa TL tồn" không bao giờ hiện, vì `stock_qty` là `coalesce(available, 0)`, không bao giờ null. — **đã sửa T2-F1**.
 2. Thẻ không cho biết sản phẩm **đang ngừng kinh doanh** hay **sẵn sàng bán / thiếu dữ liệu**. Chỉ sản phẩm đã xoá có nhãn ("Đã xóa", xám nhỏ).
-3. Chip "Còn hàng" / "Hết hàng" lọc **cục bộ** trên các dòng đã tải (trang đầu 20 dòng), không gọi máy chủ. "Hết hàng" gồm cả sản phẩm ngừng kinh doanh.
-4. Số trên chip không đều. "Tất cả / Sẵn sàng bán / Thiếu dữ liệu / Ngừng KD" có số. "Còn hàng / Hết hàng" chỉ có số khi danh sách không lọc đã tải hết. "Đã xóa" chỉ có số khi đang ở chip đó. Số chỉ cập nhật khi tải danh sách không lọc.
-5. Nút ⋮ trên app bar bấm không làm gì (`onPressed: () {}`).
-6. **Lỗi tải chỉ là một dòng chữ đỏ** "Lỗi: Đã xảy ra lỗi. Vui lòng thử lại." (chữ "lỗi" lặp lại). Không icon, không nút thử lại. Kéo để tải lại cũng không được, vì `RefreshIndicator` chỉ bọc danh sách có dữ liệu.
+3. Chip "Còn hàng" / "Hết hàng" lọc **cục bộ** trên các dòng đã tải (trang đầu 20 dòng), không gọi máy chủ. "Hết hàng" gồm cả sản phẩm ngừng kinh doanh. — **đã sửa T2-F1**.
+4. Số trên chip không đều. "Tất cả / Sẵn sàng bán / Thiếu dữ liệu / Ngừng KD" có số. "Còn hàng / Hết hàng" chỉ có số khi danh sách không lọc đã tải hết. "Đã xóa" chỉ có số khi đang ở chip đó. Số chỉ cập nhật khi tải danh sách không lọc. — **đã sửa T2-F1**.
+5. Nút ⋮ trên app bar bấm không làm gì (`onPressed: () {}`). — **đã sửa T2-F1**.
+6. **Lỗi tải chỉ là một dòng chữ đỏ** "Lỗi: Đã xảy ra lỗi. Vui lòng thử lại." (chữ "lỗi" lặp lại). Không icon, không nút thử lại. Kéo để tải lại cũng không được, vì `RefreshIndicator` chỉ bọc danh sách có dữ liệu. — **đã sửa T2-F1**.
 7. Không có màn "không có quyền xem". Không có quyền thì ra dòng đỏ "Lỗi: Bạn không có quyền thực hiện thao tác này.", còn ô tìm, chip và nút + vẫn hiện. Nút + không kiểm quyền tạo.
 8. Câu khi rỗng không xét từ khoá. Tìm không ra ở chip "Tất cả" → "Không tìm thấy sản phẩm" + "Hãy thử … hoặc tạo sản phẩm mới.", nhưng không có nút (không "Xóa từ khóa", không "Tạo sản phẩm"). Tìm không ra ở chip khác → "Không có sản phẩm "Thiếu dữ liệu"" (ngoặc kép lồng). "Không có sản phẩm đã xóa." có dấu chấm cuối, các câu rỗng khác không có.
 9. Chưa có sản phẩm nào: nút "+ Tạo sản phẩm" giữa màn và nút + nổi cùng hiện, hai lối cho cùng một việc.
 10. Không có hàng đầu danh sách (số kết quả, sắp xếp) như KH & NCC. Khi tìm, app bar vẫn ghi tổng toàn bộ.
-11. Thiếu giá hiện "_" (gạch dưới), thiếu ĐVT hiện "–" (gạch ngang). ĐVT viết thường ("hộp", đơn vị lưu chữ thường). Giá là giá sau VAT nhưng không ghi.
+11. Thiếu giá hiện "_" (gạch dưới), thiếu ĐVT hiện "–" (gạch ngang). ĐVT viết thường ("hộp", đơn vị lưu chữ thường). Giá là giá sau VAT nhưng không ghi. — **đã sửa T2-F1**.
 12. Ô trường bổ sung dùng chữ 11 px, ngoài thang chữ DS.
 13. Khung tải tô nền surfaceAlt trên thẻ trắng, rất nhạt.
 14. Nút lọc có số khi đang lọc, nhưng không thấy đang lọc theo gì. Không có lối xoá lọc nhanh.
@@ -118,41 +118,41 @@ Có 3 bản `ds.js` (Theme 1, 3, 2). Gom về `shared/` để làm sau. Đến l
 
 **PCC (SP-04)**
 
-39. **Không chỗ nào trên PCC cho biết sản phẩm đang ngừng kinh doanh.** Nhãn app bar chỉ có 3 giá trị "Sẵn sàng bán" / "Thiếu dữ liệu" / "Đã xóa". Chữ phụ của khối "Nâng cao" vẫn ghi "Ngừng kinh doanh · Xoá sản phẩm" dù bên trong là "Kinh doanh lại".
+39. **Không chỗ nào trên PCC cho biết sản phẩm đang ngừng kinh doanh.** Nhãn app bar chỉ có 3 giá trị "Sẵn sàng bán" / "Thiếu dữ liệu" / "Đã xóa". Chữ phụ của khối "Nâng cao" vẫn ghi "Ngừng kinh doanh · Xoá sản phẩm" dù bên trong là "Kinh doanh lại". **Đã sửa T2-F2.**
 40. **Nhãn và banner nói ngược nhau.** Sản phẩm chưa có ảnh: nhãn "Sẵn sàng bán" nhưng ngay dưới có banner "Cần bổ sung (1)", vì blocker ảnh không chặn bán nhưng vẫn được đếm.
-41. **Lúc đang tải, nhãn là "Thiếu dữ liệu" đỏ** (kể cả sản phẩm sẵn sàng), vì `controlCenter` còn null. Lỗi tải cũng giữ nhãn đó. Mở bằng link thì tiêu đề trống.
-42. Lỗi tải chỉ là một dòng chữ xám giữa màn, không icon, không nút thử lại.
-43. 10 thẻ mục cùng một khuôn và cùng màu, không chia nhóm (định danh / vận hành / giá / thông tin bổ sung / ghi chú). Mỗi thẻ có nút chữ "Sửa" (dù mở màn xem, như "Xem tồn kho", "Xem"). Phụ "Khung giá" dài 2–3 dòng.
-44. Thẻ tóm tắt lặp lại tồn và giá của các thẻ dưới. Tên sản phẩm in thường (không đậm), lặp lại tiêu đề app bar. Hai cách ghi tồn: "Tồn (lọ): 0 (Hết hàng)" ở tóm tắt, "0 lọ" ở thẻ Tồn kho. Chưa có đơn vị → "Tồn (cơ sở): 0".
+41. **Lúc đang tải, nhãn là "Thiếu dữ liệu" đỏ** (kể cả sản phẩm sẵn sàng), vì `controlCenter` còn null. Lỗi tải cũng giữ nhãn đó. Mở bằng link thì tiêu đề trống. **Đã sửa T2-F2.**
+42. Lỗi tải chỉ là một dòng chữ xám giữa màn, không icon, không nút thử lại. **Đã sửa T2-F2.**
+43. 10 thẻ mục cùng một khuôn và cùng màu, không chia nhóm (định danh / vận hành / giá / thông tin bổ sung / ghi chú). Mỗi thẻ có nút chữ "Sửa" (dù mở màn xem, như "Xem tồn kho", "Xem"). Phụ "Khung giá" dài 2–3 dòng. **Đã sửa T2-F2.**
+44. Thẻ tóm tắt lặp lại tồn và giá của các thẻ dưới. Tên sản phẩm in thường (không đậm), lặp lại tiêu đề app bar. Hai cách ghi tồn: "Tồn (lọ): 0 (Hết hàng)" ở tóm tắt, "0 lọ" ở thẻ Tồn kho. Chưa có đơn vị → "Tồn (cơ sở): 0". **Đã sửa T2-F2.**
 45. Thẻ nhóm thông tin bổ sung thiếu trường bắt buộc: nền icon đỏ nhạt, nhưng câu "Thiếu thông tin bắt buộc" lại là chữ xám 12.
 46. Banner "Cần bổ sung" (bo 12, đệm 16, icon 24), khối đỏ "Nâng cao" và các hộp vàng trong sheet (bo 8, đệm 12) là ba khuôn tự vẽ khác nhau, không phải VBanner.
-47. **Sản phẩm đã xoá vẫn sửa được một phần.** Nút "Sửa" của 6 thẻ đầu mờ, nhưng thẻ nhóm thông tin bổ sung, Ghi chú, Lịch sử vẫn bấm được.
+47. **Sản phẩm đã xoá vẫn sửa được một phần.** Nút "Sửa" của 6 thẻ đầu mờ, nhưng thẻ nhóm thông tin bổ sung, Ghi chú, Lịch sử vẫn bấm được. **Đã sửa T2-F2.**
 48. "Kinh doanh lại" trong khối Nâng cao và nút xác nhận của nó đều tô đỏ như thao tác nguy hiểm.
-49. Web: PCC trong cột phải không có nút ← (đúng), nhưng iPhone dùng ← arrowBack trong khi các màn con dùng ‹.
+49. Web: PCC trong cột phải không có nút ← (đúng), nhưng iPhone dùng ← arrowBack trong khi các màn con dùng ‹. **T2-F2:** PCC dựng lại theo bản iPhone đã chốt (vẫn ←).
 50. iPhone: tiêu đề dài chạm sát nhãn trạng thái bên phải.
 
 **Sheet / toast (SP-04)**
 
-51. Ba kiểu hộp cảnh báo trong sheet: "Cần xác nhận" và "Lưu ý" có icon + gạch đầu dòng; "Readiness hiện tại" không icon, không gạch đầu dòng. Câu khôi phục có chữ tiếng Anh "readiness".
-52. Sheet đệm 20 (sheet đợt 1 đệm 16). Web: hộp thoại có nút Đóng × cạnh nút "Huỷ".
-53. Sheet xoá lúc kiểm tra chỉ có vòng Material + "Đang kiểm tra điều kiện..." dồn trái. Khi đang xoá: "Đang xóa...".
+51. Ba kiểu hộp cảnh báo trong sheet: "Cần xác nhận" và "Lưu ý" có icon + gạch đầu dòng; "Readiness hiện tại" không icon, không gạch đầu dòng. Câu khôi phục có chữ tiếng Anh "readiness". **T2-F2:** bỏ sheet khôi phục (hộp "Readiness hiện tại" không còn).
+52. Sheet đệm 20 (sheet đợt 1 đệm 16). Web: hộp thoại có nút Đóng × cạnh nút "Huỷ". **T2-F2:** bỏ sheet khôi phục; web là hộp thoại vòng đời mới.
+53. Sheet xoá lúc kiểm tra chỉ có vòng Material + "Đang kiểm tra điều kiện..." dồn trái. Khi đang xoá: "Đang xóa...". **Đã sửa T2-F2.**
 54. Khôi phục lỗi: câu lỗi đỏ trong sheet và toast đỏ hiện cùng lúc.
 55. Lẫn "Xoá" / "Xóa": tiêu đề sheet và nút ghi "Xoá sản phẩm", toast ghi "Sản phẩm đã được xóa thành công.", nhãn ghi "Đã xóa", lịch sử ghi "Xóa mềm sản phẩm". Toast tạo dùng dấu chấm than ("đã được khởi tạo!").
 56. Toast đổi trạng thái dùng một câu chung "Đã cập nhật trạng thái kinh doanh của sản phẩm." cho cả ngừng và kinh doanh lại.
 
 **Checklist (SP-21)**
 
-57. Ba tên cho cùng một việc: tiêu đề "Sẵn sàng vận hành", nhãn PCC "Thiếu dữ liệu", banner "Cần bổ sung". Nút ‹ (PCC dùng ←).
-58. Chỉ liệt kê mục còn thiếu; không thấy mục đã xong hay tồn kho (dù `readinessView.checklist` có sẵn). Ô bo 8 (thẻ PCC bo 12).
+57. Ba tên cho cùng một việc: tiêu đề "Sẵn sàng vận hành", nhãn PCC "Thiếu dữ liệu", banner "Cần bổ sung". Nút ‹ (PCC dùng ←). **Đã sửa T2-F2.**
+58. Chỉ liệt kê mục còn thiếu; không thấy mục đã xong hay tồn kho (dù `readinessView.checklist` có sẵn). Ô bo 8 (thẻ PCC bo 12). **T2-F2:** thêm phần "Nên bổ sung", dòng theo bản đã chốt; vẫn chỉ liệt kê mục còn thiếu.
 59. Chưa có đơn vị mà bấm "Thiết lập giá" / "Thiết lập giá cơ sở" → toast vàng "Vui lòng thiết lập đơn vị cơ sở trước." thay vì dẫn sang màn đơn vị.
 60. Câu "Thiếu giá" (blocker) khác "Thiếu Giá cơ sở định giá" (thẻ PCC) cho cùng một việc; "Giá cơ sở" lúc viết hoa chữ G giữa câu.
 
 **Lịch sử thay đổi (SP-22)**
 
-61. **"bởi 3f9a2c1b"**: người làm là 8 ký tự đầu mã người dùng (máy chủ trả `left(actor_id::text, 8)`), giống Theme 3.
-62. Đổi trạng thái hiện mã thô **"active — inactive"**. Trường ẩn hiện "*** — ***". Một số dòng chỉ có tiêu đề + "bởi …", không có chi tiết.
-63. Hai kiểu thẻ: khung giá dùng hàng nhãn 92 + "A → B" canh phải; thẻ khác dùng "A — B" (gạch dài) một dòng.
-64. Ngày "2026-11-20 15:42" (dạng ISO); không nhóm theo ngày. Lỗi / rỗng dùng icon 48 tự xếp, không dùng VEmptyState.
+61. **"bởi 3f9a2c1b"**: người làm là 8 ký tự đầu mã người dùng (máy chủ trả `left(actor_id::text, 8)`), giống Theme 3. **Đã sửa T2-F2.**
+62. Đổi trạng thái hiện mã thô **"active — inactive"**. Trường ẩn hiện "*** — ***". Một số dòng chỉ có tiêu đề + "bởi …", không có chi tiết. **Đã sửa T2-F2.**
+63. Hai kiểu thẻ: khung giá dùng hàng nhãn 92 + "A → B" canh phải; thẻ khác dùng "A — B" (gạch dài) một dòng. **T2-F2:** hai bố cục mới (dòng thời gian / bảng) theo bản đã chốt.
+64. Ngày "2026-11-20 15:42" (dạng ISO); không nhóm theo ngày. Lỗi / rỗng dùng icon 48 tự xếp, không dùng VEmptyState. **T2-F2:** iPhone nhóm theo ngày; bảng web giữ ngày giờ ISO theo bản đã chốt.
 
 ## Hiện trạng Flutter (để rà) — đợt 3
 
@@ -184,9 +184,9 @@ Có 3 bản `ds.js` (Theme 1, 3, 2). Gom về `shared/` để làm sau. Đến l
 
 **Đơn vị (SP-09)**
 
-76. **Thao tác đơn vị quy đổi chỉ mở bằng nhấn giữ** ("giữ để mở" chữ mờ 12). Web không có cách bấm tương đương.
+76. **Thao tác đơn vị quy đổi chỉ mở bằng nhấn giữ** ("giữ để mở" chữ mờ 12). Web không có cách bấm tương đương. — **đã sửa T2-F4** (nút ⋮ mở menu ở cả web và iPhone).
 77. Tên đơn vị lặp hai lần trong thẻ (tên đậm + dòng phụ cùng tên).
-78. Mọi thay đổi lưu ngay khi bấm "Lưu" / "Thêm" trong thẻ; nút "Lưu thay đổi" ở chân chỉ đóng màn. Lúc nhập ĐVT cơ sở có hai nút lưu cho một việc.
+78. Mọi thay đổi lưu ngay khi bấm "Lưu" / "Thêm" trong thẻ; nút "Lưu thay đổi" ở chân chỉ đóng màn. Lúc nhập ĐVT cơ sở có hai nút lưu cho một việc. — **đã sửa T2-F4** ("Lưu thay đổi" ở chân lưu biểu mẫu đang mở rồi đóng).
 79. "Chưa thiết lập (không bắt buộc)." trong khi PCC coi thiếu ĐVT cơ sở là chặn bán.
 80. Nhãn CHỮ HOA ("ĐƠN VỊ CƠ SỞ", "ĐƠN VỊ QUY ĐỔI (3)") — không màn nào khác dùng. Nhãn ô là bodySmall xám (không VFieldLabel). Nút "+ Thêm…" viền tự vẽ (không VButton).
 81. Màu nút không nhất quán: "Tắt" đỏ, "Bật" **cũng đỏ**, "Tắt đơn vị" trong sheet không xoá được lại **xanh**. Trạng thái tắt gọi "Đã tắt" ở đây, "Đơn vị ngừng hoạt động" / "Không hoạt động" ở Khung giá.
@@ -197,9 +197,9 @@ Có 3 bản `ds.js` (Theme 1, 3, 2). Gom về `shared/` để làm sau. Đến l
 
 **Khung giá (SP-12, SP-13)**
 
-83. "Sửa" / "Thiết lập" là chữ xanh (InkWell), không phải nút, không có vùng chạm 44. Màn chỉ xem mà khi chưa có ĐVT vẫn có chân "Huỷ | Lưu thay đổi" (luôn mờ). Lỗi tải: một dòng chữ đen.
-84. SP-13 cùng tiêu đề "Khung giá bán" với SP-12, không nói đang sửa đơn vị nào (chỉ "1 hộp" nhỏ).
-85. Ô "Theo khung giá cửa hàng": hai hàng "Giá niêm yết 28%" / "Giá sàn 14%" rồi lặp lại nhãn "Giá niêm yết 102.400 đ" / "Giá sàn 91.200 đ". Chữ trong các ô dùng `Text()` không màu.
+83. "Sửa" / "Thiết lập" là chữ xanh (InkWell), không phải nút, không có vùng chạm 44. Màn chỉ xem mà khi chưa có ĐVT vẫn có chân "Huỷ | Lưu thay đổi" (luôn mờ). Lỗi tải: một dòng chữ đen. — **lỗi tải có "Thử lại" — T2-F4**; "Sửa" / "Thiết lập" là nút.
+84. SP-13 cùng tiêu đề "Khung giá bán" với SP-12, không nói đang sửa đơn vị nào (chỉ "1 hộp" nhỏ). — **đã sửa T2-F4** (web: phụ đề "<sản phẩm> · <đơn vị>").
+85. Ô "Theo khung giá cửa hàng": hai hàng "Giá niêm yết 28%" / "Giá sàn 14%" rồi lặp lại nhãn "Giá niêm yết 102.400 đ" / "Giá sàn 91.200 đ". Chữ trong các ô dùng `Text()` không màu. — **web giữ như prototype** (T2-F4).
 86. Ô % rộng cố định 120. Hộp ghi chú bo 4 (hộp khác bo 8 / 12). Bo ô 8 (thẻ PCC 12).
 87. Sheet ghi đè **không có tiêu đề sheet**: tiêu đề tự vẽ trong nội dung; web là hộp thoại không tiêu đề + nút Đóng góc. "Hủy" (sheet) / "Huỷ" (chân).
 
@@ -207,34 +207,34 @@ Có 3 bản `ds.js` (Theme 1, 3, 2). Gom về `shared/` để làm sau. Đến l
 
 **Chung**
 
-88. Cả khu Cài đặt là route gốc ngoài khung: web mất thanh bên dù mở từ mục "Thêm" của thanh bên.
+88. Cả khu Cài đặt là route gốc ngoài khung: web mất thanh bên dù mở từ mục "Thêm" của thanh bên. — **đã sửa T2-F6**.
 89. Nút quay lại lẫn lộn: ‹ (SP-14, 15, 16 chi tiết, 18, 19, 20) và ← arrowBack (tạo / sửa nhóm, tạo / sửa trường).
-90. Tiêu đề trùng hoặc lệch tên: SP-14 "Sản phẩm" trùng danh sách sản phẩm; SP-18 "Giá sàn & Giá niêm yết" nhưng thẻ trong ghi "Khung giá cửa hàng"; SP-19 "Chỉnh sửa khung giá" (SP-13 "Khung giá bán"); SP-20 "Lịch sử thay đổi" trùng SP-22.
-91. Chữ tiếng Anh: "Text", "Single select" (thẻ trường), "readiness", "blocker readiness", "field". Kiểu dữ liệu có hai bộ tên: thẻ trường "Text / Single select / Ngày tháng", ô chọn "Văn bản / Tùy chọn / Ngày".
-92. Ba kiểu nhãn trạng thái cho "Đang dùng / Tạm tắt": VBadge cỡ thường (SP-15), pill tự vẽ (SP-16 chi tiết), pill nhỏ hơn (thẻ trường).
+90. Tiêu đề trùng hoặc lệch tên: SP-14 "Sản phẩm" trùng danh sách sản phẩm; SP-18 "Giá sàn & Giá niêm yết" nhưng thẻ trong ghi "Khung giá cửa hàng"; SP-19 "Chỉnh sửa khung giá" (SP-13 "Khung giá bán"); SP-20 "Lịch sử thay đổi" trùng SP-22. — **đã sửa T2-F6**.
+91. Chữ tiếng Anh: "Text", "Single select" (thẻ trường), "readiness", "blocker readiness", "field". Kiểu dữ liệu có hai bộ tên: thẻ trường "Text / Single select / Ngày tháng", ô chọn "Văn bản / Tùy chọn / Ngày". — **đã sửa T2-F6**.
+92. Ba kiểu nhãn trạng thái cho "Đang dùng / Tạm tắt": VBadge cỡ thường (SP-15), pill tự vẽ (SP-16 chi tiết), pill nhỏ hơn (thẻ trường). — **đã sửa T2-F6** (web giữ VBadge / pill như prototype).
 93. Dấu ngăn "•" ở Cài đặt, "·" ở PCC.
 94. Ba kiểu nhãn nhóm CHỮ HOA ("TRƯỜNG THÔNG TIN", "THUỘC TÍNH", "CẤU HÌNH HIỆN TẠI", "XEM TRƯỚC VỚI VÍ DỤ") với cỡ / độ đậm khác nhau.
 95. Bốn sheet xác nhận không tiêu đề sheet, tiêu đề tự vẽ trong nội dung (tạm tắt nhóm / trường, áp dụng khung giá; như ghi đè ở đợt 3); web là hộp thoại không tiêu đề + nút Đóng góc. Sheet "Thoát mà không lưu?" lại có tiêu đề sheet.
-96. Lỗi tải hầu hết chỉ có toast (SP-15, 16) hoặc một dòng chữ (SP-20), không nút thử lại.
+96. Lỗi tải hầu hết chỉ có toast (SP-15, 16) hoặc một dòng chữ (SP-20), không nút thử lại. — **đã sửa T2-F6**.
 
 **Nhóm & trường (SP-15…17)**
 
-97. Banner hướng dẫn kéo thả tô vàng như cảnh báo. Tay kéo ⠿ nằm trong thẻ bấm được; web không có cách đổi thứ tự bằng bàn phím.
+97. Banner hướng dẫn kéo thả tô vàng như cảnh báo. Tay kéo ⠿ nằm trong thẻ bấm được; web không có cách đổi thứ tự bằng bàn phím. — **đã sửa T2-F6**.
 98. SP-15: nút + trên app bar (danh sách sản phẩm dùng nút + nổi). Rỗng: "Tạo mẫu mặc định" không nói mẫu gồm gì.
-99. SP-16 chi tiết: nút ⋮ mở **màn sửa nhóm** (không phải menu). "+ Thêm trường" chữ 13 không vùng chạm 44; khi rỗng còn thêm nút "+ Thêm trường thông tin" (hai lối).
+99. SP-16 chi tiết: nút ⋮ mở **màn sửa nhóm** (không phải menu). "+ Thêm trường" chữ 13 không vùng chạm 44; khi rỗng còn thêm nút "+ Thêm trường thông tin" (hai lối). — **đã sửa T2-F6**.
 100. Tạo / sửa nhóm: lưới emoji 8 cột (30 emoji gồm 🐄 🐖 🏭…); web cột 720 → ô ~80 px. "Tên nhóm *": dấu * là chữ trong nhãn, cùng màu đen. "Mô tả (tuỳ chọn)" (chữ "tuỳ"), nơi khác "tùy".
-101. Switch Material tự cấu hình (tắt nền borderStrong) ở Cài đặt; VSwitch (tắt nền borderInput đậm hơn) ở màn sản phẩm — hai kiểu ô gạt.
-102. Tạo / sửa trường: ô "Nhóm" tắt mờ chỉ để xem. "Không đổi được kiểu dữ liệu…" nhưng ô chọn kiểu vẫn trông bấm được. "+ Thêm" tùy chọn là TextButton màu mặc định.
+101. Switch Material tự cấu hình (tắt nền borderStrong) ở Cài đặt; VSwitch (tắt nền borderInput đậm hơn) ở màn sản phẩm — hai kiểu ô gạt. — **đã sửa T2-F6**.
+102. Tạo / sửa trường: ô "Nhóm" tắt mờ chỉ để xem. "Không đổi được kiểu dữ liệu…" nhưng ô chọn kiểu vẫn trông bấm được. "+ Thêm" tùy chọn là TextButton màu mặc định. — **đã sửa T2-F6**.
 103. Bật "Bắt buộc" mở **Dialog** VConfirmDialog (cả iPhone; hai nút cỡ nội dung canh phải) — tạm tắt thì là sheet. Hai khuôn xác nhận trong cùng màn.
 104. "Thoát mà không lưu?" / "Ở lại" | "Thoát" — Theme 3 dùng "Rời khỏi màn hình?" / "Ở lại chỉnh sửa" | "Rời khỏi". Màn nhập thông tin bổ sung của sản phẩm (SP-08) thì không hỏi.
 
 **Khung giá cửa hàng (SP-18…20)**
 
-105. **Giá sàn tô đỏ + icon đi xuống** ("14.0%") dù giá sàn vẫn cao hơn giá cơ sở; giá niêm yết có "+", giá sàn không. Xem trước "Giá sàn (dự kiến)" cũng đỏ.
+105. **Giá sàn tô đỏ + icon đi xuống** ("14.0%") dù giá sàn vẫn cao hơn giá cơ sở; giá niêm yết có "+", giá sàn không. Xem trước "Giá sàn (dự kiến)" cũng đỏ. — **đã sửa T2-F6**.
 106. 4 khung trên SP-18 mỗi khung một kiểu (giới thiệu, cấu hình, lưu ý vàng, lịch sử). Hộp icon "Lịch sử thay đổi" nền xanh nhạt, hộp icon ở SP-14 nền trắng (vô hình trên thẻ trắng).
-107. Lỗi tải SP-18: banner đỏ + toast đỏ cùng lúc, phần dưới vẫn hiện "—" như chưa cấu hình. "Thử lại" là TextButton màu mặc định.
-108. SP-19: ô % là **ô nhiều dòng** (cao 2 dòng) cho một con số; 2 nút ▲ ▼ 36 (dưới 44), bước 0,1. Câu "Tính theo % trên Giá cơ sở" **hiện hai lần**.
+107. Lỗi tải SP-18: banner đỏ + toast đỏ cùng lúc, phần dưới vẫn hiện "—" như chưa cấu hình. "Thử lại" là TextButton màu mặc định. — **đã sửa T2-F6**.
+108. SP-19: ô % là **ô nhiều dòng** (cao 2 dòng) cho một con số; 2 nút ▲ ▼ 36 (dưới 44), bước 0,1. Câu "Tính theo % trên Giá cơ sở" **hiện hai lần**. — **đã sửa T2-F6**.
 109. Nhãn ô SP-19 "Giá niêm yết (tỷ lệ lãi)" / "Giá sàn (tỷ lệ sàn)"; SP-13 "Tỷ lệ giá niêm yết"; màn tạo "Lãi cơ sở" / "Giá sàn" — ba cách gọi một tham số.
 110. Lưu SP-19 → sheet "Áp dụng quy tắc lên sản phẩm đã có giá?" nút "Áp dụng" xanh, dù đổi giá hàng loạt. "Hủy" (sheet) / "Huỷ" (chân).
-111. SP-20: "**Bởi: 3f9a2c1b**" (SP-22 "bởi …" chữ thường); ngày ISO; giá trị trước → sau nằm dòng nhỏ canh phải dưới mỗi hàng. Rỗng "Chưa có lịch sử thay đổi" (SP-22 "… thay đổi nào").
+111. SP-20: "**Bởi: 3f9a2c1b**" (SP-22 "bởi …" chữ thường); ngày ISO; giá trị trước → sau nằm dòng nhỏ canh phải dưới mỗi hàng. Rỗng "Chưa có lịch sử thay đổi" (SP-22 "… thay đổi nào"). — **đã sửa T2-F6**.
 112. SP-14: hai thẻ đều 2 dòng mô tả bị cắt "…" nếu dài; thứ tự giá trước, nhóm trường sau (khác thứ tự trên PCC).

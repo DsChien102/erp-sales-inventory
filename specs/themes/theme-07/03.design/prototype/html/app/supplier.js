@@ -40,7 +40,7 @@ export const SUPPLIERS = { av: 'Công ty TNHH Thú y An Việt', md: 'Đại lý
 /** ProgramRow. receipts: [ngày, sl mua, tiền mua] (phiếu đã tính, loại 3). */
 export const PROGRAMS = [
   { id: 'av-rebate', name: 'Chiết khấu đạt mốc · An Việt 2026', sup: 'av', kind: 'REBATE', status: 'REACHED', start: '01/09/2026', products: ['nob', 'amx'], uom: 'hộp', target: 300, pct: 3, progress: 312,
-    receipts: [['15/09/2026', 150, 150 * 182000], ['12/10/2026', 62, 62 * 95000], ['20/10/2026', 100, 100 * 184000]], locked: true },
+    receipts: [['15/09/2026', 150, 150 * 182000], ['12/10/2026', 62, 62 * 95000], ['20/10/2026', 65, 65 * 184000], ['01/12/2026', 35, 35 * 180000]], locked: true }, // Rà luồng 2026-12-07 (người dùng chốt): tính cả PN-261201-01 (Nobivac 35 hộp)
   { id: 'md-tier', name: 'Giảm theo bậc Amox · Minh Dũng', sup: 'md', kind: 'TIER', status: 'ACTIVE', start: '15/11/2026', products: ['amx'], uom: 'hộp', tiers: [[100, 3], [300, 5]], progress: 0, locked: false, note: 'Áp cho đơn đặt qua Zalo của đại lý.' },
   { id: 'pn-bxgy', name: 'Mua 10 tặng 1 Frontline', sup: 'pn', kind: 'BXGY', status: 'ACTIVE', start: '01/11/2026', products: ['fro'], uom: 'tuýp', buy: 10, free: 1, progress: 0, locked: true },
   { id: 'rcv-rebate', name: 'Tích luỹ Royal Canin Q4', sup: 'rcv', kind: 'REBATE', status: 'ACTIVE', start: '01/10/2026', products: ['rc'], uom: 'gói', target: 200, pct: 2, progress: 140,
@@ -313,9 +313,11 @@ function mobileProgramDetail(state, p) {
 /** state: active-rebate | projected-short | reached | tier | bxgy | recorded | ended | end-error | loading | not-found | error (+ end-sheet ở main.js) */
 export function programDetailPage(state, v) {
   const wide = v.width >= 1024;
-  if (state === 'loading') return page(v, { title: 'Chi tiết chương trình', body: `<div class="t7-pad16">${invLoading(['card', 'row', 'row'])}</div>` });
-  if (state === 'not-found') return page(v, { title: 'Chi tiết chương trình', body: center(invEmpty({ title: 'Không tìm thấy chương trình', desc: '', action: 'Về danh sách', fill: false })) });
-  if (state === 'error') return page(v, { title: 'Chi tiết chương trình', body: center(invEmpty({ title: 'Không tải được chương trình', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
+// Rà luồng 2026-12-06 (mục 17): mọi ca của một màn dùng cùng tiêu đề với ca thường.
+  const T = wide ? 'Chi tiết chương trình' : 'Chương trình NCC'; // web: tên chương trình chưa có khi đang tải / lỗi
+  if (state === 'loading') return page(v, { title: T, body: `<div class="t7-pad16">${invLoading(['card', 'row', 'row'])}</div>` });
+  if (state === 'not-found') return page(v, { title: T, body: center(invEmpty({ title: 'Không tìm thấy chương trình', desc: '', action: 'Về danh sách', fill: false })) });
+  if (state === 'error') return page(v, { title: T, body: center(invEmpty({ title: 'Không tải được chương trình', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
   const p = prog(DETAIL[state] || 'rcv-rebate');
   if (!wide) return mobileProgramDetail(state, p);
   const u = ` ${p.uom}`;
@@ -397,7 +399,6 @@ export function rebateRecordPage(state, v) {
   if (state === 'loading') return page(v, { title, body: `<div class="t7-pad16">${invLoading(['card', 'row', 'card'])}</div>` });
   if (state === 'error') return page(v, { title, body: center(invEmpty({ title: 'Không tải được chương trình', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
   const locked = (t) => page(v, { title, body: `<div class="t7-pad16 t7-stackcol">${invLocked(t, '')}${gap(12)}<div class="t7-start">${button('Về chương trình', { variant: 'secondary' })}</div></div>` });
-  if (state === 'not-owner') return locked('Chỉ chủ cửa hàng ghi nhận được chiết khấu.');
   if (state === 'not-reached') return locked('Chương trình chưa đạt mốc hoặc đã ghi nhận.');
   if (state === 'stale') return page(v, { title, body: scroll(invStale('Chương trình đã được ghi nhận chiết khấu', '', 'Xem chương trình')) });
   if (!wide) return mobileRebateRecord(state);
@@ -463,8 +464,9 @@ export function rebateResultPage(state, v) {
 
 // ---------------------------------------------------------------- P5 So sánh nhà cung cấp (Nobivac DHPPi)
 export const COMPARE = [
-  { id: 'av', last: 184000, on: '20/10', avg: 183100, n: 2, paid: 250, free: 0, program: 'av-rebate' },
-  { id: 'md', last: 188000, on: '28/11', avg: 188000, n: 1, paid: 70, free: 0, other: 'md-tier' },
+  // Rà luồng 2026-12-07 (người dùng chốt): An Việt thêm PN-261201-01 (35 hộp, giá gốc 184.825 đ/hộp, 01/12); Minh Dũng 28/11 là 30 hộp.
+  { id: 'av', last: 184825, on: '01/12', avg: 182916, n: 3, paid: 250, free: 0, program: 'av-rebate' },
+  { id: 'md', last: 188000, on: '28/11', avg: 188000, n: 1, paid: 30, free: 0, other: 'md-tier' },
   { id: 'vm', last: 181500, on: '14/08', avg: 181500, n: 1, paid: 40, free: 2 },
   { id: 'le', name: 'Mua lẻ / khác', last: 195000, on: '05/08', avg: 195000, n: 1, paid: 5, free: 0, system: true },
 ];
@@ -510,8 +512,9 @@ function mobileCompare(p) {
     if (r.program) {
       const x = prog(r.program);
       const pct = Math.round(Math.min(1, x.progress / x.target) * 100);
-      return `<div class="t7scm-off" role="button"><div class="t7scm-offt"><b>${esc(x.name)}</b>${badge(STATUS[x.status][0], { tone: STATUS[x.status][1], small: true })}</div>
-        <div class="t7scm-prog"><i><b style="width:${pct}%"></b></i><small class="t7-mono">${formatProgramQuantity(x.progress)} / ${formatProgramQuantity(x.target)} ${esc(x.uom)}</small></div></div>`;
+      // Rà luồng 2026-12-06: có nút "Xem" như dòng "Đang có chương trình khác" → Chi tiết chương trình (đạt mốc → Ghi nhận chiết khấu).
+      return `<div class="t7scm-off"><div class="t7scm-offt"><b>${esc(x.name)}</b>${badge(STATUS[x.status][0], { tone: STATUS[x.status][1], small: true })}</div>
+        <div class="t7scm-prog"><i><b style="width:${pct}%"></b></i><small class="t7-mono">${formatProgramQuantity(x.progress)} / ${formatProgramQuantity(x.target)} ${esc(x.uom)}</small><button type="button" class="t7-linkbtn">Xem</button></div></div>`;
     }
     if (r.other) return `<div class="t7scm-off t7scm-off--line"><small>Đang có chương trình khác: ${esc(prog(r.other).name)}</small><button type="button" class="t7-linkbtn">Xem</button></div>`;
     return `<div class="t7scm-off t7scm-off--line"><small>Chưa có ưu đãi</small><button type="button" class="t7-linkbtn">${icon('plus')} Thêm ưu đãi</button></div>`;

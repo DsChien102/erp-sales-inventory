@@ -74,8 +74,11 @@
 .t8a-list { display: flex; flex-direction: column; border: 1px solid var(--c45-v2-border-default); border-radius: 10px; }
 .t8a-row { display: flex; align-items: flex-start; gap: 14px; padding: 16px; }
 .t8a-row + .t8a-row { border-top: 1px solid var(--c45-v2-border-default); }
-.t8a-row--sub { padding-left: 32px; background: linear-gradient(var(--c45-v2-border-default), var(--c45-v2-border-default)) 33px 0 / 1px 16px no-repeat; }
 .t8a-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--c45-v2-surface-canvas); color: var(--c45-v2-text-secondary); font-size: 18px; flex: 0 0 auto; }
 .t8a-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .t8a-t b { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c45-v2-text-primary); }
 .t8a-t span { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+
+/* Rà luồng 2026-12-06: phụ đề lỗi kết nối đỏ; ghi chú khoá "Tự động phát hành" khi chưa sẵn sàng. */
+.t8w-danger { color: var(--c45-v2-text-danger) !important; font-weight: 600 !important; }
+.t8a-lock { display: flex; gap: 6px; margin-top: 8px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-warning); }

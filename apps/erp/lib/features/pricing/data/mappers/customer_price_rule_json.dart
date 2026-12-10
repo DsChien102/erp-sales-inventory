@@ -140,6 +140,30 @@ abstract final class CustomerPriceRuleJson {
       throw const FormatException('Malformed pricing search page envelope.');
     }
 
+    final rawQuickCounts = json['quick_counts'];
+    PriceRuleQuickCounts? quickCounts;
+    if (rawQuickCounts != null) {
+      if (rawQuickCounts is! Map) {
+        throw const FormatException('Malformed pricing quick_counts.');
+      }
+      final all = rawQuickCounts['all'];
+      final applying = rawQuickCounts['applying'];
+      final belowFloor = rawQuickCounts['below_floor'];
+      if (all is! int || applying is! int || belowFloor is! int) {
+        throw const FormatException('Malformed pricing quick_counts values.');
+      }
+      quickCounts = PriceRuleQuickCounts(
+        all: all,
+        applying: applying,
+        belowFloor: belowFloor,
+      );
+    }
+
+    final rawOverallCount = json['overall_count'];
+    if (rawOverallCount != null && rawOverallCount is! int) {
+      throw const FormatException('Malformed pricing overall_count.');
+    }
+
     return CustomerPriceRuleSearchResultDto(
       page: CursorPageDto(
         items: items.map(_item).toList(growable: false),
@@ -151,6 +175,8 @@ abstract final class CustomerPriceRuleJson {
         'available_actions',
       ),
       totalCount: totalCount,
+      quickCounts: quickCounts,
+      overallCount: rawOverallCount as int?,
     );
   }
 

@@ -4,7 +4,7 @@
 // dòng đang sửa viền xanh; hàng cuối là ô tìm thêm sản phẩm; khối tổng góc phải (Tiền hàng, Giảm theo bậc, Thành tiền).
 // Phải 360: ngăn sửa dòng đang chọn (= SCR-084): Mã lô / Hạn dùng / SL nhận từng lô, + Thêm lô khác, Đơn giá, SL tặng, ưu đãi NCC, "Xoá dòng" | "Lưu dòng".
 import { button, esc, icon, skeleton } from './ds.js';
-import { DRAFT_LINES, LINE_SETS, SUPPLIERS, invalidReason, purchaseOf } from './receipt.js';
+import { DRAFT_LINES, EDITOR_CASES, LINE_SETS, SUPPLIERS, invalidReason, offerText, purchaseOf } from './receipt.js';
 import { receiptFlowPage } from './receipt-new-web.js';
 
 const g = (n) => Math.round(n).toLocaleString('de-DE');
@@ -12,11 +12,11 @@ const tot = (l) => l.lots.reduce((s, x) => s + x.qty, 0);
 const gross = (l) => (tot(l) - l.free) * l.price;
 const inp = (v, { ph = '', unit = '', bad = false } = {}) => `<span class="t7ln-in${bad ? ' is-bad' : ''}"><input type="text" class="t7-mono" value="${esc(v)}" placeholder="${esc(ph)}">${unit ? `<em>${esc(unit)}</em>` : ''}</span>`;
 const field = (label, control, { req = false, err = '', desc = '' } = {}) => `<div class="t7-field"><span class="t7-label">${esc(label)}${req ? ' *' : ''}</span>${control}${err ? `<small class="t7ln-err">${esc(err)}</small>` : desc ? `<span class="t7-fdesc">${esc(desc)}</span>` : ''}</div>`;
-const offerOf = (l) => [l.tier ? `Giảm ${l.tier}%` : '', l.free ? `tặng ${l.free} ${l.unit}` : ''].filter(Boolean).join(' · ');
+const offerOf = offerText;
 const addRow = (query = '') => `<label class="t7hw-search t7ln-add">${icon('search')}<input type="search" value="${esc(query)}" placeholder="Thêm sản phẩm: tìm tên, mã hoặc quét mã vạch"><kbd>/</kbd></label>`;
 
-function paper(lines, selKey, { query = '', dropdown = '' } = {}) {
-  const s = SUPPLIERS[0];
+function paper(lines, selKey, { query = '', dropdown = '', sup = 'av', doc = 'HĐ 0001523' } = {}) {
+  const s = SUPPLIERS.find((x) => x.id === sup);
   const lotCell = (l) => (!l.lotTracked ? '<span class="t7sw-muted">Không theo lô</span>'
     : l.lots.map((x) => `<span class="t7ln4-lot">${x.code ? `<span class="t7-mono">${esc(x.code)}</span>` : '<em>Thiếu mã lô</em>'} · ${x.exp ? `<span class="t7-mono">${esc(x.exp)}</span>` : l.expiryRequired ? '<em>Thiếu hạn dùng</em>' : '<span class="t7sw-muted">—</span>'} · <span class="t7-mono">${x.qty || '—'}</span></span>`).join(''));
   const rows = lines.map((l) => {
@@ -30,7 +30,7 @@ function paper(lines, selKey, { query = '', dropdown = '' } = {}) {
   const total = lines.reduce((a, l) => a + purchaseOf(l), 0);
   const empty = lines.length ? '' : '<tr class="t7ln4-none"><td colspan="5">Chưa có mặt hàng nào. Tìm sản phẩm ở dưới để thêm.</td></tr>';
   return `<section class="t7ln4-paper">
-    <header class="t7ln4-top"><div><b>${esc(s.name)}</b><small class="t7-mono">${esc(s.code)}</small></div><dl><dt>Số chứng từ</dt><dd class="t7-mono">HĐ 0001523</dd><dt>Ngày nhập</dt><dd class="t7-mono">01/12/2026</dd><dt>Kho</dt><dd>Kho chính</dd></dl></header>
+    <header class="t7ln4-top"><div><b>${esc(s.name)}</b><small class="t7-mono">${esc(s.code)}</small></div><dl><dt>Số chứng từ</dt><dd class="t7-mono">${esc(doc)}</dd><dt>Ngày nhập</dt><dd class="t7-mono">01/12/2026</dd><dt>Kho</dt><dd>Kho chính</dd></dl></header>
     <table class="t7ln4-t"><thead><tr><th>Hàng hoá</th><th>Lô · Hạn dùng · SL</th><th class="is-num">SL</th><th class="is-num">Đơn giá</th><th class="is-num">Thành tiền</th></tr></thead>
     <tbody>${rows}${empty}<tr class="t7ln4-addrow"><td colspan="5">${addRow(query)}${dropdown}</td></tr></tbody></table>
     <div class="t7ln4-tot"><div><span>Tiền hàng</span><b class="t7-mono">${g(goods)} đ</b></div>${goods !== total ? `<div><span>Giảm theo bậc</span><b class="t7-mono">−${g(goods - total)} đ</b></div>` : ''}<div class="is-total"><span>Thành tiền</span><b class="t7-mono">${g(total)} đ</b></div></div></section>`;
@@ -63,7 +63,7 @@ const footOf = (lines) => {
 };
 const wrap = (inner, lines) => ({ page: receiptFlowPage(1, `<div class="t7ln4">${inner}</div>`, footOf(lines)).replace('t7rn-wrap--center', 't7rn-wrap--wide'), overlay: '' });
 
-/** SCR-009 web. state: several | from-product | first | done | empty */
+/** SCR-009 web. state: several | first | done | empty (from-product bỏ khi rà luồng 2026-12-06 — không có lối vào) */
 export function webReceiptLinesPage(state) {
   const lines = LINE_SETS[state] || LINE_SETS.several;
   const sel = lines.find((l) => invalidReason(l)) || null;
@@ -72,9 +72,11 @@ export function webReceiptLinesPage(state) {
 /** SCR-084 web = ngăn sửa bên phải. state: lots | untracked | offer-loading | free-error | incomplete */
 export function webReceiptEditor(state) {
   if (state === 'incomplete') return webReceiptLinesPage('first');
-  const lines = LINE_SETS.done;
-  const l = { lots: lines[0], untracked: lines[1], 'offer-loading': lines[0], 'free-error': lines[1] }[state];
-  return wrap(`${paper(lines, l.key)}${drawer(l, { hintsLoading: state === 'offer-loading', freeError: state === 'free-error' })}`, lines);
+  // Rà luồng 2026-12-06: phiếu An Việt chỉ có chiết khấu đạt mốc → ca giảm bậc / tặng vẽ trên phiếu một dòng của NCC khác (EDITOR_CASES).
+  const { sup, line: l } = EDITOR_CASES[state];
+  const lines = sup === 'av' ? LINE_SETS.done : [l];
+  const doc = { pn: 'PG-1127', md: 'HĐ 0000871' }[sup] || 'HĐ 0001523';
+  return wrap(`${paper(lines, l.key, { sup, doc })}${drawer(l, { hintsLoading: state === 'offer-loading', freeError: state === 'free-error' })}`, lines);
 }
 /** Web không có sheet: chọn sản phẩm = danh sách thả xuống dưới ô tìm cuối phiếu; chọn đơn vị = ô trong ngăn sửa. state: product | unit */
 export function webReceiptPicker(state) {

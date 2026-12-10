@@ -1,247 +1,284 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/catalog/presentation.dart';
-import '../../../../../core/di/injection.dart';
-import '../../../data/custom_field_repository.dart';
-import '../../../data/models.dart';
 
-class CustomFieldGroupsPage extends StatefulWidget {
+import '../../../../../core/config/wide_layout.dart';
+import '../../../data/models.dart';
+import '../../../logic/custom_field_config_cubit.dart';
+import '../../../logic/custom_field_config_state.dart';
+import '../../../logic/product_settings_view.dart';
+import '../../widgets/settings/custom_field_groups_web_body.dart';
+import '../../widgets/settings/settings_widgets.dart';
+
+/// SP-15 Nhóm & trường thông tin (Q5, Q8, Q9, Q10).
+class CustomFieldGroupsPage extends StatelessWidget {
   const CustomFieldGroupsPage({super.key});
 
   @override
-  State<CustomFieldGroupsPage> createState() => _CustomFieldGroupsPageState();
-}
-
-class _CustomFieldGroupsPageState extends State<CustomFieldGroupsPage> {
-  late final CustomFieldConfigCubit _cubit;
-
-  @override
-  void initState() {
-    super.initState();
-    _cubit = CustomFieldConfigCubit(
-      customFieldRepository: getIt<CustomFieldRepository>(),
-    )..loadGroups();
-  }
-
-  @override
-  void dispose() {
-    _cubit.close();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    if (isWideLayout(context)) {
+      return const CustomFieldGroupsWebBody();
+    }
+
     final colors = context.vColors;
+    return VPageScaffold(
+      title: 'Nhóm & trường thông tin',
+      actions: [
+        IconButton(
+          key: const Key('btn_add_group'),
+          tooltip: 'Thêm nhóm',
+          icon: VIcon(icon: VIcons.add, color: colors.primary),
+          onPressed: () => context.push('/more/product-settings/custom-fields/upsert-group'),
+        ),
+      ],
+      body: BlocBuilder<CustomFieldConfigCubit, CustomFieldConfigState>(
+        builder: (context, state) {
+          if (!state.loaded && state.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (!state.loaded && state.loadError != null) {
+            return SettingsStateBody.error(
+              message: state.loadError!,
+              canRetry: state.loadErrorRetryable,
+              onRetry: () => context.read<CustomFieldConfigCubit>().loadGroups(),
+            );
+          }
+          if (state.groups.isEmpty) {
+            return SettingsStateBody.empty(
+              icon: VIcons.inbox,
+              message: 'Chưa có nhóm thông tin nào',
+              action: VButton(
+                key: const Key('btn_init_template'),
+                label: 'Tạo mẫu mặc định',
+                isLoading: state.isSaving,
+                onPressed: () => context.read<CustomFieldConfigCubit>().initializeTemplate(),
+              ),
+            );
+          }
 
-    return BlocProvider.value(
-      value: _cubit,
-      child: VPageScaffold(
-        title: 'Nhóm & trường thông tin',
-        actions: [
-          IconButton(
-            icon: VIcon(icon: VIcons.add, color: colors.primary),
-            onPressed: () async {
-              await context.push(
-                '/more/product-settings/custom-fields/upsert-group',
-                extra: _cubit,
-              );
-              _cubit.loadGroups();
-            },
-          ),
-        ],
-        body: BlocConsumer<CustomFieldConfigCubit, CustomFieldConfigState>(
-          listener: (context, state) {
-            if (state.error != null) {
-              VToast.show(
-                context,
-                title: 'Lỗi',
-                message: state.error!,
-                type: VToastType.danger,
-              );
-            }
-          },
-          builder: (context, state) {
-            if (state.isLoading && state.groups.isEmpty) {
-              return const Center(child: CircularProgressIndicator());
-            }
+          final ordered = orderedForDisplay(
+            state.groups,
+            isActive: (g) => g.status == CustomFieldConfigStatus.active,
+            sortOrder: (g) => g.sortOrder,
+          );
+          final active = ordered
+              .where((g) => g.status == CustomFieldConfigStatus.active)
+              .toList(growable: false);
+          final inactive = ordered
+              .where((g) => g.status != CustomFieldConfigStatus.active)
+              .toList(growable: false);
 
-            if (state.groups.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    VIcon(icon: VIcons.inbox, size: 64, color: colors.textMuted),
-                    const SizedBox(height: VSpacing.space4),
-                    VText(
-                      'Chưa có nhóm thông tin nào',
-                      variant: VTextVariant.bodyDefault,
-                      color: colors.textSecondary,
-                    ),
-                    const SizedBox(height: VSpacing.space4),
-                    VButton(
-                      label: 'Tạo mẫu mặc định',
-                      onPressed: () => _cubit.initializeTemplate(),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            final groups = List<CustomFieldGroupConfigDto>.from(state.groups);
-            // Sort inactive groups to the bottom, keeping their relative order otherwise.
-            groups.sort((a, b) {
-              final aActive = a.status.name == 'active' ? 1 : 0;
-              final bActive = b.status.name == 'active' ? 1 : 0;
-              if (aActive != bActive) {
-                return bActive.compareTo(aActive);
-              }
-              return a.sortOrder.compareTo(b.sortOrder);
-            });
-
-            return CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: VSpacing.screenMobile,
-                    vertical: VSpacing.space3,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: Container(
-                      padding: const EdgeInsets.all(VSpacing.space3),
-                      decoration: BoxDecoration(
-                        color: colors.warningBg,
-                        borderRadius: BorderRadius.circular(VRadius.r8),
-                        border: Border.all(color: colors.warning.withValues(alpha: 0.3)),
+          return CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    if (active.isNotEmpty) ...[
+                      SliverToBoxAdapter(
+                        child: _sectionHeader(
+                          'Đang dùng (${active.length})',
+                          colors,
+                        ),
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          VIcon(icon: VIcons.info, color: colors.warning, size: 20),
-                          const SizedBox(width: VSpacing.space2),
-                          Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                text:
-                                    'Thứ tự nhóm và trường sẽ hiển thị tương ứng trong màn hình sản phẩm. Kéo ',
-                                children: [
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: VIcon(
-                                      icon: VIcons.gripVertical,
-                                      size: 16,
-                                      color: colors.textMuted,
-                                    ),
-                                  ),
-                                  const TextSpan(text: ' để sắp xếp.'),
-                                ],
+                      // Q9: SliverReorderableList để kéo tự cuộn danh sách dài.
+                      DecoratedSliver(
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          border: Border.all(color: colors.borderDefault),
+                          borderRadius: BorderRadius.circular(VRadius.card),
+                        ),
+                        sliver: SliverPadding(
+                          padding: const EdgeInsets.all(1),
+                          sliver: SliverReorderableList(
+                            itemCount: active.length,
+                            proxyDecorator: settingsDragProxyDecorator,
+                            onReorderItem: (oldIndex, newIndex) {
+                              if (newIndex == oldIndex) return;
+                              final reordered = List<CustomFieldGroupConfigDto>.from(active);
+                              final moved = reordered.removeAt(oldIndex);
+                              reordered.insert(newIndex, moved);
+                              context.read<CustomFieldConfigCubit>().reorderGroups(
+                                reordered.map((g) => g.groupId).toList(),
+                              );
+                            },
+                            itemBuilder: (context, index) {
+                              final group = active[index];
+                              return _MobileGroupRow(
+                                key: Key('group_row_${group.groupId}'),
+                                group: group,
+                                index: index,
+                                isActive: true,
+                                showTopBorder: index > 0,
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 8, 4, 20),
+                          child: Text.rich(
+                            TextSpan(
+                              style: VTypography.caption.copyWith(
+                                height: 17 / 12,
+                                color: colors.textMuted,
                               ),
-                              style: VTypography.bodySmall.copyWith(color: colors.warning),
+                              children: [
+                                const TextSpan(
+                                  text: 'Thứ tự ở đây là thứ tự hiện trong hồ sơ sản phẩm. Giữ ',
+                                ),
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: VIcon(
+                                    icon: VIcons.gripVertical,
+                                    size: 14,
+                                    color: colors.textMuted,
+                                  ),
+                                ),
+                                const TextSpan(text: ' và kéo để sắp xếp.'),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
+                    ],
+                    if (inactive.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _sectionHeader(
+                              'Tạm tắt (${inactive.length})',
+                              colors,
+                            ),
+                            Container(
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                color: VColors.neutral50,
+                                border: Border.all(color: colors.borderDefault),
+                                borderRadius: BorderRadius.circular(VRadius.card),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (var i = 0; i < inactive.length; i++)
+                                    _MobileGroupRow(
+                                      key: Key(
+                                        'group_row_${inactive[i].groupId}',
+                                      ),
+                                      group: inactive[i],
+                                      index: i,
+                                      isActive: false,
+                                      showTopBorder: i > 0,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-                SliverReorderableList(
-                  itemCount: groups.length,
-                  onReorderItem: (oldIndex, newIndex) {
-                    if (newIndex == oldIndex) return;
-
-                    final reordered = List<CustomFieldGroupConfigDto>.from(groups);
-                    final item = reordered.removeAt(oldIndex);
-                    reordered.insert(newIndex, item);
-                    _cubit.reorderGroups(
-                      reordered.map((group) => group.groupId).toList(),
-                    );
-                  },
-                  itemBuilder: (context, index) {
-                    final group = groups[index];
-                    return _buildGroupCard(context, group, index);
-                  },
-                ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildGroupCard(BuildContext context, CustomFieldGroupConfigDto group, int index) {
-    final colors = context.vColors;
-
-    return Container(
-      key: ValueKey(group.groupId),
-      margin: const EdgeInsets.only(
-        left: VSpacing.screenMobile,
-        right: VSpacing.screenMobile,
-        bottom: VSpacing.space3,
+  Widget _sectionHeader(String title, VColorScheme colors) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      child: Text(
+        title,
+        style: VTypography.bodySmall.copyWith(
+          fontWeight: FontWeight.w700,
+          color: colors.textSecondary,
+        ),
       ),
-      child: VCard(
-        onTap: () async {
-          await context.push(
-            '/more/product-settings/custom-fields/${group.groupId}',
-            extra: _cubit,
-          );
-          _cubit.loadGroups();
-        },
-        padding: const EdgeInsets.all(VSpacing.space4),
-        child: Row(
-          children: [
-            ReorderableDragStartListener(
-              index: index,
-              child: Padding(
-                padding: const EdgeInsets.only(right: VSpacing.space3),
-                child: VIcon(
-                  icon: VIcons.gripVertical,
-                  color: colors.textMuted,
+    );
+  }
+}
+
+class _MobileGroupRow extends StatelessWidget {
+  const _MobileGroupRow({
+    super.key,
+    required this.group,
+    required this.index,
+    required this.isActive,
+    required this.showTopBorder,
+  });
+
+  final CustomFieldGroupConfigDto group;
+  final int index;
+  final bool isActive;
+  final bool showTopBorder;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.vColors;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => context.push(
+          '/more/product-settings/custom-fields/${group.groupId}',
+        ),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 64),
+          decoration: BoxDecoration(
+            border: showTopBorder ? Border(top: BorderSide(color: colors.borderDefault)) : null,
+          ),
+          padding: EdgeInsets.fromLTRB(isActive ? 14 : 16, 10, 8, 10),
+          child: Row(
+            children: [
+              if (isActive) ...[
+                ReorderableDragStartListener(
+                  index: index,
+                  child: VIcon(
+                    icon: VIcons.gripVertical,
+                    size: 18,
+                    color: colors.textMuted,
+                  ),
                 ),
-              ),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: VText(
-                          group.name,
-                          variant: VTextVariant.headingH4,
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Opacity(
+                      opacity: isActive ? 1.0 : 0.6,
+                      child: Text(
+                        group.name,
+                        style: TextStyle(
+                          fontSize: 15, // t2.css:1410
+                          fontWeight: FontWeight.w600,
                           color: colors.textPrimary,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: VSpacing.space2),
-                      VBadge(
-                        label: group.status.name == 'active' ? 'Đang dùng' : 'Tạm tắt',
-                        tone: group.status.name == 'active'
-                            ? VComponentTone.success
-                            : VComponentTone.neutral,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      groupCountText(group, sep: ' · '),
+                      style: VTypography.caption.copyWith(
+                        height: 17 / 12,
+                        color: colors.textSecondary,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: VSpacing.space1),
-                  VText(
-                    '${group.fieldCount} trường • ${group.requiredFieldCount} bắt buộc',
-                    variant: VTextVariant.bodySmall,
-                    color: colors.textSecondary,
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: VSpacing.space3),
-            VIcon(
-              icon: VIcons.chevronRight,
-              color: colors.textMuted,
-            ),
-          ],
+              VIcon(
+                icon: VIcons.chevronRight,
+                size: 18,
+                color: colors.textMuted,
+              ),
+            ],
+          ),
         ),
       ),
     );

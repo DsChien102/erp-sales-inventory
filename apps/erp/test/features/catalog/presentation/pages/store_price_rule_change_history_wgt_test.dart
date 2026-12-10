@@ -40,6 +40,6 @@ void main() {
     expect(find.text('Lịch sử thay đổi'), findsOneWidget);
     expect(find.text('Bởi: fake-user'), findsWidgets);
     expect(find.text('Hiện tại'), findsOneWidget);
-    expect(find.text('+15.0%'), findsOneWidget);
+    expect(find.textContaining('+15.0%'), findsOneWidget);
   });
 }

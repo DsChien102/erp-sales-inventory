@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 
+import 'catalog_confirm_sheet.dart';
+
 class ProductConversionUnitDeactivateConfirmDialog extends StatelessWidget {
   const ProductConversionUnitDeactivateConfirmDialog({
     super.key,
@@ -16,8 +18,8 @@ class ProductConversionUnitDeactivateConfirmDialog extends StatelessWidget {
     required String unitName,
     required VoidCallback onConfirm,
   }) {
-    return showVAdaptiveSheet(
-      context: context,
+    return showCatalogConfirmSheet(
+      context,
       title: 'Tắt đơn vị này?',
       child: ProductConversionUnitDeactivateConfirmDialog(
         unitName: unitName,

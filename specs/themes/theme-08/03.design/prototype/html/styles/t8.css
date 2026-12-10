@@ -402,3 +402,22 @@
 .t8au .t8au-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
 .t8au .t8au-head b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c45-v2-text-primary); }
 .t8au .t8au-txt p { margin: 4px 0 0; font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+
+/* ---- Rà luồng 2026-12-06 (người dùng chốt) ---- */
+/* Phụ đề mục tổng quan iPhone: vàng = mục đang thiếu / chờ, đỏ = lỗi kết nối. */
+.t8ovm .t8ovm-txt > span.t8ovm-sub--warn { color: var(--c45-v2-text-warning); font-weight: 600; }
+.t8ovm .t8ovm-txt > span.t8ovm-sub--danger { color: var(--c45-v2-text-danger); font-weight: 600; }
+/* Toast có nút hành động ("Tải lại"). */
+.t8-toast__action { flex: 0 0 auto; height: 36px; padding: 0 8px; border: 0; background: transparent; font: inherit; font-size: var(--sh-fs-md); font-weight: 700; color: var(--c45-v2-surface-brand); cursor: pointer; }
+/* Menu chọn mẫu iPhone: ký hiệu + loại hóa đơn, dòng đang chọn chữ xanh + ✓. */
+.t8-menu__item--2 { height: auto; min-height: 52px; padding: 6px 8px; justify-content: space-between; gap: 8px; }
+.t8-menu__item--2 > span { display: flex; flex-direction: column; min-width: 0; }
+.t8-menu__item--2 b { font-weight: 600; }
+.t8-menu__item--2 small { font-size: var(--sh-fs-xs); line-height: 18px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t8-menu__item--2.is-on, .t8-menu__item--2.is-on b { color: var(--c45-v2-action-primary-default); }
+.t8-menu__item--2 > .t8-ic, .t8-menu__item--2 > svg { flex: 0 0 auto; font-size: 18px; color: var(--c45-v2-action-primary-default); }
+/* Sheet "Bỏ thay đổi?": vòng vàng. */
+.t8ds .t8ds-c__ic--warn { background: var(--c45-v2-surface-warning); color: var(--c45-v2-text-warning); }
+/* HD-05 khoá bật mới khi chưa sẵn sàng: ghi chú vàng dưới mô tả. */
+.t8au .t8au-lock { display: flex; gap: 6px; margin: 8px 0 0; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; color: var(--c45-v2-text-warning); }
+.t8au .t8au-lock a, .t8a-lock a { color: var(--c45-v2-action-primary-default); font-weight: 700; white-space: nowrap; }

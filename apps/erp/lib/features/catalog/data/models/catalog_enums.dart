@@ -283,8 +283,7 @@ enum ProductChangeHistoryAction {
       'update_product_images' ||
       'product_images_updated' ||
       'updated_images' => ProductChangeHistoryAction.imagesUpdated,
-      'add_product_unit' ||
-      'add_product_conversion_unit' => ProductChangeHistoryAction.unitAdded,
+      'add_product_unit' || 'add_product_conversion_unit' => ProductChangeHistoryAction.unitAdded,
       'deactivate_product_unit' ||
       'deactivate_product_conversion_unit' => ProductChangeHistoryAction.unitDeactivated,
       'reactivate_product_unit' ||
@@ -389,4 +388,3 @@ enum ReadinessItemKind {
   recommended,
   external,
 }
-

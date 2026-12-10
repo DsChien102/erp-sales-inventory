@@ -5,12 +5,12 @@
 // Chân kết quả: In phiếu | Xem tồn kho · Nhận tiếp. Đạt mốc: dải vàng "Chương trình đạt mốc" + "Xem chương trình" (🆕 Flutter chưa có lối).
 // Mở từ bảng phiếu (SCR-011): cùng hộp, không toast, chân In phiếu | Đóng.
 import { button, esc, icon, skeleton } from './ds.js';
-import { LINE_SETS, RECEIPTS, SUPPLIERS, costBreakdown } from './receipt.js';
+import { DETAIL_COST, DETAIL_LINES, LINE_SETS, RECEIPTS, SUPPLIERS, costBreakdown, offerText } from './receipt.js';
 import { webReceiptListPage } from './receipt-web.js';
 
 const g = (n) => Math.round(n).toLocaleString('de-DE');
 const tot = (l) => l.lots.reduce((s, x) => s + x.qty, 0);
-const offerOf = (l) => [l.tier ? `Giảm ${l.tier}%` : '', l.free ? `tặng ${l.free} ${l.unit}` : ''].filter(Boolean).join(' · ');
+const offerOf = offerText;
 const lotsOf = (l) => (l.lotTracked
   ? l.lots.map((z) => `<span class="t7rv-lot"><span class="t7-mono">${esc(z.code)}</span> · HSD <span class="t7-mono">${esc(z.exp)}</span> · <span class="t7-mono">${z.qty}</span> ${esc(l.unit)}</span>`).join('')
   : '<span class="t7rv-lot">Không theo lô</span>');
@@ -22,16 +22,19 @@ const s = SUPPLIERS[0];
 const dialog = (no, head, body, foot, cls = '') => `<div class="sh-scrim sh-scrim--dialog"><section class="t7sd-dialog t7rd${cls}" role="dialog" aria-modal="true" aria-label="Phiếu nhận ${esc(no)}">
   <header class="t7sd-dialog__h">${head}<button type="button" class="t7-icon-btn" aria-label="Đóng">${icon('close')}</button></header>
   <div class="t7sd-dialog__b">${body}</div><footer class="t7sd-dialog__f">${foot}</footer></section></div>`;
-const title = (no) => `<div class="t7sd-title"><h2>Phiếu nhận <span class="t7-mono">${esc(no)}</span></h2><small>${esc(s.name)} · <span class="t7-mono">HĐ 0001523</span> · 01/12/2026</small></div>`;
+// PN-261201-02 = phiếu vừa ghi (LINE_SETS.done, HĐ 0001523); PN-261201-01 = phiếu sáng 01/12 mở từ bảng (DETAIL_LINES, HĐ 0001498, 9.845.000 đ) — rà luồng 2026-12-06.
+const SLIP = { 'PN-261201-02': { lines, F, D, doc: 'HĐ 0001523' }, 'PN-261201-01': { lines: DETAIL_LINES, F: DETAIL_COST.freight, D: DETAIL_COST.discount, doc: 'HĐ 0001498' } };
+const title = (no) => `<div class="t7sd-title"><h2>Phiếu nhận <span class="t7-mono">${esc(no)}</span></h2><small>${esc(s.name)} · <span class="t7-mono">${SLIP[no].doc}</span> · 01/12/2026</small></div>`;
 
 /** Tờ phiếu chỉ đọc. */
 function paper(no, by) {
+  const { lines, F, D, doc } = SLIP[no];
   const b = costBreakdown(lines, F, D);
   const rows = b.rows.map((r) => `<tr><td><b>${esc(r.l.name)}</b><small>${esc(r.l.code)}${offerOf(r.l) ? ` · <span class="t7ln-offer">${esc(offerOf(r.l))}</span>` : ''}</small>${lotsOf(r.l)}</td>
     <td class="is-num t7-mono">${tot(r.l)} ${esc(r.l.unit)}${r.l.free ? `<small>gồm ${r.l.free} tặng</small>` : ''}</td><td class="is-num t7-mono">${g(r.purchase)}</td>
     <td class="is-num t7-mono">+${g(r.freight)}</td><td class="is-num t7-mono t7rv-minus">−${g(r.discount)}</td><td class="is-num t7-mono"><b>${g(r.landed)}</b></td><td class="is-num t7-mono">${g(r.unit)}<small>/ ${esc(r.l.unit)}</small></td></tr>`).join('');
   return `<section class="t7ln4-paper t7rd-paper">
-    <header class="t7ln4-top"><div><b>${esc(s.name)}</b><small class="t7-mono">${esc(s.code)}</small></div><dl><dt>Số phiếu</dt><dd class="t7-mono">${esc(no)}</dd><dt>Số chứng từ</dt><dd class="t7-mono">HĐ 0001523</dd><dt>Ngày nhập</dt><dd class="t7-mono">01/12/2026</dd><dt>Kho</dt><dd>Kho chính</dd><dt>Người nhận</dt><dd>${esc(by)}</dd></dl></header>
+    <header class="t7ln4-top"><div><b>${esc(s.name)}</b><small class="t7-mono">${esc(s.code)}</small></div><dl><dt>Số phiếu</dt><dd class="t7-mono">${esc(no)}</dd><dt>Số chứng từ</dt><dd class="t7-mono">${doc}</dd><dt>Ngày nhập</dt><dd class="t7-mono">01/12/2026</dd><dt>Kho</dt><dd>Kho chính</dd><dt>Người nhận</dt><dd>${esc(by)}</dd></dl></header>
     <table class="t7ln4-t t7rv-t"><thead><tr><th>Hàng hoá · Lô</th><th class="is-num">SL nhận</th><th class="is-num">Giá mua</th><th class="is-num">Chi phí</th><th class="is-num">Chiết khấu</th><th class="is-num">Giá gốc</th><th class="is-num">Đơn giá gốc</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="t7ln4-tot t7rd-tot"><div><span>Giá mua</span><b class="t7-mono">${g(b.purchaseTotal)} đ</b></div><div><span>Chi phí thu mua</span><b class="t7-mono">+${g(F)} đ</b></div><div><span>Chiết khấu thương mại</span><b class="t7-mono">−${g(D)} đ</b></div><div class="is-total"><span>Tổng giá gốc</span><b class="t7-mono">${g(b.landedTotal)} đ</b></div></div></section>`;
 }
@@ -55,7 +58,7 @@ export function webReceiptDetail(state) {
   const page = webReceiptListPage('loaded');
   const close = `${button('In phiếu', { variant: 'tertiary', disabled: state !== 'loaded' })}<span class="t7-grow"></span>${button('Đóng', { variant: 'secondary' })}`;
   if (state === 'loaded') return { page, overlay: dialog(r.no, title(r.no), paper(r.no, r.by), close) };
-  const head = '<div class="t7sd-title"><h2>Phiếu nhận hàng</h2></div>';
+  const head = `<div class="t7sd-title"><h2>Phiếu nhận <span class="t7-mono">${esc(r.no)}</span></h2></div>`; // cùng tiêu đề ca Phiếu (rà luồng 2026-12-06)
   const center = (ic, tone, t, d, act = '') => `<div class="t7sd-center"><span class="t7hw-ic${tone ? ` t7hw-ic--${tone}` : ''}">${icon(ic)}</span><b>${esc(t)}</b><p>${esc(d)}</p>${act}</div>`;
   const body = {
     loading: `${skeleton(120, { radius: 12 })}${skeleton(220, { radius: 12 })}`,

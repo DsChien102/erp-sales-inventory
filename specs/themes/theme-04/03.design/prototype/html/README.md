@@ -58,26 +58,26 @@ Có 4 bản `ds.js` (Theme 1, 3, 2, 4). Việc gom về `shared/` để sau.
 
 **Chung**
 
-1. Route nằm ngoài khung nên không có thanh bên (web) hay thanh dưới (iPhone). Danh sách không có nút ←, vì vào từ menu Thêm. Web chỉ có một cột 720, không có bố cục danh sách – chi tiết 2 cột (TH-04 5.7 yêu cầu bố cục web thiết kế riêng).
+1. Route nằm ngoài khung nên không có thanh bên (web) hay thanh dưới (iPhone). Danh sách không có nút ←, vì vào từ menu Thêm. Web chỉ có một cột 720, không có bố cục danh sách – chi tiết 2 cột (TH-04 5.7 yêu cầu bố cục web thiết kế riêng). *(đã sửa T4-F1: web trong StoreShell đủ ngang không bó 1120, bảng 6 cột, route lồng dưới `/pricing`; iPhone và web < 1024 có "‹ Khác")*
 2. Mọi sheet dùng `showVBottomSheet`, không dùng `showVAdaptiveSheet`. Vì vậy web cũng là sheet đáy rộng 640, không thành hộp thoại như Theme 2 / 3.
 3. Sheet có 3 kiểu đầu: tiêu đề + gạch ("Bộ lọc giá riêng", "Rời khỏi màn hình?"); hàng tiêu đề tự vẽ + nút × nhỏ 20, vùng chạm 28 ("Tự động ghi đè giá trùng?", "Lưu thay đổi?"); không có tiêu đề ("Sắp xếp", "Đến ngày").
 4. Tiền hiển thị "105.000đ" (không dấu cách), Theme 2 ghi "125.000 đ". Ô nhập giá lại dùng dấu phẩy "105,000".
 
 **Danh sách (PR-01)**
 
-5. Thẻ không có SĐT khách (TH-04 PR01-E05 có). Tên khách và tên sản phẩm cùng cỡ, cùng độ đậm w600, khó phân biệt.
-6. "Đã tắt" và "Hết hiệu lực" cùng màu xám, vì `cancelled` và `draft` đều ra tone neutral.
+5. Thẻ không có SĐT khách (TH-04 PR01-E05 có). Tên khách và tên sản phẩm cùng cỡ, cùng độ đậm w600, khó phân biệt. *(đã sửa T4-F1: tách phân cấp chữ tên khách w600 14 vs sản phẩm w500 13 textSecondary ở cả hai khổ)*
+6. "Đã tắt" và "Hết hiệu lực" cùng màu xám, vì `cancelled` và `draft` đều ra tone neutral. *(đã sửa T4-F1: dòng iPhone Đã tắt / Hết hiệu lực mờ 60% avatar + tên + giá; giữ neutral theo prototype)*
 7. Hàng "Sắp xếp: … ›" dùng mũi tên sang phải, nhưng bấm vào lại mở sheet.
-8. Số trên app bar đổi theo tìm / lọc ("2 giá riêng") nhưng vẫn ghi như tổng. Không có dòng "n kết quả".
-9. Mỗi lần gõ, đổi chip hay đổi sắp xếp, cả danh sách bị thay bằng 6 thẻ khung.
-10. **Tìm / lọc không ra vẫn hiện "Chưa có giá riêng nào" + nút "Thêm giá riêng"**. Thiếu trạng thái L-04 "không kết quả" và lối "Xóa từ khoá".
-11. Khi chưa có giá riêng: nút "Thêm giá riêng" giữa màn và nút + nổi cùng hiện.
-12. Lỗi tải lần đầu thay cả thân, kể cả ô tìm và chip. Nhánh "Không thể tải dữ liệu" trong `_PriceRuleListBody` không bao giờ chạy tới.
-13. Lỗi khi tải trang sau: không toast, không nút thử lại, vạch khung cuối danh sách đứng mãi.
-14. Không có quyền xem: ô tìm, chip, "Sắp xếp" vẫn hiện trên hộp khoá.
-15. Tải hết danh sách thì không có dòng "Đã ở cuối danh sách".
-16. Nút lọc có số khi đang lọc, nhưng không thấy đang lọc theo gì, không có lối xoá lọc nhanh.
-17. Web: nút + bị đẩy vào trong 280 px (gutter tính theo cửa sổ 1280), nên nằm sát mép phải cột 720.
+8. Số trên app bar đổi theo tìm / lọc ("2 giá riêng") nhưng vẫn ghi như tổng. Không có dòng "n kết quả". *(đã sửa T4-F1: dòng đầu dùng `overall_count` tổng cửa hàng; dòng meta / chân bảng hiện "Hiển thị n / total")*
+9. Mỗi lần gõ, đổi chip hay đổi sắp xếp, cả danh sách bị thay bằng 6 thẻ khung. *(đã sửa T4-F1 một phần: khung xương hàng phẳng 7 dòng iPhone / 8 dòng web; bỏ kết quả cũ về muộn bằng `_requestSeq`)*
+10. **Tìm / lọc không ra vẫn hiện "Chưa có giá riêng nào" + nút "Thêm giá riêng"**. Thiếu trạng thái L-04 "không kết quả" và lối "Xóa từ khoá". *(đã sửa T4-F1: trạng thái L-04 riêng kèm "Xóa từ khóa" / "Xóa lọc")*
+11. Khi chưa có giá riêng: nút "Thêm giá riêng" giữa màn và nút + nổi cùng hiện. *(đã sửa T4-F1: ẩn FAB / nút đầu trang khi rỗng không lọc)*
+12. Lỗi tải lần đầu thay cả thân, kể cả ô tìm và chip. Nhánh "Không thể tải dữ liệu" trong `_PriceRuleListBody` không bao giờ chạy tới. *(đã sửa T4-F1: gỡ nhánh chết; lỗi tải đầu thay thân nhất quán hai khổ)*
+13. Lỗi khi tải trang sau: không toast, không nút thử lại, vạch khung cuối danh sách đứng mãi. *(đã sửa T4-F1: dòng "Không tải thêm được." + "Thử lại", cuộn không lặp gọi)*
+14. Không có quyền xem: ô tìm, chip, "Sắp xếp" vẫn hiện trên hộp khoá. *(đã sửa T4-F1: ẩn số chip / FAB / "Sắp xếp"; iPhone vẫn hiện ô tìm như prototype)*
+15. Tải hết danh sách thì không có dòng "Đã ở cuối danh sách". *(đã sửa T4-F1: iPhone hiện "Đã ở cuối danh sách")*
+16. Nút lọc có số khi đang lọc, nhưng không thấy đang lọc theo gì, không có lối xoá lọc nhanh. *(đã sửa T4-F1: iPhone có thanh "Đang lọc: …" + "Xóa lọc")*
+17. Web: nút + bị đẩy vào trong 280 px (gutter tính theo cửa sổ 1280), nên nằm sát mép phải cột 720. *(đã sửa T4-F1: web dùng nút "Thêm giá riêng" cao 40 ở đầu trang, không FAB)*
 
 **Lọc / sắp xếp (PR-02)**
 

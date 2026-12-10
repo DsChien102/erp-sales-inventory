@@ -1,15 +1,15 @@
 // SCR-010 Rà soát nhận hàng — bản web (≥ 1024), chốt Impeccable Live 2026-12-02 (PA1 "Tờ phiếu đầy đủ"). iPhone giữ receipt.js.
 // Bước 3 của trang toàn màn lập phiếu (receiptFlowPage). Tờ phiếu như bước 2 (đầu phiếu NCC + mã | Số chứng từ, Ngày nhập, Kho),
-// dòng "3 mặt hàng · 4 lô" + "Sửa hàng thực nhận" (về bước 2); bảng Hàng hoá · Lô (mã · HSD · SL từng lô) · SL nhận · Giá mua (đã giảm bậc)
+// dòng "3 mặt hàng · 3 lô" (hàng không theo lô không tính lô) + "Sửa hàng thực nhận" (về bước 2); bảng Hàng hoá · Lô (mã · HSD · SL từng lô) · SL nhận · Giá mua (đã giảm bậc)
 // · Chi phí · Chiết khấu · Giá gốc · Đơn giá gốc; cuối tờ: ghi chú cách phân bổ | khối tổng có ô Chi phí thu mua, Chiết khấu thương mại, Tổng giá gốc.
 // Web không có sheet chi tiết dòng: lô, giảm bậc, tặng đã nằm trên bảng. Chân: câu tác động · Quay lại · Ghi nhận.
 import { banner, button, esc, icon } from './ds.js';
-import { LINE_SETS, SUPPLIERS, costBreakdown } from './receipt.js';
+import { LINE_SETS, SUPPLIERS, costBreakdown, offerText } from './receipt.js';
 import { receiptFlowPage } from './receipt-new-web.js';
 
 const g = (n) => Math.round(n).toLocaleString('de-DE');
 const tot = (l) => l.lots.reduce((s, x) => s + x.qty, 0);
-const offerOf = (l) => [l.tier ? `Giảm ${l.tier}%` : '', l.free ? `tặng ${l.free} ${l.unit}` : ''].filter(Boolean).join(' · ');
+const offerOf = offerText;
 const money = (v, bad = false) => `<span class="t7ln-in t7rv-money${bad ? ' is-bad' : ''}"><input type="text" class="t7-mono" value="${g(v)}"><em>đ</em></span>`;
 const lotsOf = (l) => (l.lotTracked
   ? l.lots.map((x) => `<span class="t7rv-lot"><span class="t7-mono">${esc(x.code)}</span> · HSD <span class="t7-mono">${esc(x.exp)}</span> · <span class="t7-mono">${x.qty}</span> ${esc(l.unit)}</span>`).join('')
@@ -24,7 +24,7 @@ export function webReceiptReviewPage(state) {
   const s = SUPPLIERS[0];
   const lotCount = lines.reduce((a, l) => a + (l.lotTracked ? l.lots.length : 0), 0);
   const banners = [
-    state === 'attention' ? banner('info', 'Ưu đãi đã cập nhật', 'Ưu đãi cho Nobivac DHPPi đã thay đổi thành "Giảm theo bậc · An Việt Q4/2026".') : '',
+    state === 'attention' ? banner('info', 'Ưu đãi đã cập nhật', 'Nobivac DHPPi giờ được tính vào "Chiết khấu đạt mốc · An Việt 2026" (không đổi giá mua).') : '',
     state === 'network-error' ? banner('error', 'Chưa ghi nhận được do mất kết nối.', '', { footer: button('Thử lại', { size: 'small' }) }) : '',
   ].filter(Boolean).join('');
   const rows = b.rows.map((r) => `<tr><td><b>${esc(r.l.name)}</b><small>${esc(r.l.code)}${offerOf(r.l) ? ` · <span class="t7ln-offer">${esc(offerOf(r.l))}</span>` : ''}</small>${lotsOf(r.l)}</td>

@@ -7,7 +7,8 @@
 // Sheet của chi tiết (Thao tác, Tắt, Bật lại) chưa đổi.
 import { badge, banner, button, checkbox, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, field, gap, icon, skeleton, textAreaPlain, toast } from './ds.js';
 import { ACTIVITIES, STATUS, money } from './data.js';
-import { ACT_LABEL_DETAIL, SOURCE_LABEL, actIcon, activitySummary, detailDiff, detailState } from './detail.js';
+import { ACT_LABEL_DETAIL, BLOCKED_EXPIRED, ISSUE_TEXT, SOURCE_LABEL, actIcon, activitySummary, detailState } from './detail.js';
+import { signedDiff } from './form.js';
 import { webListPage } from './list-web.js';
 import { listState } from './list.js';
 
@@ -28,15 +29,16 @@ function content(r) {
   const floorShown = !r.floorHidden && r.floor != null;
   const banners = [];
   if (r.status === 'needsReview' || r.below) {
-    const issues = [...(r.below ? ['Giá riêng đang thấp hơn giá sàn hiện tại'] : []), ...r.issues];
+    const issues = [...(r.below ? ['Giá riêng đang thấp hơn giá sàn hiện tại'] : []), ...r.issues.map((c) => ISSUE_TEXT[c] ?? c)]; // không hiện mã thô (rà luồng 2026-12-06)
     banners.push(banner('warning', 'Cần kiểm tra', issues.map((i) => `• ${i}`).join('\n')));
   }
   if (r.persisted === 'disabled') banners.push(banner('info', 'Giá riêng đã tắt', 'Không áp dụng cho đơn hàng mới.'));
   const [stL, stT] = STATUS[r.status];
   const priceDl = dl([
     kv('Giá niêm yết', r.list != null ? money(r.list) : '—', r.list != null ? 'is-mono' : ''),
-    kv('Giá sàn', floorShown ? money(r.floor) : 'Ẩn theo quyền', floorShown ? 'is-mono' : 'is-plain'),
-    kv('Chênh lệch', diff == null ? '—' : detailDiff(diff, r.list), diff == null ? '' : `is-mono ${diff < 0 ? 'is-danger' : 'is-success'}`),
+    // Ẩn theo quyền chỉ khi floorHidden; thiếu giá sàn → "—". Chênh lệch có dấu đủ, chữ thường (thấp hơn niêm yết là bình thường). Rà luồng 2026-12-06.
+    kv('Giá sàn', r.floorHidden ? 'Ẩn theo quyền' : floorShown ? money(r.floor) : '—', floorShown ? 'is-mono' : 'is-plain'),
+    kv('Chênh lệch', diff == null ? '—' : esc(signedDiff(diff, r.list)), diff == null ? '' : 'is-mono'),
   ]);
   const effDl = dl([kv('Từ ngày', esc(r.from), 'is-mono'), kv('Đến ngày', esc(r.to ?? 'Không giới hạn'), r.to ? 'is-mono' : 'is-plain'), kv('Nguồn tạo', esc(SOURCE_LABEL[r.source]))]);
   const infoDl = dl([kv('Khách hàng', esc(r.customer)), kv('Số điện thoại', esc(r.phone ?? '—'), r.phone ? 'is-mono' : ''), kv('Sản phẩm', esc(r.product)), kv('Đơn vị bán', esc(r.unit))]);
@@ -46,7 +48,7 @@ function content(r) {
   return `${banners.length ? `<div class="t4dd-banners">${banners.join('')}</div>` : ''}
     <div class="t4dd-top"><div class="t4dd-hero"><small>Giá riêng</small><b class="${r.below ? 'is-danger' : ''}">${money(r.price)}</b><span>/ ${esc(r.unit)}</span></div><div class="t4dd-who"><b>${esc(r.product)} · ${esc(r.unit)}</b>${badge(stL, { tone: stT, small: true })}</div></div>
     <div class="t4dd-g2">${sec('Thông tin giá', priceDl)}${sec('Hiệu lực & nguồn', effDl)}</div>
-    <div class="t4dd-g2">${sec('Thông tin áp dụng', infoDl)}${sec('Lịch sử gần đây', recentList(r.recent ?? ACTIVITIES.slice(0, 3)))}</div>
+    <div class="t4dd-g2">${sec('Thông tin áp dụng', infoDl)}${r.actions.includes('history') ? sec('Lịch sử gần đây', recentList(r.recent ?? ACTIVITIES.slice(0, 3))) : '<div></div>'}</div>
     ${off}`;
 }
 
@@ -105,7 +107,7 @@ export function webDisableDialog(r, { submitting = false, reason = '' } = {}) {
 // ---------------------------------------------------------------- "Bật lại giá riêng?" trên web (chốt Impeccable Live 2026-12-01, phương án 1)
 // Hộp 480 giữa màn thay sheet (bỏ tiêu đề lặp): icon tròn trái (✓ xanh; bị chặn → cảnh báo đỏ) | tiêu đề, câu, thẻ tóm tắt
 // (KH / SP · ĐV; Hiệu lực từ | Đến ngày), ghi chú, nút canh phải. Bình thường: ghi chú xám "Lưu ý." thay banner xanh.
-// Dưới sàn: ghi chú vàng + ô xác nhận, "Bật lại giá riêng" mờ tới khi tích. Bị chặn: chỉ "Giữ đã tắt".
+// Dưới sàn: ghi chú vàng + ô xác nhận, "Bật lại giá riêng" mờ tới khi tích. Bị chặn (hết hiệu lực): "Giữ đã tắt | Sửa giá riêng".
 // Đang kiểm tra / lỗi kiểm tra vẽ trong cùng hộp. Chữ giữ reenableSheet / reenableLoading / reenableError (detail.js).
 const reShell = (inner, label = 'Bật lại giá riêng') => `<div class="sh-scrim sh-scrim--dialog t4ed-scrim"><section class="t4rsd" role="dialog" aria-modal="true" aria-label="${esc(label)}">${inner}</section></div>`;
 
@@ -116,11 +118,12 @@ export function webReenableDialog(r, { mode = 'ok', ack = false } = {}) {
   if (mode === 'below') extra = `<p class="t4rsd-note is-warn"><b>Giá dưới giá sàn.</b> Giá riêng thấp hơn giá sàn hiện tại. Bạn cần xác nhận trước khi bật lại.</p>${checkbox('Tôi xác nhận bật lại giá dưới giá sàn', ack)}`;
   else if (!blocked) extra = '<p class="t4rsd-note"><b>Lưu ý.</b> Bật lại giá riêng này sẽ tự động ghi đè (xoá) giá riêng trùng (nếu có).</p>';
   const canConfirm = mode === 'ok' || (mode === 'below' && ack);
-  const foot = `${button('Giữ đã tắt', { variant: 'secondary' })}${blocked ? '' : button('Bật lại giá riêng', { disabled: !canConfirm })}`;
+  // Bị chặn (hết hiệu lực): lối "Sửa giá riêng" để kéo Đến ngày rồi bật lại (rà luồng 2026-12-06).
+  const foot = `${button('Giữ đã tắt', { variant: 'secondary' })}${blocked ? button('Sửa giá riêng') : button('Bật lại giá riêng', { disabled: !canConfirm })}`;
   return reShell(`<span class="t4rsd-ic${blocked ? ' is-danger' : ''}" aria-hidden="true">${icon(blocked ? 'alert' : 'checkCircle')}</span>
     <div class="t4rsd-main">
       <h2>${blocked ? 'Không thể bật lại' : 'Bật lại giá riêng?'}</h2>
-      <p class="t4rsd-p">${blocked ? 'Đã có giá riêng khác đang áp dụng cho cùng khách hàng và sản phẩm.' : 'Giá riêng sẽ được áp dụng lại nếu còn trong thời gian hiệu lực.'}</p>
+      <p class="t4rsd-p">${blocked ? BLOCKED_EXPIRED : 'Giá riêng sẽ được áp dụng lại nếu còn trong thời gian hiệu lực.'}</p>
       ${sum}${extra}
       <footer class="t4rsd-foot">${foot}</footer>
     </div>`);

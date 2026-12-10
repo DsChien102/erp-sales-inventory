@@ -1,62 +1,64 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import 'package:get_it/get_it.dart';
-import 'package:erp/features/catalog/data/models.dart';
-import 'package:erp/features/catalog/data/product_repository.dart';
-import 'package:erp/features/catalog/presentation.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/config/wide_layout.dart';
+import '../../data/models.dart';
+import '../../data/product_repository.dart';
+import '../../logic/product_list_cubit.dart';
+import '../../logic/product_list_filter.dart';
+import '../../logic/product_list_state.dart';
+import '../models/product_list_item_model.dart';
+import '../models/product_readiness_status.dart';
+import '../widgets/list/product_list_narrow.dart';
+import '../widgets/list/product_list_wide.dart';
+import '../widgets/list/product_stock_filter_sheet.dart';
 import 'product_control_center_page.dart';
-import '../widgets/custom_field_filter_sheet.dart';
-import '../widgets/product_catalog_filter_chips.dart';
-import '../widgets/product_catalog_list_body.dart';
-import '../widgets/product_list_filter.dart';
 
+/// SP-01. Giữ điều hướng và cuộn; bố cục do widget iPhone / web vẽ.
 class ProductCatalogTabPage extends StatefulWidget {
   const ProductCatalogTabPage({
     super.key,
     this.cubit,
     this.selectedId,
+    this.compact = false,
   });
 
-  /// Cubit do [ProductAreaShell] cấp (5-W). Có thì trang dùng nó và không đóng;
-  /// không có thì trang tự tạo và tự đóng như trước.
+  /// Cubit do [ProductAreaShell] cấp. Có thì trang dùng nó và không đóng;
+  /// không có thì trang tự tạo và tự đóng.
   final ProductListCubit? cubit;
 
-  /// Sản phẩm đang mở ở cột phải (web rộng); dòng tương ứng được đánh dấu chọn.
+  /// Sản phẩm đang mở ở ngăn bên phải (web); dòng tương ứng được đánh dấu chọn.
   final String? selectedId;
+
+  /// Web đang mở ngăn: bảng thu còn 3 cột.
+  final bool compact;
 
   @override
   State<ProductCatalogTabPage> createState() => _ProductCatalogTabPageState();
 }
 
 class _ProductCatalogTabPageState extends State<ProductCatalogTabPage> {
-  static final Set<ProductBusinessStatus> _catalogListStatuses = {
-    ProductBusinessStatus.active,
-    ProductBusinessStatus.inactive,
-  };
-
   final ScrollController _scrollController = ScrollController();
   late final ProductListCubit _cubit;
   late final bool _ownsCubit;
-  ProductListFilter _selectedFilter = ProductListFilter.all;
-  List<CustomFieldFilterCriteria> _customFieldFilters = [];
-  List<CustomFieldFilterOptionDto> _filterOptions = [];
+
+  /// Nạp thêm vừa lỗi: chờ thao tác cuộn mới, không để đà cuộn còn lại gọi lại liên tục.
+  bool _waitForNewScroll = false;
 
   @override
   void initState() {
     super.initState();
     _ownsCubit = widget.cubit == null;
-    _cubit = widget.cubit ??
-        (ProductListCubit(
-          productRepository: GetIt.instance<ProductRepository>(),
-        )..fetchProducts(
-            criteria: ProductSearchCriteria(businessStatuses: _catalogListStatuses),
-          ));
-
+    _cubit =
+        widget.cubit ??
+        (ProductListCubit(productRepository: GetIt.instance<ProductRepository>())
+          ..fetchProducts(criteria: productListCriteria(ProductListFilter.all)));
     _scrollController.addListener(_onScroll);
-    _loadFilterOptions();
+    _fillViewport();
   }
 
   @override
@@ -68,22 +70,8 @@ class _ProductCatalogTabPageState extends State<ProductCatalogTabPage> {
     super.dispose();
   }
 
-  Future<void> _loadFilterOptions() async {
-    try {
-      final productRepository = GetIt.instance<ProductRepository>();
-      final options = await productRepository.listCustomFieldFilterOptions();
-      if (mounted) {
-        setState(() {
-          _filterOptions = options;
-        });
-      }
-    } catch (_) {
-      // Ignore filter options loading errors
-    }
-  }
-
   void _onScroll() {
-    if (!_scrollController.hasClients) return;
+    if (_waitForNewScroll || !_scrollController.hasClients) return;
 
     final state = _cubit.state;
     if (state is ProductListLoading) return;
@@ -97,254 +85,143 @@ class _ProductCatalogTabPageState extends State<ProductCatalogTabPage> {
     _cubit.fetchProducts();
   }
 
-  void _onSearch(String query) {
-    _cubit.searchByKeyword(query);
+  Future<void> _refresh() => _cubit.fetchProducts(isRefresh: true);
+
+  Future<void> _onStockFilter() async {
+    final choice = await showProductStockFilterSheet(
+      context,
+      current: _cubit.filter,
+      inStockCount: _cubit.inStockCount,
+      outOfStockCount: _cubit.outOfStockCount,
+    );
+    if (choice == null || !mounted) return;
+    final stockOn =
+        _cubit.filter == ProductListFilter.inStock || _cubit.filter == ProductListFilter.outOfStock;
+    // "Tất cả" chỉ bỏ lọc tồn, không đụng chip trạng thái.
+    if (choice == ProductListFilter.all && !stockOn) return;
+    await _cubit.selectFilter(choice);
   }
 
-  ProductSearchCriteria _criteriaForFilter({
-    required ProductListFilter filter,
-    String? keyword,
-  }) {
-    switch (filter) {
-      case ProductListFilter.readyToSell:
-        return ProductSearchCriteria(
-          keyword: keyword,
-          businessStatuses: _catalogListStatuses,
-          readinessFilter: ProductReadinessFilter.readyToSell,
-          customFieldFilters: _customFieldFilters,
-        );
-      case ProductListFilter.incomplete:
-        return ProductSearchCriteria(
-          keyword: keyword,
-          businessStatuses: _catalogListStatuses,
-          readinessFilter: ProductReadinessFilter.incomplete,
-          customFieldFilters: _customFieldFilters,
-        );
-      case ProductListFilter.inactive:
-        return ProductSearchCriteria(
-          keyword: keyword,
-          businessStatuses: {ProductBusinessStatus.inactive},
-          customFieldFilters: _customFieldFilters,
-        );
-      case ProductListFilter.deleted:
-        return ProductSearchCriteria(
-          keyword: keyword,
-          businessStatuses: {ProductBusinessStatus.softDeleted},
-          includeSoftDeleted: true,
-          customFieldFilters: _customFieldFilters,
-        );
-      default:
-        // Stock filters and 'all' — include inactive; UI does local filtering for stock
-        return ProductSearchCriteria(
-          keyword: keyword,
-          businessStatuses: _catalogListStatuses,
-          customFieldFilters: _customFieldFilters,
-        );
+  Future<void> _open(ProductListItemModel model) async {
+    final location = '/products/items/${model.id}';
+    final extra = ProductControlCenterRouteArgs(product: model);
+    if (isWideLayout(context)) {
+      if (widget.selectedId == model.id) return;
+      context.go(location, extra: extra);
+      return;
     }
+    await context.push(location, extra: extra);
+    if (mounted) _refresh();
   }
 
-  Future<void> _showFilterBottomSheet() async {
-    if (_filterOptions.isEmpty) {
-      await _loadFilterOptions();
-    }
-    if (!mounted) return;
-    showVAdaptiveSheet(
-      context: context,
-      title: 'Lọc sản phẩm',
-      child: CustomFieldFilterSheet(
-        options: _filterOptions,
-        initialFilters: _customFieldFilters,
-        onApply: (newFilters) {
-          setState(() {
-            _customFieldFilters = newFilters;
-          });
-
-          final keyword = _cubit.state is ProductListLoaded
-              ? (_cubit.state as ProductListLoaded).criteria.keyword
-              : null;
-
-          _cubit.fetchProducts(
-            criteria: _criteriaForFilter(
-              filter: _selectedFilter,
-              keyword: keyword,
-            ),
-            isRefresh: true,
-          );
-        },
+  void _openItem(ProductListItemDto dto) {
+    _open(
+      ProductListItemModel(
+        id: dto.id,
+        name: dto.name,
+        tradeName: dto.tradeName,
+        sku: dto.sku,
+        barcode: dto.barcode,
+        imageUrl: dto.primaryImageUrl,
+        businessStatus: dto.businessStatus,
+        readinessStatus: dto.readinessSummary.status == ReadinessStatus.readyToSell
+            ? ProductReadinessStatus.ready
+            : ProductReadinessStatus.needsReview,
+        listBeforeVat: dto.listBeforeVat,
+        floorBeforeVat: dto.floorBeforeVat,
+        listAfterVat: dto.listAfterVat,
+        floorAfterVat: dto.floorAfterVat,
+        baseUnit: dto.baseUnit,
+        stockQty: dto.stockQuantity,
+        stockLabel: dto.stockLabel,
       ),
     );
   }
 
-  void _onFilterChanged(ProductListFilter filter) {
-    if (_selectedFilter == filter) return;
-    setState(() {
-      _selectedFilter = filter;
+  Future<void> _onCreateProduct() async {
+    final created = await context.push<ProductListItemModel>('/products/items/new');
+    if (!mounted) return;
+    _refresh();
+    if (created != null) await _open(created);
+  }
+
+  /// Web: trang đầu có thể ngắn hơn khung bảng (không cuộn được) → nạp tiếp luôn.
+  void _fillViewport() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final state = _cubit.state;
+      if (state is! ProductListLoaded || state.loadMoreError != null) return;
+      if (!mounted || !_scrollController.hasClients) return;
+      // Bảng đang bị gỡ (đổi bề ngang) có thể chưa dựng kích thước.
+      final position = _scrollController.position;
+      if (!position.hasContentDimensions) return;
+      if (position.maxScrollExtent <= 0) _onScroll();
     });
-
-    final keyword = _cubit.state is ProductListLoaded
-        ? (_cubit.state as ProductListLoaded).criteria.keyword
-        : null;
-
-    _cubit.fetchProducts(
-      criteria: _criteriaForFilter(filter: filter, keyword: keyword),
-      isRefresh: true,
-    );
   }
 
-  void _navigateToProductModel(BuildContext context, ProductListItemModel model) {
-    if (VListDetailLayout.isSplitOf(context)) {
-      if (widget.selectedId == model.id) return;
-      context.go(
-        '/products/items/${model.id}',
-        extra: ProductControlCenterRouteArgs(product: model),
-      );
-      return;
-    }
-    context
-        .push(
-          '/products/items/${model.id}',
-          extra: ProductControlCenterRouteArgs(product: model),
-        )
-        .then((_) {
-          if (mounted) {
-            _cubit.fetchProducts(isRefresh: true);
-          }
-        });
-  }
-
-  Future<void> _navigateToProduct(BuildContext context, ProductListItemDto dto) async {
-    final readinessStatus = dto.readinessSummary.status == ReadinessStatus.readyToSell
-        ? ProductReadinessStatus.ready
-        : ProductReadinessStatus.needsReview;
-
-    final model = ProductListItemModel(
-      id: dto.id,
-      name: dto.name,
-      tradeName: dto.tradeName,
-      sku: dto.sku,
-      barcode: dto.barcode,
-      imageUrl: dto.primaryImageUrl,
-      businessStatus: dto.businessStatus,
-      readinessStatus: readinessStatus,
-      listBeforeVat: dto.listBeforeVat,
-      floorBeforeVat: dto.floorBeforeVat,
-      listAfterVat: dto.listAfterVat,
-      floorAfterVat: dto.floorAfterVat,
-      baseUnit: dto.baseUnit,
-      stockQty: dto.stockQuantity,
-      stockLabel: dto.stockLabel,
+  void _onLoadMoreFailed(BuildContext context, ProductListState state) {
+    VToast.show(
+      context,
+      title: 'Không tải thêm được',
+      // VToast chỉ hiện `message`; title dùng cho trình đọc màn hình.
+      message: 'Không tải thêm được. ${(state as ProductListLoaded).loadMoreError}',
+      type: VToastType.danger,
     );
-
-    if (VListDetailLayout.isSplitOf(context)) {
-      if (widget.selectedId == dto.id) return;
-      context.go(
-        '/products/items/${dto.id}',
-        extra: ProductControlCenterRouteArgs(product: model),
-      );
-      return;
-    }
-
-    await context.push(
-      '/products/items/${model.id}',
-      extra: ProductControlCenterRouteArgs(product: model),
-    );
-
-    if (context.mounted) {
-      _cubit.fetchProducts(isRefresh: true);
-    }
-  }
-
-  Future<void> _onCreateProduct(BuildContext context) async {
-    final createdProduct = await context.push<ProductListItemModel>('/products/items/new');
-    if (!context.mounted) return;
-    if (createdProduct != null) {
-      _cubit.fetchProducts(isRefresh: true);
-      if (VListDetailLayout.isSplitOf(context)) {
-        context.go(
-          '/products/items/${createdProduct.id}',
-          extra: ProductControlCenterRouteArgs(product: createdProduct),
-        );
-      } else {
-        _navigateToProductModel(context, createdProduct);
-      }
-    } else {
-      _cubit.fetchProducts(isRefresh: true);
-    }
+    _waitForNewScroll = true;
+    _cubit.clearLoadMoreError();
   }
 
   @override
   Widget build(BuildContext context) {
-    final dynamicColors = context.vColors;
+    final wide = isWideLayout(context);
 
     return BlocProvider.value(
       value: _cubit,
-      child: BlocBuilder<ProductListCubit, ProductListState>(
-        builder: (context, state) {
-          return VPageScaffold(
-            key: const Key('wgt_e01_u01_fr01_01'),
-            centerTitle: false,
-            title: 'Sản phẩm',
-            subtitle: '${_cubit.globalTotalCount ?? 0} sản phẩm',
-            showBackButton: false,
-            actions: [
-              IconButton(
-                icon: VIcon(
-                  icon: VIcons.moreVert,
-                  color: dynamicColors.textPrimary,
-                ),
-                onPressed: () {},
-              ),
-            ],
-            floatingActionButton: VFloatingActionButton(
-              key: const Key('btn_create_product'),
-              icon: VIcons.add,
-              tone: VComponentTone.success,
-              backgroundColor: dynamicColors.success,
-              semanticLabel: 'Tạo sản phẩm',
-              onTap: () => _onCreateProduct(context),
-            ),
-            body: Column(
-              children: [
-                ProductListSearchBar(
-                  onSearch: _onSearch,
-                  onFilterPressed: _showFilterBottomSheet,
-                  activeFiltersCount: _customFieldFilters.length,
-                ),
-                ProductCatalogFilterChips(
-                  selectedFilter: _selectedFilter,
-                  globalCount: _cubit.globalTotalCount,
-                  filterCounts: {
-                    if (_cubit.readyToSellCount != null)
-                      ProductListFilter.readyToSell: _cubit.readyToSellCount!,
-                    if (_cubit.incompleteCount != null)
-                      ProductListFilter.incomplete: _cubit.incompleteCount!,
-                    if (_cubit.inactiveCount != null)
-                      ProductListFilter.inactive: _cubit.inactiveCount!,
-                    if (_cubit.inStockCount != null)
-                      ProductListFilter.inStock: _cubit.inStockCount!,
-                    if (_cubit.outOfStockCount != null)
-                      ProductListFilter.outOfStock: _cubit.outOfStockCount!,
-                    if (_cubit.deletedCount != null)
-                      ProductListFilter.deleted: _cubit.deletedCount!,
-                  },
-                  onFilterChanged: _onFilterChanged,
-                ),
-                const SizedBox(height: VSpacing.space3),
-                Expanded(
-                  child: ProductCatalogListBody(
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<ProductListCubit, ProductListState>(
+            listenWhen: (_, current) =>
+                current is ProductListLoaded && current.loadMoreError != null,
+            listener: _onLoadMoreFailed,
+          ),
+          BlocListener<ProductListCubit, ProductListState>(
+            listenWhen: (previous, current) =>
+                previous is ProductListLoading &&
+                current is ProductListLoaded &&
+                !current.hasReachedMax &&
+                current.loadMoreError == null,
+            listener: (_, _) => _fillViewport(),
+          ),
+        ],
+        child: Scaffold(
+          key: const Key('wgt_e01_u01_fr01_01'),
+          backgroundColor: context.vColors.background,
+          body: NotificationListener<UserScrollNotification>(
+            onNotification: (notification) {
+              if (notification.direction != ScrollDirection.idle) {
+                _waitForNewScroll = false;
+              }
+              return false;
+            },
+            child: wide
+                ? ProductListWide(
                     scrollController: _scrollController,
-                    selectedFilter: _selectedFilter,
-                    globalTotalCount: _cubit.globalTotalCount,
                     selectedId: widget.selectedId,
-                    onRefresh: () => _cubit.fetchProducts(isRefresh: true),
-                    onTapItem: (item) => _navigateToProduct(context, item),
-                    onCreateProduct: () => _onCreateProduct(context),
+                    compact: widget.compact,
+                    onSearch: _cubit.searchByKeyword,
+                    onOpen: _openItem,
+                    onCreate: _onCreateProduct,
+                  )
+                : ProductListNarrow(
+                    scrollController: _scrollController,
+                    selectedId: widget.selectedId,
+                    onSearch: _cubit.searchByKeyword,
+                    onRefresh: _refresh,
+                    onOpen: _openItem,
+                    onCreate: _onCreateProduct,
+                    onStockFilter: _onStockFilter,
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

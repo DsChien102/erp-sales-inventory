@@ -50,7 +50,6 @@ const PRODUCT = { lots: 'nob', expired: 'tylo', 'no-threshold': 'oxy', out: 'enr
 export function webStockDetail(state, { product = null } = {}) {
   const p = byId(product || PRODUCT[state] || 'nob');
   const page = webStockListPage('loaded', { staff: state === 'staff' });
-  if (state === 'denied') return { page, overlay: shellDialog('Chi tiết tồn kho', '<div class="t7sd-title"><h2>Chi tiết tồn kho</h2></div>', center('lock', '', 'Bạn chưa có quyền xem tồn kho', 'Bạn chưa được cấp quyền xem tồn kho. Liên hệ chủ cửa hàng nếu cần.', button('Về Kho', { variant: 'secondary' }))) };
   if (state === 'error') return { page, overlay: shellDialog(p.name, titleBlock(p), center('error', 'danger', 'Không thể tải chi tiết tồn kho', 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.', button('Thử lại', { variant: 'secondary' }))) };
   if (state === 'loading') {
     const sk = (h, w = '100%') => skeleton(h, { radius: 12, w });
@@ -129,7 +128,7 @@ export function webSupplierCompare(state) {
     if (r.program) {
       const x = prog(r.program);
       const bar = x.kind === 'REBATE' ? `<span class="t7cmp-prog"><i><b style="width:${Math.round(Math.min(1, x.progress / x.target) * 100)}%"></b></i><small class="t7-mono">${formatProgramQuantity(x.progress)} / ${formatProgramQuantity(x.target)} ${esc(x.uom)}</small></span>` : '';
-      return `<span class="t7cmp-off"><span class="t7cmp-offt"><b>${esc(x.name)}</b><span class="t7-badge t7-badge--sm t7-badge--${STATUS[x.status][1]}">${STATUS[x.status][0]}</span></span>${bar}</span>`;
+      return `<span class="t7cmp-off"><span class="t7cmp-offt"><b>${esc(x.name)}</b><span class="t7-badge t7-badge--sm t7-badge--${STATUS[x.status][1]}">${STATUS[x.status][0]}</span></span>${bar}<a class="t7hw-link">Xem chương trình</a></span>`; // rà luồng 2026-12-06: lối sang chương trình (đạt mốc → Ghi nhận chiết khấu)
     }
     if (r.other) return `<span class="t7cmp-off"><small>Đang có chương trình khác: ${esc(prog(r.other).name)}</small><a class="t7hw-link">Xem chương trình</a></span>`;
     return `<span class="t7cmp-off"><small>Chưa có ưu đãi</small><a class="t7hw-link">${icon('plus')} Thêm ưu đãi</a></span>`;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:c45_design_system/design_system.dart';
+import '../../../../core/config/wide_layout.dart';
 
 class SystemSettingsPage extends StatelessWidget {
   const SystemSettingsPage({super.key});
@@ -70,7 +71,13 @@ class SystemSettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: VSpacing.space3),
           VCard(
-            onTap: () => context.push('/more/product-settings'),
+            onTap: () {
+              if (isWideLayout(context)) {
+                context.go('/more/product-settings');
+              } else {
+                context.push('/more/product-settings');
+              }
+            },
             padding: const EdgeInsets.symmetric(
               horizontal: VSpacing.space4,
               vertical: VSpacing.space3 + 2,

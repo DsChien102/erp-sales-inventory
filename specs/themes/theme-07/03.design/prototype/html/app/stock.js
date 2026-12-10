@@ -51,7 +51,6 @@ export function stockListPage(state, v, { staff = false } = {}) {
   const wide = v.width >= 1024;
   if (!wide) return mobileStockList(state);
   const page = (body, center = false) => invPage({ title: 'Tồn kho', backLabel: 'Quay về Kho', body, wide, center });
-  if (state === 'denied') return page(invDenied('xem tồn kho', 'Bạn chưa được cấp quyền xem tồn kho. Liên hệ chủ cửa hàng nếu cần.'), true);
   if (state === 'loading') return page(invLoading(['search', 'row', 'row', 'row', 'row']));
   if (state === 'error') return page(invEmpty({ title: 'Không thể tải dữ liệu tồn kho', desc: 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.', action: 'Thử lại', fill: false }), true);
   if (state === 'empty') return page(`${ctx()}<i class="t7-gap" style="height:12px"></i>${invEmpty({ title: 'Chưa có dữ liệu tồn kho', desc: 'Không có dữ liệu trong kho hiện tại.', fill: false })}`);
@@ -116,10 +115,10 @@ function mobileStockCard(p, filter) {
 function mobileStockList(state) {
   const page = (tools, body, center = false) => `<div class="t7-page t7sm">${appBar('Tồn kho', { subtitle: contextLine(), leading: back('Quay về Kho') })}
     ${tools}<div class="t7-scroll t7sm-scroll${center ? ' t7-vcenter' : ''}">${body}</div></div>`;
-  if (state === 'denied') return page('', invDenied('xem tồn kho', 'Bạn chưa được cấp quyền xem tồn kho. Liên hệ chủ cửa hàng nếu cần.'), true);
   if (state === 'loading') return page('', invLoading(['search', 'row', 'row', 'row', 'row']));
   if (state === 'error') return page('', invEmpty({ title: 'Không thể tải dữ liệu tồn kho', desc: 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.', action: 'Thử lại', fill: false }), true);
-  if (state === 'empty') return page('', invEmpty({ title: 'Chưa có dữ liệu tồn kho', desc: 'Không có dữ liệu trong kho hiện tại.', fill: false }), true);
+  // Kho trống (rà luồng 2026-12-06): như web — câu mời + nút "Lập phiếu nhận" (mở luồng Nhận hàng).
+  if (state === 'empty') return page('', invEmpty({ title: 'Chưa có dữ liệu tồn kho', desc: 'Kho chưa có hàng. Lập phiếu nhận đầu tiên để bắt đầu theo dõi tồn kho.', action: 'Lập phiếu nhận', fill: false }), true);
 
   const s = STOCK_STATES[state] || STOCK_STATES.loaded;
   const ind = STOCK_FILTERS.find(([k]) => k === s.filter)[2];
@@ -208,7 +207,6 @@ const DETAIL_PRODUCT = { lots: 'nob', expired: 'tylo', 'no-threshold': 'oxy', ou
 /** SCR-003. state: lots | expired | no-threshold | out | normal | staff | stale | loading | error | denied */
 export function stockDetailPage(state, v) {
   const wide = v.width >= 1024;
-  if (state === 'denied') return invPage({ title: 'Chi tiết tồn kho', body: invDenied('xem tồn kho', 'Bạn chưa được cấp quyền xem tồn kho. Liên hệ chủ cửa hàng nếu cần.'), wide, center: true });
   const p = byId(DETAIL_PRODUCT[state] || 'nob');
   const subtitle = `${p.code} · ${p.uom}`;
   if (state === 'loading') return invPage({ title: p.name, subtitle, body: invLoading(['card', 'row', 'row', 'row']), wide });
@@ -230,8 +228,9 @@ const lotStatus = (l) => (l.expired ? ['danger', 'Hết hạn'] : l.near ? ['war
  */
 function mobileDetail(p, { staff = false, stale = false } = {}) {
   const inds = indicatorsOf(p);
-  const issue = inds.includes('out') ? 'out' : inds.includes('low') ? 'low' : null;
-  const badge = issue ? `<span class="t7-badge t7-badge--sm t7-badge--${IND[issue].tone}">${esc(IND[issue].label)}</span>` : '';
+  // Nhãn cạnh Khả dụng = chỉ báo chính như danh sách và hộp web (rà luồng 2026-12-06: Tylosin "Có lô hết hạn", không phải "Tồn thấp").
+  const issue = primaryIndicator(inds);
+  const badge = issue && IND[issue].tone ? `<span class="t7-badge t7-badge--sm t7-badge--${IND[issue].tone}">${esc(IND[issue].label)}</span>` : '';
   const action = staff ? '' : `<button type="button" class="t7-linkbtn">${p.threshold == null ? 'Đặt ngưỡng' : 'Sửa ngưỡng'}</button>`;
   const hero = `<section class="t7sd-hero">
     <div class="t7sd-nums"><div><span>Khả dụng ${badge}</span><b class="t7-mono${p.available === 0 ? ' is-zero' : ''}">${p.available}<small>${esc(p.uom)}</small></b></div>
@@ -316,12 +315,13 @@ export function lotSheet(p, l, windowWidth) {
 }
 
 /** StockProvenanceSheet (mở từ trang chi tiết: có "Xem thẻ kho và lịch sử"; "Mở phiếu nhận" không hiện vì trang không truyền onOpenReceipt). */
+/** Sheet Nguồn và thời điểm cập nhật (iPhone). Rà luồng 2026-12-06: dòng "Nhận hàng gần nhất" bấm được (›) — mở Phiếu nhận đã ghi, như hộp web. */
 export function provenanceSheet(p, windowWidth) {
   const mv = p.movement;
   const sign = mv.delta > 0 ? '+' : '';
   const body = `<div class="t7-pad16all">
     <p class="t7-ctx">${esc(p.name)} · Kho chính</p><i class="t7-gap" style="height:12px"></i>
-    ${kvGroup([kvRow('Dữ liệu đến', asOfDot(), { mono: true }), kvRow(`${mv.label} gần nhất`, `${mv.date} · ${sign}${qty(mv.delta, p.uom)}`, { mono: true })])}
+    ${kvGroup([kvRow('Dữ liệu đến', asOfDot(), { mono: true }), kvRow(`${mv.label} gần nhất`, `${mv.date} · ${sign}${qty(mv.delta, p.uom)}`, { mono: true }).replace('<div class="t7-kv">', '<div class="t7-kv t7-kv--link" role="button" aria-label="Mở phiếu nhận gần nhất">').replace(/<\/b><\/div>$/, `</b>${icon('chevronRight')}</div>`)])}
     <i class="t7-gap" style="height:12px"></i>${buttonIcon('Xem thẻ kho và lịch sử', 'history', { variant: 'secondary', full: true })}
   </div>`;
   return adaptiveSheet(windowWidth, body, { title: 'Nguồn và thời điểm cập nhật' });

@@ -46,6 +46,13 @@ declare
   v_count_before int;
   v_gid uuid;
   v_fid uuid;
+  v_sel_fid uuid;
+  v_num_fid uuid;
+  v_opt1 uuid;
+  v_opt2 uuid;
+  v_val_opt uuid;
+  v_opt1_active boolean;
+  v_opt2_exists boolean;
   v_u_custom uuid;
   v_u_manual uuid;
   v_band record;
@@ -74,6 +81,12 @@ begin
   if v_ta is null then
     raise exception 'FAIL: tenant was not created';
   end if;
+
+  insert into iam.platform_user_profiles (user_id, family_middle_name, given_name)
+  values (v_ua, 'Nguyen Van', 'A')
+  on conflict (user_id) do update
+    set family_middle_name = excluded.family_middle_name,
+        given_name = excluded.given_name;
 
   v_claims := json_build_object('sub', v_ua::text, 'role', 'authenticated')::text;
   perform set_config('request.jwt.claims', v_claims, true);
@@ -494,6 +507,180 @@ begin
   );
 
   -- =========================================================================
+  -- Ca 10b: sửa trường Tuỳ chọn giữ giá trị sản phẩm (Q20, R7)
+  -- =========================================================================
+  v_res := catalog.upsert_custom_field(
+    p_tenant_id => v_ta,
+    p_group_id => v_gid,
+    p_name => 'Dạng bào chế Test',
+    p_field_type => 'singleSelect',
+    p_options => jsonb_build_array(
+      jsonb_build_object('label', 'Viên nén', 'sort_order', 0, 'is_active', true),
+      jsonb_build_object('label', 'Siro', 'sort_order', 1, 'is_active', true)
+    )
+  );
+  v_sel_fid := (v_res ->> 'field_id')::uuid;
+  select id into v_opt1 from catalog.custom_field_options where field_id = v_sel_fid and label = 'Viên nén';
+  select id into v_opt2 from catalog.custom_field_options where field_id = v_sel_fid and label = 'Siro';
+
+  perform catalog.upsert_product_custom_field_values(
+    p_tenant_id => v_ta,
+    p_product_id => v_p1,
+    p_values => jsonb_build_array(
+      jsonb_build_object('field_id', v_sel_fid, 'option_id', v_opt1)
+    )
+  );
+
+  -- Lưu lại giữ v_opt1 (đổi nhãn) và v_opt2
+  v_res := catalog.upsert_custom_field(
+    p_tenant_id => v_ta,
+    p_group_id => v_gid,
+    p_name => 'Dạng bào chế Test',
+    p_field_type => 'singleSelect',
+    p_field_id => v_sel_fid,
+    p_options => jsonb_build_array(
+      jsonb_build_object('option_id', v_opt1, 'label', 'Viên nén bao phim', 'sort_order', 0, 'is_active', true),
+      jsonb_build_object('option_id', v_opt2, 'label', 'Siro', 'sort_order', 1, 'is_active', true)
+    ),
+    p_is_active => true
+  );
+
+  select v.value_option_id
+  into v_val_opt
+  from catalog.product_custom_field_values v
+  where v.product_id = v_p1 and v.custom_field_id = v_sel_fid;
+
+  if v_val_opt is distinct from v_opt1 then
+    raise exception 'FAIL: Ca 10b value_option_id lost after saving field (got %)', v_val_opt;
+  end if;
+
+  if not exists (
+    select 1 from catalog.custom_field_options
+    where id = v_opt1 and label = 'Viên nén bao phim'
+  ) then
+    raise exception 'FAIL: Ca 10b option label not updated in place';
+  end if;
+
+  -- Gửi thiếu v_opt1 (đang dùng -> tắt) và v_opt2 (chưa dùng -> xoá)
+  v_res := catalog.upsert_custom_field(
+    p_tenant_id => v_ta,
+    p_group_id => v_gid,
+    p_name => 'Dạng bào chế Test',
+    p_field_type => 'singleSelect',
+    p_field_id => v_sel_fid,
+    p_options => jsonb_build_array(
+      jsonb_build_object('label', 'Dạng lỏng', 'sort_order', 0, 'is_active', true)
+    ),
+    p_is_active => true
+  );
+
+  select o.is_active into v_opt1_active from catalog.custom_field_options o where o.id = v_opt1;
+  select exists(select 1 from catalog.custom_field_options o where o.id = v_opt2) into v_opt2_exists;
+  select v.value_option_id into v_val_opt from catalog.product_custom_field_values v where v.product_id = v_p1 and v.custom_field_id = v_sel_fid;
+
+  if v_opt1_active is distinct from false or v_val_opt is distinct from v_opt1 then
+    raise exception 'FAIL: Ca 10b used omitted option should be deactivated and value preserved';
+  end if;
+  if v_opt2_exists then
+    raise exception 'FAIL: Ca 10b unused omitted option should be deleted';
+  end if;
+
+  -- Sản phẩm đang giữ tuỳ chọn đã tắt vẫn lưu lại được nhóm trường (review T2-F6 #1)
+  perform catalog.upsert_product_custom_field_values(
+    p_tenant_id => v_ta,
+    p_product_id => v_p1,
+    p_values => jsonb_build_array(
+      jsonb_build_object('field_id', v_sel_fid, 'option_id', v_opt1)
+    )
+  );
+
+  -- Sản phẩm khác không được chọn tuỳ chọn đã tắt
+  perform public._th02_expect_err(
+    format(
+      'select catalog.upsert_product_custom_field_values(%L, %L, jsonb_build_array(jsonb_build_object(''field_id'', %L, ''option_id'', %L)))',
+      v_ta, v_psku1, v_sel_fid, v_opt1
+    ),
+    'invalid_option'
+  );
+
+  -- option_id không phải uuid -> validation_exception (R7)
+  perform public._th02_expect_err(
+    format(
+      'select catalog.upsert_custom_field(%L, %L, %L, ''singleSelect'', p_field_id => %L, p_options => ''[{"option_id":"abc","label":"X"}]''::jsonb)',
+      v_ta, v_gid, 'Dạng bào chế Test', v_sel_fid
+    ),
+    'validation_exception: Invalid option id'
+  );
+
+  -- =========================================================================
+  -- Ca 10c: lịch sử khung giá cửa hàng ghi tên người (Q28c)
+  -- =========================================================================
+  perform catalog.set_store_price_rule(
+    p_tenant_id => v_ta,
+    p_name => 'Khung Test 10c',
+    p_list_markup_ratio => 0.25,
+    p_floor_markup_ratio => 0.12
+  );
+  v_res := catalog.get_store_price_rule_change_history(v_ta);
+  if not exists (
+    select 1 from jsonb_array_elements(v_res -> 'items') i
+    where i ->> 'actor_display_name' = 'Nguyen Van A'
+  ) then
+    raise exception 'FAIL: Ca 10c store rule history actor name (got %)', v_res -> 'items';
+  end if;
+
+  -- =========================================================================
+  -- Ca 10d: cờ tìm kiếm / lọc theo kiểu BR-48 (Q18, R6)
+  -- =========================================================================
+  v_res := catalog.upsert_custom_field(
+    p_tenant_id => v_ta,
+    p_group_id => v_gid,
+    p_name => 'Hàm lượng Test',
+    p_field_type => 'number'
+  );
+  v_num_fid := (v_res ->> 'field_id')::uuid;
+
+  v_res := catalog.configure_custom_field_attributes(
+    p_tenant_id => v_ta,
+    p_field_id => v_num_fid,
+    p_is_required => false,
+    p_is_searchable => true,
+    p_is_filterable => true,
+    p_display_on_list => true
+  );
+  if (v_res -> 'field' ->> 'is_searchable')::boolean is distinct from false
+     or (v_res -> 'field' ->> 'is_filterable')::boolean is distinct from false
+     or (v_res -> 'field' ->> 'display_on_list')::boolean is distinct from true then
+    raise exception 'FAIL: Ca 10d number field BR-48 mismatch (got %)', v_res -> 'field';
+  end if;
+
+  v_res := catalog.configure_custom_field_attributes(
+    p_tenant_id => v_ta,
+    p_field_id => v_fid,
+    p_is_required => false,
+    p_is_searchable => true,
+    p_is_filterable => true,
+    p_display_on_list => false
+  );
+  if (v_res -> 'field' ->> 'is_searchable')::boolean is distinct from true
+     or (v_res -> 'field' ->> 'is_filterable')::boolean is distinct from false then
+    raise exception 'FAIL: Ca 10d text field BR-48 mismatch (got %)', v_res -> 'field';
+  end if;
+
+  v_res := catalog.configure_custom_field_attributes(
+    p_tenant_id => v_ta,
+    p_field_id => v_sel_fid,
+    p_is_required => false,
+    p_is_searchable => true,
+    p_is_filterable => true,
+    p_display_on_list => false
+  );
+  if (v_res -> 'field' ->> 'is_searchable')::boolean is distinct from true
+     or (v_res -> 'field' ->> 'is_filterable')::boolean is distinct from true then
+    raise exception 'FAIL: Ca 10d singleSelect field BR-48 mismatch (got %)', v_res -> 'field';
+  end if;
+
+  -- =========================================================================
   -- Ca 11: search_products('thuc an') thấy 'Thức ăn'; SKU tiền tố; soft_deleted
   -- =========================================================================
   v_res := catalog.create_guided_product(
@@ -550,6 +737,24 @@ begin
 
   if v_count <> 1 then
     raise exception 'FAIL: Ca 11 soft_deleted search did not find deleted product';
+  end if;
+
+  -- =========================================================================
+  -- Ca 12: PCC trả version; lịch sử ghi tên người (T2-F2)
+  -- =========================================================================
+  v_res := catalog.get_product_control_center(v_ta, v_p1);
+  if (v_res ->> 'version')::int is distinct from (
+    select p.version from catalog.products p where p.id = v_p1
+  ) then
+    raise exception 'FAIL: Ca 12 control center version (got %)', v_res ->> 'version';
+  end if;
+
+  v_res := catalog.get_product_change_history(v_ta, v_p1);
+  if not exists (
+    select 1 from jsonb_array_elements(v_res -> 'items') i
+    where i ->> 'actor_display_name' = 'Nguyen Van A'
+  ) then
+    raise exception 'FAIL: Ca 12 change history actor name (got %)', v_res -> 'items';
   end if;
 
   raise notice 'catalog_th02: OK';

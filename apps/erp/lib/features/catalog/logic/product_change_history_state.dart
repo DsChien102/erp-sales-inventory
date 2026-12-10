@@ -11,6 +11,9 @@ class ProductChangeHistoryState extends Equatable {
   final String? errorMessage;
   final int offset;
 
+  /// Lỗi tải trang kế (báo một lần); danh sách đang có vẫn giữ.
+  final String? loadMoreError;
+
   const ProductChangeHistoryState({
     this.status = ProductChangeHistoryStatus.initial,
     this.items = const [],
@@ -18,6 +21,7 @@ class ProductChangeHistoryState extends Equatable {
     this.hasReachedMax = false,
     this.errorMessage,
     this.offset = 0,
+    this.loadMoreError,
   });
 
   ProductChangeHistoryState copyWith({
@@ -27,6 +31,7 @@ class ProductChangeHistoryState extends Equatable {
     bool? hasReachedMax,
     String? errorMessage,
     int? offset,
+    String? loadMoreError,
   }) {
     return ProductChangeHistoryState(
       status: status ?? this.status,
@@ -35,9 +40,18 @@ class ProductChangeHistoryState extends Equatable {
       hasReachedMax: hasReachedMax ?? this.hasReachedMax,
       errorMessage: errorMessage,
       offset: offset ?? this.offset,
+      loadMoreError: loadMoreError,
     );
   }
 
   @override
-  List<Object?> get props => [status, items, totalCount, hasReachedMax, errorMessage, offset];
+  List<Object?> get props => [
+    status,
+    items,
+    totalCount,
+    hasReachedMax,
+    errorMessage,
+    offset,
+    loadMoreError,
+  ];
 }

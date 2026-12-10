@@ -103,4 +103,64 @@ void main() {
       expect(cubit.state.errorMessage, 'Đơn vị "hộp" đã có trong sản phẩm.');
     });
   });
+
+  group('tải đơn vị lỗi (T2-F4 Q11)', () {
+    test('units load failure → failure + retry reloads', () async {
+      final repo = _FailingUnitsRepository(failTimes: 1);
+      final cubit = ProductMeasurementUnitsCubit(measurementUnitRepository: repo);
+      cubit.init('prod-1', null);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.unitsStatus, ProductMeasurementUnitsStatus.failure);
+      expect(cubit.state.unitsError, isNotEmpty);
+      expect(cubit.state.unitsCanRetry, isTrue);
+
+      final before = repo.listUnitsCalls;
+      final tenantBefore = repo.listTenantCalls;
+      await cubit.retry();
+      expect(repo.listUnitsCalls, before + 1);
+      expect(repo.listTenantCalls, tenantBefore + 1);
+      expect(cubit.state.unitsStatus, ProductMeasurementUnitsStatus.success);
+      await cubit.close();
+    });
+
+    test('no permission → cannot retry', () async {
+      final repo = _FailingUnitsRepository(
+        failTimes: 5,
+        error: const AppException(AppErrorCode.noPermission),
+      );
+      final cubit = ProductMeasurementUnitsCubit(measurementUnitRepository: repo);
+      cubit.init('prod-1', null);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.unitsStatus, ProductMeasurementUnitsStatus.failure);
+      expect(cubit.state.unitsCanRetry, isFalse);
+      await cubit.close();
+    });
+  });
+}
+
+final class _FailingUnitsRepository extends Fake implements MeasurementUnitRepository {
+  _FailingUnitsRepository({required this.failTimes, this.error = const AppException(AppErrorCode.network)});
+
+  int failTimes;
+  final AppException error;
+  int listUnitsCalls = 0;
+  int listTenantCalls = 0;
+
+  @override
+  Future<ProductUnitsDto> listProductUnits(String productId, {bool includeInactive = false}) async {
+    listUnitsCalls++;
+    if (failTimes > 0) {
+      failTimes--;
+      throw error;
+    }
+    return const ProductUnitsDto(productId: 'prod-1', baseUnitName: 'Lọ', units: []);
+  }
+
+  @override
+  Future<List<TenantMeasurementUnitDto>> listTenantUnits({String? keyword, int limit = 50}) async {
+    listTenantCalls++;
+    return const [];
+  }
 }

@@ -145,6 +145,13 @@ export function listPage(v, placeWidth) { // eslint-disable-line no-unused-vars
   </div>`;
 }
 
+/** T2-F1 (chốt 2026-12-07): sheet "Lọc theo tồn kho" mở từ nút Tồn kho (iPhone). Dòng 52: nhãn + số (muted) + ✓ ở dòng đang chọn. */
+export function stockSheet(v) {
+  const on = STOCK_FILTERS.includes(v.filter) ? v.filter : 'all';
+  const row = (id, label, n) => `<button type="button" class="t2l-opt${on === id ? ' is-on' : ''}" aria-pressed="${on === id}"><span>${label}${n != null ? ` <small>${n}</small>` : ''}</span>${on === id ? icon('check') : ''}</button>`;
+  return `<div class="t2l-opts">${row('all', 'Tất cả', null)}${row('inStock', 'Còn hàng', v.counts.inStock)}${row('outOfStock', 'Hết hàng', v.counts.outOfStock)}</div>`;
+}
+
 /** Cột phải khi chưa chọn sản phẩm (app_router.dart): Scaffold nền surfaceAlt + Center(VEmptyState(media inventory, tiêu đề)). */
 export const detailPlaceholder = () => `<div class="t2-page">${emptyState({ header: [emptyMedia('inventory'), emptyTitle('Chọn một sản phẩm để xem chi tiết.')] })}</div>`;
 

@@ -8,8 +8,9 @@ import 'package:erp/features/catalog/presentation.dart';
 class ProductImageGridItem extends StatelessWidget {
   const ProductImageGridItem({
     super.key,
-    required this.localPath,
+    this.localPath,
     this.storageKey,
+    this.previewBytes,
     this.isPrimary = false,
     this.isUploading = false,
     this.isFailed = false,
@@ -20,6 +21,7 @@ class ProductImageGridItem extends StatelessWidget {
 
   final String? localPath;
   final String? storageKey;
+  final Uint8List? previewBytes;
   final bool isPrimary;
   final bool isUploading;
   final bool isFailed;
@@ -32,7 +34,9 @@ class ProductImageGridItem extends StatelessWidget {
     final dynamicColors = context.vColors;
 
     Widget imageChild;
-    if (localPath != null && localPath!.startsWith('http')) {
+    if (previewBytes != null) {
+      imageChild = Image.memory(previewBytes!, fit: BoxFit.cover);
+    } else if (localPath != null && localPath!.startsWith('http')) {
       imageChild = Image.network(localPath!, fit: BoxFit.cover);
     } else if (storageKey != null && storageKey!.isNotEmpty) {
       imageChild = CatalogStorageImage(

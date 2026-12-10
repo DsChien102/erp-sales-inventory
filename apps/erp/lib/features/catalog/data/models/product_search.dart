@@ -17,6 +17,17 @@ final class SearchKeywordNormalizer {
   }
 }
 
+/// Lọc tồn ở máy chủ (`search_products.p_stock_filter`).
+enum ProductStockFilter {
+  inStock,
+  outOfStock;
+
+  String toWire() => switch (this) {
+    ProductStockFilter.inStock => 'in_stock',
+    ProductStockFilter.outOfStock => 'out_of_stock',
+  };
+}
+
 final class CustomFieldFilterCriteria {
   const CustomFieldFilterCriteria({
     required this.fieldId,
@@ -48,6 +59,7 @@ final class ProductSearchCriteria {
     this.readinessFilter,
     this.includeSoftDeleted = false,
     this.sortOrder = ProductSortOrder.updatedAtDesc,
+    this.stockFilter,
   }) : keyword = SearchKeywordNormalizer.normalizeKeyword(keyword),
        businessStatuses = businessStatuses == null || businessStatuses.isEmpty
            ? {ProductBusinessStatus.active}
@@ -60,10 +72,31 @@ final class ProductSearchCriteria {
   final ProductReadinessFilter? readinessFilter;
   final bool includeSoftDeleted;
   final ProductSortOrder sortOrder;
+  final ProductStockFilter? stockFilter;
+
+  /// Trường nullable nhận hàm để phân biệt "giữ nguyên" với "đặt null".
+  ProductSearchCriteria copyWith({
+    String? Function()? keyword,
+    Set<ProductBusinessStatus>? businessStatuses,
+    List<CustomFieldFilterCriteria>? customFieldFilters,
+    ProductReadinessFilter? Function()? readinessFilter,
+    bool? includeSoftDeleted,
+    ProductSortOrder? sortOrder,
+    ProductStockFilter? Function()? stockFilter,
+  }) {
+    return ProductSearchCriteria(
+      keyword: keyword != null ? keyword() : this.keyword,
+      businessStatuses: businessStatuses ?? this.businessStatuses,
+      customFieldFilters: customFieldFilters ?? this.customFieldFilters,
+      readinessFilter: readinessFilter != null ? readinessFilter() : this.readinessFilter,
+      includeSoftDeleted: includeSoftDeleted ?? this.includeSoftDeleted,
+      sortOrder: sortOrder ?? this.sortOrder,
+      stockFilter: stockFilter != null ? stockFilter() : this.stockFilter,
+    );
+  }
 
   bool get activeOnly =>
-      businessStatuses.length == 1 &&
-      businessStatuses.contains(ProductBusinessStatus.active);
+      businessStatuses.length == 1 && businessStatuses.contains(ProductBusinessStatus.active);
 }
 
 final class CustomFieldListValueDto {
@@ -158,6 +191,8 @@ final class ProductSearchResultDto {
     this.readyToSellCount,
     this.incompleteCount,
     this.inactiveCount,
+    this.inStockCount,
+    this.outOfStockCount,
   });
 
   final List<ProductListItemDto> items;
@@ -165,6 +200,8 @@ final class ProductSearchResultDto {
   final int? readyToSellCount;
   final int? incompleteCount;
   final int? inactiveCount;
+  final int? inStockCount;
+  final int? outOfStockCount;
 }
 
 final class ProductListItemReadRow {

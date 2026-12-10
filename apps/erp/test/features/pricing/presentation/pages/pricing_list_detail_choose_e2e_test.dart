@@ -36,7 +36,7 @@ void main() {
           ),
           findsWidgets,
         );
-        expect(find.byType(PriceRuleCard), findsWidgets);
+        expect(find.byKey(const ValueKey('price_rule_row_fake-rule-1')), findsOneWidget);
         expect(find.text('Khách hàng mẫu'), findsWidgets);
       },
     );
@@ -66,7 +66,7 @@ void main() {
         await tester.pumpWidget(buildPricingRouter());
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byType(VFloatingActionButton));
+        await tester.tap(find.byKey(const Key('btn_create_price_rule')));
         await tester.pumpAndSettle();
 
         expect(findByWgtKey('wgt_e02_u04_fr01_01'), findsOneWidget);
@@ -113,7 +113,7 @@ void main() {
         await tester.pumpWidget(buildPricingRouter());
         await tester.pumpAndSettle();
 
-        expect(find.byType(VFloatingActionButton), findsNothing);
+        expect(find.byKey(const Key('btn_create_price_rule')), findsNothing);
         expect(find.text('Thêm giá riêng'), findsNothing);
 
         await setUpPricingE2E(
@@ -127,7 +127,8 @@ void main() {
         await tester.tap(find.text('Mở Pricing'));
         await tester.pumpAndSettle();
 
-        expect(find.byType(VFloatingActionButton), findsOneWidget);
+        // T4-F1 Q15: rỗng không lọc chỉ hiện CTA giữa màn, ẩn FAB.
+        expect(find.byKey(const Key('btn_create_price_rule')), findsNothing);
         expect(find.text('Thêm giá riêng'), findsOneWidget);
       },
     );
@@ -166,20 +167,25 @@ void main() {
     );
 
     test('router_pricing_removed_routes', () {
-      List<GoRoute> collectGoRoutes(List<RouteBase> routes) {
-        final result = <GoRoute>[];
+      Set<String> collectFullPaths(List<RouteBase> routes, [String prefix = '']) {
+        final result = <String>{};
         for (final route in routes) {
+          var nextPrefix = prefix;
           if (route is GoRoute) {
-            result.add(route);
+            final full = route.path.startsWith('/')
+                ? route.path
+                : prefix.endsWith('/')
+                ? '$prefix${route.path}'
+                : '$prefix/${route.path}';
+            result.add(full);
+            nextPrefix = full;
           }
-          result.addAll(collectGoRoutes(route.routes));
+          result.addAll(collectFullPaths(route.routes, nextPrefix));
         }
         return result;
       }
 
-      final paths = collectGoRoutes(
-        appRouter.configuration.routes,
-      ).map((r) => r.path).toSet();
+      final paths = collectFullPaths(appRouter.configuration.routes);
       expect(paths, isNot(contains('/pricing/choose-method')));
       expect(paths, isNot(contains('/pricing/import')));
       expect(paths, contains('/pricing'));

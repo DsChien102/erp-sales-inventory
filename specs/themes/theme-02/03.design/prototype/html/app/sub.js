@@ -22,8 +22,11 @@ export const formatRate = (r) => (Number.isInteger(r) ? String(r) : String(r));
 /** Store rule section _ratioRow: (giá − giá cơ sở) / giá cơ sở × 100, toStringAsFixed(0) + "%". */
 export const ratioText = (price, base) => (base === 0 || price == null ? '—' : `${((price - base) / base * 100).toFixed(0)}%`);
 
-/** ProductMeasurementUnitsBottomBar: "Lưu thay đổi" chỉ đóng màn (đơn vị đã lưu ngay từng thao tác); bật khi phiên đã lưu gì đó hoặc đang sửa ĐVT cơ sở khác giá trị cũ. */
-export const unitsSaveEnabled = ({ persisted, editingBase, input = '', base = '' }) => persisted || (editingBase && input.trim().toLowerCase() !== base.trim().toLowerCase());
+/**
+ * ProductMeasurementUnitsBottomBar: bật khi phiên đã lưu gì đó, đang sửa ĐVT cơ sở khác giá trị cũ, hoặc (T2-F4 2026-12-07) đang thêm quy đổi đã gõ tên.
+ * T2-F4: bấm "Lưu thay đổi" lưu biểu mẫu đang mở (ĐVT cơ sở / quy đổi) rồi đóng — trước đây chỉ đóng, mất chữ đang gõ.
+ */
+export const unitsSaveEnabled = ({ persisted, editingBase, input = '', base = '', adding = false, convName = '' }) => persisted || (editingBase && input.trim().toLowerCase() !== base.trim().toLowerCase()) || (adding && convName.trim() !== '');
 
 // ---------------------------------------------------------------- chung
 
@@ -36,6 +39,8 @@ export const formBar = ({ save = 'Lưu thay đổi', enabled = true, loading = f
 const page = (v, { title, subtitle = '', body, bottomBar = '', leading = back(), plainBack = false }) => scaffold({
   appbar: appBar(title, { subtitle, leading: plainBack ? '' : leading, back: plainBack }), body, bottomBar, placeWidth: v.width, windowWidth: v.width,
 });
+/** T2-F4 (2026-12-07): lỗi tải màn con — câu xám giữa + "Thử lại" (như PCC .t2-retry). */
+export const retryBody = (msg) => `<div class="t2-center"><div class="t2-retry"><p class="t2-centertext">${esc(msg)}</p>${button('Thử lại', { variant: 'secondary' })}</div></div>`;
 const withToast = (html, v, t) => (t ? `<div class="t2-area">${html}${toast(t[0], '', t[1], { bottom: 14 + (v.device === 'iphone' ? 34 : 0) + (t[2] || 0) })}</div>` : html);
 const vtext = (label, { value = '', hint = '', required = false, error = null } = {}) => field({ label, required, error, control: input({ value, hint, invalid: !!error }) });
 
@@ -128,7 +133,7 @@ export const noteState = (k) => ({ default: { note: 'Hàng nhập từ NCC Thú 
 /**
  * VPageScaffold(tiêu đề = tên nhóm, subtitle tên sản phẩm, leading arrowBack). ListView đệm 16: một khung (surface, bo 12, viền borderDefault,
  * đệm trên/trái/phải 16, **không đệm dưới** — ô cuối có đệm dưới 24 của ProductCustomFieldInputWidget). Đang tải: tiêu đề "Trường thông tin", nút ‹, vòng Material.
- * Mọi trường đã tắt → không có chân lưu (và ô mờ). Không hỏi khi rời dù đã sửa.
+ * Mọi trường đã tắt → không có chân lưu (và ô mờ). T2-F3 (2026-12-07): đã sửa mà rời → sheet "Thoát mà không lưu?" (ca leave).
  */
 /** Ô nhập của nhóm thông tin bổ sung (dùng chung trang iPhone và hộp thoại web): mỗi trường một .t2-cfinput. */
 export function customFieldInputs(s) {
@@ -160,6 +165,7 @@ export function customFieldsState(k) {
     default: base, dirty: { ...base, values: { ...base.values, 'Hàm lượng (mg)': '250' }, dirty: true },
     error: { ...base, values: { 'Hàm lượng (mg)': '500' }, errors: { 'Dạng bào chế': 'Trường này là bắt buộc' }, dirty: true, toast: ['danger', 'Vui lòng điền đầy đủ các trường bắt buộc.'] },
     loading: { loading: true }, inactive: { ...base, inactive: true },
+    leave: { ...base, values: { ...base.values, 'Hàm lượng (mg)': '250' }, dirty: true },
   }[k];
 }
 
@@ -237,7 +243,8 @@ function unitsMobile(s) {
 
 export function unitsPage(s, v) {
   const body = `<div class="t2-subscroll t2um">${unitsMobile(s)}</div>`;
-  const en = unitsSaveEnabled({ persisted: s.persisted, editingBase: s.editBase, input: s.baseInput || '', base: s.base || '' });
+  const en = unitsSaveEnabled({ persisted: s.persisted, editingBase: s.editBase, input: s.baseInput || '', base: s.base || '', adding: s.adding, convName: s.convName || '' });
+  if (s.error) return page(v, { title: 'Đơn vị đo lường', subtitle: PRODUCT, body: retryBody(s.error) });
   return withToast(page(v, { title: 'Đơn vị đo lường', subtitle: PRODUCT, body, bottomBar: formBar({ enabled: en }) }), v, s.toast);
 }
 const UNITS = [{ name: 'thùng', rate: 20, active: true }, { name: 'lốc', rate: 5, active: true }, { name: 'két', rate: 24, active: false }];
@@ -250,6 +257,7 @@ export function unitsState(k) {
     'toast-added': { ...b, persisted: true, toast: ['success', 'Đã cập nhật đơn vị quy đổi'] },
     'toast-error': { ...b, adding: true, convName: 'hộp', convRate: '1', units: UNITS, toast: ['danger', 'Không thể dùng đơn vị cơ sở làm đơn vị quy đổi'] },
     deactivate: b, reactivate: b, delete: b, 'delete-blocked': b,
+    error: { ...b, error: 'Đã xảy ra lỗi. Vui lòng thử lại.' },
   }[k];
 }
 /** Sheet đơn vị: khuôn _VLifecycleBottomSheetContent (đệm 20, câu xám, khe 24, hai nút). */
@@ -307,7 +315,7 @@ export const basePriceState = (k) => ({
 export function priceBandsPage(s, v) {
   let body;
   if (s.loading) body = '<div class="t2-center"><span class="t2-spin t2-spin--material"></span></div>';
-  else if (s.error) body = `<div class="t2-center"><p class="t2-centertext t2-centertext--plain">${esc(s.error)}</p></div>`;
+  else if (s.error) body = retryBody(s.error);
   else if (s.noUnit) {
     body = `<div class="t2-create"><div class="t2-subscroll"><div class="t2-dashed"><p class="t2-body1">Cần thiết lập <b>đơn vị cơ sở</b> cho sản phẩm trước khi thiết lập khung giá bán.</p>${gap(8)}<p class="t2-small">Khung giá bán được tính theo đơn vị cơ sở của sản phẩm.</p></div></div>${formBar({ enabled: false, safe: true })}</div>`;
   } else {
@@ -318,10 +326,11 @@ export function priceBandsPage(s, v) {
     // iPhone (chốt Impeccable Live 2026-12-03): nhóm theo đơn vị — tiêu đề tên (+ "· đơn vị cơ sở"); khối 3 dòng giá (thiếu → "Chưa có" vàng)
     // + dòng "Sửa khung giá ›" / "Thiết lập khung giá ›" xanh. Đơn vị tắt: tiêu đề + nhãn "Không hoạt động", khối xám một câu.
     const chev = `<i class="t2kb-chev">${icon('chevronRight')}</i>`;
-    const prow = (l, p) => `<li class="t2kb-row"><span>${esc(l)}</span><b class="${p == null ? 'is-miss' : ''}">${p != null ? esc(money(p)) : 'Chưa có'}</b></li>`;
+    // T2-F4: khung đã cấu hình nhưng chưa có giá cơ sở → "Chờ giá cơ sở" (vàng), link "Sửa khung giá".
+    const prow = (l, p, pending) => `<li class="t2kb-row"><span>${esc(l)}</span><b class="${p == null ? 'is-miss' : ''}">${p != null ? esc(money(p)) : pending ? 'Chờ giá cơ sở' : 'Chưa có'}</b></li>`;
     const group = (r) => (r.active === false
       ? `<section class="t2kb-sec"><h2>${esc(r.unit)} ${badge('Không hoạt động', { tone: 'neutral', small: true })}</h2><ul class="t2kb-list"><li class="is-off"><small>Đơn vị ngừng hoạt động — không bán được.</small></li></ul></section>`
-      : `<section class="t2kb-sec"><h2>${esc(r.unit)}${r.isBase ? ' <small>· đơn vị cơ sở</small>' : ''}</h2><ul class="t2kb-list">${prow('Giá cơ sở', r.base)}${prow('Giá niêm yết', r.list)}${prow('Giá sàn', r.floor)}<li class="t2kb-link">${r.list != null ? 'Sửa khung giá' : 'Thiết lập khung giá'}${chev}</li></ul></section>`);
+      : `<section class="t2kb-sec"><h2>${esc(r.unit)}${r.isBase ? ' <small>· đơn vị cơ sở</small>' : ''}</h2><ul class="t2kb-list">${prow('Giá cơ sở', r.base)}${prow('Giá niêm yết', r.list, r.pending)}${prow('Giá sàn', r.floor, r.pending)}<li class="t2kb-link">${r.list != null || r.pending ? 'Sửa khung giá' : 'Thiết lập khung giá'}${chev}</li></ul></section>`);
     body = `<div class="t2-bandlist t2kb">${s.rows.map(group).join('')}</div>`;
   }
   return page(v, { title: 'Khung giá bán', subtitle: PRODUCT, body });
@@ -329,6 +338,7 @@ export function priceBandsPage(s, v) {
 export const priceBandsState = (k) => ({
   default: { rows: [{ unit: 'hộp', isBase: true, base: 80000, list: 125000, floor: 110000 }, { unit: 'thùng', base: 1600000, list: null, floor: null }, { unit: 'két', active: false }] },
   loading: { loading: true }, 'no-unit': { noUnit: true }, error: { error: 'Đã xảy ra lỗi. Vui lòng thử lại.' },
+  pending: { rows: [{ unit: 'hộp', isBase: true, base: null, list: null, floor: null, pending: true }, { unit: 'thùng', base: null, list: null, floor: null }] },
 }[k]);
 
 // ---------------------------------------------------------------- SP-13 sửa khung giá một đơn vị
@@ -344,14 +354,17 @@ export function editBandParts(s) {
   const choiceList = `<span class="t2-label">Cách tính</span>${choices.map(([k, l, h]) => `<div class="t2-choice2"><span class="t2-radio${s.type === k ? ' is-on' : ''}"></span><span><b>${esc(l)}</b><small>${esc(h)}</small></span></div>`).join('')}`;
   const prow = (l, p, bold = true) => `<div class="t2-pricerow t2-pricerow--plain"><span>${esc(l)}</span>${bold ? `<b>${p == null ? '—' : esc(money(p))}</b>` : `<span>${esc(p)}</span>`}</div>`;
   let detail;
-  if (s.type === 'storeRule') {
+  if (s.type === 'storeRule' && s.unavailable) {
+    // T2-F4: không áp được khung cửa hàng (chưa có giá cơ sở / chưa cấu hình) → câu lý do, "Lưu thay đổi" mờ.
+    detail = `<p class="t2-small">Khung của cửa hàng đang áp dụng</p>${gap(12)}<p class="t2-body1">${esc(s.unavailable)}</p>`;
+  } else if (s.type === 'storeRule') {
     detail = `<p class="t2-small">Khung của cửa hàng đang áp dụng</p>${gap(16)}${prow('Giá niêm yết', ratioText(102400, base), false)}${gap(12)}${prow('Giá sàn', ratioText(91200, base), false)}${gap(16)}<hr class="t2-divider">${gap(16)}${prow('Giá niêm yết', 102400)}${gap(12)}${prow('Giá sàn', 91200)}`;
   } else if (s.type === 'customConfig') {
     const ratio = (l, val, p) => `<span class="t2-plainlabel">${esc(l)}</span>${gap(8)}<div class="t2-ratiorow"><span class="t2-w120">${input({ value: val, suffix: suffixText('%') })}</span><span>${p == null ? '= —' : `= ${esc(money(p))}`}</span></div>`;
     detail = `<p class="t2-small">Nhập cấu hình tính toán</p>${gap(16)}${ratio('Tỷ lệ giá niêm yết', '35', 108000)}${gap(16)}${ratio('Tỷ lệ giá sàn', '15', 92000)}${gap(16)}<hr class="t2-divider">${gap(16)}${prow('Giá niêm yết (dự kiến)', 108000)}${gap(12)}${prow('Giá sàn (dự kiến)', 92000)}${gap(16)}<div class="t2-notebox">Giá sẽ tự cập nhật khi Giá cơ sở thay đổi.</div>`;
   } else {
-    const mrow = (l, val) => `<div class="t2-moneyrow"><span>${esc(l)}</span><span>${input({ value: val, suffix: suffixText('đ') })}</span></div>`;
-    detail = `<p class="t2-small">Nhập giá thủ công</p>${gap(16)}${mrow('Giá niêm yết', '125.000')}${gap(16)}${mrow('Giá sàn', '110.000')}${gap(16)}<div class="t2-notebox">Giá sẽ không tự cập nhật khi Giá cơ sở thay đổi.</div>`;
+    const mrow = (l, val, err) => `<div class="t2-moneyrow"><span>${esc(l)}</span><span>${field({ control: input({ value: val, suffix: suffixText('đ'), invalid: !!err }), error: err })}</span></div>`;
+    detail = `<p class="t2-small">Nhập giá thủ công</p>${gap(16)}${mrow('Giá niêm yết', '125.000')}${gap(16)}${mrow('Giá sàn', s.floorError ? '130.000' : '110.000', s.floorError)}${gap(16)}<div class="t2-notebox">Giá sẽ không tự cập nhật khi Giá cơ sở thay đổi.</div>`;
   }
   return { base, choices, choiceList, detail };
 }
@@ -369,23 +382,27 @@ function editBandMobile(s) {
   const res = (title, list, floor) => `<p class="t2ek-h">${esc(title)}</p><ul class="t2ek-list">${[['Giá niêm yết', list], ['Giá sàn', floor]].map(([l, p]) => `<li><span><b>${l}</b><small>+${pct(p)}% so với giá cơ sở</small></span><strong>${esc(money(p))}</strong></li>`).join('')}</ul>`;
   const note = (t) => `<p class="t2ek-note">${icon('info')}<span>${esc(t)}</span></p>`;
   let detail;
-  if (s.type === 'storeRule') detail = res('Giá áp dụng', 102400, 91200);
+  if (s.type === 'storeRule' && s.unavailable) detail = `<p class="t2ek-h">Giá áp dụng</p><div class="t2ek-warn">${icon('info')}<span>${esc(s.unavailable)}</span></div>`;
+  else if (s.type === 'storeRule') detail = res('Giá áp dụng', 102400, 91200);
   else if (s.type === 'customConfig') {
     const ratio = (l, val) => `<span class="t2-colfield"><span class="t2ek-lab">${esc(l)}</span>${input({ value: val, suffix: suffixText('%') })}</span>`;
     detail = `<p class="t2ek-h">Tỷ lệ so với giá cơ sở</p><div class="t2-row2">${ratio('Giá niêm yết', '35')}${ratio('Giá sàn', '15')}</div>${res('Giá dự kiến', 108000, 92000)}${note('Giá sẽ tự cập nhật khi Giá cơ sở thay đổi.')}`;
   } else {
-    const mrow = (l, val) => `<li class="t2ek-in"><b>${esc(l)}</b><span>${input({ value: val, suffix: suffixText('đ') })}</span></li>`;
-    detail = `<p class="t2ek-h">Giá nhập</p><ul class="t2ek-list">${mrow('Giá niêm yết', '125.000')}${mrow('Giá sàn', '110.000')}</ul>${note('Giá sẽ không tự cập nhật khi Giá cơ sở thay đổi.')}`;
+    const mrow = (l, val, err) => `<li class="t2ek-in"><b>${esc(l)}</b><span>${input({ value: val, suffix: suffixText('đ'), invalid: !!err })}</span></li>${err ? `<li class="t2ek-err">${esc(err)}</li>` : ''}`;
+    detail = `<p class="t2ek-h">Giá nhập</p><ul class="t2ek-list">${mrow('Giá niêm yết', '125.000')}${mrow('Giá sàn', s.floorError ? '130.000' : '110.000', s.floorError)}</ul>${note('Giá sẽ không tự cập nhật khi Giá cơ sở thay đổi.')}`;
   }
   return `<div class="t2ek"><div class="t2ek-base"><span>Giá cơ sở <small>/ 1 hộp</small></span><b>${esc(money(base))}</b></div><p class="t2ek-h">Cách tính</p>${seg}${detail}</div>`;
 }
 
 export function editBandPage(s, v) {
   const body = `<div class="t2-subscroll">${editBandMobile(s)}</div>`;
-  return withToast(page(v, { title: 'Khung giá bán', subtitle: PRODUCT, body, bottomBar: formBar({ enabled: !!s.dirty }) }), v, s.toast);
+  return withToast(page(v, { title: 'Khung giá bán', subtitle: PRODUCT, body, bottomBar: formBar({ enabled: !!s.dirty && !s.saveOff }) }), v, s.toast);
 }
 export const editBandState = (k) => ({
   store: { type: 'storeRule' }, custom: { type: 'customConfig', dirty: true }, manual: { type: 'manual', dirty: true }, overwrite: { type: 'storeRule', dirty: true },
+  // T2-F4 (2026-12-07): sàn > niêm yết → câu dưới ô sàn, "Lưu thay đổi" mờ; cửa hàng không áp được → câu lý do.
+  'floor-error': { type: 'manual', dirty: true, floorError: 'Giá sàn không được lớn hơn giá niêm yết.', saveOff: true },
+  'store-unavailable': { type: 'storeRule', dirty: true, unavailable: 'Cần có Giá cơ sở trước khi áp dụng khung giá cửa hàng.', saveOff: true },
 }[k]);
 
 /** price_band_overwrite_dialog (showVAdaptiveSheet không tiêu đề): tiêu đề tự vẽ trong nội dung, câu, ô surfaceAlt "Niêm yết hiện tại / Sàn hiện tại", "Hủy" | "Ghi đè". */

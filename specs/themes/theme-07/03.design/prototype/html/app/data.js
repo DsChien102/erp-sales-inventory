@@ -65,7 +65,7 @@ export const PRODUCTS = [
   { id: 'nob', name: 'Nobivac DHPPi', code: 'SP-000184', barcode: '8938500001012', uom: 'hộp', physical: 120, available: 120, threshold: 30, target: 80, lotTracked: true,
     lots: [{ code: 'DH2509', expiry: '30/12/2026', physical: 50, near: true, days: 29 }, { code: 'DH2507', expiry: '30/11/2027', physical: 70 }],
     cost: { method: 'MOVING', official: null, moving: 185000, ledger: 22200000, provisional: true },
-    movement: { label: 'Nhận hàng', date: '28/11/2026', delta: 70, kind: 'RECEIPT' } },
+    movement: { label: 'Nhận hàng', date: '01/12/2026', delta: 35, kind: 'RECEIPT' } }, // Rà luồng 2026-12-07 (người dùng chốt): PN-261201-01 sáng 01/12 (trước 09:41) đã tính vào tồn
   { id: 'amx', name: 'Amox 500', code: 'SP-000066', barcode: '8938500004068', uom: 'hộp', physical: 41, available: 41, threshold: 50, target: 80, lotTracked: false, lots: [],
     cost: { method: 'MOVING', official: 96000, moving: 95500, ledger: 3915500, provisional: false },
     movement: { label: 'Xuất bán', date: '30/11/2026', delta: -3, kind: 'SALE' } },
@@ -76,7 +76,7 @@ export const PRODUCTS = [
     lots: [{ code: 'TY2408', expiry: '31/10/2026', physical: 11, expired: true }, { code: 'TY2511', expiry: '11/2027', physical: 3 }],
     expiredQty: 11,
     cost: { method: 'MOVING', official: 74000, moving: 73500, ledger: 1029000, provisional: false },
-    movement: { label: 'Nhận hàng', date: '02/07/2026', delta: 18, kind: 'RECEIPT' } },
+    movement: { label: 'Nhận hàng', date: '01/12/2026', delta: 3, kind: 'RECEIPT' } }, // PN-261201-01: lô TY2511
   { id: 'oxy', name: 'Oxytetracycline LA', code: 'SP-000147', barcode: '8938500007144', uom: 'chai', physical: 11, available: 11, threshold: null, target: null, lotTracked: false, lots: [],
     cost: { method: 'MOVING', official: 48000, moving: 48000, ledger: 528000, provisional: false },
     movement: { label: 'Nhận hàng', date: '24/11/2026', delta: 31, kind: 'RECEIPT' } },
@@ -118,7 +118,7 @@ export function hubProblems(list = PRODUCTS) {
   const parts = [[c('out'), 'hết hàng'], [c('low'), 'tồn thấp'], [c('expired'), 'có lô hết hạn'], [c('nearExpiry'), 'có lô cận hạn']].filter(([n]) => n > 0).map(([n, t]) => `${n} ${t}`);
   return products ? { count: products, text: parts.join(' · ') } : null;
 }
-export const HUB = { activated: true, openStocktakes: 1, programsReached: 2, costPeriodToClose: '11/2026', costRunsPending: 1 };
+export const HUB = { activated: true, openStocktakes: 2, programsReached: 1, costPeriodToClose: '11/2026', costRunsPending: 1 };
 
 // ---------------------------------------------------------------- Chính sách tồn & cận hạn (CAP-01)
 export const POLICY = { revision: 7, defaultDays: '30', overrides: [{ id: 'nob', days: '60' }] };

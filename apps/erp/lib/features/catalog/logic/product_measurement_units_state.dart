@@ -14,6 +14,9 @@ final class ProductMeasurementUnitsState extends Equatable {
     this.productUnits,
     this.unitMutationStatus = ProductMeasurementUnitsStatus.initial,
     this.deleteBlockedUnitId,
+    this.unitsStatus = ProductMeasurementUnitsStatus.initial,
+    this.unitsError,
+    this.unitsCanRetry = true,
   });
 
   final ProductMeasurementUnitsStatus status;
@@ -25,6 +28,11 @@ final class ProductMeasurementUnitsState extends Equatable {
   final ProductUnitsDto? productUnits;
   final ProductMeasurementUnitsStatus unitMutationStatus;
   final String? deleteBlockedUnitId;
+
+  /// Tải danh sách đơn vị của sản phẩm (tách khỏi `status` = gợi ý tên đơn vị).
+  final ProductMeasurementUnitsStatus unitsStatus;
+  final String? unitsError;
+  final bool unitsCanRetry;
 
   List<ProductUnitDto> get conversionUnits =>
       productUnits?.units.where((u) => !u.isBaseUnit).toList() ?? [];
@@ -40,6 +48,9 @@ final class ProductMeasurementUnitsState extends Equatable {
     ProductMeasurementUnitsStatus? unitMutationStatus,
     String? deleteBlockedUnitId,
     bool clearDeleteBlockedUnitId = false,
+    ProductMeasurementUnitsStatus? unitsStatus,
+    String? unitsError,
+    bool? unitsCanRetry,
   }) {
     return ProductMeasurementUnitsState(
       status: status ?? this.status,
@@ -53,6 +64,9 @@ final class ProductMeasurementUnitsState extends Equatable {
       deleteBlockedUnitId: clearDeleteBlockedUnitId
           ? null
           : (deleteBlockedUnitId ?? this.deleteBlockedUnitId),
+      unitsStatus: unitsStatus ?? this.unitsStatus,
+      unitsError: unitsError ?? this.unitsError,
+      unitsCanRetry: unitsCanRetry ?? this.unitsCanRetry,
     );
   }
 
@@ -67,5 +81,8 @@ final class ProductMeasurementUnitsState extends Equatable {
     productUnits,
     unitMutationStatus,
     deleteBlockedUnitId,
+    unitsStatus,
+    unitsError,
+    unitsCanRetry,
   ];
 }

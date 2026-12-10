@@ -9,8 +9,8 @@ import 'product_control_center_state.dart';
 class ProductControlCenterCubit extends Cubit<ProductControlCenterState> {
   ProductControlCenterCubit({
     required ProductRepository productRepository,
-  })  : _productRepository = productRepository,
-        super(const ProductControlCenterState());
+  }) : _productRepository = productRepository,
+       super(const ProductControlCenterState());
 
   final ProductRepository _productRepository;
 
@@ -52,6 +52,7 @@ class ProductControlCenterCubit extends Cubit<ProductControlCenterState> {
   Future<void> deactivateProduct(
     String productId, {
     bool confirmAcknowledgeWarnings = false,
+    int? expectedVersion,
   }) async {
     if (isClosed) return;
     emit(
@@ -64,6 +65,7 @@ class ProductControlCenterCubit extends Cubit<ProductControlCenterState> {
       await _productRepository.deactivate(
         productId: productId,
         confirmAcknowledgeWarnings: confirmAcknowledgeWarnings,
+        expectedVersion: expectedVersion,
       );
       if (isClosed) return;
 
@@ -85,12 +87,7 @@ class ProductControlCenterCubit extends Cubit<ProductControlCenterState> {
         );
         return;
       }
-      emit(
-        state.copyWith(
-          actionStatus: ProductLifecycleActionStatus.failure,
-          actionErrorMessage: catalogErrorMessage(e),
-        ),
-      );
+      await _failAction(productId, e);
     } catch (e) {
       if (isClosed) return;
       emit(
@@ -102,7 +99,20 @@ class ProductControlCenterCubit extends Cubit<ProductControlCenterState> {
     }
   }
 
-  Future<void> reactivateProduct(String productId) async {
+  /// Phiên bản cũ (sản phẩm đã đổi ở nơi khác) → báo lỗi rồi tải lại.
+  Future<void> _failAction(String productId, Object error) async {
+    emit(
+      state.copyWith(
+        actionStatus: ProductLifecycleActionStatus.failure,
+        actionErrorMessage: catalogErrorMessage(error),
+      ),
+    );
+    if (error is AppException && error.code == CatalogErrorCodes.staleProductVersion) {
+      await loadControlCenter(productId);
+    }
+  }
+
+  Future<void> reactivateProduct(String productId, {int? expectedVersion}) async {
     if (isClosed) return;
     emit(
       state.copyWith(
@@ -111,19 +121,17 @@ class ProductControlCenterCubit extends Cubit<ProductControlCenterState> {
       ),
     );
     try {
-      await _productRepository.reactivate(productId: productId);
+      await _productRepository.reactivate(
+        productId: productId,
+        expectedVersion: expectedVersion,
+      );
       if (isClosed) return;
 
       emit(state.copyWith(actionStatus: ProductLifecycleActionStatus.success));
       await loadControlCenter(productId);
     } catch (e) {
       if (isClosed) return;
-      emit(
-        state.copyWith(
-          actionStatus: ProductLifecycleActionStatus.failure,
-          actionErrorMessage: catalogErrorMessage(e),
-        ),
-      );
+      await _failAction(productId, e);
     }
   }
 

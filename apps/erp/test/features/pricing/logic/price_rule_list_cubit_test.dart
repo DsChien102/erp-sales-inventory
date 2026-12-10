@@ -37,9 +37,37 @@ void main() {
   });
 
   group('Quick filter and Advanced filter synchronization', () {
-    test(
-        'applyQuickFilter applying syncs advancedFilter.status and activeCount',
-        () async {
+    test('reads quick counts and overall count', () async {
+      final repo = _ImmediatePricingRepository(
+        pages: [
+          CustomerPriceRuleSearchResultDto(
+            page: CursorPageDto(
+              items: [_sampleListItem(id: 'r1', warningCodes: const [])],
+              hasMore: false,
+            ),
+            availableActions: const [PricingAvailableActions.createManual],
+            totalCount: 24,
+            quickCounts: const PriceRuleQuickCounts(
+              all: 24,
+              applying: 15,
+              belowFloor: 1,
+            ),
+            overallCount: 24,
+          ),
+        ],
+      );
+      final cubit = _createCubit(repo);
+
+      await cubit.fetchRules();
+
+      expect(cubit.state.quickCounts?.applying, 15);
+      expect(cubit.state.overallCount, 24);
+
+      await cubit.close();
+    });
+
+    // T4-F1 Q4: chip Đang áp dụng tách khỏi bộ lọc nâng cao
+    test('quick applying does not touch advanced status', () async {
       final repo = _ImmediatePricingRepository();
       final cubit = _createCubit(repo);
 
@@ -47,26 +75,19 @@ void main() {
       await pumpEventQueue();
 
       expect(cubit.state.quickFilter, CustomerPriceRuleQuickFilter.applying);
-      expect(
-        cubit.state.advancedFilter.status,
-        CustomerPriceRuleDerivedStatus.applying,
-      );
-      expect(cubit.state.advancedFilter.activeCount, 1);
+      expect(cubit.state.advancedFilter.status, isNull);
+      expect(cubit.state.advancedFilter.activeCount, 0);
       expect(
         repo.lastCall?.args['quickFilter'],
         CustomerPriceRuleQuickFilter.applying,
       );
-      expect(
-        repo.lastCall?.args['statuses'],
-        [CustomerPriceRuleDerivedStatus.applying],
-      );
+      expect(repo.lastCall?.args['statuses'], isEmpty);
 
       await cubit.close();
     });
 
-    test(
-        'applyAdvancedFilter with applying status syncs quickFilter and activeCount',
-        () async {
+    // T4-F1 Q4
+    test('advanced status applying keeps chip', () async {
       final repo = _ImmediatePricingRepository();
       final cubit = _createCubit(repo);
 
@@ -77,16 +98,13 @@ void main() {
       );
       await pumpEventQueue();
 
-      expect(cubit.state.quickFilter, CustomerPriceRuleQuickFilter.applying);
+      expect(cubit.state.quickFilter, CustomerPriceRuleQuickFilter.all);
       expect(
         cubit.state.advancedFilter.status,
         CustomerPriceRuleDerivedStatus.applying,
       );
       expect(cubit.state.advancedFilter.activeCount, 1);
-      expect(
-        repo.lastCall?.args['quickFilter'],
-        CustomerPriceRuleQuickFilter.applying,
-      );
+      expect(repo.lastCall?.args['quickFilter'], CustomerPriceRuleQuickFilter.all);
       expect(
         repo.lastCall?.args['statuses'],
         [CustomerPriceRuleDerivedStatus.applying],
@@ -95,22 +113,235 @@ void main() {
       await cubit.close();
     });
 
-    test('switching quick filter to all clears applying status in advancedFilter',
-        () async {
+    test('below floor chip and warning stay in sync', () async {
       final repo = _ImmediatePricingRepository();
       final cubit = _createCubit(repo);
 
-      cubit.applyQuickFilter(CustomerPriceRuleQuickFilter.applying);
+      cubit.applyQuickFilter(CustomerPriceRuleQuickFilter.belowFloor);
       await pumpEventQueue();
-      expect(cubit.state.advancedFilter.activeCount, 1);
+      expect(
+        cubit.state.advancedFilter.warning,
+        PriceRuleWarningFilter.belowFloor,
+      );
+
+      cubit.applyAdvancedFilter(const PriceRuleAdvancedFilter(warning: null));
+      await pumpEventQueue();
+      expect(cubit.state.quickFilter, CustomerPriceRuleQuickFilter.all);
+      expect(cubit.state.advancedFilter.warning, isNull);
+
+      await cubit.close();
+    });
+
+    test('same quick filter does nothing', () async {
+      final repo = _ImmediatePricingRepository();
+      final cubit = _createCubit(repo);
+
+      await cubit.fetchRules();
+      expect(repo.searchCalls, 1);
 
       cubit.applyQuickFilter(CustomerPriceRuleQuickFilter.all);
       await pumpEventQueue();
+      expect(repo.searchCalls, 1);
 
+      await cubit.close();
+    });
+
+    test('clearFilters keeps query', () async {
+      final repo = _ImmediatePricingRepository();
+      final cubit = _createCubit(repo);
+
+      cubit.search('an');
+      await pumpEventQueue();
+      cubit.applyQuickFilter(CustomerPriceRuleQuickFilter.applying);
+      await pumpEventQueue();
+      cubit.applyAdvancedFilter(
+        const PriceRuleAdvancedFilter(
+          status: CustomerPriceRuleDerivedStatus.disabled,
+        ),
+      );
+      await pumpEventQueue();
+      final beforeCalls = repo.searchCalls;
+
+      cubit.clearFilters();
+      await pumpEventQueue();
+
+      expect(repo.searchCalls, beforeCalls + 1);
       expect(cubit.state.quickFilter, CustomerPriceRuleQuickFilter.all);
-      expect(cubit.state.advancedFilter.status, isNull);
-      expect(cubit.state.advancedFilter.activeCount, 0);
+      expect(cubit.state.advancedFilter.hasActiveFilters, isFalse);
+      expect(cubit.state.query, 'an');
+      expect(repo.lastCall?.args['q'], 'an');
 
+      await cubit.close();
+    });
+
+    test('stale response is ignored', () async {
+      final c1 = Completer<CustomerPriceRuleSearchResultDto>();
+      final c2 = Completer<CustomerPriceRuleSearchResultDto>();
+      final repo = _CompleterPricingRepository([c1, c2]);
+      final cubit = _createCubit(repo);
+
+      cubit.search('an');
+      cubit.search('an phát');
+
+      c2.complete(
+        CustomerPriceRuleSearchResultDto(
+          page: CursorPageDto(
+            items: [_sampleListItem(id: 'an-phat', warningCodes: const [])],
+            hasMore: false,
+          ),
+          availableActions: const [],
+          totalCount: 1,
+        ),
+      );
+      await pumpEventQueue();
+
+      c1.complete(
+        CustomerPriceRuleSearchResultDto(
+          page: CursorPageDto(
+            items: [_sampleListItem(id: 'an-old', warningCodes: const [])],
+            hasMore: false,
+          ),
+          availableActions: const [],
+          totalCount: 1,
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(cubit.state.items.map((e) => e.id).toList(), ['an-phat']);
+      await cubit.close();
+    });
+
+    test('load more ignored while loading', () async {
+      final c1 = Completer<CustomerPriceRuleSearchResultDto>();
+      final c2 = Completer<CustomerPriceRuleSearchResultDto>();
+      final repo = _CompleterPricingRepository([c1, c2]);
+      final cubit = _createCubit(repo);
+
+      final p1Items = [
+        for (var i = 0; i < 20; i++)
+          _sampleListItem(id: 'p1-$i', warningCodes: const []),
+      ];
+      final p2Items = [
+        for (var i = 0; i < 20; i++)
+          _sampleListItem(id: 'p2-$i', warningCodes: const []),
+      ];
+
+      final f1 = cubit.fetchRules();
+      c1.complete(
+        CustomerPriceRuleSearchResultDto(
+          page: CursorPageDto(items: p1Items, hasMore: true, nextCursor: 'c2'),
+          availableActions: const [],
+          totalCount: 40,
+        ),
+      );
+      await f1;
+
+      final f2 = cubit.fetchRules();
+      unawaited(cubit.fetchRules());
+      unawaited(cubit.fetchRules());
+
+      final withCursor = repo.calls
+          .where((c) => c.method == 'search' && c.args['cursor'] != null)
+          .toList();
+      expect(withCursor, hasLength(1));
+
+      c2.complete(
+        CustomerPriceRuleSearchResultDto(
+          page: CursorPageDto(items: p2Items, hasMore: false),
+          availableActions: const [],
+          totalCount: 40,
+        ),
+      );
+      await f2;
+
+      expect(cubit.state.items, hasLength(40));
+      await cubit.close();
+    });
+
+    test('refresh during load more wins', () async {
+      final c1 = Completer<CustomerPriceRuleSearchResultDto>();
+      final c2 = Completer<CustomerPriceRuleSearchResultDto>();
+      final c3 = Completer<CustomerPriceRuleSearchResultDto>();
+      final repo = _CompleterPricingRepository([c1, c2, c3]);
+      final cubit = _createCubit(repo);
+
+      final f1 = cubit.fetchRules();
+      c1.complete(
+        CustomerPriceRuleSearchResultDto(
+          page: CursorPageDto(
+            items: [_sampleListItem(id: 'p1', warningCodes: const [])],
+            hasMore: true,
+            nextCursor: 'c2',
+          ),
+          availableActions: const [],
+          totalCount: 2,
+        ),
+      );
+      await f1;
+
+      unawaited(cubit.fetchRules());
+      cubit.search('an');
+
+      c3.complete(
+        CustomerPriceRuleSearchResultDto(
+          page: CursorPageDto(
+            items: [_sampleListItem(id: 'search-an', warningCodes: const [])],
+            hasMore: false,
+          ),
+          availableActions: const [],
+          totalCount: 1,
+        ),
+      );
+      await pumpEventQueue();
+
+      c2.complete(
+        CustomerPriceRuleSearchResultDto(
+          page: CursorPageDto(
+            items: [_sampleListItem(id: 'p2-stale', warningCodes: const [])],
+            hasMore: false,
+          ),
+          availableActions: const [],
+          totalCount: 2,
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(cubit.state.items.map((e) => e.id).toList(), ['search-an']);
+      await cubit.close();
+    });
+
+    test('load more error keeps items', () async {
+      final c1 = Completer<CustomerPriceRuleSearchResultDto>();
+      final c2 = Completer<CustomerPriceRuleSearchResultDto>();
+      final repo = _CompleterPricingRepository([c1, c2]);
+      final cubit = _createCubit(repo);
+
+      final items = [
+        for (var i = 0; i < 20; i++)
+          _sampleListItem(id: 'r-$i', warningCodes: const []),
+      ];
+      const counts = PriceRuleQuickCounts(all: 25, applying: 20, belowFloor: 1);
+
+      final f1 = cubit.fetchRules();
+      c1.complete(
+        CustomerPriceRuleSearchResultDto(
+          page: CursorPageDto(items: items, hasMore: true, nextCursor: 'c2'),
+          availableActions: const [],
+          totalCount: 25,
+          quickCounts: counts,
+          overallCount: 25,
+        ),
+      );
+      await f1;
+
+      final f2 = cubit.fetchRules();
+      c2.completeError(const AppException(PricingErrorCodes.systemError));
+      await f2;
+
+      expect(cubit.state, isA<PriceRuleListError>());
+      expect(cubit.state.items, hasLength(20));
+      expect(cubit.state.quickCounts, counts);
+      expect(cubit.state.overallCount, 25);
       await cubit.close();
     });
 
@@ -402,10 +633,49 @@ final class _ImmediatePricingRepository extends FakeCustomerPriceRuleRepository 
     if (index < _pages.length) {
       return _pages[index];
     }
-    return const CustomerPriceRuleSearchResultDto(
-      page: CursorPageDto(items: [], hasMore: false),
-      availableActions: [],
-      totalCount: 0,
+      return const CustomerPriceRuleSearchResultDto(
+        page: CursorPageDto(items: [], hasMore: false),
+        availableActions: [],
+        totalCount: 0,
+      );
+    }
+  }
+
+final class _CompleterPricingRepository extends FakeCustomerPriceRuleRepository {
+  _CompleterPricingRepository(this._completers);
+
+  final List<Completer<CustomerPriceRuleSearchResultDto>> _completers;
+
+  @override
+  Future<CustomerPriceRuleSearchResultDto> search({
+    required DateTime businessDate,
+    String? q,
+    CustomerPriceRuleQuickFilter quickFilter = CustomerPriceRuleQuickFilter.all,
+    List<CustomerPriceRuleDerivedStatus> statuses = const [],
+    List<CustomerPriceRuleSourceType> sources = const [],
+    String? customerId,
+    String? productId,
+    String? cursor,
+    int limit = 20,
+    PriceRuleSortOption sort = PriceRuleSortOption.updatedAtDesc,
+    PriceRuleUpdatedWithin? updatedWithin,
+  }) {
+    final idx = calls.length;
+    calls.add(
+      FakePricingCall('search', {
+        'businessDate': businessDate,
+        'q': q,
+        'quickFilter': quickFilter,
+        'statuses': statuses,
+        'sources': sources,
+        'customerId': customerId,
+        'productId': productId,
+        'cursor': cursor,
+        'limit': limit,
+        'sort': sort,
+        'updatedWithin': updatedWithin,
+      }),
     );
+    return _completers[idx].future;
   }
 }

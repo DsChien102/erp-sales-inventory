@@ -30,6 +30,7 @@ final _expectedSearchProductsParams = {
     {'field_id': 'f2', 'boolean_value': true},
   ],
   'p_sort_order': 'relevance_desc',
+  'p_stock_filter': null,
 };
 
 final _expectedListCustomFieldFilterOptionsParams = {
@@ -137,14 +138,6 @@ final _expectedDeleteParams = {
   'p_reason': 'Ngung kinh doanh',
   'p_expected_version': 4,
   'p_confirm_acknowledge_warnings': false,
-};
-
-final _expectedRestoreParams = {
-  'p_tenant_id': tenantId,
-  'p_actor_id': actorId,
-  'p_product_id': productId,
-  'p_reason': 'Phuc hoi san pham',
-  'p_expected_version': 5,
 };
 
 final _expectedGetChangeHistoryParams = {
@@ -736,31 +729,6 @@ void main() {
         );
       });
 
-      test('H1 15 & H5: restore_product params (single RPC) & empty check', () async {
-        rpc.nextRowsResult = [{'ok': true}];
-
-        await repository.restore(
-          productId: productId,
-          expectedVersion: 5,
-          reason: '  Phuc hoi san pham  ',
-        );
-
-        expect(rpc.calls.length, 1);
-        expect(rpc.calls.first.rpc, 'restore_product');
-        expect(rpc.calls.first.params, _expectedRestoreParams);
-
-        // R1-2: empty rows check
-        rpc.nextRowsResult = [];
-        await expectLater(
-          repository.restore(
-            productId: productId,
-            expectedVersion: 5,
-          ),
-          throwsA(
-            isA<AppException>().having((e) => e.serverMessage, 'serverMessage', 'Product restore did not return a result.'),
-          ),
-        );
-      });
 
       test('H1 16: get_product_change_history params', () async {
         rpc.nextCallResult = {

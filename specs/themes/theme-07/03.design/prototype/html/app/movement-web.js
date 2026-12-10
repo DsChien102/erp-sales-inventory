@@ -14,15 +14,14 @@ const dialog = (head, body, foot) => `<div class="sh-scrim sh-scrim--dialog"><se
   <header class="t7cp-h">${head}<button type="button" class="t7-icon-btn" aria-label="Đóng">${icon('close')}</button></header>${body ? `<div class="t7cp-b">${body}</div>` : ''}<footer><span class="t7-grow"></span>${foot}</footer></section></div>`;
 const plainHead = (ic, tone, t, d = '') => `<div class="t7cs-t"><span class="t7hw-ic${tone ? ` t7hw-ic--${tone}` : ''}">${icon(ic)}</span><span><h2>${esc(t)}</h2>${d ? `<small>${esc(d)}</small>` : ''}</span></div>`;
 
-/** state: sale | count | receipt | staff | loading | error | denied → { page, overlay } */
+/** state: sale | count | receipt | no-lot | loading | error → { page, overlay } */
 export function webMovementPage(state) {
-  const bgState = state === 'staff' ? 'no-lot' : 'lots';
+  const bgState = state === 'no-lot' ? 'no-lot' : 'lots';
   // Ca Kiểm kê (Tylosin): prototype chưa có sổ Tylosin → nền là bảng NXT tháng 11 thay vì thẻ kho Nobivac.
   let page = state === 'count' ? webReportPage('last-month') : webStockCardPage(bgState);
   const close = button('Đóng', { variant: 'secondary' });
   if (state === 'loading') return { page, overlay: dialog(plainHead('receipt', '', 'Chi tiết biến động'), `${skeleton(96, { radius: 12 })}${skeleton(60, { radius: 8 })}${skeleton(120, { radius: 8 })}`, close) };
   if (state === 'error') return { page, overlay: dialog(plainHead('error', 'danger', 'Không tải được chi tiết biến động.', 'Kiểm tra kết nối rồi thử lại.'), '', `${close}${button('Thử lại')}`) };
-  if (state === 'denied') return { page, overlay: dialog(plainHead('lock', 'warn', 'Bạn chưa có quyền xem chi tiết biến động', 'Liên hệ chủ cửa hàng để được cấp quyền xem Kho.'), '', close) };
 
   const m = MOVES[state] || MOVES.sale;
   const p = byId(m.id);

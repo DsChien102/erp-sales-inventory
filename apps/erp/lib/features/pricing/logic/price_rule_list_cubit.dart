@@ -25,6 +25,7 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
   CustomerPriceRuleQuickFilter _quickFilter = CustomerPriceRuleQuickFilter.all;
   PriceRuleAdvancedFilter _advancedFilter = PriceRuleAdvancedFilter.empty;
   PriceRuleSortOption _sortOption = PriceRuleSortOption.updatedAtDesc;
+  int _requestSeq = 0;
 
   Future<void> fetchRules({
     bool isRefresh = false,
@@ -32,6 +33,15 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
     CustomerPriceRuleQuickFilter? quickFilter,
   }) async {
     if (isClosed) return;
+    final currentState = state;
+    if (!isRefresh) {
+      if (currentState is PriceRuleListLoading) return;
+      if (currentState is PriceRuleListLoaded && currentState.hasReachedMax) {
+        return;
+      }
+    }
+
+    final seq = ++_requestSeq;
     try {
       if (query != null) {
         _query = query.trim().isEmpty ? null : query.trim();
@@ -43,18 +53,11 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
         _nextCursor = null;
       }
 
-      final currentState = state;
       final currentItems = switch (currentState) {
         PriceRuleListLoaded(:final items) when !isRefresh => items,
-        PriceRuleListLoading(:final items) when !isRefresh => items,
+        PriceRuleListError(:final items) when !isRefresh => items,
         _ => <CustomerPriceRuleListItemDto>[],
       };
-
-      if (!isRefresh &&
-          currentState is PriceRuleListLoaded &&
-          currentState.hasReachedMax) {
-        return;
-      }
 
       emit(
         PriceRuleListLoading(
@@ -66,6 +69,8 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
           sortOption: _sortOption,
           canCreate: currentState.canCreate,
           totalCount: currentState.totalCount,
+          quickCounts: currentState.quickCounts,
+          overallCount: currentState.overallCount,
         ),
       );
 
@@ -80,7 +85,7 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
         sort: _sortOption,
         updatedWithin: _advancedFilter.updatedWithin,
       );
-      if (isClosed) return;
+      if (isClosed || seq != _requestSeq) return;
 
       final newItems = isRefresh
           ? result.page.items
@@ -93,6 +98,8 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
         PriceRuleListLoaded(
           items: newItems,
           totalCount: result.totalCount,
+          quickCounts: result.quickCounts,
+          overallCount: result.overallCount,
           query: _query,
           quickFilter: _quickFilter,
           advancedFilter: _advancedFilter,
@@ -104,7 +111,7 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
         ),
       );
     } on AppException catch (e) {
-      if (isClosed) return;
+      if (isClosed || seq != _requestSeq) return;
       if (e.code == PricingErrorCodes.noPermission) {
         emit(
           PriceRuleListNoPermission(
@@ -126,10 +133,12 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
           sortOption: _sortOption,
           canCreate: state.canCreate,
           totalCount: state.totalCount,
+          quickCounts: state.quickCounts,
+          overallCount: state.overallCount,
         ),
       );
     } catch (error) {
-      if (isClosed) return;
+      if (isClosed || seq != _requestSeq) return;
       emit(
         PriceRuleListError(
           message: 'Không thể tải dữ liệu. Vui lòng thử lại.',
@@ -140,6 +149,8 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
           sortOption: _sortOption,
           canCreate: state.canCreate,
           totalCount: state.totalCount,
+          quickCounts: state.quickCounts,
+          overallCount: state.overallCount,
         ),
       );
     }
@@ -147,7 +158,14 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
 
   void search(String query) => fetchRules(isRefresh: true, query: query);
 
+  void clearFilters() {
+    _quickFilter = CustomerPriceRuleQuickFilter.all;
+    _advancedFilter = PriceRuleAdvancedFilter.empty;
+    fetchRules(isRefresh: true);
+  }
+
   void applyQuickFilter(CustomerPriceRuleQuickFilter filter) {
+    if (filter == _quickFilter) return;
     _quickFilter = filter;
     if (filter == CustomerPriceRuleQuickFilter.belowFloor) {
       _advancedFilter = _advancedFilter.copyWith(
@@ -157,35 +175,17 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
       _advancedFilter = _advancedFilter.copyWith(warning: null);
     }
 
-    if (filter == CustomerPriceRuleQuickFilter.applying) {
-      _advancedFilter = _advancedFilter.copyWith(
-        status: CustomerPriceRuleDerivedStatus.applying,
-      );
-    } else if (_advancedFilter.status ==
-        CustomerPriceRuleDerivedStatus.applying) {
-      _advancedFilter = _advancedFilter.copyWith(status: null);
-    }
-
     fetchRules(isRefresh: true);
   }
 
   void applyAdvancedFilter(PriceRuleAdvancedFilter filter) {
     final hadBelowFloorWarning =
         _advancedFilter.warning == PriceRuleWarningFilter.belowFloor;
-    final hadApplyingStatus =
-        _advancedFilter.status == CustomerPriceRuleDerivedStatus.applying;
     _advancedFilter = filter;
     if (filter.warning == PriceRuleWarningFilter.belowFloor) {
       _quickFilter = CustomerPriceRuleQuickFilter.belowFloor;
     } else if (hadBelowFloorWarning &&
         _quickFilter == CustomerPriceRuleQuickFilter.belowFloor) {
-      _quickFilter = CustomerPriceRuleQuickFilter.all;
-    }
-
-    if (filter.status == CustomerPriceRuleDerivedStatus.applying) {
-      _quickFilter = CustomerPriceRuleQuickFilter.applying;
-    } else if (hadApplyingStatus &&
-        _quickFilter == CustomerPriceRuleQuickFilter.applying) {
       _quickFilter = CustomerPriceRuleQuickFilter.all;
     }
 
@@ -197,7 +197,7 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
     fetchRules(isRefresh: true);
   }
 
-  void refresh() => fetchRules(isRefresh: true);
+  Future<void> refresh() => fetchRules(isRefresh: true);
 
   String _messageForBlocked(AppException e) => pricingErrorMessage(
     e,
@@ -216,14 +216,9 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
   }
 
   List<CustomerPriceRuleDerivedStatus> _resolveStatuses() {
-    final statuses = <CustomerPriceRuleDerivedStatus>[];
     final advancedStatus = _advancedFilter.status;
-    if (advancedStatus != null) {
-      statuses.add(advancedStatus);
-    } else if (_quickFilter == CustomerPriceRuleQuickFilter.applying) {
-      statuses.add(CustomerPriceRuleDerivedStatus.applying);
-    }
-    return statuses;
+    if (advancedStatus == null) return const [];
+    return [advancedStatus];
   }
 
   List<CustomerPriceRuleSourceType> _resolveSources() {

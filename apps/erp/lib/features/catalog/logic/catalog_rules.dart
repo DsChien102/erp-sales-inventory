@@ -54,7 +54,8 @@ void checkCreateGuided(CreateGuidedProductInput input) {
     }
   }
 
-  final requiresBaseUnit = input.basePrice != null ||
+  final requiresBaseUnit =
+      input.basePrice != null ||
       input.listBeforeVat != null ||
       input.floorBeforeVat != null ||
       input.priceBandSourceType == PriceBandSourceType.customConfig ||
@@ -87,8 +88,7 @@ void checkCreateGuided(CreateGuidedProductInput input) {
       if (input.listMarkupRatio == null ||
           input.listMarkupRatio! < 0 ||
           (input.floorMarkupRatio != null &&
-              (input.floorMarkupRatio! < 0 ||
-                  input.floorMarkupRatio! > input.listMarkupRatio!))) {
+              (input.floorMarkupRatio! < 0 || input.floorMarkupRatio! > input.listMarkupRatio!))) {
         throw const AppException(
           AppErrorCode.validation,
           serverMessage: 'Cấu hình giá tự động riêng không hợp lệ.',
@@ -324,9 +324,7 @@ void checkUpsertCustomField({
       serverMessage: 'Field name must not be empty.',
     );
   }
-  if (fieldType == CustomFieldType.singleSelect &&
-      options.isEmpty &&
-      fieldId == null) {
+  if (fieldType == CustomFieldType.singleSelect && options.isEmpty && fieldId == null) {
     throw const AppException(
       AppErrorCode.validation,
       serverMessage: 'Single select field requires options.',
@@ -385,10 +383,18 @@ void checkUnitPriceBand({
 }) {
   switch (sourceType) {
     case PriceBandSourceType.ruleBased:
-      throw const AppException(
-        AppErrorCode.validation,
-        serverMessage: 'Vui lòng dùng lệnh áp dụng khung giá cửa hàng.',
-      );
+      // Khung cửa hàng chờ (T2-F4 Q22): chỉ nhận khi không kèm giá / tỷ lệ.
+      if (listBeforeVat != null ||
+          listAfterVat != null ||
+          floorBeforeVat != null ||
+          floorAfterVat != null ||
+          listMarkupRatio != null ||
+          floorMarkupRatio != null) {
+        throw const AppException(
+          AppErrorCode.validation,
+          serverMessage: 'Vui lòng dùng lệnh áp dụng khung giá cửa hàng.',
+        );
+      }
     case PriceBandSourceType.customConfig:
       if (listBeforeVat != null ||
           listAfterVat != null ||
@@ -544,5 +550,3 @@ void checkPriceBandSnapshotRequest(List<ProductPriceBandSnapshotRequest> items) 
     }
   }
 }
-
-

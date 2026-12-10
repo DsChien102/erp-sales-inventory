@@ -59,9 +59,7 @@ final class StorePriceRuleDto {
       calculationType: StorePriceCalculationType.markup,
       listMarkupRatio: (row['list_markup_ratio'] as num).toDouble(),
       floorMarkupRatio: (row['floor_markup_ratio'] as num).toDouble(),
-      updatedAt: row['updated_at'] == null
-          ? null
-          : DateTime.parse(row['updated_at'] as String),
+      updatedAt: row['updated_at'] == null ? null : DateTime.parse(row['updated_at'] as String),
     );
   }
 }
@@ -80,9 +78,12 @@ final class StorePriceRuleChangeHistoryResultDto {
     final rawItems = json['items'];
     final items = rawItems is List
         ? rawItems
-            .whereType<Map>()
-            .map((item) => StorePriceRuleChangeHistoryEntryDto.fromJson(item.cast<String, dynamic>()))
-            .toList(growable: false)
+              .whereType<Map>()
+              .map(
+                (item) =>
+                    StorePriceRuleChangeHistoryEntryDto.fromJson(item.cast<String, dynamic>()),
+              )
+              .toList(growable: false)
         : const <StorePriceRuleChangeHistoryEntryDto>[];
 
     return StorePriceRuleChangeHistoryResultDto(
@@ -130,4 +131,3 @@ final class StorePriceRuleChangeHistoryEntryDto {
     );
   }
 }
-

@@ -297,7 +297,7 @@ Số BR giữ ổn định giữa các bản (có khoảng trống để thêm).
 
 | Mã | Quy tắc |
 |---|---|
-| BR-40 | Kiểu trường: Văn bản (`text`), Số (`number`), Ngày (`date`), Bật/Tắt (`boolean`), Tùy chọn (`singleSelect`, ít nhất 1 lựa chọn) |
+| BR-40 | Kiểu trường: Văn bản (`text`), Số (`number`), Ngày (`date`), Có / không (`boolean`), Tuỳ chọn (`singleSelect`, ít nhất 1 lựa chọn) |
 | BR-41 | Thuộc tính trường: Bắt buộc, Cho phép tìm kiếm, Cho phép lọc, Hiển thị trên danh sách sản phẩm, Trạng thái (Đang dùng / Tạm tắt) |
 | BR-42 | Tạm tắt nhóm hoặc trường **không xoá** giá trị đã nhập; trường tạm tắt không hiện khi tạo / sửa sản phẩm và không tính readiness |
 | BR-43 | Mỗi nhóm đang dùng hiển thị thành **1 thẻ riêng** trên PCC và **1 bước riêng** trong tạo sản phẩm, nằm sau Khung giá bán và trước Ghi chú, theo thứ tự đã sắp |
@@ -305,7 +305,7 @@ Số BR giữ ổn định giữa các bản (có khoảng trống để thêm).
 | BR-45 | Mẫu mặc định chỉ tạo nhóm / trường chưa có (so tên đã chuẩn hoá), bỏ qua phần trùng; sửa được sau đó |
 | BR-46 | Tên nhóm không trùng trong tổ chức; tên trường không trùng trong nhóm (chỉ xét bản đang dùng) |
 | BR-47 | Không đổi kiểu dữ liệu của trường đã có giá trị (`custom_field_type_change_blocked`) |
-| BR-48 | "Cho phép tìm kiếm" chỉ có tác dụng với Văn bản và Tùy chọn; "Cho phép lọc" chỉ với Tùy chọn và Bật/Tắt |
+| BR-48 | "Cho phép tìm kiếm" chỉ có tác dụng với Văn bản và Tuỳ chọn; "Cho phép lọc" chỉ với Tuỳ chọn và Có / không (app ẩn cờ, máy chủ ghi `false` — T2-F6) |
 | BR-49 | Giá trị phải đúng kiểu (số, ngày, lựa chọn thuộc trường, lựa chọn còn hoạt động) (`custom_field_value_validation`) |
 
 **Vòng đời & lịch sử**
@@ -554,10 +554,10 @@ Scenario: SC-02 — Tìm theo trường bổ sung
 | Sẵn sàng bán | Đang KD và `is_ready_to_sell` |
 | Thiếu dữ liệu | Đang KD và không `is_ready_to_sell` |
 | Ngừng KD | `inactive` |
-| Còn hàng | Đang KD + Ngừng KD, tồn > 0 |
-| Hết hàng | Đang KD + Ngừng KD, có hồ sơ tồn và tồn = 0 (không tính "Chưa TL tồn") |
+| Còn hàng | Đang KD + Ngừng KD, tồn khả dụng > 0 |
+| Hết hàng | Đang KD + Ngừng KD, tồn khả dụng ≤ 0 (sản phẩm ngừng KD không có dòng tồn nên tính là hết) |
 
-- FR-03: 🔧 "Còn hàng" / "Hết hàng" lọc **ở server** và có số đếm đúng như các chip khác (KI-12).
+- FR-03: 🔧 "Còn hàng" / "Hết hàng" lọc **ở server** và có số đếm đúng như các chip khác (KI-12). RPC `search_products` nhận `p_stock_filter` (`in_stock` / `out_of_stock`, giá trị khác = không lọc) và trả thêm `in_stock_count`, `out_of_stock_count` (đếm trên tập đã lọc mọi thứ trừ tồn).
 - FR-04: Rỗng theo bộ lọc → thông báo trống theo chip, không hiện nút tạo.
 
 **Tiêu chí nghiệm thu**
@@ -611,22 +611,23 @@ Scenario: SC-02 — Lọc hết hàng không tính chưa thiết lập tồn
 
 ### 4.3 EP-02 — Tạo sản phẩm có hướng dẫn
 
-**Tổng quan.** Một màn nhiều bước ("Tạo nhanh sản phẩm"), mỗi bước là một thẻ mở rộng được; chỉ bước 1 bắt buộc. Bấm "Lưu sản phẩm" gửi **một** lệnh `create_guided_product` tạo sản phẩm cùng mọi dữ liệu đã nhập trong một transaction.
+**Tổng quan.** Một màn nhiều bước ("Tạo nhanh sản phẩm") với hai bố cục: trên iPhone (`< 840px`) mỗi bước một màn có dải tiến độ, thanh trên có nút "Lưu" và chân "‹ Quay lại | Tiếp" (bước cuối "‹ Quay lại | Lưu sản phẩm", không có "Bỏ qua"); trên web (`≥ 840px`) có cột mục lục bên trái và thẻ của mục đang chọn bên phải, chân dính "Huỷ | Lưu sản phẩm". Chỉ bước 1 (Tên nội bộ) bắt buộc. Bấm "Lưu sản phẩm" (hoặc "Lưu") gửi **một** lệnh `create_guided_product` tạo sản phẩm cùng mọi dữ liệu đã nhập trong một transaction.
 
 **Các bước:**
 
-| # | Bước | Tóm tắt khi đóng | Bắt buộc |
+| # | Bước | Mô tả (iPhone / web) | Bắt buộc |
 |---|---|---|---|
 | 1 | Nhận diện | "Tên nội bộ, tên thương mại, SKU, barcode" | Tên nội bộ |
 | 2 | Ảnh | "Ảnh bìa và ảnh phụ" | Không |
-| 3 | Đơn vị cơ sở | "Chọn đơn vị gốc để tính tồn/giá" | Không, nhưng bước 4–6 cần |
-| 4 | Tồn kho khởi tạo | "Nhập số lượng tồn ban đầu" | Không |
-| 5 | Giá cơ sở | "Thiết lập giá vốn ban đầu" → 🔧 "Thiết lập giá cơ sở ban đầu" (KI-14) | Không |
-| 6 | Khung giá bán | "Thiết lập cách tính giá bán" | Không |
-| 7…6+N | Mỗi nhóm thông tin bổ sung đang dùng | "`<n>/<m>` trường đã điền" | Trường bắt buộc |
-| 7+N | Ghi chú | "Nhắc chính bạn: nguồn hàng, lưu ý riêng..." | Không |
+| 3 | Đơn vị cơ sở | iPhone "Đơn vị gốc để tính tồn/giá. Có thể bổ sung sau." / web "Chọn đơn vị gốc để tính giá" | Không, nhưng bước 4–5 cần |
+| 4 | Giá cơ sở | "Thiết lập giá cơ sở ban đầu" (🔧 KI-14) | Không |
+| 5 | Khung giá bán | iPhone "Thiết lập giá bán của sản phẩm. Bạn có thể chọn cách định giá tự động hoặc nhập thủ công." / web "Thiết lập cách tính giá bán" | Không |
+| 6…5+N | Mỗi nhóm thông tin bổ sung đang dùng | iPhone "`<n>/<m>` trường đã điền" / web "Thông tin bổ sung theo nhóm" | Trường bắt buộc |
+| 6+N | Ghi chú | "Nhắc chính bạn: nguồn hàng, lưu ý riêng..." | Không |
 
-Mỗi bước có "Bỏ qua" và "Tiếp". Thanh dưới: "Huỷ", "Lưu sản phẩm".
+Tồn kho khởi tạo không còn là bước của SP-03 (US-02.4 chuyển TH-07 BJ-12).
+
+iPhone: chân "‹ Quay lại | Tiếp" (bước 1 không có "Quay lại"; bước cuối "‹ Quay lại | Lưu sản phẩm"), nút chữ "Lưu" trên thanh trên lưu được ở mọi bước; dải tiến độ "Bước i/N · Tiếp theo: …" chỉ để xem. Web: ấn dòng ở mục lục để đổi mục; mỗi dòng có trạng thái (số / ✓ / "!" "Cần sửa"); chân "Huỷ", "Lưu sản phẩm". Không có "Bỏ qua".
 
 **Điểm vào:** "Tạo sản phẩm" ở SP-01 → `/products/items/new`.
 **Kết thúc khi:** lưu thành công (toast "Sản phẩm đã được khởi tạo!", về danh sách), hoặc huỷ.
@@ -685,7 +686,7 @@ Scenario: SC-02 — Dùng lại mã của sản phẩm đã xoá
 
 **Yêu cầu chức năng**
 
-- FR-01: Sheet "Thêm ảnh sản phẩm": "Chụp ảnh — Dùng camera của thiết bị", "Chọn từ thư viện — Chọn ảnh đã có trên máy", "Chọn tệp — Tải ảnh từ thư mục".
+- FR-01: Chọn nguồn "Thêm ảnh sản phẩm": trên iPhone là action sheet iOS gồm 3 lựa chọn ("Chụp ảnh", "Chọn từ thư viện", "Chọn tệp") và "Hủy"; trên web là hộp thoại kéo thả ảnh ("Kéo thả ảnh vào đây", "Chọn ảnh từ máy", "Chụp ảnh bằng camera", "Hủy").
 - FR-02: Ảnh tải lên ngay khi chọn (xin slot `request_product_image_upload`), ô ảnh hiện "Đang tải" / "Lỗi tải".
 - FR-03: Ảnh đầu tiên là ảnh mặc định; chạm ảnh khác để đổi; xoá được từng ảnh.
 - FR-04: Đủ 8 ảnh thì ẩn nút thêm.
@@ -717,9 +718,9 @@ Scenario: SC-02 — Dùng lại mã của sản phẩm đã xoá
 **Tiêu chí nghiệm thu**
 
 - AC-01: Gõ "Hộp" khi danh mục đã có "hộp" → dùng đơn vị có sẵn, không tạo thêm.
-- AC-02: Bỏ trống → bước 4–6 hiện "Cần thiết lập đơn vị cơ sở ở bước trước rồi mới nhập được …".
+- AC-02: Bỏ trống → bước "Giá cơ sở" và "Khung giá bán" hiện "Cần thiết lập đơn vị cơ sở ở bước trước rồi mới nhập được …".
 
-#### US-02.4 — Nhập tồn khởi tạo
+#### US-02.4 — Nhập tồn khởi tạo (chuyển TH-07 BJ-12 — không có trên SP-03)
 
 | Là | Tôi muốn | Để |
 |---|---|---|
@@ -801,7 +802,7 @@ Scenario: SC-01 — Tự động riêng
 Scenario: SC-02 — Sàn lớn hơn lãi
   When tôi chọn "Tự động riêng" với lãi 10% và sàn 20%
   And tôi bấm "Lưu sản phẩm"
-  Then màn quay về bước 6
+  Then màn quay về bước "Khung giá bán"
   And tôi thấy "Tỷ lệ giá sàn không được lớn hơn tỷ lệ lãi cơ sở."
 ```
 
@@ -875,7 +876,7 @@ Scenario: SC-03 — Gửi lại sau mất mạng
 **Yêu cầu chức năng**
 
 - FR-01: App bar: tên sản phẩm, nhãn trạng thái (Sẵn sàng bán / Thiếu dữ liệu / Ngừng KD). Đang tải hoặc lỗi tải → **không** hiện nhãn (chốt 2026-12-06).
-- FR-02: Banner readiness khi còn blocker bắt buộc: "Cần bổ sung (N) — Bấm để xem checklist và bổ sung từng mục." → SP-21.
+- FR-02: Banner readiness khi còn blocker bắt buộc: "Cần bổ sung (N) — Bấm để xem checklist và bổ sung từng mục." → SP-21. N chỉ đếm blocker **bắt buộc** (không tính ảnh).
 - FR-03: Thẻ theo thứ tự:
 
 | Thẻ | Nội dung | Mở |
@@ -974,7 +975,7 @@ Scenario: SC-03 — Gửi lại sau mất mạng
 
 **Yêu cầu chức năng**
 
-- FR-01: SP-21 "Sẵn sàng vận hành": hai phần "Yêu cầu" (blocker bắt buộc) và khuyến nghị (ảnh). Mỗi mục: thông báo + nút:
+- FR-01: SP-21 "Sẵn sàng vận hành": hai phần "Cần bổ sung (N)" (blocker bắt buộc, N bằng số trên banner) và "Nên bổ sung" (ảnh). Mỗi mục: thông báo + nút:
 
 | Blocker | Nút | Mở |
 |---|---|---|
@@ -1012,6 +1013,7 @@ Scenario: SC-03 — Gửi lại sau mất mạng
 - FR-02: Nhập "Tên đơn vị cơ sở" (gợi ý "hộp, chai, gói, lọ, kg..." từ danh mục), dòng "Sẽ lưu ở dạng chữ thường: `<tên>`", "Huỷ" / "Lưu".
 - FR-03: Lưu → `set_product_base_unit` (đơn vị có sẵn hoặc tên mới); "Đã lưu đơn vị cơ sở".
 - FR-04: Đã có: hiện tên, 🔧 dòng phụ "Đơn vị cơ sở không đổi được sau khi đã đặt." (KI-17); không có nút sửa.
+- FR-05: 🔧 "Lưu thay đổi" ở chân màn lưu biểu mẫu đang mở (ĐVT cơ sở hoặc đơn vị quy đổi đang gõ) rồi đóng màn; không có biểu mẫu mở thì chỉ đóng. Trước đây nút chỉ đóng và làm mất chữ đang gõ.
 
 **Quy tắc:** BR-10, BR-15, BR-16.
 
@@ -1062,7 +1064,7 @@ Scenario: SC-01 — Thêm hộp 10 viên
 
 **Yêu cầu chức năng**
 
-- FR-01: Nhấn giữ một đơn vị mở menu: "Tắt đơn vị" / "Bật đơn vị", "Xoá", "Đóng".
+- FR-01: 🔧 Nút ⋮ của một đơn vị mở menu: "Tắt đơn vị" / "Bật đơn vị", "Xoá" (bỏ nhấn giữ và mục "Đóng"; Esc hoặc bấm ra ngoài đóng menu).
 - FR-02: Tắt: "Tắt đơn vị này? — Đơn vị "`<tên>`" sẽ ẩn khỏi lựa chọn khi nhập/bán, dữ liệu cũ vẫn giữ nguyên." → `deactivate_product_conversion_unit`. Đơn vị tắt có nhãn "Đã tắt".
 - FR-03: Bật: "Bật lại đơn vị? — Đơn vị "`<tên>`" sẽ được dùng lại trong nhập/bán hàng." → `reactivate_product_conversion_unit`.
 
@@ -1225,9 +1227,11 @@ Scenario: SC-01 — Khung tự động cập nhật, khung tay giữ nguyên
 
 - FR-01: SP-12 "Khung giá bán": dòng "Giá cơ sở" ở đầu; mô tả "Khung giá bán được tính theo đơn vị cơ sở của sản phẩm."
 - FR-02: Mục "ĐƠN VỊ & KHUNG GIÁ BÁN": mỗi đơn vị (cơ sở ghi "Đơn vị cơ sở") một thẻ: "Giá niêm yết", "Giá sàn", cách tính; nút "Thiết lập" (chưa có khung) hoặc "Sửa".
-- FR-03: Đơn vị đã tắt nằm cuối với nhãn "Không hoạt động" / "Đơn vị ngừng hoạt động", không sửa được.
+- FR-03: Đơn vị đã tắt nằm cuối với nhãn "Không hoạt động" / "Đơn vị ngừng hoạt động", không sửa được. Lệch đã biết: RPC `list_product_unit_price_bands` chưa trả đơn vị đã tắt (lọc `is_active`), nên hiện chưa thấy dòng này. Giữ nguyên RPC (người dùng chốt A 2026-12-08); app vẫn vẽ nhánh này.
 - FR-04: Không có đơn vị → "Chưa có đơn vị bán nào."; chưa có đơn vị cơ sở → "Cần thiết lập đơn vị cơ sở cho sản phẩm trước khi thiết lập khung giá bán."
 - FR-05: 🔧 Bỏ câu "Thay đổi có áp dụng cho cửa hàng và kênh phân phối." (không có đa kênh, KI-16).
+- FR-06: 🆕 Lỗi tải: câu lỗi + "Thử lại".
+- FR-07: 🔧 Khung chờ (đã lưu cách tính nhưng chưa có giá) hiện "Đã cấu hình – chờ Giá cơ sở" (web) / "Chờ giá cơ sở" (iPhone); khung "Theo khung giá cửa hàng" chờ khi đã có giá cơ sở hiện "Chờ khung giá cửa hàng" / "Chờ khung cửa hàng". Nút là "Sửa" (không phải "Thiết lập"). Cột "Giá cơ sở" chỉ lấy giá cơ sở sản phẩm cho đơn vị cơ sở; đơn vị khác lấy giá cơ sở của dòng.
 
 **Tiêu chí nghiệm thu**
 
@@ -1257,13 +1261,15 @@ Scenario: SC-01 — Khung tự động cập nhật, khung tay giữ nguyên
 - FR-05: Áp khung cửa hàng lên đơn vị đã có giá → server trả `price_band_overwrite_required` → hộp "Ghi đè khung giá hiện tại? — Sản phẩm đã có khung giá bán. Áp dụng quy tắc cửa hàng sẽ thay thế giá hiện tại." kèm "Niêm yết hiện tại: …", "Sàn hiện tại: …"; "Ghi đè" gửi lại với xác nhận, "Hủy" giữ nguyên.
 - FR-06: Thành công → "Đã cập nhật khung giá bán.", về SP-12.
 - FR-07: 🔧 Bỏ sheet "Xác nhận cảnh báo giá" (không bao giờ được kích hoạt, KI-16).
+- FR-08: 🔧 "Theo khung giá cửa hàng" không áp được thì nói lý do và vẫn cho lưu **khung chờ** (`set_product_unit_price_band(p_source_type => 'ruleBased')` không giá; người dùng chốt B 2026-12-08). Các câu: chưa có giá cơ sở → "Chưa có Giá cơ sở. Khung sẽ được lưu và tự tính giá khi có Giá cơ sở."; chưa có khung giá cửa hàng → "Cửa hàng chưa cấu hình khung giá. Khung sẽ được lưu và tự tính giá khi cửa hàng có khung giá."; khung cửa hàng không hoạt động → "Khung giá cửa hàng đang không hoạt động. Khung sẽ được lưu và tự tính giá khi khung giá cửa hàng hoạt động lại.". Tải gợi ý lỗi → "Không thể tải gợi ý giá." và **không** cho lưu. Lưu khung chờ đè khung "Nhập thủ công" đã có giá → hỏi "Ghi đè khung giá hiện tại?" như FR-05.
+- FR-09: "Cách tính" là nút phân đoạn ba lựa chọn (web: "Theo khung giá cửa hàng" / "Tự động riêng theo cấu hình" / "Nhập thủ công"; iPhone: "Giá cửa hàng" / "Tự động riêng" / "Thủ công"). Web: phụ đề hộp "`<sản phẩm>` · `<đơn vị>`". Tỷ lệ hiện đúng giá trị đã lưu (0 hiện "0", 12,5 hiện "12,5").
 
 **Quy tắc:** BR-31…BR-34, BR-37…BR-39.
 
 **Tiêu chí nghiệm thu**
 
-- AC-01: Nhập thủ công sàn > niêm yết → "Giá sàn không được lớn hơn giá niêm yết."
-- AC-02: Tự động riêng tỷ lệ sàn > tỷ lệ niêm yết → `markup ratios are invalid` → "Tỷ lệ giá sàn không được lớn hơn tỷ lệ giá niêm yết."
+- AC-01: Nhập thủ công sàn > niêm yết → "Giá sàn không được lớn hơn giá niêm yết." hiện dưới ô giá sàn (ô viền đỏ), "Lưu thay đổi" mờ.
+- AC-02: Tự động riêng tỷ lệ sàn > tỷ lệ niêm yết → `markup ratios are invalid` → "Tỷ lệ giá sàn không được lớn hơn tỷ lệ giá niêm yết." hiện dưới ô tỷ lệ sàn.
 - AC-03: Giá cơ sở bị người khác đổi giữa lúc mở màn và lúc áp khung cửa hàng → `stale_base_price` → "Giá cơ sở vừa thay đổi. Vui lòng tải lại."
 - AC-04: Tổ chức chưa có khung giá cửa hàng → lựa chọn "Theo khung giá cửa hàng" báo `store_price_rule_not_found` → "Cửa hàng chưa cấu hình khung giá."
 - AC-05: Đơn vị đã tắt → `inactive_product_unit` → "Đơn vị bán đang không hoạt động."
@@ -1331,7 +1337,7 @@ Scenario: SC-01 — Đổi tỷ lệ lãi
 
 - FR-01: SP-20 "Lịch sử thay đổi": mỗi mục có thời điểm, "Bởi: `<người>`", tóm tắt, "Giá niêm yết" và "Giá sàn" trước → "Hiện tại".
 - FR-02: Rỗng → "Chưa có lịch sử thay đổi — Lịch sử chỉ ghi nhận các thay đổi khung giá cửa hàng."
-- AC-01: Mục mới nhất ở đầu; người thực hiện hiện tên, không hiện UUID.
+- AC-01: Mục mới nhất ở đầu; người thực hiện hiện tên, không hiện UUID (đã sửa T2-F6: `get_store_price_rule_change_history` dùng `iam._member_display_name`).
 
 ---
 
@@ -1353,7 +1359,7 @@ Scenario: SC-01 — Đổi tỷ lệ lãi
 
 **Yêu cầu chức năng**
 
-- FR-01: SP-16 "Tạo nhóm thông tin" / "Sửa nhóm thông tin": "Tên nhóm *" ("Nhập tên nhóm"), biểu tượng (mô tả "Icon sẽ hiển thị trên card nhóm ở màn hình chi tiết sản phẩm và tạo sản phẩm."), "Mô tả (tuỳ chọn)", "Trạng thái hoạt động".
+- FR-01: SP-16 "Tạo nhóm thông tin" / "Sửa nhóm thông tin": "Tên nhóm *" ("Nhập tên nhóm"), biểu tượng (mô tả "Icon sẽ hiển thị trên card nhóm ở màn hình chi tiết sản phẩm và tạo sản phẩm."), "Trạng thái hoạt động" (không có ô Mô tả — KI-29).
 - FR-02: Lưu → `upsert_custom_field_group`; "Đã tạo nhóm" / "Đã cập nhật nhóm".
 - FR-03: Thoát khi có thay đổi → sheet "Thoát mà không lưu? — Thay đổi chưa lưu sẽ bị mất." ("Ở lại" / "Thoát").
 
@@ -1368,14 +1374,15 @@ Scenario: SC-01 — Đổi tỷ lệ lãi
 
 **Yêu cầu chức năng**
 
-- FR-01: SP-17 "Tạo trường thông tin" / "Cấu hình trường": "Tên trường" ("Nhập tên trường"), "Nhóm", "Kiểu dữ liệu" (Văn bản, Số, Ngày, Bật/Tắt, Tùy chọn), "Mô tả (tuỳ chọn)".
+- FR-01: SP-17 "Tạo trường thông tin" / "Cấu hình trường": "Tên trường" ("Nhập tên trường"), "Nhóm", "Kiểu dữ liệu" (Văn bản, Số, Ngày, Có / không, Tuỳ chọn — một bộ tên cho mọi chỗ hiện kiểu). Không có ô Mô tả (KI-29).
 - FR-02: Tùy chọn: danh sách lựa chọn, "Nhập tên tùy chọn" + "Thêm"; "Cần có ít nhất 1 tùy chọn"; "Tên tùy chọn không được để trống".
-- FR-03: "THUỘC TÍNH": "Bắt buộc", "Cho phép tìm kiếm", "Cho phép lọc", "Hiển thị trên danh sách sản phẩm" ("Danh sách sản phẩm chỉ hiển thị giới hạn field.").
-- FR-04: Bật "Bắt buộc" → hỏi "Bật bắt buộc cho trường — Sản phẩm hiện tại chưa điền trường này có thể phát sinh blocker readiness. Tham gia tính readiness của sản phẩm" ("Hủy" / "Xác nhận").
+- FR-03: "THUỘC TÍNH": "Bắt buộc" ("Sản phẩm thiếu trường này sẽ chưa sẵn sàng bán."), "Cho phép tìm kiếm" ("Tìm sản phẩm theo giá trị của trường." — chỉ hiện với Văn bản / Tuỳ chọn), "Cho phép lọc" ("Lọc danh sách sản phẩm theo trường này." — chỉ hiện với Tuỳ chọn / Có / không), "Hiển thị trên danh sách sản phẩm" ("Hiện cạnh tên sản phẩm trong danh sách (giới hạn số trường)."). Đổi sang kiểu không hỗ trợ thì cờ tự tắt; máy chủ cũng chặn (BR-48, `configure_custom_field_attributes`).
+- FR-04: Bật "Bắt buộc" → hỏi "Bật bắt buộc cho trường — Sản phẩm chưa điền trường này sẽ chuyển sang "Thiếu dữ liệu". Dữ liệu hiện có không bị xoá." ("Hủy" / "Xác nhận").
 - FR-05: Trường đã có giá trị → khoá "Kiểu dữ liệu", ghi "Không đổi được kiểu dữ liệu do đã có dữ liệu."; trường chưa có dữ liệu mà đổi kiểu → cảnh báo "Thay đổi kiểu dữ liệu có thể ảnh hưởng đến tương thích dữ liệu cũ."
 - FR-06: "TRẠNG THÁI": "Đang dùng" / tạm tắt (US-07.5).
 - FR-07: Lưu → `upsert_custom_field` rồi `configure_custom_field_attributes`; "Đã tạo trường" / "Đã cập nhật trường".
 - FR-08: Thoát khi có thay đổi → như US-07.2 FR-03.
+- FR-09: Sửa trường Tuỳ chọn giữ lựa chọn theo id: đổi nhãn không làm mất giá trị sản phẩm; bỏ một lựa chọn đang có sản phẩm dùng → lựa chọn đó tạm tắt (sản phẩm vẫn giữ và lưu lại được), chưa ai dùng → xoá (T2-F6).
 
 **Quy tắc:** BR-40, BR-41, BR-44, BR-46…BR-48.
 
@@ -1490,7 +1497,7 @@ Scenario: SC-01 — Xoá sản phẩm còn tồn
 **Yêu cầu chức năng**
 
 - FR-01: SP-22 "Lịch sử thay đổi": mục mới nhất trước, trang 20 (`p_limit` 1…100, `p_offset`).
-- FR-02: Mỗi mục: tiêu đề hành động, thời điểm, "bởi `<tên người>`", chi tiết trước → sau, "Lý do: …" nếu có.
+- FR-02: Mỗi mục: tiêu đề hành động, thời điểm, "bởi `<tên người>`", chi tiết trước → sau, "Lý do: …" nếu có. (Tên người thay cho 8 ký tự mã: sửa ở T2-F2.)
 - FR-03: Tiêu đề theo hành động:
 
 | Hành động | Tiêu đề |
@@ -1603,9 +1610,9 @@ Quy ước chung: lưu thành công → toast "Thành công" + nội dung, quay 
 | Trạng thái | Khi nào | Nội dung / hành vi |
 |---|---|---|
 | C-01 Đang tải cấu hình | mở màn | tải danh mục đơn vị, khung giá cửa hàng, nhóm trường |
-| C-02 Đang nhập | mặc định | bước 1 mở, các bước khác thu gọn với tóm tắt |
+| C-02 Đang nhập | mặc định | iPhone: mỗi bước một màn (bước 1 mặc định); web: mục lục trái + thẻ của mục đang chọn |
 | C-03 Đang tải ảnh | có ảnh "Đang tải" | lưu bị chặn với "Đang tải ảnh lên, vui lòng đợi." |
-| C-04 Lỗi kiểm | lỗi ở bước nào | mở bước đó, lỗi dưới ô + toast |
+| C-04 Lỗi kiểm | lỗi ở bước nào | chuyển sang bước/mục đó, lỗi dưới ô + toast |
 | C-05 Mã trùng | SKU / barcode trùng | cảnh báo dưới ô + "Mở sản phẩm "…"" |
 | C-06 Đang lưu | bấm "Lưu sản phẩm" | nút khoá, spinner |
 | C-07 Thành công | lưu xong | toast "Sản phẩm đã được khởi tạo!" → SP-01 |
@@ -1616,19 +1623,24 @@ Quy ước chung: lưu thành công → toast "Thành công" + nội dung, quay 
 | SP03-E02 | Bước 1 Nhận diện | Tên nội bộ *, Tên thương mại, Mã SKU, Mã vạch [quét] | US-02.1 |
 | SP03-E03 | Bước 2 Ảnh | lưới ảnh, ô thêm, nhãn "Mặc định" | US-02.2 |
 | SP03-E04 | Bước 3 Đơn vị cơ sở | ô gợi ý danh mục | US-02.3 |
-| SP03-E05 | Bước 4 Tồn khởi tạo | ô số | US-02.4 |
-| SP03-E06 | Bước 5 Giá cơ sở | ô tiền "đ" | US-02.5 |
-| SP03-E07 | Bước 6 Khung giá bán | chọn Cửa hàng / Tự động riêng / Thủ công | US-02.6 |
+| SP03-E05 | Tồn khởi tạo | (chuyển TH-07 BJ-12 — không có trên SP-03) | US-02.4 |
+| SP03-E06 | Bước 4 Giá cơ sở | ô tiền "đ" | US-02.5 |
+| SP03-E07 | Bước 5 Khung giá bán | chọn Giá cửa hàng / Tự động riêng / Thủ công | US-02.6 |
 | SP03-E08 | Bước nhóm (0..N) | trường của nhóm | US-02.7 |
 | SP03-E09 | Bước Ghi chú | ô nhiều dòng | US-02.7 |
-| SP03-E10 | Nút mỗi bước | "Bỏ qua", "Tiếp" | sang bước sau |
-| SP03-E11 | Thanh dưới | "Huỷ", "Lưu sản phẩm" | US-02.8 |
+| SP03-E10 | Nút điều hướng bước (iPhone) | "‹ Quay lại", "Tiếp" | lùi / sang bước sau |
+| SP03-E11 | Chân trang / thanh trên | Web: "Huỷ", "Lưu sản phẩm"; iPhone: thanh trên "Lưu", chân bước cuối "Lưu sản phẩm" | US-02.8 |
+
+iPhone (`< 840px`), bước 1:
 
 ```text
 ┌──────────────────────────────────┐
-│ ←  Tạo nhanh sản phẩm            │
+│ ←  Tạo nhanh sản phẩm        Lưu │
+│ ▬▬ ▭▭ ▭▭ ▭▭ ▭▭ ▭▭ ▭▭              │
+│ Bước 1/7 · Tiếp theo: Ảnh        │
 ├──────────────────────────────────┤
-│ ① Nhận diện                    ▾ │
+│ Nhận diện                        │
+│ Tên nội bộ, tên thương mại, SKU… │
 │   Tên nội bộ *                   │
 │   [Ví dụ: Amoxicillin 500mg    ] │
 │   Tên thương mại                 │
@@ -1637,30 +1649,44 @@ Quy ước chung: lưu thành công → toast "Thành công" + nội dung, quay 
 │   [Nhập mã SKU] [Quét hoặc nh.][▣]│
 │   ⚠ SKU "AMX-500" đã được sử dụng │
 │     Mở sản phẩm "Amox 500" ›     │
-│              [Bỏ qua]  [ Tiếp ]  │
-│ ② Ảnh — Ảnh bìa và ảnh phụ     ▸ │
-│ ③ Đơn vị cơ sở — Chọn đơn vị… ▸ │
-│ ④ Tồn kho khởi tạo             ▸ │
-│ ⑤ Giá cơ sở                    ▸ │
-│ ⑥ Khung giá bán                ▸ │
-│ ⑦ 💊 Thông tin thuốc  0/2 trường ▸│
-│ ⑧ Ghi chú                      ▸ │
+│ ⓘ Chỉ cần tên nội bộ là lưu được.│
 ├──────────────────────────────────┤
-│ [ Huỷ ]          [ Lưu sản phẩm ]│
+│                        [  Tiếp  ]│
 └──────────────────────────────────┘
 ```
 
-Bước 6 mở:
+iPhone, bước 5 Khung giá bán:
 
 ```text
-│ ⑥ Khung giá bán                ▾ │
+│ Khung giá bán                    │
 │ Thiết lập giá bán của sản phẩm…  │
-│ [ Cửa hàng ][Tự động riêng][Thủ công]│
+│ [Giá cửa hàng][Tự động riêng][Thủ công]│
 │ Quy tắc: Khung giá cửa hàng      │
-│ Lãi cơ sở  +30%   Giá sàn  +10%  │
-│ Giá niêm yết gợi ý      13.000 đ │
-│ Giá bán sàn gợi ý       11.000 đ │
-│              [Bỏ qua]  [ Tiếp ]  │
+│ Giá niêm yết gợi ý +30%  13,000 đ│
+│ Giá bán sàn gợi ý  +10%  11,000 đ│
+├──────────────────────────────────┤
+│ ‹ Quay lại             [  Tiếp  ]│
+```
+
+Web (`≥ 840px`):
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ ←  Tạo nhanh sản phẩm                                        │
+├────────────────────┬─────────────────────────────────────────┤
+│ Các mục            │  ┌───────────────────────────────────┐  │
+│ ✓ Nhận diện        │  │ ⑤ Khung giá bán                   │  │
+│   Amoxicillin 500mg│  │   Thiết lập cách tính giá bán     │  │
+│ ② Ảnh  Chưa nhập   │  ├───────────────────────────────────┤  │
+│ ✓ Đơn vị cơ sở  hộp│  │ (chỉ thẻ của mục đang chọn)       │  │
+│ ✓ Giá cơ sở        │  └───────────────────────────────────┘  │
+│ ⑤ Khung giá bán ◀  │                                         │
+│ ⑥ Ghi chú          │                                         │
+│ ───────────────    │                                         │
+│ Chỉ cần tên nội bộ…│                                         │
+├────────────────────┴─────────────────────────────────────────┤
+│                                      [ Huỷ ] [Lưu sản phẩm]  │
+└──────────────────────────────────────────────────────────────┘
 ```
 
 ### 5.5 SP-04 — Product Control Center
@@ -1749,12 +1775,13 @@ Bước 6 mở:
 | U-04 Không có quy đổi | — | "Chưa có đơn vị quy đổi." |
 | U-05 Có quy đổi | — | danh sách; đơn vị tắt có nhãn "Đã tắt" |
 | U-06 Chặn xoá | server chặn | hộp "Không thể xóa đơn vị" + lý do + "Tắt đơn vị" / "Đóng" |
+| U-07 Lỗi tải | tải đơn vị lỗi | câu lỗi + "Thử lại" (không có quyền thì không có "Thử lại") |
 
 | ID | Thành phần | Nội dung | Hành vi |
 |---|---|---|---|
 | SP09-E01 | Thẻ "ĐƠN VỊ CƠ SỞ" | U-01…U-03 | US-04.1 |
-| SP09-E02 | Thẻ "ĐƠN VỊ QUY ĐỔI (N)" | dòng "hộp = 10 viên" (+ "Đã tắt") | nhấn giữ → menu |
-| SP09-E03 | Menu đơn vị | "Tắt đơn vị" / "Bật đơn vị", "Xoá", "Đóng" | US-04.3, US-04.4 |
+| SP09-E02 | Thẻ "ĐƠN VỊ QUY ĐỔI (N)" | dòng "hộp = 10 viên" (+ "Đã tắt") | nút ⋮ → menu (Tắt/Bật đơn vị, Xoá) |
+| SP09-E03 | Menu đơn vị | "Tắt đơn vị" / "Bật đơn vị", "Xoá" | US-04.3, US-04.4 |
 | SP09-E04 | Form thêm | "Tên đơn vị", "Tỉ lệ (x `<cơ sở>`)", "Thêm" | US-04.2 |
 
 ```text
@@ -1879,10 +1906,10 @@ Trạng thái chưa có đơn vị cơ sở: "Cần thiết lập đơn vị cơ
 
 | Màn | Thành phần chính | Trạng thái riêng |
 |---|---|---|
-| SP-14 Cài đặt sản phẩm | Hai mục: "Nhóm & trường thông tin — Cấu hình các nhóm và trường thông tin bổ sung cho sản phẩm"; "Giá sàn & Giá niêm yết — Cấu hình khung giá cửa hàng dùng làm mặc định khi định giá sản phẩm" | — |
-| SP-15 Nhóm & trường thông tin | gợi ý kéo thả; mỗi nhóm: biểu tượng, tên, "`<n>` trường • `<m>` bắt buộc", nhãn "Đang dùng" / "Tạm tắt"; nút thêm nhóm | trống: "Chưa có nhóm thông tin nào" + "Tạo mẫu mặc định" |
-| SP-16 Chi tiết nhóm | "TRƯỜNG THÔNG TIN"; mỗi trường: tên, kiểu (Văn bản / Số / Ngày tháng / Bật/Tắt / Tùy chọn), nhãn Bắt buộc / Tìm kiếm / Lọc / Hiển thị; "Thêm trường thông tin"; sửa nhóm, tạm tắt nhóm | trống: "Chưa có trường nào — Thêm trường đầu tiên cho nhóm này."; "Không tìm thấy nhóm" |
-| SP-17 Trường | "Tên trường", "Nhóm", "Kiểu dữ liệu", "Tùy chọn", "Mô tả (tuỳ chọn)", "THUỘC TÍNH", "TRẠNG THÁI" | kiểu bị khoá khi đã có dữ liệu; sheet "Thoát mà không lưu?" |
+| SP-14 Cài đặt sản phẩm | iPhone: trang "Cài đặt sản phẩm" hai dòng ("Giá sàn & Giá niêm yết — Khung giá mặc định khi định giá sản phẩm"; "Nhóm & trường thông tin — Thông tin bổ sung cho sản phẩm"). Web (≥ 840): trang hai cột trong khung — cột trái "Sản phẩm" + hai mục ("Giá sàn & Giá niêm yết — Cấu hình khung giá cửa hàng dùng làm mặc định khi định giá sản phẩm"; "Nhóm & trường thông tin — Cấu hình các nhóm và trường thông tin bổ sung cho sản phẩm"), cột phải mở nội dung mục (mặc định SP-18); 840–1023 có nút ← về Thiết lập | — |
+| SP-15 Nhóm & trường thông tin | gợi ý kéo thả; mỗi nhóm: biểu tượng, tên, "`<n>` trường • `<m>` bắt buộc", nhãn "Đang dùng" / "Tạm tắt"; nút thêm nhóm; chỉ nhóm đang dùng kéo được | trống: "Chưa có nhóm thông tin nào" + "Tạo mẫu mặc định"; lỗi tải: câu + "Thử lại" |
+| SP-16 Chi tiết nhóm | "TRƯỜNG THÔNG TIN"; mỗi trường: tên, kiểu (Văn bản / Số / Ngày / Có / không / Tuỳ chọn), nhãn Bắt buộc / Tìm kiếm / Lọc / Hiển thị; "Thêm trường thông tin"; sửa nhóm, tạm tắt nhóm | trống: "Chưa có trường nào — Thêm trường đầu tiên cho nhóm này."; "Không tìm thấy nhóm" |
+| SP-17 Trường | "Tên trường", "Nhóm", "Kiểu dữ liệu", "Tùy chọn", "THUỘC TÍNH", "TRẠNG THÁI" | kiểu bị khoá khi đã có dữ liệu; sheet "Thoát mà không lưu?" |
 
 ```text
 ┌──────────────────────────────────┐
@@ -1922,9 +1949,9 @@ Trạng thái chưa có đơn vị cơ sở: "Cần thiết lập đơn vị cơ
 
 | Màn | Trạng thái riêng |
 |---|---|
-| SP-18 | chưa cấu hình: "Chưa cấu hình khung giá cửa hàng. Nhấn Sửa để thiết lập tỷ lệ lãi và giá sàn."; lỗi: "Lỗi" + "Thử lại" |
-| SP-19 | lỗi ô "Giá trị phải lớn hơn hoặc bằng 0" / "Giá sàn không được lớn hơn giá niêm yết."; sheet "Áp dụng quy tắc lên sản phẩm đã có giá?" |
-| SP-20 | rỗng: "Chưa có lịch sử thay đổi" |
+| SP-18 | chưa cấu hình: "Chưa cấu hình khung giá cửa hàng. Nhấn Sửa để thiết lập tỷ lệ lãi và giá sàn."; lỗi tải: câu + "Thử lại" (không hiện như chưa cấu hình) |
+| SP-19 | lỗi ô "Giá trị phải lớn hơn hoặc bằng 0" / "Giá sàn không được lớn hơn giá niêm yết."; sheet "Áp dụng quy tắc lên sản phẩm đã có giá?"; ô % nhận dấu phẩy; mở khi tải khung lỗi: câu + "Thử lại" (không cho nhập form trống) |
+| SP-20 | rỗng: "Chưa có lịch sử thay đổi"; lỗi tải: câu + "Thử lại" |
 
 ### 5.14 SP-21 — Checklist readiness
 
@@ -2102,7 +2129,7 @@ Thông điệp dưới đây là **chuẩn**. 🔧 Hiện nhiều lỗi hiện t
 | KI-09 | Kiểm tra trước khi xoá sản phẩm chỉ xét tồn | **Giữ nguyên** (BR-51): xoá mềm không mất dữ liệu đơn; nháp bị chặn khi thanh toán. Thay quyết định "Sửa" của bản 2.1 | — |
 | KI-10 | Giới hạn 8 ảnh chỉ kiểm ở app | **Sửa**: `update_product_images` và `create_product` chặn > 8 (BR-04) | P5 |
 | KI-11 | Readiness không xét `business_status` | **Giữ nguyên**: "bán được" = `active` **và** `is_ready_to_sell` | — |
-| KI-12 | Chip "Còn hàng" / "Hết hàng" lọc ở client trên các trang đã tải; số đếm chỉ có khi tải hết | **Sửa**: thêm tham số lọc tồn vào `search_products` và đếm ở server (US-01.3 FR-03) | P5 |
+| KI-12 | Chip "Còn hàng" / "Hết hàng" lọc ở client trên các trang đã tải; số đếm chỉ có khi tải hết | **Sửa**: thêm tham số lọc tồn vào `search_products` và đếm ở server (US-01.3 FR-03) | Đã sửa T2-F1 |
 | KI-13 | Chip "Đã xóa" bị comment: không có đường vào sản phẩm đã xoá nên "Khôi phục" không dùng được | **Bỏ** (chốt 2026-12-06): không bật lại chip, bỏ hẳn khôi phục trên app; RPC `restore_product` giữ nguyên, app không gọi | — |
 | KI-14 | UI gọi "Giá vốn cơ sở", "Giá vốn mới", "Thiết lập giá vốn", "Xem Giá vốn" cho giá cơ sở; dễ nhầm với giá vốn của Theme 7 | **Sửa**: thống nhất "Giá cơ sở" | P5 |
 | KI-15 | Ô "Ghi chú" ở SP-11 và SP-19 không được lưu (RPC không có tham số) | **Bỏ** hai ô | P5 |
@@ -2112,9 +2139,10 @@ Thông điệp dưới đây là **chuẩn**. 🔧 Hiện nhiều lỗi hiện t
 | KI-19 | Script import dữ liệu cũ (v1–v3) dùng cột đã đổi tên | **Bỏ**; nhập hàng loạt ngoài phạm vi | P9 |
 | KI-20 | Spec cũ ghi một số kịch bản kiểm thử thất bại (sắp xếp nhóm bị reset, lọc theo trường bổ sung, readiness đa đơn vị…) | **Kiểm lại** trong checklist P0; lỗi còn thì sửa theo mục 2 | P0 |
 | KI-21 | Chế độ `advanced` (tồn từ kho), `costing_module` (giá từ giá vốn), trạng thái `ready_to_receive`, blocker `pending_*` có trong DB nhưng không dùng | **Giữ trong DB, không dùng**; Theme 7 quyết định | P11 |
-| KI-22 | Tạo sản phẩm chọn "Cửa hàng" khi chưa có giá cơ sở thì không tạo khung giá; sửa ở SP-13 thì lưu khung chờ | **Giữ nguyên** (readiness như nhau) | — |
+| KI-22 | Tạo sản phẩm chọn "Cửa hàng" khi chưa có giá cơ sở thì không tạo khung giá; sửa ở SP-13 thì lưu khung chờ — cả "Tự động riêng" lẫn "Theo khung giá cửa hàng" (US-06.3 FR-08, T2-F4) | **Giữ nguyên** (readiness như nhau) | — |
 | KI-23 | Tạo sản phẩm và sửa hồ sơ không hỏi khi thoát có thay đổi | **Giữ nguyên** | — |
 | KI-24 | Giá trị trường bổ sung kiểu ngày bị lưu **lùi 1 ngày** khi chọn ngày mới: `VDatePicker` trả 00:00 giờ máy, `_dateOnly` (`features/catalog/data/custom_field_repository.dart`, chép từ `CustomFieldRpcMapper._dateOnly`) gọi `toUtc()` rồi mới cắt `yyyy-MM-dd` (UTC+7 ⇒ ngày hôm trước). Ngày tải từ server (00:00 UTC) không bị | **Sửa**: lấy năm / tháng / ngày của giá trị, không `toUtc()` (phát hiện khi rà 5-A2, người dùng chốt 2026-11-03) | P5 (5-B) |
+| KI-29 | Ô "Mô tả (tuỳ chọn)" ở tạo / sửa nhóm và trường không được lưu (RPC không có tham số, bảng không có cột) | **Bỏ** ô ở cả 2 khổ (T2-F6 Q32, người dùng chốt 2026-12-08) | — |
 
 ---
 

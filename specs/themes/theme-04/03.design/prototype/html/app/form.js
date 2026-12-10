@@ -33,17 +33,21 @@ export const showSummary = (f) => f.price != null && f.price > 0 && (f.list != n
 export const isBelowFloor = (f) => !f.floorHidden && f.floor != null && f.price != null && f.price < f.floor;
 /** isValid: đủ khách, sản phẩm, đơn vị, giá > 0, từ ngày. */
 export const isValid = (f) => !!(f.customer && f.product && f.unit && f.price > 0 && f.from);
+/** Nút Lưu sáng: hợp lệ; sửa thì phải đã đổi gì đó; dữ liệu đã đổi (stale) thì phải "Tải lại" trước. Rà luồng 2026-12-06. */
+export const canSave = (f) => isValid(f) && !f.submitting && !f.stale && (f.mode !== 'edit' || !!f.dirty);
 
 /** _ComparisonRow: giá trị dài hơn 20 ký tự → nhãn và giá trị xếp 2 dòng (giá trị canh phải). */
 export const isLongValue = (v) => v.length > 20;
 
 // ---------------------------------------------------------------- trạng thái
 
-const EMPTY = { mode: 'create', customer: '', product: '', unit: '', price: null, list: null, floor: null, floorHidden: true, from: '', to: '', note: '', conflict: false, conflictId: null, submitting: false };
+// Rà luồng 2026-12-06: "Từ ngày" mặc định hôm nay (TH-04 US-02.4 FR-01; ngày mẫu 22/11/2026). Sửa: dirty = đã đổi gì chưa (Lưu mờ khi chưa sửa);
+// stale = máy chủ báo STATE_CHANGED (F-07: thông báo + "Tải lại", giữ form).
+const EMPTY = { mode: 'create', customer: '', product: '', unit: '', price: null, list: null, floor: null, floorHidden: true, from: '22/11/2026', to: '', note: '', conflict: false, conflictId: null, submitting: false };
 const FILLED = { ...EMPTY, customer: 'Công ty TNHH Thú y An Phát', product: 'Amoxicillin 500mg', unit: 'Hộp', price: 105000, list: 115741, floor: 90741, floorHidden: false, from: '22/11/2026', note: 'Theo hợp đồng đại lý Q4' };
 const EDIT = {
   ...FILLED, mode: 'edit', customerId: '7c9e6679-7425-40de-944b-e07fc1f90ae7', price: 105000, list: 115741, floor: 90741, from: '01/07/2026', note: 'Theo hợp đồng đại lý Q4',
-  updatedBy: 'Nguyễn Thị Lan', updatedAt: '05/10/2026 · 10:21',
+  updatedBy: 'Nguyễn Thị Lan', updatedAt: '05/10/2026 · 10:21', dirty: false,
 };
 
 export function formState(state) {
@@ -59,8 +63,10 @@ export function formState(state) {
     case 'save-error': return FILLED;
     case 'note-long': return { ...FILLED, to: '31/12/2026', note: 'Áp dụng theo hợp đồng đại lý quý 4/2026, số HĐ 12/2026/AP-VET, giao hàng tại kho Thủ Đức.' };
     case 'edit': return EDIT;
-    case 'edit-dates': return { ...EDIT, price: 99000, to: '31/12/2026', conflict: true };
-    case 'edit-below': return { ...EDIT, price: 88000 };
+    // Đổi ngày không tự bật lưu ý ghi đè (chỉ khi máy chủ báo trùng); lưu ý nằm ở hộp "Lưu thay đổi?" (rà luồng 2026-12-06).
+    case 'edit-dates': return { ...EDIT, price: 99000, to: '31/12/2026', dirty: true };
+    case 'edit-below': return { ...EDIT, price: 88000, dirty: true };
+    case 'state-changed': return { ...EDIT, price: 99000, dirty: true, stale: true };
     default: return EMPTY;
   }
 }
@@ -76,15 +82,16 @@ export function summaryCard(f) {
   const rows = [];
   if (f.list != null) rows.push(['Giá hiện tại', money(f.list), '']);
   if (floor != null) rows.push(['Giá sàn', money(floor), '']);
-  if (f.price != null && f.list != null) rows.push(['So với giá hiện tại', diffWithPercent(f.price - f.list, f.list), f.price < f.list ? 'danger' : 'success']);
-  if (f.price != null && floor != null) rows.push(['So với giá sàn', diffWithPercent(f.price - floor, floor), f.price < floor ? 'danger' : 'success']);
+  // Rà luồng 2026-12-06: chênh lệch có dấu đủ (signedDiff); so với giá hiện tại chữ thường, chỉ dưới sàn mới đỏ (như iPhone).
+  if (f.price != null && f.list != null) rows.push(['So với giá hiện tại', signedDiff(f.price - f.list, f.list), '']);
+  if (f.price != null && floor != null) rows.push(['So với giá sàn', signedDiff(f.price - floor, floor), f.price < floor ? 'danger' : 'success']);
   return `<div class="t4-summary">${rows.map(([l, v, tone]) => `<div class="t4-cmp${isLongValue(v) ? ' is-long' : ''}"><span>${esc(l)}</span><b class="${tone ? `is-${tone}` : ''}">${esc(v)}</b></div>`).join('')}</div>`;
 }
 
-/** PriceRuleFormIdentityCard (sửa): VCard đệm 12; avatar 40 (chữ 16) + tên w600 + **customerId (UUID)** bodySmall; khe 16; "Sản phẩm" | giá trị, khe 8 (+4), "Đơn vị bán" | giá trị. */
+/** PriceRuleFormIdentityCard (sửa): VCard đệm 12; avatar 40 (chữ 16) + tên w600 (bỏ dòng mã khách UUID, rà luồng 2026-12-06); khe 16; "Sản phẩm" | giá trị, khe 8 (+4), "Đơn vị bán" | giá trị. */
 export function identityCard(f) {
   return card(`<div class="t4-idcard">
-    <div class="t4-idcard__head">${avatar(f.customer).replace('font-size:14px', 'font-size:16px')}<div><b>${esc(f.customer)}</b><span>${esc(f.customerId)}</span></div></div>
+    <div class="t4-idcard__head">${avatar(f.customer).replace('font-size:14px', 'font-size:16px')}<div><b>${esc(f.customer)}</b></div></div>
     <div class="t4-kv"><span>Sản phẩm</span><b>${esc(f.product)}</b></div>
     <div class="t4-kv"><span>Đơn vị bán</span><b>${esc(f.unit)}</b></div>
   </div>`, { pad: false, cls: 't4-idcard-wrap' });
@@ -96,8 +103,13 @@ export function lastUpdatedCard(f) {
 }
 
 /** _FormWarnings: dưới sàn (VBanner warning) rồi ghi đè (VBanner info + "Xem giá riêng hiện có >" labelSmall primary); khe 16 giữa và sau. */
+/** Câu F-07 (TH-04 US-02.8 FR-04). */
+export const STALE_TITLE = 'Dữ liệu đã thay đổi';
+export const STALE_DESC = 'Giá riêng này vừa được cập nhật bởi người khác. Tải lại để xem phiên bản mới nhất.';
+
 export function warnings(f) {
   const out = [];
+  if (f.stale) out.push(banner('warning', STALE_TITLE, STALE_DESC, { footer: '<button type="button" class="t4-bannerlink">Tải lại</button>' }));
   if (isBelowFloor(f)) out.push(banner('warning', 'Giá riêng thấp hơn giá sàn', 'Bạn vẫn có thể lưu nếu có quyền ghi đè giá sàn.'));
   if (f.conflict || f.conflictId) {
     const link = f.conflictId ? '<button type="button" class="t4-bannerlink">Xem giá riêng hiện có &gt;</button>' : '';
@@ -152,6 +164,7 @@ function conflictNote(f) {
 
 function formBody(f) {
   const edit = f.mode === 'edit';
+  const stale = f.stale ? `<div class="t4mfm-note-info is-warn">${icon('alert')}<div><b>${STALE_TITLE}</b><span>${STALE_DESC}</span><button type="button" class="t4mfm-link">Tải lại</button></div></div>` : '';
   // Một ô "Sản phẩm & đơn vị" (mở sheet gộp PR-06 + PR-07): "Amoxicillin 500mg · Hộp"; có SP chưa có ĐV → "… · chưa chọn đơn vị".
   const pu = f.product ? `${f.product} · ${f.unit || 'chưa chọn đơn vị'}` : '';
   const box = edit
@@ -160,7 +173,7 @@ function formBody(f) {
   const date = (label, value, hint) => `<button type="button" class="t4mfm-date"><small>${label}</small><span class="${value ? 'has-value' : ''}">${icon('calendar')}${esc(value || hint)}</span></button>`;
   const noteLen = [...(f.note || '')].length;
   return `<div class="t4mfm-scroll">
-    <div class="t4mfm-box">${box}</div>
+    ${stale}<div class="t4mfm-box">${box}</div>
     ${priceBlock(f)}
     ${conflictNote(f)}
     <div class="t4mfm-dates">${date('Từ ngày *', f.from, 'Chọn ngày')}${date('Đến ngày', f.to, 'Không giới hạn')}</div>
@@ -174,7 +187,7 @@ export function formPage(f, v, { toastHtml = '' } = {}) { // eslint-disable-line
   return `<div class="t4-page t4mfm">
     <header class="t4mfm-bar"><button type="button" class="t4mfm-back" aria-label="Quay lại">${icon('arrowLeft')}</button><h1>${edit ? 'Sửa giá riêng' : 'Tạo giá riêng'}</h1></header>
     ${formBody(f)}
-    <footer class="t4mfm-foot">${button('Hủy', { variant: 'secondary', disabled: f.submitting })}${button(f.submitting ? 'Đang lưu...' : 'Lưu', { disabled: f.submitting || !isValid(f) })}</footer>
+    <footer class="t4mfm-foot">${button('Hủy', { variant: 'secondary', disabled: f.submitting })}${button(f.submitting ? 'Đang lưu...' : 'Lưu', { disabled: !canSave(f) })}</footer>
     ${toastHtml}
   </div>`;
 }
@@ -188,13 +201,9 @@ export function formNoPermission(v, edit) {
   });
 }
 
-/** F-07: PriceRuleFormStateChangedState thay cả màn (không phải banner): VEmptyState tone warning, refresh, "Tải lại". */
+/** F-07 (rà luồng 2026-12-06): giữ form đang sửa, thêm thông báo "Dữ liệu đã thay đổi" + "Tải lại" ở đầu; Lưu mờ tới khi tải lại. */
 export function formStateChanged(v) {
-  return scaffold({
-    appbar: appBar('Sửa giá riêng', { leading: backArrow() }),
-    body: legacyEmpty({ ic: 'refresh', tone: 'warning', title: 'Giá riêng đã được cập nhật', desc: 'Giá riêng này vừa được cập nhật bởi người khác. Vui lòng tải lại trước khi sửa.', action: 'Tải lại' }),
-    placeWidth: v.width, windowWidth: v.width,
-  });
+  return formPage(formState('state-changed'), v);
 }
 
 // ---------------------------------------------------------------- sheet của form (showVBottomSheet)

@@ -102,27 +102,35 @@ class ProductProfileMaintenanceCubit extends Cubit<ProductProfileMaintenanceStat
     ProductTrackingMode initialTrackingMode = ProductTrackingMode.none,
     bool initialExpiryRequired = false,
     bool trackingLocked = false,
-  })  : _productRepository = productRepository,
-        _initialName = initialName,
-        _initialTradeName = initialTradeName ?? '',
-        _initialSku = initialSku ?? '',
-        _initialBarcode = initialBarcode ?? '',
-        _initialTrackingMode = initialTrackingMode,
-        _initialExpiryRequired = initialExpiryRequired,
-        super(
-          ProductProfileMaintenanceState(
-            name: initialName,
-            tradeName: initialTradeName ?? '',
-            sku: initialSku ?? '',
-            barcode: initialBarcode ?? '',
-            trackingMode: initialTrackingMode,
-            expiryRequired: initialExpiryRequired,
-            trackingLocked: trackingLocked,
-          ),
-        );
+    String? initialNote,
+    String? initialDescription,
+    this.expectedVersion,
+  }) : _productRepository = productRepository,
+       _initialName = initialName,
+       _initialTradeName = initialTradeName ?? '',
+       _initialSku = initialSku ?? '',
+       _initialBarcode = initialBarcode ?? '',
+       _initialTrackingMode = initialTrackingMode,
+       _initialExpiryRequired = initialExpiryRequired,
+       _initialNote = initialNote,
+       _initialDescription = initialDescription,
+       super(
+         ProductProfileMaintenanceState(
+           name: initialName,
+           tradeName: initialTradeName ?? '',
+           sku: initialSku ?? '',
+           barcode: initialBarcode ?? '',
+           trackingMode: initialTrackingMode,
+           expiryRequired: initialExpiryRequired,
+           trackingLocked: trackingLocked,
+         ),
+       );
 
   final ProductRepository _productRepository;
   final String productId;
+  final int? expectedVersion;
+  final String? _initialNote;
+  final String? _initialDescription;
   final String _initialName;
   final String _initialTradeName;
   final String _initialSku;
@@ -208,7 +216,7 @@ class ProductProfileMaintenanceCubit extends Cubit<ProductProfileMaintenanceStat
     if (state.name.trim().isEmpty) {
       emit(
         state.copyWith(
-          nameError: 'Tên sản phẩm là bắt buộc',
+          nameError: 'Tên nội bộ không được bỏ trống',
           status: ProductProfileMaintenanceStatus.failure,
         ),
       );
@@ -218,10 +226,12 @@ class ProductProfileMaintenanceCubit extends Cubit<ProductProfileMaintenanceStat
     emit(state.copyWith(status: ProductProfileMaintenanceStatus.submitting, clearErrors: true));
 
     try {
-      final trackingModeToSend =
-          state.trackingMode != _initialTrackingMode ? state.trackingMode : null;
-      final expiryRequiredToSend =
-          state.expiryRequired != _initialExpiryRequired ? state.expiryRequired : null;
+      final trackingModeToSend = state.trackingMode != _initialTrackingMode
+          ? state.trackingMode
+          : null;
+      final expiryRequiredToSend = state.expiryRequired != _initialExpiryRequired
+          ? state.expiryRequired
+          : null;
 
       await _productRepository.updateProfile(
         productId: productId,
@@ -229,8 +239,10 @@ class ProductProfileMaintenanceCubit extends Cubit<ProductProfileMaintenanceStat
         commercialName: state.tradeName.trim().isEmpty ? null : state.tradeName.trim(),
         sku: state.sku.trim().isEmpty ? null : state.sku.trim(),
         barcode: state.barcode.trim().isEmpty ? null : state.barcode.trim(),
-        description: null,
-        note: null,
+        // RPC ghi đè `note` / `description` bằng giá trị gửi lên (null = xoá): gửi nguyên giá trị cũ.
+        description: _initialDescription,
+        note: _initialNote,
+        expectedVersion: expectedVersion,
         trackingMode: trackingModeToSend,
         expiryRequired: expiryRequiredToSend,
       );
@@ -241,7 +253,7 @@ class ProductProfileMaintenanceCubit extends Cubit<ProductProfileMaintenanceStat
         emit(
           state.copyWith(
             status: ProductProfileMaintenanceStatus.failure,
-            skuError: 'Mã SKU đã được sử dụng',
+            skuError: 'SKU "${state.sku.trim().toUpperCase()}" đã được sử dụng',
           ),
         );
         return;
@@ -250,7 +262,7 @@ class ProductProfileMaintenanceCubit extends Cubit<ProductProfileMaintenanceStat
         emit(
           state.copyWith(
             status: ProductProfileMaintenanceStatus.failure,
-            barcodeError: 'Mã vạch đã được sử dụng',
+            barcodeError: 'Barcode "${state.barcode.trim()}" đã được sử dụng',
           ),
         );
         return;
@@ -267,14 +279,20 @@ class ProductProfileMaintenanceCubit extends Cubit<ProductProfileMaintenanceStat
       emit(
         state.copyWith(
           status: ProductProfileMaintenanceStatus.failure,
-          errorMessage: catalogErrorMessage(e, fallback: 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.'),
+          errorMessage: catalogErrorMessage(
+            e,
+            fallback: 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.',
+          ),
         ),
       );
     } catch (e) {
       emit(
         state.copyWith(
           status: ProductProfileMaintenanceStatus.failure,
-          errorMessage: catalogErrorMessage(e, fallback: 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.'),
+          errorMessage: catalogErrorMessage(
+            e,
+            fallback: 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.',
+          ),
         ),
       );
     }

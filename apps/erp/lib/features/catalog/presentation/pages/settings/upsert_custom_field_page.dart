@@ -1,25 +1,30 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/catalog/presentation.dart';
+
 import '../../../data/models.dart';
-
-import '../../widgets/product_form_bottom_bar.dart';
-import '../../widgets/unsaved_changes_confirm_sheet.dart';
+import '../../../logic/custom_field_config_cubit.dart';
+import '../../../logic/custom_field_config_state.dart';
+import '../../../logic/product_settings_view.dart';
+import '../../routing/product_leave_guard.dart';
+import '../../routing/product_subroute_page.dart';
 import '../../widgets/custom_field_deactivate_confirm_sheet.dart';
+import '../../widgets/settings/upsert_field_bodies.dart';
+import '../../widgets/unsaved_changes_confirm_sheet.dart';
 
+/// SP-17 Tạo / Cấu hình trường thông tin (Q17, Q18, Q19, Q32).
 class UpsertCustomFieldPage extends StatefulWidget {
-  final String groupId;
-  final CustomFieldConfigCubit cubit;
-  final String? initialFieldId;
-
   const UpsertCustomFieldPage({
     super.key,
     required this.groupId,
-    required this.cubit,
+    this.cubit,
     this.initialFieldId,
   });
+
+  final String groupId;
+  final CustomFieldConfigCubit? cubit;
+  final String? initialFieldId;
 
   @override
   State<UpsertCustomFieldPage> createState() => _UpsertCustomFieldPageState();
@@ -27,7 +32,7 @@ class UpsertCustomFieldPage extends StatefulWidget {
 
 class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
   final _nameController = TextEditingController();
-  final _descriptionController = TextEditingController();
+  final _groupController = TextEditingController();
   CustomFieldType _fieldType = CustomFieldType.text;
   bool _isRequired = false;
   bool _displayOnList = false;
@@ -35,19 +40,22 @@ class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
   bool _isFilterable = false;
   bool _isActive = true;
   bool _hasProductValues = false;
-  final List<String> _optionIds = [];
-  final Map<String, TextEditingController> _optionControllers = {};
-  final Map<String, bool> _optionActiveFlags = {};
-  final Map<String, int> _optionSortOrders = {};
 
-  late final String _initialName;
-  late final CustomFieldType _initialFieldType;
-  late final bool _initialIsRequired;
-  late final bool _initialDisplayOnList;
-  late final bool _initialIsSearchable;
-  late final bool _initialIsFilterable;
-  late final bool _initialIsActive;
-  late final List<({String id, String label, bool active})> _initialOptions;
+  final List<OptionDraft> _options = [];
+  final List<CustomFieldSelectOptionDto> _inactiveOptions = [];
+
+  String _initialName = '';
+  CustomFieldType _initialFieldType = CustomFieldType.text;
+  bool _initialIsRequired = false;
+  bool _initialDisplayOnList = false;
+  bool _initialIsSearchable = false;
+  bool _initialIsFilterable = false;
+  bool _initialIsActive = true;
+  List<({String? id, String label})> _initialOptions = const [];
+
+  bool _seeded = false;
+  bool _leaving = false;
+  int _nextDraftKey = 0;
 
   bool get _isCreate => widget.initialFieldId == null;
 
@@ -59,13 +67,12 @@ class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
     if (_isSearchable != _initialIsSearchable) return true;
     if (_isFilterable != _initialIsFilterable) return true;
     if (_isActive != _initialIsActive) return true;
-    if (_optionIds.length != _initialOptions.length) return true;
-    for (var i = 0; i < _optionIds.length; i++) {
-      final id = _optionIds[i];
+    if (_options.length != _initialOptions.length) return true;
+    for (var i = 0; i < _options.length; i++) {
+      final opt = _options[i];
       final initial = _initialOptions[i];
-      if (id != initial.id) return true;
-      if ((_optionControllers[id]?.text.trim() ?? '') != initial.label) return true;
-      if ((_optionActiveFlags[id] ?? true) != initial.active) return true;
+      if (opt.id != initial.id) return true;
+      if (opt.controller.text.trim() != initial.label) return true;
     }
     return false;
   }
@@ -73,24 +80,51 @@ class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
   @override
   void initState() {
     super.initState();
-    if (!_isCreate) {
-      final group = widget.cubit.state.groups.firstWhere((g) => g.groupId == widget.groupId);
-      final field = group.fields.firstWhere((f) => f.fieldId == widget.initialFieldId);
-      _nameController.text = field.name;
-      _fieldType = field.fieldType;
-      _isRequired = field.isRequired;
-      _displayOnList = field.displayOnList;
-      _isSearchable = field.isSearchable;
-      _isFilterable = field.isFilterable;
-      _isActive = field.status.name == 'active';
-      _hasProductValues = field.hasProductValues;
-      for (final opt in field.options) {
-        _optionIds.add(opt.optionId);
-        final controller = TextEditingController(text: opt.label);
-        controller.addListener(_onFormChanged);
-        _optionControllers[opt.optionId] = controller;
-        _optionActiveFlags[opt.optionId] = opt.isActive;
-        _optionSortOrders[opt.optionId] = opt.sortOrder;
+    _nameController.addListener(_onFormChanged);
+    final cubit = widget.cubit ?? context.read<CustomFieldConfigCubit>();
+    if (cubit.state.loaded) {
+      _seedFromState(cubit.state);
+    }
+    ProductLeaveGuard.register(_confirmLeave);
+  }
+
+  void _seedFromState(CustomFieldConfigState state) {
+    if (_seeded) return;
+    _seeded = true;
+    final group = state.groups.where((g) => g.groupId == widget.groupId).firstOrNull;
+    if (group != null) {
+      _groupController.text = group.name;
+    }
+    if (!_isCreate && group != null) {
+      final field = group.fields.where((f) => f.fieldId == widget.initialFieldId).firstOrNull;
+      if (field != null) {
+        _nameController.text = field.name;
+        _fieldType = field.fieldType;
+        _isRequired = field.isRequired;
+        _displayOnList = field.displayOnList;
+        _isSearchable = field.isSearchable && fieldSupportsSearch(field.fieldType);
+        _isFilterable = field.isFilterable && fieldSupportsFilter(field.fieldType);
+        _isActive = field.status == CustomFieldConfigStatus.active;
+        _hasProductValues = field.hasProductValues;
+
+        final sortedOpts = List<CustomFieldSelectOptionDto>.from(field.options)
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+        for (final opt in sortedOpts) {
+          if (!opt.isActive) {
+            _inactiveOptions.add(opt);
+            continue;
+          }
+          final c = TextEditingController(text: opt.label);
+          c.addListener(_onFormChanged);
+          _options.add(
+            OptionDraft(
+              keyId: 'opt-${_nextDraftKey++}',
+              id: opt.optionId,
+              controller: c,
+              focusNode: FocusNode(),
+            ),
+          );
+        }
       }
     }
     _initialName = _nameController.text.trim();
@@ -101,14 +135,8 @@ class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
     _initialIsFilterable = _isFilterable;
     _initialIsActive = _isActive;
     _initialOptions = [
-      for (final id in _optionIds)
-        (
-          id: id,
-          label: _optionControllers[id]!.text.trim(),
-          active: _optionActiveFlags[id] ?? true,
-        ),
+      for (final opt in _options) (id: opt.id, label: opt.controller.text.trim()),
     ];
-    _nameController.addListener(_onFormChanged);
   }
 
   void _onFormChanged() {
@@ -117,25 +145,107 @@ class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
 
   @override
   void dispose() {
+    ProductLeaveGuard.unregister(_confirmLeave);
     _nameController.removeListener(_onFormChanged);
     _nameController.dispose();
-    _descriptionController.dispose();
-    for (final c in _optionControllers.values) {
-      c.removeListener(_onFormChanged);
-      c.dispose();
+    _groupController.dispose();
+    for (final opt in _options) {
+      opt.controller.removeListener(_onFormChanged);
+      opt.controller.dispose();
+      opt.focusNode?.dispose();
     }
     super.dispose();
   }
 
+  Future<bool> _confirmLeave() async {
+    if (!_hasChanges || _leaving) return true;
+    final leave = await UnsavedChangesConfirmSheet.show(context);
+    return leave == true;
+  }
+
   Future<void> _handleLeave() async {
-    if (!_hasChanges) {
-      if (mounted) context.pop();
-      return;
-    }
-    final shouldLeave = await UnsavedChangesConfirmSheet.show(context);
-    if (shouldLeave && mounted) {
+    if (await _confirmLeave() && mounted) {
+      _leaving = true;
       context.pop();
     }
+  }
+
+  void _handleFieldTypeChanged(CustomFieldType? nextType) {
+    if (nextType == null || nextType == _fieldType) return;
+    setState(() {
+      _fieldType = nextType;
+      if (!fieldSupportsSearch(nextType)) {
+        _isSearchable = false;
+      }
+      if (!fieldSupportsFilter(nextType)) {
+        _isFilterable = false;
+      }
+    });
+  }
+
+  Future<void> _handleRequiredChanged(bool value) async {
+    if (value) {
+      await showVConfirmDialog(
+        context: context,
+        title: 'Bật bắt buộc cho trường',
+        message:
+            'Sản phẩm chưa điền trường này sẽ chuyển sang "Thiếu dữ liệu". Dữ liệu hiện có không bị xoá.',
+        cancelLabel: 'Hủy',
+        actionLabel: 'Xác nhận',
+        onAction: () => setState(() => _isRequired = true),
+      );
+    } else {
+      setState(() => _isRequired = false);
+    }
+  }
+
+  Future<void> _handleActiveChanged(bool value) async {
+    if (!value) {
+      final confirmed = await CustomFieldDeactivateConfirmSheet.show(context);
+      if (confirmed == true && mounted) {
+        setState(() => _isActive = false);
+      }
+    } else {
+      setState(() => _isActive = true);
+    }
+  }
+
+  void _addOption() {
+    final c = TextEditingController();
+    c.addListener(_onFormChanged);
+    final fn = FocusNode();
+    setState(() {
+      _options.add(
+        OptionDraft(
+          keyId: 'new-${_nextDraftKey++}',
+          id: null,
+          controller: c,
+          focusNode: fn,
+        ),
+      );
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && fn.canRequestFocus) {
+        fn.requestFocus();
+      }
+    });
+  }
+
+  void _removeOption(int index) {
+    final removed = _options.removeAt(index);
+    removed.controller.removeListener(_onFormChanged);
+    removed.controller.dispose();
+    removed.focusNode?.dispose();
+    setState(() {});
+  }
+
+  /// `newIndex` đã trừ dòng bị nhấc (onReorderItem).
+  void _reorderOptions(int oldIndex, int newIndex) {
+    if (newIndex == oldIndex) return;
+    setState(() {
+      final moved = _options.removeAt(oldIndex);
+      _options.insert(newIndex, moved);
+    });
   }
 
   Future<void> _handleSave() async {
@@ -150,43 +260,46 @@ class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
       return;
     }
 
-    if (_fieldType == CustomFieldType.singleSelect && _optionIds.isEmpty) {
-      VToast.show(
-        context,
-        title: 'Lỗi',
-        message: 'Cần có ít nhất 1 tùy chọn',
-        type: VToastType.danger,
-      );
-      return;
-    }
-
-    for (final id in _optionIds) {
-      final label = _optionControllers[id]?.text.trim() ?? '';
-      if (label.isEmpty) {
+    final builtOptions = <CustomFieldSelectOptionDto>[];
+    if (_fieldType == CustomFieldType.singleSelect) {
+      if (_options.isEmpty) {
         VToast.show(
           context,
           title: 'Lỗi',
-          message: 'Tên tùy chọn không được để trống',
+          message: 'Cần có ít nhất 1 tùy chọn',
           type: VToastType.danger,
         );
         return;
       }
+      for (var i = 0; i < _options.length; i++) {
+        final opt = _options[i];
+        final label = opt.controller.text.trim();
+        if (label.isEmpty) {
+          VToast.show(
+            context,
+            title: 'Lỗi',
+            message: 'Tên tùy chọn không được để trống',
+            type: VToastType.danger,
+          );
+          return;
+        }
+        builtOptions.add(
+          CustomFieldSelectOptionDto(
+            optionId: opt.id ?? '',
+            label: label,
+            sortOrder: i,
+            isActive: true,
+          ),
+        );
+      }
+      // Giữ các tuỳ chọn đã bị tắt ẩn trước đó để không bị xoá mất trên server (Q19).
+      for (final inactive in _inactiveOptions) {
+        builtOptions.add(inactive);
+      }
     }
 
-    final builtOptions = _fieldType == CustomFieldType.singleSelect
-        ? _optionIds.asMap().entries.map((entry) {
-            final idx = entry.key;
-            final id = entry.value;
-            return CustomFieldSelectOptionDto(
-              optionId: id,
-              label: _optionControllers[id]!.text.trim(),
-              sortOrder: idx,
-              isActive: _optionActiveFlags[id] ?? true,
-            );
-          }).toList()
-        : null;
-
-    final success = await widget.cubit.upsertField(
+    final cubit = widget.cubit ?? context.read<CustomFieldConfigCubit>();
+    final err = await cubit.upsertField(
       fieldId: widget.initialFieldId,
       groupId: widget.groupId,
       name: name,
@@ -194,11 +307,14 @@ class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
       options: builtOptions,
       isRequired: _isRequired,
       displayOnList: _displayOnList,
-      isSearchable: _isSearchable,
-      isFilterable: _isFilterable,
+      isSearchable: _isSearchable && fieldSupportsSearch(_fieldType),
+      isFilterable: _isFilterable && fieldSupportsFilter(_fieldType),
       isActive: _isActive,
     );
-    if (success && mounted) {
+
+    if (!mounted) return;
+    if (err == null) {
+      _leaving = true;
       VToast.show(
         context,
         title: 'Thành công',
@@ -206,384 +322,114 @@ class _UpsertCustomFieldPageState extends State<UpsertCustomFieldPage> {
         type: VToastType.success,
       );
       context.pop();
+    } else {
+      VToast.show(context, title: 'Lỗi', message: err, type: VToastType.danger);
     }
-  }
-
-  void _addOption() {
-    setState(() {
-      final newId = DateTime.now().millisecondsSinceEpoch.toString();
-      _optionIds.add(newId);
-      final controller = TextEditingController();
-      controller.addListener(_onFormChanged);
-      _optionControllers[newId] = controller;
-      _optionActiveFlags[newId] = true;
-      _optionSortOrders[newId] = _optionIds.length - 1;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _optionControllers[_optionIds.last]?.selection = TextSelection.fromPosition(
-        const TextPosition(offset: 0),
-      );
-    });
-  }
-
-  void _removeOption(String optionId) {
-    setState(() {
-      _optionIds.remove(optionId);
-      _optionControllers.remove(optionId)
-        ?..removeListener(_onFormChanged)
-        ..dispose();
-      _optionActiveFlags.remove(optionId);
-      _optionSortOrders.remove(optionId);
-    });
-  }
-
-  Widget _buildPropertyRow(
-    String label,
-    String? subtitle,
-    bool value,
-    ValueChanged<bool> onChanged,
-    VColorScheme colors, {
-    Color? subtitleColor,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                VText(
-                  label,
-                  variant: VTextVariant.bodyDefault,
-                  color: colors.textPrimary,
-                  style: const TextStyle(fontWeight: FontWeight.w500),
-                ),
-                if (subtitle != null) ...[
-                  const VGap.xs(),
-                  VText(
-                    subtitle,
-                    variant: VTextVariant.bodySmall,
-                    color: subtitleColor ?? colors.textSecondary,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: colors.surface,
-            activeTrackColor: colors.success,
-            inactiveThumbColor: colors.surface,
-            inactiveTrackColor: colors.borderStrong,
-            trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.vColors;
-    final group = widget.cubit.state.groups.firstWhere((g) => g.groupId == widget.groupId);
-
-    final customFieldTypes = CustomFieldType.values
-        .map(
-          (type) => DropdownMenuItem(
-            value: type,
-            child: VText(type.labelVi),
-          ),
-        )
-        .toList();
+    final cubit = widget.cubit ?? context.read<CustomFieldConfigCubit>();
+    final isDialog = ProductSubrouteScope.maybeOf(context)?.isDialog ?? false;
 
     return BlocProvider.value(
-      value: widget.cubit,
-      child: PopScope(
-        canPop: !_hasChanges,
-        onPopInvokedWithResult: (didPop, _) async {
-          if (didPop) return;
-          await _handleLeave();
+      value: cubit,
+      child: BlocConsumer<CustomFieldConfigCubit, CustomFieldConfigState>(
+        listenWhen: (_, cur) => !_seeded && cur.loaded,
+        listener: (context, state) {
+          setState(() => _seedFromState(state));
         },
-        child: VPageScaffold(
-          title: _isCreate ? 'Tạo trường thông tin' : 'Cấu hình trường',
-          showBackButton: false,
-          leading: IconButton(
-            icon: VIcon(icon: VIcons.arrowBack, color: colors.textPrimary),
-            onPressed: _handleLeave,
-          ),
-          body: ListView(
-            padding: const EdgeInsets.all(VSpacing.screenMobile),
-            children: [
-              VField(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const VFieldLabel('Tên trường', isRequired: true),
-                    VTextField(
-                      controller: _nameController,
-                      hintText: 'Nhập tên trường',
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: VSpacing.space4),
-              VField(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const VFieldLabel('Mô tả (tuỳ chọn)'),
-                    VTextArea(
-                      controller: _descriptionController,
-                      hintText: 'Nhập mô tả',
-                      minLines: 3,
-                      maxLines: 5,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: VSpacing.space4),
-              VField(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const VFieldLabel('Kiểu dữ liệu', isRequired: true),
-                    VSelect<CustomFieldType>(
-                      enabled: !_hasProductValues,
-                      value: _fieldType,
-                      onChanged: _hasProductValues
-                          ? null
-                          : (val) {
-                              if (val != null) {
-                                setState(() {
-                                  _fieldType = val;
-                                  if (_fieldType != CustomFieldType.singleSelect &&
-                                      _fieldType != CustomFieldType.boolean) {
-                                    _isFilterable = false;
-                                  }
-                                });
-                              }
-                            },
-                      items: customFieldTypes,
-                    ),
-                  ],
-                ),
-              ),
-              if (_hasProductValues) ...[
-                const SizedBox(height: VSpacing.space2),
-                VText(
-                  'Không đổi được kiểu dữ liệu do đã có dữ liệu.',
-                  variant: VTextVariant.bodySmall,
-                  color: colors.warning,
-                ),
-              ] else if (!_isCreate) ...[
-                const SizedBox(height: VSpacing.space2),
-                VText(
-                  'Thay đổi kiểu dữ liệu có thể ảnh hưởng đến tương thích dữ liệu cũ.',
-                  variant: VTextVariant.bodySmall,
-                  color: colors.warning,
-                ),
-              ],
-              const SizedBox(height: VSpacing.space4),
-              VField(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const VFieldLabel('Nhóm'),
-                    VTextField(
-                      controller: TextEditingController(text: group.name),
-                      enabled: false,
-                    ),
-                  ],
-                ),
-              ),
+        builder: (context, state) {
+          if (!state.loaded) {
+            return const SizedBox(
+              height: 240,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
 
-              if (_fieldType == CustomFieldType.singleSelect) ...[
-                const SizedBox(height: VSpacing.space6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    VText(
-                      'Tùy chọn',
-                      variant: VTextVariant.bodySmall,
-                      color: colors.textSecondary,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    TextButton.icon(
-                      onPressed: _addOption,
-                      icon: const VIcon(icon: VIcons.add, size: 16),
-                      label: const VText('Thêm'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: VSpacing.space3),
-                ..._optionIds.map((optId) {
-                  final controller = _optionControllers[optId]!;
-                  return Padding(
-                    key: ValueKey(optId),
-                    padding: const EdgeInsets.only(bottom: 8.0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        VIcon(
-                          icon: VIcons.gripVertical,
-                          color: colors.textMuted,
-                          size: 16,
-                        ),
-                        const VGap.horizontalSm(),
-                        Expanded(
-                          child: VTextField(
-                            controller: controller,
-                            hintText: 'Nhập tên tùy chọn',
-                            onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                          ),
-                        ),
-                        IconButton(
-                          icon: VIcon(icon: VIcons.delete, color: colors.danger),
-                          onPressed: () => _removeOption(optId),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
-
-              const SizedBox(height: VSpacing.space6),
-              VText(
-                'THUỘC TÍNH',
-                variant: VTextVariant.bodySmall,
-                color: colors.textSecondary,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: VSpacing.space3),
-              Container(
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(VRadius.r12),
-                  border: Border.all(color: colors.borderDefault),
-                ),
-                child: Column(
-                  children: [
-                    _buildPropertyRow(
-                      'Bắt buộc',
-                      _isRequired ? 'Tham gia tính readiness của sản phẩm' : null,
-                      _isRequired,
-                      (v) {
-                        if (v) {
-                          showVConfirmDialog(
-                            context: context,
-                            title: 'Bật bắt buộc cho trường',
-                            message:
-                                'Sản phẩm hiện tại chưa điền trường này có thể phát sinh blocker readiness. '
-                                'Dữ liệu hiện có không bị xóa.',
-                            cancelLabel: 'Hủy',
-                            actionLabel: 'Xác nhận',
-                            onAction: () => setState(() => _isRequired = true),
-                          );
-                        } else {
-                          setState(() => _isRequired = v);
-                        }
-                      },
-                      colors,
-                    ),
-                    Divider(height: 1, color: colors.borderDefault),
-                    _buildPropertyRow(
-                      'Cho phép tìm kiếm',
-                      null,
-                      _isSearchable,
-                      (v) => setState(() => _isSearchable = v),
-                      colors,
-                    ),
-                    if (_fieldType == CustomFieldType.singleSelect ||
-                        _fieldType == CustomFieldType.boolean) ...[
-                      Divider(height: 1, color: colors.borderDefault),
-                      _buildPropertyRow(
-                        'Cho phép lọc',
-                        null,
-                        _isFilterable,
-                        (v) => setState(() => _isFilterable = v),
-                        colors,
-                      ),
-                    ],
-                    Divider(height: 1, color: colors.borderDefault),
-                    _buildPropertyRow(
-                      'Hiển thị trên danh sách sản phẩm',
-                      _displayOnList ? 'Danh sách sản phẩm chỉ hiển thị giới hạn field.' : null,
-                      _displayOnList,
-                      (v) => setState(() => _displayOnList = v),
-                      colors,
-                    ),
-                  ],
-                ),
-              ),
-
-              if (!_isCreate) ...[
-                const SizedBox(height: VSpacing.space6),
-                VText(
-                  'TRẠNG THÁI',
-                  variant: VTextVariant.bodySmall,
-                  color: colors.textSecondary,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: VSpacing.space3),
-                Container(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(VRadius.r12),
-                    border: Border.all(color: colors.borderDefault),
+          final group = state.groups.where((g) => g.groupId == widget.groupId).firstOrNull;
+          if (group == null) {
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Không tìm thấy nhóm'),
+                  const SizedBox(height: 16),
+                  VButton(
+                    label: 'Đóng',
+                    variant: VButtonVariant.secondary,
+                    onPressed: () => context.pop(),
                   ),
-                  child: _buildPropertyRow(
-                    'Đang dùng',
-                    null,
-                    _isActive,
-                    (v) async {
-                      if (!v) {
-                        final confirmed = await CustomFieldDeactivateConfirmSheet.show(context);
-                        if (confirmed == true) {
-                          setState(() => _isActive = false);
-                        }
-                      } else {
-                        setState(() => _isActive = true);
-                      }
-                    },
-                    colors,
-                  ),
-                ),
-              ],
-              const SizedBox(height: VSpacing.space10),
-            ],
-          ),
-          bottomBar: BlocBuilder<CustomFieldConfigCubit, CustomFieldConfigState>(
-            builder: (context, state) {
-              return ProductFormBottomBar(
-                onCancel: state.isSaving ? null : _handleLeave,
-                isLoading: state.isSaving,
-                saveEnabled: _hasChanges,
-                onSave: _handleSave,
-              );
+                ],
+              ),
+            );
+          }
+
+          return PopScope(
+            canPop: !_hasChanges || _leaving,
+            onPopInvokedWithResult: (didPop, _) async {
+              if (didPop) return;
+              await _handleLeave();
             },
-          ),
-        ),
+            child: isDialog
+                ? UpsertFieldWebBody(
+                    isCreate: _isCreate,
+                    groupName: group.name,
+                    groupController: _groupController,
+                    nameController: _nameController,
+                    fieldType: _fieldType,
+                    hasProductValues: _hasProductValues,
+                    onFieldTypeChanged: _handleFieldTypeChanged,
+                    options: _options,
+                    onAddOption: _addOption,
+                    onRemoveOption: _removeOption,
+                    onReorderOptions: _reorderOptions,
+                    isRequired: _isRequired,
+                    isSearchable: _isSearchable,
+                    isFilterable: _isFilterable,
+                    displayOnList: _displayOnList,
+                    isActive: _isActive,
+                    onRequiredChanged: _handleRequiredChanged,
+                    onSearchableChanged: (v) => setState(() => _isSearchable = v),
+                    onFilterableChanged: (v) => setState(() => _isFilterable = v),
+                    onDisplayOnListChanged: (v) => setState(() => _displayOnList = v),
+                    onActiveChanged: _handleActiveChanged,
+                    saveEnabled: _hasChanges && !state.isSaving,
+                    isSaving: state.isSaving,
+                    onCancel: state.isSaving ? null : _handleLeave,
+                    onSave: _handleSave,
+                  )
+                : UpsertFieldMobileBody(
+                    isCreate: _isCreate,
+                    groupName: group.name,
+                    groupEmoji: group.iconKey,
+                    nameController: _nameController,
+                    fieldType: _fieldType,
+                    hasProductValues: _hasProductValues,
+                    onFieldTypeChanged: _handleFieldTypeChanged,
+                    options: _options,
+                    onAddOption: _addOption,
+                    onRemoveOption: _removeOption,
+                    onReorderOptions: _reorderOptions,
+                    isRequired: _isRequired,
+                    isSearchable: _isSearchable,
+                    isFilterable: _isFilterable,
+                    displayOnList: _displayOnList,
+                    isActive: _isActive,
+                    onRequiredChanged: _handleRequiredChanged,
+                    onSearchableChanged: (v) => setState(() => _isSearchable = v),
+                    onFilterableChanged: (v) => setState(() => _isFilterable = v),
+                    onDisplayOnListChanged: (v) => setState(() => _displayOnList = v),
+                    onActiveChanged: _handleActiveChanged,
+                    saveEnabled: _hasChanges && !state.isSaving,
+                    isSaving: state.isSaving,
+                    onCancel: state.isSaving ? null : _handleLeave,
+                    onSave: _handleSave,
+                  ),
+          );
+        },
       ),
     );
-  }
-}
-
-extension on CustomFieldType {
-  String get labelVi {
-    switch (this) {
-      case CustomFieldType.text:
-        return 'Văn bản';
-      case CustomFieldType.number:
-        return 'Số';
-      case CustomFieldType.singleSelect:
-        return 'Tùy chọn';
-      case CustomFieldType.date:
-        return 'Ngày';
-      case CustomFieldType.boolean:
-        return 'Bật/Tắt';
-    }
   }
 }

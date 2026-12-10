@@ -152,7 +152,6 @@ export function webPolicyPage(state, { edit = null } = {}) {
   const center = (ic, tone, title, desc, action) => card(`<div class="t7sd-center"><span class="t7hw-ic${tone ? ` t7hw-ic--${tone}` : ''}">${icon(ic)}</span><b>${esc(title)}</b><p>${esc(desc)}</p>${action}</div>`);
   const wrap = (body, overlay = '') => ({ page: kho(state === 'staff' ? 'staff' : 'loaded', 'setup', state !== 'staff', body), overlay });
   if (state === 'loading') return wrap(card(`${tabsHead(0)}<div class="t7hw1-skel">${[1, 2, 3, 4].map(() => skeleton(48, { radius: 8 })).join('')}</div>`));
-  if (state === 'denied') return wrap(center('lock', '', 'Bạn chưa có quyền xem hoặc thay đổi chính sách tồn', 'Liên hệ chủ cửa hàng nếu cần.', button('Về Kho', { variant: 'secondary' })));
   if (state === 'error') return wrap(center('error', 'danger', 'Không thể tải chính sách', 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.', button('Thử lại', { variant: 'secondary' })));
   const readOnly = state === 'staff';
   const tab = EXPIRY.includes(state) ? 1 : 0;
@@ -178,7 +177,7 @@ export function webPolicyPage(state, { edit = null } = {}) {
  *  mở tab đó với hộp sửa ngưỡng của đúng sản phẩm (chốt Live 2026-12-02 PA2). Thay trang /warehouse/stock-policy/product/:id.
  *  state: default | filled | error | staff | loading | denied | not-found */
 export function webThresholdSingle(state) {
-  if (state === 'loading' || state === 'denied' || state === 'staff') return webPolicyPage(state);
+  if (state === 'loading') return webPolicyPage(state);
   if (state === 'not-found') {
     const r = webPolicyPage('thresholds');
     return { ...r, overlay: toast('danger', 'Không tìm thấy sản phẩm', 'Sản phẩm có thể đã bị xoá hoặc ngừng theo dõi tồn.', { bottom: 24 }) };

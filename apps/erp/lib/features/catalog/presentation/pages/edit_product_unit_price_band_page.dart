@@ -1,15 +1,21 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:erp/features/catalog/presentation.dart';
-import 'package:c45_design_system/design_system.dart';
 
 import '../../data/models.dart';
 import '../../data/product_price_repository.dart';
-import '../widgets/price_band_calculation_type_selector.dart';
-import '../widgets/product_form_bottom_bar.dart';
+import '../../logic/edit_product_unit_price_band_cubit.dart';
+import '../../logic/edit_product_unit_price_band_state.dart';
+import '../routing/product_subroute_page.dart';
+import '../utils/product_subroute_toast.dart';
+import '../widgets/pcc/product_form_dialog.dart';
+import '../widgets/price/edit_band_controllers.dart';
+import '../widgets/price/edit_band_narrow_body.dart';
+import '../widgets/price/edit_band_web_body.dart';
 import '../widgets/price_band_overwrite_dialog.dart';
+import '../widgets/product_form_bottom_bar.dart';
 
 class EditProductUnitPriceBandRouteArgs {
   final ProductUnitPriceBandRowDto row;
@@ -24,143 +30,162 @@ class EditProductUnitPriceBandRouteArgs {
 }
 
 class EditProductUnitPriceBandPage extends StatelessWidget {
-  const EditProductUnitPriceBandPage({
-    super.key,
-    required this.args,
-  });
+  const EditProductUnitPriceBandPage({super.key, required this.args});
 
   final EditProductUnitPriceBandRouteArgs args;
 
   @override
   Widget build(BuildContext context) {
+    final row = args.row;
     return BlocProvider(
-      create: (context) =>
+      create: (_) =>
           EditProductUnitPriceBandCubit(
             productPriceRepository: GetIt.instance<ProductPriceRepository>(),
             productId: args.productId,
-            productUnitId: args.row.productUnitId,
+            productUnitId: row.productUnitId,
           )..loadInitialData(
-            isNewPriceBand: args.row.isMissing,
-            currentSourceType: args.row.sourceType,
-            currentListAfterVat: args.row.listAfterVat,
-            currentFloorAfterVat: args.row.floorAfterVat,
-            currentListMarkupRatio: args.row.listMarkupRatio,
-            currentFloorMarkupRatio: args.row.floorMarkupRatio,
+            isNewPriceBand: row.isMissing,
+            currentSourceType: row.sourceType,
+            // Khung chờ lưu giá 0: không mồi ô thủ công bằng 0 (Q17).
+            currentListAfterVat: row.isPending ? null : row.listAfterVat,
+            currentFloorAfterVat: row.isPending ? null : row.floorAfterVat,
+            currentListMarkupRatio: row.listMarkupRatio,
+            currentFloorMarkupRatio: row.floorMarkupRatio,
           ),
-      child: BlocConsumer<EditProductUnitPriceBandCubit, EditProductUnitPriceBandState>(
-        listener: (context, state) async {
-          if (state is EditProductUnitPriceBandSuccess) {
-            VToast.show(
-              context,
-              title: 'Thành công',
-              message: 'Đã cập nhật khung giá bán.',
-              type: VToastType.success,
-            );
-            context.pop(true); // Return true to signal refresh
-          } else if (state is EditProductUnitPriceBandNeedsOverwriteConfirm) {
-            final confirmed = await showPriceBandOverwriteDialog(
-              context,
-              existingListAfterVat: state.existingListAfterVat,
-              existingFloorAfterVat: state.existingFloorAfterVat,
-            );
-            if (confirmed == true && context.mounted) {
-              context.read<EditProductUnitPriceBandCubit>().confirmOverwrite();
-            } else if (context.mounted) {
-              context.read<EditProductUnitPriceBandCubit>().cancelOverwrite();
-            }
-          } else if (state is EditProductUnitPriceBandLoaded && state.error != null) {
-            VToast.show(
-              context,
-              title: 'Lỗi',
-              message: state.error!,
-              type: VToastType.danger,
-            );
-          }
-        },
-        builder: (context, state) {
-          final isLoading =
-              state is EditProductUnitPriceBandInitial || state is EditProductUnitPriceBandLoading;
-          final isSubmitting = state is EditProductUnitPriceBandLoaded && state.isSubmitting;
-          final canSubmit = state is EditProductUnitPriceBandLoaded && state.canSubmit;
-
-          return VPageScaffold(
-            title: 'Khung giá bán',
-            titleStyle: VTypography.headingH3.copyWith(fontWeight: FontWeight.bold),
-            subtitle: args.productName.isNotEmpty ? args.productName : null,
-            centerTitle: false,
-            leading: IconButton(
-              icon: const VIcon(icon: VIcons.arrowBack),
-              onPressed: () => context.pop(),
-            ),
-            body: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : SingleChildScrollView(
-                    child: Padding(
-                      padding: const EdgeInsets.all(VSpacing.space4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (state is EditProductUnitPriceBandLoaded) ...[
-                            _buildTopCard(context, state),
-                            const SizedBox(height: VSpacing.space4),
-                            PriceBandCalculationTypeSelector(row: args.row),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-            bottomBar: ProductFormBottomBar(
-              saveKey: const Key('btn_price_band_save'),
-              onCancel: () => context.pop(),
-              isLoading: isSubmitting,
-              saveEnabled: canSubmit,
-              onSave: () => context.read<EditProductUnitPriceBandCubit>().save(),
-            ),
-          );
-        },
-      ),
+      child: _EditBandView(args: args),
     );
   }
+}
 
-  Widget _buildTopCard(BuildContext context, EditProductUnitPriceBandLoaded state) {
-    final dynamicColors = context.vColors;
+class _EditBandView extends StatefulWidget {
+  const _EditBandView({required this.args});
 
-    return Container(
-      padding: const EdgeInsets.all(VSpacing.space4),
-      decoration: BoxDecoration(
-        color: dynamicColors.surface,
-        borderRadius: BorderRadius.circular(VRadius.r8),
-        border: Border.all(color: dynamicColors.borderDefault),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              VText(
-                'Giá cơ sở',
-                variant: VTextVariant.bodyDefault,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+  final EditProductUnitPriceBandRouteArgs args;
+
+  @override
+  State<_EditBandView> createState() => _EditBandViewState();
+}
+
+class _EditBandViewState extends State<_EditBandView> {
+  final _controllers = EditBandControllers();
+
+  @override
+  void dispose() {
+    _controllers.dispose();
+    super.dispose();
+  }
+
+  void _close() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.pop();
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  Future<void> _onState(BuildContext context, EditProductUnitPriceBandState state) async {
+    final cubit = context.read<EditProductUnitPriceBandCubit>();
+    if (state is EditProductUnitPriceBandSuccess) {
+      popWithSuccessToast(context, 'Đã cập nhật khung giá bán.', result: true);
+    } else if (state is EditProductUnitPriceBandNeedsOverwriteConfirm) {
+      final confirmed = await showPriceBandOverwriteDialog(
+        context,
+        existingListAfterVat: state.existingListAfterVat,
+        existingFloorAfterVat: state.existingFloorAfterVat,
+      );
+      if (!context.mounted) return;
+      if (confirmed == true) {
+        cubit.confirmOverwrite();
+      } else {
+        cubit.cancelOverwrite();
+      }
+    } else if (state is EditProductUnitPriceBandLoaded && state.error != null) {
+      VToast.show(context, title: 'Lỗi', message: state.error!, type: VToastType.danger);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDialog = ProductSubrouteScope.maybeOf(context)?.isDialog ?? false;
+    final args = widget.args;
+    final unitName = args.row.unitName;
+    return BlocConsumer<EditProductUnitPriceBandCubit, EditProductUnitPriceBandState>(
+      listener: _onState,
+      builder: (context, state) {
+        final cubit = context.read<EditProductUnitPriceBandCubit>();
+        final loaded = switch (state) {
+          EditProductUnitPriceBandLoaded s => s,
+          EditProductUnitPriceBandNeedsOverwriteConfirm s => s.loaded,
+          _ => null,
+        };
+        if (loaded != null) _controllers.seed(loaded);
+        final submitting = loaded?.isSubmitting ?? false;
+        final canSubmit = loaded?.canSubmit ?? false;
+
+        if (isDialog) {
+          return KeyedSubtree(
+            key: const Key('wgt_e06_u02_fr02_00'),
+            child: ProductFormDialog(
+              title: 'Khung giá bán',
+              // Q6: "<tên> · <tên đơn vị>" (← `main.js` formDialog của edit-band).
+              subtitle: [args.productName, unitName].where((s) => s.isNotEmpty).join(' · '),
+              groups: [
+                if (loaded == null)
+                  const SizedBox(height: 160, child: Center(child: CircularProgressIndicator()))
+                else
+                  EditBandWebBody(
+                    state: loaded,
+                    unitName: unitName,
+                    controllers: _controllers,
+                    cubit: cubit,
+                  ),
+              ],
+              footer: ProductFormDialogFooter(
+                onCancel: _close,
+                saveKey: const Key('btn_price_band_save'),
+                isLoading: submitting,
+                saveEnabled: canSubmit,
+                onSave: cubit.save,
               ),
-              const SizedBox(height: VSpacing.space1),
-              VText(
-                '1 ${args.row.unitName.toLowerCase()}',
-                variant: VTextVariant.bodySmall,
-                color: dynamicColors.textSecondary,
-              ),
-            ],
+            ),
+          );
+        }
+
+        final colors = context.vColors;
+        return VPageScaffold(
+          key: const Key('wgt_e06_u02_fr02_00'),
+          title: 'Khung giá bán',
+          titleStyle: VTypography.headingH3.copyWith(
+            color: colors.textPrimary,
+            fontWeight: FontWeight.bold,
           ),
-          VText(
-            state.suggestion.basePrice > 0
-                ? formatCatalogCurrency(state.suggestion.basePrice)
-                : '—',
-            variant: VTextVariant.headingH4,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+          subtitle: args.productName.isNotEmpty ? args.productName : null,
+          centerTitle: false,
+          leading: IconButton(
+            icon: VIcon(icon: VIcons.arrowBack, color: colors.textPrimary),
+            onPressed: _close,
           ),
-        ],
-      ),
+          body: loaded == null
+              ? const Center(child: CircularProgressIndicator())
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.all(VSpacing.space4),
+                  child: EditBandNarrowBody(
+                    state: loaded,
+                    unitName: unitName,
+                    controllers: _controllers,
+                    cubit: cubit,
+                  ),
+                ),
+          bottomBar: ProductFormBottomBar(
+            saveKey: const Key('btn_price_band_save'),
+            onCancel: _close,
+            isLoading: submitting,
+            saveEnabled: canSubmit,
+            onSave: cubit.save,
+          ),
+        );
+      },
     );
   }
 }

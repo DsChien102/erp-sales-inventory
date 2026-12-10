@@ -1,3 +1,4 @@
+import 'package:erp/core/errors/app_exception.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../data/models.dart';
@@ -8,48 +9,47 @@ import 'store_price_rule_settings_state.dart';
 class StorePriceRuleSettingsCubit extends Cubit<StorePriceRuleSettingsState> {
   StorePriceRuleSettingsCubit({
     required ProductPriceRepository productPriceRepository,
-  })  : _productPriceRepository = productPriceRepository,
-        super(StorePriceRuleSettingsInitial());
+  }) : _productPriceRepository = productPriceRepository,
+       super(const StorePriceRuleSettingsState());
 
   final ProductPriceRepository _productPriceRepository;
 
-  StorePriceRuleDto? get _currentRule {
-    final current = state;
-    if (current is StorePriceRuleSettingsLoaded) {
-      return current.rule;
-    }
-    if (current is StorePriceRuleSettingsSaving) {
-      return current.previousRule;
-    }
-    if (current is StorePriceRuleSettingsError) {
-      return current.previousRule;
-    }
-    return null;
-  }
-
   Future<void> loadRule() async {
-    final previousRule = _currentRule;
-    emit(StorePriceRuleSettingsLoading());
+    emit(
+      state.copyWith(
+        status: StoreRuleLoadStatus.loading,
+        clearLoadError: true,
+      ),
+    );
     try {
       final rule = await _productPriceRepository.getStorePriceRule();
-      emit(StorePriceRuleSettingsLoaded(rule: rule));
-    } catch (e) {
+      if (isClosed) return;
       emit(
-        StorePriceRuleSettingsError(
-          message: catalogErrorMessage(e),
-          previousRule: previousRule,
+        state.copyWith(
+          status: StoreRuleLoadStatus.loaded,
+          rule: rule,
+          clearRule: rule == null,
+          clearLoadError: true,
+        ),
+      );
+    } catch (e) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          status: StoreRuleLoadStatus.failure,
+          loadError: catalogErrorMessage(e),
+          loadErrorRetryable: !(e is AppException && e.isNoPermission),
         ),
       );
     }
   }
 
-  Future<bool> saveRule({
+  Future<String?> saveRule({
     required double listMarkupRatio,
     required double floorMarkupRatio,
   }) async {
-    final previousRule = _currentRule;
-
-    emit(StorePriceRuleSettingsSaving(previousRule: previousRule));
+    final previousRule = state.rule;
+    emit(state.copyWith(isSaving: true));
     try {
       final rule = await _productPriceRepository.setStorePriceRule(
         name: previousRule?.name ?? 'Khung giá cửa hàng',
@@ -57,16 +57,20 @@ class StorePriceRuleSettingsCubit extends Cubit<StorePriceRuleSettingsState> {
         floorMarkupRatio: floorMarkupRatio,
         status: previousRule?.status ?? StorePriceRuleStatus.active,
       );
-      emit(StorePriceRuleSettingsLoaded(rule: rule));
-      return true;
-    } catch (e) {
+      if (isClosed) return null;
       emit(
-        StorePriceRuleSettingsError(
-          message: catalogErrorMessage(e),
-          previousRule: previousRule,
+        state.copyWith(
+          status: StoreRuleLoadStatus.loaded,
+          rule: rule,
+          isSaving: false,
+          clearLoadError: true,
         ),
       );
-      return false;
+      return null;
+    } catch (e) {
+      if (isClosed) return catalogErrorMessage(e);
+      emit(state.copyWith(isSaving: false));
+      return catalogErrorMessage(e);
     }
   }
 }

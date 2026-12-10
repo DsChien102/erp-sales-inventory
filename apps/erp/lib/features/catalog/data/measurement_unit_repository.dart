@@ -10,8 +10,8 @@ class MeasurementUnitRepository {
   MeasurementUnitRepository({
     required SupabaseRpc rpc,
     required Future<String> Function() tenantId,
-  })  : _rpc = rpc,
-        _tenantId = tenantId;
+  }) : _rpc = rpc,
+       _tenantId = tenantId;
 
   final SupabaseRpc _rpc;
   final Future<String> Function() _tenantId;
@@ -60,10 +60,12 @@ class MeasurementUnitRepository {
           'p_include_inactive': includeInactive,
         },
       );
-      final baseUnitName = rows
-          .where((row) => row['is_base_unit'] == true)
-          .map((row) => row['name'] as String)
-          .firstOrNull ?? '';
+      final baseUnitName =
+          rows
+              .where((row) => row['is_base_unit'] == true)
+              .map((row) => row['name'] as String)
+              .firstOrNull ??
+          '';
       return ProductUnitsDto(
         productId: productId,
         baseUnitName: baseUnitName,
@@ -187,4 +189,3 @@ class MeasurementUnitRepository {
     });
   }
 }
-

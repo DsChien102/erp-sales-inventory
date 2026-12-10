@@ -7,8 +7,8 @@ import 'product_manual_base_price_state.dart';
 class ProductManualBasePriceCubit extends Cubit<ProductManualBasePriceState> {
   ProductManualBasePriceCubit({
     required ProductPriceRepository productPriceRepository,
-  })  : _productPriceRepository = productPriceRepository,
-        super(const ProductManualBasePriceState());
+  }) : _productPriceRepository = productPriceRepository,
+       super(const ProductManualBasePriceState());
 
   final ProductPriceRepository _productPriceRepository;
 

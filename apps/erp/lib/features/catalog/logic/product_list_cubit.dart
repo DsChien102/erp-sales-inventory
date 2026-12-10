@@ -1,15 +1,17 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../data/models.dart';
 import '../data/product_repository.dart';
 import 'catalog_error_messages.dart';
+import 'product_list_filter.dart';
 import 'product_list_state.dart';
 
 class ProductListCubit extends Cubit<ProductListState> {
   ProductListCubit({
     required ProductRepository productRepository,
-  })  : _productRepository = productRepository,
-        super(const ProductListInitial());
+  }) : _productRepository = productRepository,
+       super(const ProductListInitial());
 
   final ProductRepository _productRepository;
 
@@ -21,105 +23,134 @@ class ProductListCubit extends Cubit<ProductListState> {
   int? inactiveCount;
   int? inStockCount;
   int? outOfStockCount;
-  int? deletedCount;
+
+  /// Tiêu chí đang áp, giữ qua mọi trạng thái (một nguồn sự thật cho bộ lọc).
+  ProductSearchCriteria _criteria = productListCriteria(ProductListFilter.all);
+
+  /// Số thứ tự lời gọi: kết quả của lời gọi cũ về muộn bị bỏ.
+  int _request = 0;
+
+  ProductSearchCriteria get criteria => _criteria;
+
+  ProductListFilter get filter => productListFilterOf(_criteria);
 
   Future<void> fetchProducts({
     ProductSearchCriteria? criteria,
     bool isRefresh = false,
   }) async {
-    if (!isRefresh && state is ProductListLoading) {
-      return;
-    }
+    final currentState = state;
+    if (!isRefresh && currentState is ProductListLoading) return;
+
+    final previous = !isRefresh && currentState is ProductListLoaded ? currentState : null;
+    if (criteria == null && previous != null && previous.hasReachedMax) return;
+
+    final currentCriteria = criteria ?? _criteria;
+    _criteria = currentCriteria;
+    final currentItems = previous?.items ?? const <ProductListItemDto>[];
+    final request = ++_request;
 
     try {
-      final currentCriteria = criteria ??
-          (state is ProductListLoaded
-              ? (state as ProductListLoaded).criteria
-              : ProductSearchCriteria());
-
-      final currentState = state;
-      List<ProductListItemDto> currentItems = [];
-      int offset = 0;
-
-      if (!isRefresh && currentState is ProductListLoaded) {
-        if (currentState.hasReachedMax && criteria == null) return;
-        currentItems = currentState.items;
-        offset = currentItems.length;
-      }
-
       emit(
         ProductListLoading(
           criteria: currentCriteria,
-          items: isRefresh ? [] : currentItems,
-          isFirstLoad: isRefresh || currentItems.isEmpty,
+          items: currentItems,
+          isFirstLoad: currentItems.isEmpty,
+          totalCount: previous?.totalCount,
         ),
       );
 
       final result = await _productRepository.search(
         criteria: currentCriteria,
         limit: pageSize,
-        offset: isRefresh ? 0 : offset,
+        offset: currentItems.length,
       );
+      if (request != _request || isClosed) return;
 
-      final isUnfilteredCatalogList = currentCriteria.keyword == null &&
-          currentCriteria.readinessFilter == null &&
-          currentCriteria.customFieldFilters.isEmpty &&
-          currentCriteria.businessStatuses.length == 2 &&
-          currentCriteria.businessStatuses.contains(ProductBusinessStatus.active) &&
-          currentCriteria.businessStatuses.contains(ProductBusinessStatus.inactive) &&
-          !currentCriteria.includeSoftDeleted;
-
-      if (isUnfilteredCatalogList) {
+      if (_isUnfiltered(currentCriteria)) {
         globalTotalCount = result.totalCount;
         readyToSellCount = result.readyToSellCount ?? readyToSellCount;
         incompleteCount = result.incompleteCount ?? incompleteCount;
         inactiveCount = result.inactiveCount ?? inactiveCount;
+        inStockCount = result.inStockCount ?? inStockCount;
+        outOfStockCount = result.outOfStockCount ?? outOfStockCount;
       }
 
-      final isDeletedCriteria = currentCriteria.includeSoftDeleted &&
-          currentCriteria.businessStatuses.length == 1 &&
-          currentCriteria.businessStatuses.contains(ProductBusinessStatus.softDeleted);
-      deletedCount = isDeletedCriteria ? result.totalCount : null;
-
-      final newItems = isRefresh ? result.items : currentItems + result.items;
-      final hasReachedMax = newItems.length >= result.totalCount || result.items.isEmpty;
-
-      if (isUnfilteredCatalogList && hasReachedMax) {
-        inStockCount = newItems
-            .where((i) => i.stockQuantity != null && i.stockQuantity! > 0)
-            .length;
-        outOfStockCount = newItems
-            .where((i) => i.stockQuantity != null && i.stockQuantity == 0)
-            .length;
-      }
-
+      final newItems = [...currentItems, ...result.items];
       emit(
         ProductListLoaded(
           criteria: currentCriteria,
           items: newItems,
           totalCount: result.totalCount,
-          hasReachedMax: hasReachedMax,
+          hasReachedMax: newItems.length >= result.totalCount || result.items.isEmpty,
         ),
       );
     } catch (e) {
-      emit(ProductListError(catalogErrorMessage(e)));
+      if (request != _request || isClosed) return;
+      final message = catalogErrorMessage(e);
+      if (previous != null && previous.items.isNotEmpty) {
+        emit(
+          ProductListLoaded(
+            criteria: previous.criteria,
+            items: previous.items,
+            totalCount: previous.totalCount,
+            hasReachedMax: previous.hasReachedMax,
+            loadMoreError: message,
+          ),
+        );
+        return;
+      }
+      emit(
+        ProductListError(
+          message,
+          canRetry: !(e is AppException && e.isNoPermission),
+        ),
+      );
     }
   }
 
-  void searchByKeyword(String keyword) {
-    final currentCriteria = state is ProductListLoaded
-        ? (state as ProductListLoaded).criteria
-        : ProductSearchCriteria();
-
-    final trimmed = keyword.trim();
-    final newCriteria = ProductSearchCriteria(
-      keyword: trimmed.isEmpty ? null : trimmed,
-      businessStatuses: currentCriteria.businessStatuses,
-      readinessFilter: currentCriteria.readinessFilter,
-      includeSoftDeleted: currentCriteria.includeSoftDeleted,
-      sortOrder: trimmed.isEmpty ? ProductSortOrder.updatedAtDesc : ProductSortOrder.relevanceDesc,
-      customFieldFilters: currentCriteria.customFieldFilters,
+  Future<void> selectFilter(ProductListFilter f) async {
+    if (f == filter) return;
+    await fetchProducts(
+      criteria: productListCriteria(f, keyword: _criteria.keyword),
+      isRefresh: true,
     );
-    fetchProducts(criteria: newCriteria, isRefresh: true);
   }
+
+  Future<void> retry() => fetchProducts(criteria: _criteria, isRefresh: true);
+
+  void clearLoadMoreError() {
+    final current = state;
+    if (current is! ProductListLoaded || current.loadMoreError == null) return;
+    emit(
+      ProductListLoaded(
+        criteria: current.criteria,
+        items: current.items,
+        totalCount: current.totalCount,
+        hasReachedMax: current.hasReachedMax,
+      ),
+    );
+  }
+
+  void searchByKeyword(String keyword) {
+    final trimmed = keyword.trim();
+    fetchProducts(
+      criteria: _criteria.copyWith(
+        keyword: () => trimmed.isEmpty ? null : trimmed,
+        sortOrder: trimmed.isEmpty
+            ? ProductSortOrder.updatedAtDesc
+            : ProductSortOrder.relevanceDesc,
+      ),
+      isRefresh: true,
+    );
+  }
+
+  static bool _isUnfiltered(ProductSearchCriteria c) =>
+      c.keyword == null &&
+      c.readinessFilter == null &&
+      c.stockFilter == null &&
+      c.customFieldFilters.isEmpty &&
+      !c.includeSoftDeleted &&
+      c.businessStatuses.length == 2 &&
+      c.businessStatuses.contains(ProductBusinessStatus.active) &&
+      c.businessStatuses.contains(ProductBusinessStatus.inactive);
 }

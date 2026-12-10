@@ -7,7 +7,7 @@
 //   store_price_rule_save_confirm_sheet, store_price_rule_change_history_entry_card, product_form_bottom_bar}.dart;
 //   packages/c45_design_system/lib/src/components/v_modal.dart (showVConfirmDialog).
 import { icon } from '../shared/icons.js';
-import { appBar, badge, button, card, esc, field, gap, iconBox, input, scaffold, select, suffixText, textArea } from './ds.js';
+import { appBar, badge, button, card, esc, field, gap, iconBox, input, scaffold, select, suffixText } from './ds.js';
 import { money } from './data.js';
 import { formBar } from './sub.js';
 
@@ -27,7 +27,8 @@ export const ruleValues = (rule) => (rule ? [`+${pct1(rule.list)}%`, `${pct1(rul
 export const deltaText = (before, after, prefix = '') => (before == null ? null : `(${prefix}${pct1(before)}% → ${prefix}${pct1(after)}%)`);
 /** Nhãn kiểu trường ở thẻ trường (_buildFieldCard) — khác nhãn ở ô chọn kiểu dữ liệu (labelVi). */
 export const TYPE_CARD = { text: 'Text', number: 'Số', date: 'Ngày tháng', boolean: 'Bật/Tắt', singleSelect: 'Single select' };
-export const TYPE_SELECT = { text: 'Văn bản', number: 'Số', singleSelect: 'Tùy chọn', date: 'Ngày', boolean: 'Bật/Tắt' };
+// T2-F6 (2026-12-08): một bộ tên kiểu cho mọi chỗ (ô chọn web, bảng web, iPhone) — như FIELD_TYPE_VI.
+export const TYPE_SELECT = { text: 'Văn bản', number: 'Số', singleSelect: 'Tuỳ chọn', date: 'Ngày', boolean: 'Có / không' };
 /** Dòng phụ thẻ trường: kiểu • Bắt buộc • Tìm kiếm • Lọc • Hiển thị. */
 export const fieldMeta = (f) => [TYPE_CARD[f.type], ...(f.required ? ['Bắt buộc'] : []), ...[f.search && 'Tìm kiếm', f.filter && 'Lọc', f.list && 'Hiển thị'].filter(Boolean)].join(' • ');
 
@@ -75,7 +76,7 @@ export function groupsPage(kind, v) {
 
 export const FIELDS = [
   { name: 'Dạng bào chế', type: 'singleSelect', required: true, search: true, filter: true, list: true, active: true },
-  { name: 'Hàm lượng (mg)', type: 'number', search: true, active: true },
+  { name: 'Hàm lượng (mg)', type: 'number', list: true, active: true }, // T2-F6: số không có "Tìm kiếm" (BR-48)
   { name: 'Kê đơn', type: 'boolean', filter: true, active: true },
   { name: 'Ghi chú cũ', type: 'text', active: false },
 ];
@@ -86,7 +87,7 @@ export const FIELDS = [
  * Rỗng: khung trắng bo 12 đệm 40 / 16: hộp successBg + icon 32, "Chưa có trường nào" H4, câu, khe 24, "+ Thêm trường thông tin" — hai lối thêm.
  */
 /** Dòng phụ trường (iPhone): "Tuỳ chọn · Tìm kiếm · Lọc · Hiện ở danh sách" — chữ Việt, bỏ "Bắt buộc" (đã có * đỏ). */
-const FIELD_TYPE_VI = { singleSelect: 'Tuỳ chọn', number: 'Số', boolean: 'Có / không', text: 'Văn bản', date: 'Ngày' };
+export const FIELD_TYPE_VI = { singleSelect: 'Tuỳ chọn', number: 'Số', boolean: 'Có / không', text: 'Văn bản', date: 'Ngày' };
 const fieldMetaShort = (f) => [FIELD_TYPE_VI[f.type] ?? f.type, f.search && 'Tìm kiếm', f.filter && 'Lọc', f.list && 'Hiện ở danh sách'].filter(Boolean).join(' · ');
 
 export function groupDetailPage(kind, v) {
@@ -118,37 +119,37 @@ const mswitch = (on) => `<span class="t2-switch-hit"><span class="t2-switch t2-s
 /**
  * UpsertCustomFieldGroupPage: VPageScaffold("Tạo nhóm thông tin" / "Sửa nhóm thông tin", arrowBack). ListView đệm 16: "Icon" bodyDefault w600;
  * ô 56 (emoji 28) + câu nhỏ; lưới **8 cột** emoji (ô bo 8, chọn → surfaceBrand + viền primary); "Tên nhóm *" (dấu * nằm trong chữ nhãn, cùng màu);
- * "Mô tả (tuỳ chọn)" 3 dòng; [sửa: "Trạng thái hoạt động" + Switch]. bottomBar ProductFormBottomBar.
+ * [sửa: "Trạng thái hoạt động" + Switch]. bottomBar ProductFormBottomBar.
  */
-/** Thân màn tạo / sửa nhóm (dùng chung trang iPhone và bản web): { sel, grid, iconBlock, name, desc, status }. */
+/** Thân màn tạo / sửa nhóm (dùng chung trang iPhone và bản web): { sel, grid, iconBlock, name, status }.
+ *  T2-F6 (2026-12-08): bỏ ô "Mô tả (tuỳ chọn)" — RPC không lưu mô tả (người dùng chốt, TH-02 KI-29). */
 export function upsertGroupParts(kind) {
   const edit = kind !== 'create';
   const sel = edit ? '💊' : '📋';
   const grid = `<div class="t2-emojigrid">${EMOJIS.map((e) => `<span class="t2-emoji${e === sel ? ' is-on' : ''}">${e}</span>`).join('')}</div>`;
   const iconBlock = `<b class="t2-bodyb">Icon</b>${gap(8)}<div class="t2-iconpick"><span class="t2-iconpick__big">${sel}</span><p class="t2-small">Icon sẽ hiển thị trên card nhóm ở màn hình chi tiết sản phẩm và tạo sản phẩm.</p></div>`;
   const name = field({ label: 'Tên nhóm *', control: input({ value: edit ? 'Thông tin dược' : '', hint: 'Nhập tên nhóm' }) });
-  const desc = field({ label: 'Mô tả (tuỳ chọn)', control: textArea({ value: edit ? 'Thông tin bắt buộc với thuốc thú y' : '', hint: 'Nhập mô tả nhóm', minLines: 3 }) });
   const status = edit ? `<div class="t2-swrow"><b class="t2-bodyb">Trạng thái hoạt động</b>${mswitch(true)}</div>` : '';
-  return { edit, sel, grid, iconBlock, name, desc, status };
+  return { edit, sel, grid, iconBlock, name, status };
 }
 
 /**
  * SP-16 tạo / sửa nhóm iPhone (chốt Impeccable Live 2026-12-03): "Xem trước" thẻ nhóm (emoji · tên · số trường; tạo mới chữ mờ),
- * "Icon" lưới emoji 6 cột trong một khối, rồi "Tên nhóm *", "Mô tả", [sửa: "Trạng thái hoạt động" + Switch]. Mỗi phần cách 20.
+ * "Icon" lưới emoji 6 cột trong một khối, rồi "Tên nhóm *", [sửa: "Trạng thái hoạt động" + Switch]. Mỗi phần cách 20.
  */
 export function upsertGroupPage(kind, v) {
-  const { edit, sel, name, desc, status } = upsertGroupParts(kind);
+  const { edit, sel, name, status } = upsertGroupParts(kind);
   const sec = (x) => `<section class="t2gq-sec">${x}</section>`;
   const prev = `<div class="t2gq-prev${edit ? ' is-set' : ''}"><span class="t2gq-big">${sel}</span><span><b>${edit ? 'Thông tin dược' : 'Tên nhóm'}</b><small>${edit ? '4 trường · 1 bắt buộc' : '0 trường · 0 bắt buộc'}</small></span></div>`;
   const grid = `<div class="t2gq-grid">${EMOJIS.map((e) => `<span class="${e === sel ? 'is-on' : ''}">${e}</span>`).join('')}</div>`;
-  const body = `<div class="t2-subscroll t2gq">${sec(`<p class="t2gq-lab">Xem trước</p>${prev}`)}${sec(`<p class="t2gq-lab">Icon</p>${grid}`)}${sec(name)}${sec(desc)}${status ? sec(status) : ''}</div>`;
+  const body = `<div class="t2-subscroll t2gq">${sec(`<p class="t2gq-lab">Xem trước</p>${prev}`)}${sec(`<p class="t2gq-lab">Icon</p>${grid}`)}${sec(name)}${status ? sec(status) : ''}</div>`;
   return page(v, { title: edit ? 'Sửa nhóm thông tin' : 'Tạo nhóm thông tin', body, arrow: true, bottomBar: formBar({ enabled: kind === 'create-dirty' }) });
 }
 
 // ---------------------------------------------------------------- SP-17 tạo / sửa trường
 
 /**
- * UpsertCustomFieldPage: VPageScaffold("Tạo trường thông tin" / "Cấu hình trường", arrowBack). Tên, Mô tả, VSelect "Kiểu dữ liệu" (+ câu cảnh báo), "Nhóm" (ô tắt mờ),
+ * UpsertCustomFieldPage: VPageScaffold("Tạo trường thông tin" / "Cấu hình trường", arrowBack). Tên, VSelect "Kiểu dữ liệu" (+ câu cảnh báo), "Nhóm" (ô tắt mờ),
  * [Tùy chọn: nhãn bodySmall w600 | TextButton.icon "+ Thêm"; mỗi dòng: tay kéo 16 + ô + IconButton thùng rác đỏ], "THUỘC TÍNH" + khung bo 12 các hàng Switch (đệm 16 / 12, gạch ngăn),
  * [sửa: "TRẠNG THÁI" + khung "Đang dùng"]; khe 40. bottomBar ProductFormBottomBar.
  */
@@ -162,15 +163,15 @@ export function upsertFieldParts(kind) {
     ? `${gap(24)}<div class="t2-optshead"><b>Tùy chọn</b><button type="button" class="t2-textbtn-icon t2-textbtn-icon--fg">${icon('plus')}<span>Thêm</span></button></div>${gap(12)}${['Viên nén', 'Dung dịch', 'Bột'].map((o) => `<div class="t2-optrow"><span class="t2-grip t2-grip--16">${icon('grip')}</span>${input({ value: o, hint: 'Nhập tên tùy chọn' })}<button type="button" class="t2-icon-btn t2-icon-btn--danger" aria-label="Xoá">${icon('trash')}</button></div>`).join('')}`
     : '';
   const prow = (l, on, sub = '') => `<div class="t2-proprow"><span><b>${esc(l)}</b>${sub ? `${gap(4)}<small>${esc(sub)}</small>` : ''}</span>${mswitch(on)}</div>`;
+  // T2-F6 (2026-12-08): câu phụ tiếng Việt như iPhone (PROP_DESC, bỏ "readiness" / "field"); "Cho phép tìm kiếm" chỉ với Văn bản / Tuỳ chọn (BR-48).
   const propItems = [
-    ['Bắt buộc', req, req ? 'Tham gia tính readiness của sản phẩm' : ''],
-    ['Cho phép tìm kiếm', edit, ''],
-    ...(type === 'singleSelect' || type === 'boolean' ? [['Cho phép lọc', edit, '']] : []),
-    ['Hiển thị trên danh sách sản phẩm', edit, edit ? 'Danh sách sản phẩm chỉ hiển thị giới hạn field.' : ''],
+    ['Bắt buộc', req, PROP_DESC['Bắt buộc']],
+    ...(type === 'text' || type === 'singleSelect' ? [['Cho phép tìm kiếm', edit, PROP_DESC['Cho phép tìm kiếm']]] : []),
+    ...(type === 'singleSelect' || type === 'boolean' ? [['Cho phép lọc', edit, PROP_DESC['Cho phép lọc']]] : []),
+    ['Hiển thị trên danh sách sản phẩm', edit, PROP_DESC['Hiển thị trên danh sách sản phẩm']],
   ];
   const props = propItems.map(([l, on, sub]) => prow(l, on, sub)).join('<hr class="t2-divider">');
   const info = `${field({ label: 'Tên trường', control: input({ value: edit || kind === 'select' ? 'Dạng bào chế' : '', hint: 'Nhập tên trường' }) })}${gap(16)}
-    ${field({ label: 'Mô tả (tuỳ chọn)', control: textArea({ value: '', hint: 'Nhập mô tả', minLines: 2 }) })}${gap(16)}
     ${field({ label: 'Kiểu dữ liệu', control: select({ value: TYPE_SELECT[type] }) })}${warn ? `${gap(8)}${warn}` : ''}${gap(16)}
     ${field({ label: 'Nhóm', control: input({ value: 'Thông tin dược', disabled: true }) })}`;
   const status = edit ? `<p class="t2-caps">TRẠNG THÁI</p>${gap(12)}<div class="t2-propbox">${prow('Đang dùng', true)}</div>` : '';
@@ -178,12 +179,12 @@ export function upsertFieldParts(kind) {
 }
 
 /**
- * SP-17 tạo / sửa trường iPhone (chốt Impeccable Live 2026-12-03): câu "Trong nhóm 💊 Thông tin dược" thay ô Nhóm bị khoá; Tên, Mô tả;
+ * SP-17 tạo / sửa trường iPhone (chốt Impeccable Live 2026-12-03): câu "Trong nhóm 💊 Thông tin dược" thay ô Nhóm bị khoá; Tên (T2-F6: bỏ Mô tả);
  * "Kiểu dữ liệu" là 5 ô có ký hiệu (chọn: viền xanh 2; đã có dữ liệu: các ô mờ + 🔒 câu vàng); [Tùy chọn]; "Thuộc tính" khối công tắc, mỗi dòng có câu giải thích;
  * [sửa: "Trạng thái" dòng "Đang dùng" + công tắc]. Mỗi phần cách 20.
  */
 const FIELD_TYPES = [['text', 'Aa', 'Văn bản'], ['number', '123', 'Số'], ['singleSelect', '☰', 'Tuỳ chọn'], ['boolean', '◐', 'Có / không'], ['date', '📅', 'Ngày']];
-const PROP_DESC = {
+export const PROP_DESC = {
   'Bắt buộc': 'Sản phẩm thiếu trường này sẽ chưa sẵn sàng bán.',
   'Cho phép tìm kiếm': 'Tìm sản phẩm theo giá trị của trường.',
   'Cho phép lọc': 'Lọc danh sách sản phẩm theo trường này.',
@@ -196,7 +197,7 @@ export function upsertFieldPage(kind, v) {
   const sec = (x) => `<section class="t2fq-sec">${x}</section>`;
   const lab = (t) => `<p class="t2fq-lab">${esc(t)}</p>`;
   const sw = (on) => mswitch(on);
-  const info = `${field({ label: 'Tên trường', control: input({ value: edit || kind === 'select' ? 'Dạng bào chế' : '', hint: 'Ví dụ: Dạng bào chế' }) })}${field({ label: 'Mô tả (tuỳ chọn)', control: textArea({ value: '', hint: 'Nhập mô tả', minLines: 2 }) })}`;
+  const info = `${field({ label: 'Tên trường', control: input({ value: edit || kind === 'select' ? 'Dạng bào chế' : '', hint: 'Ví dụ: Dạng bào chế' }) })}`;
   const warn = locked ? `<p class="t2fq-warn">${icon('lock')}<span>Không đổi được kiểu dữ liệu do đã có dữ liệu.</span></p>` : kind === 'edit' ? `<p class="t2fq-warn">${icon('info')}<span>Đổi kiểu dữ liệu có thể ảnh hưởng dữ liệu đã nhập.</span></p>` : '';
   const types = `${lab('Kiểu dữ liệu')}<div class="t2fq-types${locked ? ' is-locked' : ''}">${FIELD_TYPES.map(([k, g, t]) => `<span class="${k === type ? 'is-on' : ''}" role="radio" aria-checked="${k === type}"${locked ? ' aria-disabled="true"' : ''}><i>${g}</i>${esc(t)}</span>`).join('')}</div>${warn}`;
   const props = `${lab('Thuộc tính')}<ul class="t2fq-list">${propItems.map(([l, on]) => `<li><span class="t2fq-t"><b>${esc(l)}</b><small>${esc(PROP_DESC[l] ?? '')}</small></span>${sw(on)}</li>`).join('')}</ul>`;
@@ -206,7 +207,7 @@ export function upsertFieldPage(kind, v) {
 }
 
 /** showVConfirmDialog → VConfirmDialog: Dialog bo 16, đệm 20, tiêu đề H3 w700 trái, câu, khe 24, Wrap phải "Hủy" | "Xác nhận" (cỡ nội dung, không đầy ngang). */
-export const confirmDialog = () => `<div class="sh-scrim sh-scrim--dialog"><section class="t2-vconfirm" role="dialog" aria-modal="true" aria-label="Bật bắt buộc cho trường"><h2>Bật bắt buộc cho trường</h2>${gap(8)}<p>Sản phẩm hiện tại chưa điền trường này có thể phát sinh blocker readiness. Dữ liệu hiện có không bị xóa.</p>${gap(24)}<div class="t2-vconfirm__btns">${button('Hủy', { variant: 'secondary' })}${button('Xác nhận')}</div></section></div>`;
+export const confirmDialog = () => `<div class="sh-scrim sh-scrim--dialog"><section class="t2-vconfirm" role="dialog" aria-modal="true" aria-label="Bật bắt buộc cho trường"><h2>Bật bắt buộc cho trường</h2>${gap(8)}<p>Sản phẩm chưa điền trường này sẽ chuyển sang "Thiếu dữ liệu". Dữ liệu hiện có không bị xoá.</p>${gap(24)}<div class="t2-vconfirm__btns">${button('Hủy', { variant: 'secondary' })}${button('Xác nhận')}</div></section></div>`;
 
 /** Sheet "Tạm tắt …" (không tiêu đề sheet; tiêu đề tự vẽ H3 trong nội dung), "Huỷ" | "Tạm tắt" đỏ. */
 const selfTitled = (title, text, primary) => `<div class="t2-lc t2-lc--top16"><h3 class="t2-h3">${esc(title)}</h3>${gap(12)}<p class="t2-sheettext">${esc(text)}</p>${gap(24)}<div class="t2-btnrow16">${button('Huỷ', { variant: 'secondary', full: true })}${button(primary, { full: true, tone: 'danger' })}</div></div>`;
@@ -279,9 +280,10 @@ export const ruleSaveSheet = () => `<div class="t2-lc t2-lc--top16"><h3 class="t
 // ---------------------------------------------------------------- SP-20 lịch sử khung giá cửa hàng
 
 export const RULE_HIST = [
-  { at: '2026-11-20 15:30', current: true, actor: '3f9a2c1b', list: [0.25, 0.28], floor: [0.12, 0.14] },
-  { at: '2026-11-02 09:10', actor: 'a71d09e4', list: [0.2, 0.25], floor: [0.1, 0.12] },
-  { at: '2026-10-15 08:00', actor: '3f9a2c1b', list: [null, 0.2], floor: [null, 0.1] },
+  // T2-F6 (2026-12-08): người làm hiện tên (TH-02 US-06.5 AC-01), không còn 8 ký tự UUID.
+  { at: '2026-11-20 15:30', current: true, actor: 'Lan Anh', list: [0.25, 0.28], floor: [0.12, 0.14] },
+  { at: '2026-11-02 09:10', actor: 'Minh Tuấn', list: [0.2, 0.25], floor: [0.1, 0.12] },
+  { at: '2026-10-15 08:00', actor: 'Lan Anh', list: [null, 0.2], floor: [null, 0.1] },
 ];
 
 /**

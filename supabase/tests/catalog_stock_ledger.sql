@@ -36,6 +36,10 @@ declare
   v_b_search record;
   v_in_stock_count int;
   v_out_stock_count int;
+  v_cnt bigint;
+  v_total bigint;
+  v_in bigint;
+  v_out bigint;
   v_barcode_rec record;
   v_readiness_rec record;
   v_b_ready boolean;
@@ -172,6 +176,36 @@ begin
   if v_in_stock_count <> 1 or v_out_stock_count <> 1 then
     raise exception 'FAIL: search_stock_from_ledger in/out counts expected (1, 1), got (%, %)',
       v_in_stock_count, v_out_stock_count;
+  end if;
+
+  -- =========================================================================
+  -- 1b. search_stock_filter_server (T2-F1, KI-12)
+  -- =========================================================================
+  select count(*), max(total_count), max(in_stock_count), max(out_of_stock_count)
+    into v_cnt, v_total, v_in, v_out
+  from catalog.search_products(p_tenant_id => v_tenant_id, p_stock_filter => 'in_stock');
+  if v_cnt <> 1 or v_total is distinct from 1 or v_in is distinct from 1 or v_out is distinct from 1 then
+    raise exception 'FAIL: search_stock_filter_server in_stock expected (1,1,1,1), got (%,%,%,%)',
+      v_cnt, v_total, v_in, v_out;
+  end if;
+
+  select count(*), max(total_count) into v_cnt, v_total
+  from catalog.search_products(p_tenant_id => v_tenant_id, p_stock_filter => 'out_of_stock');
+  if v_cnt <> 1 or v_total is distinct from 1 then
+    raise exception 'FAIL: search_stock_filter_server out_of_stock expected (1,1), got (%,%)', v_cnt, v_total;
+  end if;
+
+  select count(*), max(in_stock_count), max(out_of_stock_count) into v_cnt, v_in, v_out
+  from catalog.search_products(p_tenant_id => v_tenant_id);
+  if v_cnt <> 2 or v_in is distinct from 1 or v_out is distinct from 1 then
+    raise exception 'FAIL: search_stock_filter_server unfiltered expected (2,1,1), got (%,%,%)', v_cnt, v_in, v_out;
+  end if;
+
+  -- Giá trị lạ coi như không lọc (như p_sort_order).
+  select count(*) into v_cnt
+  from catalog.search_products(p_tenant_id => v_tenant_id, p_stock_filter => 'abc');
+  if v_cnt <> 2 then
+    raise exception 'FAIL: search_stock_filter_server unknown value expected 2, got %', v_cnt;
   end if;
 
   -- =========================================================================

@@ -191,12 +191,12 @@ export function scaffold({ appbar, body, bottomBar = '', fabHtml = '', placeWidt
  * Chỉ hiện `message`. Nền toastSurface, bo 16, icon tròn 26, chữ bodyDefault w600 trắng, nút đóng 44.
  */
 const TOAST_ICON = { success: 'check', danger: 'circleX', info: 'info', warning: 'alert' };
-export function toast(type, title, message, { bottom = 14, left = 0, width = null } = {}) {
+export function toast(type, title, message, { bottom = 14, left = 0, width = null, action = '' } = {}) {
   const pos = width != null ? `left:${left + 31}px;width:${width - 62}px;right:auto` : '';
   return `<div class="t8-toast t8-toast--${type}" role="status" aria-label="${esc(title)}" style="bottom:${bottom}px;${pos}">
     <span class="t8-toast__icon">${icon(TOAST_ICON[type])}</span>
     <span class="t8-toast__msg">${esc(message || title)}</span>
-    <button type="button" class="t8-toast__close" aria-label="Đóng">${icon('close')}</button>
+    ${action ? `<button type="button" class="t8-toast__action">${esc(action)}</button>` : ''}<button type="button" class="t8-toast__close" aria-label="Đóng">${icon('close')}</button>
   </div>`;
 }
 

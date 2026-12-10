@@ -53,6 +53,10 @@ final class _ErrorPriceRepository extends Fake implements ProductPriceRepository
 }
 
 final class _RecordingPriceRepository extends Fake implements ProductPriceRepository {
+  _RecordingPriceRepository({this.suggestion, this.suggestThrows = false});
+
+  final ProductUnitPriceSuggestionDto? suggestion;
+  final bool suggestThrows;
   Map<String, dynamic>? lastSetUnitPriceBandArgs;
   Map<String, dynamic>? lastApplyStorePriceRuleArgs;
 
@@ -61,6 +65,8 @@ final class _RecordingPriceRepository extends Fake implements ProductPriceReposi
     required String productId,
     String? productUnitId,
   }) async {
+    if (suggestThrows) throw Exception('boom');
+    if (suggestion != null) return suggestion!;
     return const ProductUnitPriceSuggestionDto(
       productId: 'product-1',
       productUnitId: 'unit-box',
@@ -302,6 +308,135 @@ void main() {
     expect(args['listBeforeVat'], 65000);
     expect(args['floorBeforeVat'], 58000);
 
+    await cubit.close();
+  });
+
+  const noBase = ProductUnitPriceSuggestionDto(
+    productId: 'product-1',
+    productUnitId: 'unit-box',
+    unitName: 'Hộp',
+    basePrice: 0,
+    currency: 'VND',
+    canSuggest: false,
+    unavailableReason: 'Tenant chưa có Store Price Rule',
+  );
+
+  test('floor_error_manual', () async {
+    final cubit = createCubit(_RecordingPriceRepository());
+    await cubit.loadInitialData(
+      currentSourceType: PriceBandSourceType.manual,
+      currentListAfterVat: 125000,
+      currentFloorAfterVat: 130000,
+    );
+    final state = cubit.state as EditProductUnitPriceBandLoaded;
+    expect(state.floorError, 'Giá sàn không được lớn hơn giá niêm yết.');
+    expect(state.canSubmit, isFalse);
+    await cubit.close();
+  });
+
+  test('floor_error_custom', () async {
+    final cubit = createCubit(_RecordingPriceRepository());
+    await cubit.loadInitialData(
+      currentSourceType: PriceBandSourceType.customConfig,
+      currentListMarkupRatio: 0.10,
+      currentFloorMarkupRatio: 0.15,
+    );
+    final state = cubit.state as EditProductUnitPriceBandLoaded;
+    expect(state.floorError, 'Tỷ lệ giá sàn không được lớn hơn tỷ lệ giá niêm yết.');
+    expect(state.canSubmit, isFalse);
+    await cubit.close();
+  });
+
+  test('suggestion_failed_flag', () async {
+    final cubit = createCubit(_RecordingPriceRepository(suggestThrows: true));
+    await cubit.loadInitialData(isNewPriceBand: true);
+    final state = cubit.state as EditProductUnitPriceBandLoaded;
+    expect(state.suggestionFailed, isTrue);
+    expect(state.canSubmit, isFalse);
+    await cubit.close();
+  });
+
+  test('suggestion_failed_survives_edits', () async {
+    final cubit = createCubit(_RecordingPriceRepository(suggestThrows: true));
+    await cubit.loadInitialData(isNewPriceBand: true);
+    cubit.changeCalculationType(PriceBandCalculationType.manual);
+    cubit.updateManualListPrice(100);
+    expect((cubit.state as EditProductUnitPriceBandLoaded).suggestionFailed, isTrue);
+    await cubit.close();
+  });
+
+  test('store_pending_save', () async {
+    final repository = _RecordingPriceRepository(suggestion: noBase);
+    final cubit = createCubit(repository);
+    await cubit.loadInitialData(isNewPriceBand: true);
+    expect((cubit.state as EditProductUnitPriceBandLoaded).canSubmit, isTrue);
+
+    await cubit.save();
+
+    expect(repository.lastApplyStorePriceRuleArgs, isNull);
+    final args = repository.lastSetUnitPriceBandArgs!;
+    expect(args['sourceType'], PriceBandSourceType.ruleBased);
+    expect(args['listAfterVat'], isNull);
+    expect(args['listMarkupRatio'], isNull);
+    expect(cubit.state, isA<EditProductUnitPriceBandSuccess>());
+    await cubit.close();
+  });
+
+  test('store_pending_overwrite_manual', () async {
+    final repository = _RecordingPriceRepository(suggestion: noBase);
+    final cubit = createCubit(repository);
+    await cubit.loadInitialData(
+      currentSourceType: PriceBandSourceType.manual,
+      currentListAfterVat: 125000,
+      currentFloorAfterVat: 110000,
+    );
+    cubit.changeCalculationType(PriceBandCalculationType.storeRule);
+
+    await cubit.save();
+
+    final confirm = cubit.state as EditProductUnitPriceBandNeedsOverwriteConfirm;
+    expect(confirm.existingListAfterVat, 125000);
+    expect(confirm.existingFloorAfterVat, 110000);
+    expect(repository.lastSetUnitPriceBandArgs, isNull);
+
+    await cubit.confirmOverwrite();
+    expect(repository.lastSetUnitPriceBandArgs!['sourceType'], PriceBandSourceType.ruleBased);
+    expect(cubit.state, isA<EditProductUnitPriceBandSuccess>());
+    await cubit.close();
+  });
+
+  test('store_can_suggest_uses_apply', () async {
+    final repository = _RecordingPriceRepository();
+    final cubit = createCubit(repository);
+    await cubit.loadInitialData(isNewPriceBand: true);
+    await cubit.save();
+    expect(repository.lastApplyStorePriceRuleArgs, isNotNull);
+    expect(repository.lastSetUnitPriceBandArgs, isNull);
+    await cubit.close();
+  });
+
+  test('pending_band_not_new', () async {
+    final cubit = createCubit(_RecordingPriceRepository(suggestion: noBase));
+    await cubit.loadInitialData(
+      isNewPriceBand: false,
+      currentSourceType: PriceBandSourceType.customConfig,
+    );
+    final state = cubit.state as EditProductUnitPriceBandLoaded;
+    expect(state.canSubmit, isFalse);
+    await cubit.close();
+  });
+
+  test('initial_margin_rounded', () async {
+    final cubit = createCubit(_RecordingPriceRepository());
+    await cubit.loadInitialData(
+      currentSourceType: PriceBandSourceType.customConfig,
+      currentListMarkupRatio: 0.07,
+    );
+    var state = cubit.state as EditProductUnitPriceBandLoaded;
+    expect(state.customBaseMargin, 7.0);
+    cubit.updateCustomBaseMargin(7);
+    state = cubit.state as EditProductUnitPriceBandLoaded;
+    expect(state.hasChanges, isFalse);
     await cubit.close();
   });
 }

@@ -2741,3 +2741,19 @@ small.t7sp-c2 { font-size: 13px; line-height: 20px; }
 .t7msw button { flex: none; height: 32px; padding: 0 14px; border: 1px solid var(--c45-v2-border-default); border-radius: 16px; background: var(--c45-v2-surface-default); font: inherit; font-size: var(--sh-fs-sm); font-weight: 600; color: var(--c45-v2-text-secondary); white-space: nowrap; cursor: pointer; }
 .t7msw .is-on { border-color: transparent; background: var(--c45-v2-text-primary); color: var(--c45-v2-surface-default); }
 .t7msw:has(+ .t7-scroll) { padding-bottom: 12px; border-bottom: 1px solid var(--c45-v2-border-default); }
+
+/* iPhone sheet sửa số ngày cận hạn riêng (rà luồng 2026-12-06 — policy.js expiryProductSheet): khung .t7tem + thước .t7pwd- của hộp web */
+.t7epm .t7epm-card { padding: 8px 14px 12px; }
+.t7epm .t7epm-one { grid-template-columns: 1fr 1fr; align-items: end; }
+.t7epm .t7epm-def { padding-bottom: 12px; font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t7epm .t7epm-after { flex-direction: column; align-items: stretch; gap: 4px; }
+.t7epm .t7epm-after ul { margin: 0; padding: 0 0 0 16px; color: var(--c45-v2-text-primary); }
+.t7epm .t7epm-after p { margin: 0; color: var(--c45-v2-text-primary); }
+.t7epm .t7epm-adv { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--c45-v2-border-default); border-radius: 12px; background: var(--c45-v2-surface-default); font: inherit; text-align: left; cursor: pointer; }
+.t7epm .t7epm-adv span { display: flex; flex-direction: column; gap: 2px; }
+.t7epm .t7epm-adv b { font-size: var(--sh-fs-md); font-weight: 600; color: var(--c45-v2-text-primary); }
+.t7epm .t7epm-adv small { font-size: var(--sh-fs-sm); color: var(--c45-v2-text-secondary); }
+.t7epm .t7epm-adv svg { width: 18px; height: 18px; color: var(--c45-v2-icon-secondary); }
+/* Sheet Nguồn cập nhật iPhone: dòng "Nhận hàng gần nhất" bấm được (rà luồng 2026-12-06) */
+.t7-kv--link { cursor: pointer; }
+.t7-kv--link > svg, .t7-kv--link > .icon { flex: 0 0 auto; width: 18px; height: 18px; margin-left: 4px; color: var(--c45-v2-icon-secondary); }

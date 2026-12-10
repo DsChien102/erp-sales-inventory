@@ -171,14 +171,16 @@ export function costOverviewPage(state, v) {
   if (!wide && state === 'loading') return mobileTabPage('Giá trị kho', mobileSwitch(VALUE_TABS, 0), scroll(invLoading(['row', 'row', 'row'])));
   if (!wide && state === 'error') return mobileTabPage('Giá trị kho', mobileSwitch(VALUE_TABS, 0), center(invEmpty({ title: 'Không tải được dữ liệu giá vốn', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })));
   if (state === 'loading') return page(v, { ...base, body: `<div class="t7-pad16">${invLoading(['row', 'row', 'row'])}</div>` });
-  if (state === 'denied') return page(v, { ...base, body: center(invDenied('xem giá vốn', 'Chỉ chủ cửa hàng xem và công bố giá vốn.')) });
   if (state === 'error') return page(v, { ...base, body: center(invEmpty({ title: 'Không tải được dữ liệu giá vốn', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
   const d = OVERVIEW[state] || OVERVIEW.todo;
   const todo = d.runs.filter((r) => r.status !== 'PUBLISHED' && r.status !== 'SUPERSEDED');
   const done = d.runs.filter((r) => r.status === 'PUBLISHED');
   const acts = [];
   if (!d.pending) acts.push({ label: 'Cập nhật giữa kỳ' });
-  acts.push({ label: 'Chốt kỳ 11/2026', primary: true });
+  // Nút chốt kỳ (rà luồng 2026-12-06): kỳ 11/2026 đang có lần tính chưa công bố → "Tiếp tục chốt kỳ" mở lần tính đó; đã công bố → ẩn.
+  const run11 = d.runs.find((r) => r.kind === 'PERIOD_CLOSE' && r.month[0] === NOV[0] && r.month[1] === NOV[1]);
+  if (!run11) acts.push({ label: 'Chốt kỳ 11/2026', primary: true });
+  else if (run11.status !== 'PUBLISHED') acts.push({ label: 'Tiếp tục chốt kỳ 11/2026', primary: true });
   if (!wide) return mobileCostOverview(d, todo, done, acts);
   const rows = d.filter === 'done' ? done : todo;
   let content;
@@ -254,20 +256,21 @@ const discardBar = (wide, label) => (wide
 // thẻ đầu: badge Sẵn sàng công bố | phương pháp, "Thay đổi sẽ ghi khi công bố" 2 ô số lớn (âm màu vàng) + câu; 2 ô Giá trị tồn cuối · Giá vốn xuất;
 // "Theo sản phẩm" n có điều chỉnh · n không: nhóm dòng có điều chỉnh (cũ → mới mono) + "Xem n sản phẩm ›" (sheet Theo sản phẩm);
 // nhóm dòng Xem chi tiết tính · Xem đối chiếu theo …; đáy một nút Công bố giá vốn.
-function mobileCostRunReady(subtitle) {
-  const more = `<button type="button" class="t7crm-more" aria-label="Thao tác khác: Bỏ lần tính">${icon('moreVert')}</button>`;
+// Đã công bố (rà luồng 2026-12-06, published = true): mở từ dòng "Đã công bố" / sheet Lịch sử giá vốn — chỉ đọc: badge Đã công bố + giờ công bố, "Đã ghi khi công bố", không ⋯, không thanh đáy.
+function mobileCostRunReady(subtitle, published = false) {
+  const more = published ? '' : `<button type="button" class="t7crm-more" aria-label="Thao tác khác: Bỏ lần tính">${icon('moreVert')}</button>`;
   const bar = appBar(runTitle('PERIOD_CLOSE', NOV), { subtitle, leading: back('Quay về Giá vốn'), actions: more });
   const adj = RUN_LINES.filter((l) => l.lineAdjust !== 0);
   const neg = (v) => (v < 0 ? ' is-neg' : '');
   const row = (l) => `<li><div class="t7crm-t"><b>${esc(l.name)}</b><span class="t7-mono">${esc(`${unitOrTemp(l.oldOfficial, l.uom)} → ${moneyWithSpace(l.newUnitCost)}/${l.uom}`)}</span></div><b class="t7-mono t7crm-adj${neg(l.lineAdjust)}">${esc(signedMoney(l.lineAdjust))}</b></li>`;
-  const body = `<section class="t7crm-hero"><div class="t7crm-hh">${badge('Sẵn sàng công bố', { tone: 'success' })}<span>${methodCopy(METHOD)[0]}</span></div><h3>Thay đổi sẽ ghi khi công bố</h3>
+  const body = `<section class="t7crm-hero"><div class="t7crm-hh">${badge(published ? 'Đã công bố' : 'Sẵn sàng công bố', { tone: 'success' })}<span>${published ? 'Công bố 01/12/2026 · 09:41' : methodCopy(METHOD)[0]}</span></div><h3>${published ? 'Đã ghi khi công bố' : 'Thay đổi sẽ ghi khi công bố'}</h3>
     <dl><div><dt>Điều chỉnh giá vốn xuất</dt><dd class="t7-mono${neg(TOTALS.cogsAdjust)}">${esc(signedMoney(TOTALS.cogsAdjust))}</dd></div><div><dt>Điều chỉnh giá trị tồn</dt><dd class="t7-mono${neg(TOTALS.valueAdjust)}">${esc(signedMoney(TOTALS.valueAdjust))}</dd></div></dl>
-    <p>Chỉ phần chênh lệch dưới đây được ghi; chứng từ lịch sử không bị sửa.</p></section>
+    <p>${published ? `${methodCopy(METHOD)[0]} · chỉ phần chênh lệch được ghi; chứng từ lịch sử không bị sửa.` : 'Chỉ phần chênh lệch dưới đây được ghi; chứng từ lịch sử không bị sửa.'}</p></section>
     <div class="t7crm-two"><div><small>Giá trị tồn cuối</small><b class="t7-mono">${esc(moneyWithSpace(TOTALS.closingValue))}</b></div><div><small>Giá vốn xuất</small><b class="t7-mono">${esc(moneyWithSpace(TOTALS.cogsValue))}</b></div></div>
     <h3 class="t7crm-sec">Theo sản phẩm <span>${adj.length} có điều chỉnh · ${RUN_LINES.length - adj.length} không</span></h3>
     <ul class="t7crm-group">${adj.map(row).join('')}<li role="button" class="t7crm-all"><span>Xem ${RUN_LINES.length} sản phẩm</span>${icon('chevronRight')}</li></ul>
     <ul class="t7crm-links"><li role="button">${icon('list')}<span>Xem chi tiết tính</span>${icon('chevronRight')}</li><li role="button">${icon('swapVert')}<span>Xem đối chiếu theo ${methodCopy(ALT.method)[0]}</span>${icon('chevronRight')}</li></ul>`;
-  return `<div class="t7-page t7crm">${bar}<div class="t7-scroll t7crm-scroll">${body}</div><div class="t7crm-bottom">${button('Công bố giá vốn', { full: true })}</div></div>`;
+  return `<div class="t7-page t7crm">${bar}<div class="t7-scroll t7crm-scroll">${body}</div>${published ? '' : `<div class="t7crm-bottom">${button('Công bố giá vốn', { full: true })}</div>`}</div>`;
 }
 // SCR-074 iPhone · Lần tính mới (chốt Impeccable Live 2026-12-05, PA2 "Ba bước" — CSS .t7cdm): dải trắng ① Tính giá vốn — ② Rà soát — ③ Công bố (bước 1 sáng);
 // tiêu đề "Tính giá vốn kỳ 11/2026" + câu (chữ như web draft); nhóm Kỳ · Phạm vi · Thời điểm chốt; dòng ⓘ phương pháp; đáy "Tính giá vốn".
@@ -297,16 +300,16 @@ function mobileCostRunBlocked(subtitle, blockers) {
   const bottom = `${n ? `<p class="t7cbm-why">Còn ${n} việc chặn</p>` : ''}${button('Tính lại', { full: true })}`;
   return `<div class="t7-page t7cdm t7cbm">${bar}${runSteps(n ? 'warn' : 'on')}<div class="t7-scroll t7cdm-scroll">${head}${list}${methodLine()}</div><div class="t7cdm-bottom">${bottom}</div></div>`;
 }
-/** state: draft | calculating | ready | blocked | blocked-cleared | stale | superseded | publish-error | denied | error (+ sheet ở main.js) */
+/** state: draft | calculating | ready | published | blocked | blocked-cleared | stale | superseded | publish-error | error (+ sheet ở main.js) */
 export function costRunPage(state, v) {
   const wide = v.width >= 1024;
   const title = runTitle('PERIOD_CLOSE', NOV);
   const subtitle = `${RUN_LINES.length} sản phẩm · Thời điểm chốt ${CUTOFF}`;
   const base = { title, leading: back('Quay về Giá vốn') };
   if (state === 'draft' && !wide) return mobileCostRunDraft();
+  if (state === 'published' && !wide) return mobileCostRunReady(subtitle, true);
   if (state === 'draft') return page(v, { ...base, body: scroll(`${kvGroup([kvRow('Kỳ', periodLabel(NOV), { mono: true }), kvRow('Phạm vi', 'Toàn bộ sản phẩm')])}${gap(16)}${methodBlock('MOVING')}`), bottom: footer([{ label: 'Tính giá vốn', primary: true }], wide) });
   if (state === 'calculating') return page(v, { ...base, body: `<div class="t7-pad16">${invLoading(['heading', 'card', 'card'])}${gap(12)}<p class="t7-small">Có thể rời màn hình. Kết quả được lưu trong cùng lần tính.</p></div>` });
-  if (state === 'denied') return page(v, { ...base, body: center(invDenied('tính và công bố giá vốn', 'Chỉ chủ cửa hàng thực hiện việc này.')) });
   if (state === 'error') return page(v, { ...base, body: center(invEmpty({ title: 'Không tải được lần tính giá vốn', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
   if (state === 'superseded') return page(v, { ...base, subtitle, body: scroll(invStale('Lần tính đã được thay', 'Lần tính này đã bị bỏ hoặc thay bằng lần tính kế tiếp.', 'Về giá vốn')) });
   if (state === 'stale') return page(v, { ...base, subtitle, body: scroll(`${invStale('Dữ liệu đầu vào đã thay đổi', 'Kết quả cũ được giữ để truy vết nhưng không còn đủ điều kiện công bố.', 'Tạo lần tính kế tiếp')}${gap(16)}${methodBlock(METHOD)}`) });
@@ -425,7 +428,6 @@ export function costResultPage(state, v) {
   const T = 'Kết quả công bố giá vốn';
   const k4page = (body) => scaffold({ appbar: appBar(T, { leading: wide ? back() : closeBtn() }), body, placeWidth: wide ? 1120 : v.width, windowWidth: v.width });
   if (state === 'loading') return k4page(`<div class="t7-pad16">${invLoading(['heading', 'card', 'row'])}</div>`);
-  if (state === 'denied') return k4page(center(invDenied('xem kết quả công bố giá vốn', 'Chỉ chủ cửa hàng xem kết quả công bố giá vốn.')));
   if (state === 'error') return k4page(center(invEmpty({ title: 'Không tải được kết quả công bố giá vốn', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })));
   const warn = state === 'not-published';
   const title = warn ? 'Chưa công bố giá vốn' : `Đã công bố giá vốn ${periodLabel(NOV)}`;

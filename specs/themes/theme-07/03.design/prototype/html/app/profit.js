@@ -89,7 +89,6 @@ function mobileGrossProfit(state) {
 export function grossProfitPage(state, v) {
   const wide = v.width >= 1024;
   const title = 'Lãi gộp';
-  if (state === 'denied') return page(v, { title, body: center(invDenied('xem lãi gộp', 'Chỉ chủ cửa hàng xem báo cáo lãi gộp.')) });
   const isProduct = state !== 'order';
   if (!wide && ['product', 'order', 'empty'].includes(state)) return mobileGrossProfit(state);
   if (!wide) return mobileTabPage('Báo cáo', mobileSwitch(REPORT_TABS, 1), state === 'loading' ? scroll(invLoading(['row', 'row', 'row'])) : center(invEmpty({ title: 'Không tải được báo cáo lãi gộp.', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })));
@@ -129,7 +128,11 @@ export function grossProfitSheet(w, id = 'amx') {
 }
 
 // ---------------------------------------------------------------- Nhập hàng theo NCC (tháng 11/2026)
-/** SupplierPurchaseRow + sản phẩm (phiếu PN-261128-02, PN-261124-01, phiếu An Việt 15/11 và 24/11). */
+/**
+ * SupplierPurchaseRow + sản phẩm. Rà luồng 2026-12-06 (người dùng chốt): tính lại từ đúng 4 phiếu tháng 11 trong danh sách Phiếu nhận —
+ * Dòng khớp biến động tồn (Frontline +24 ngày 20/11, Oxytetracycline +31 ngày 24/11, Whiskas +96 ngày 15/11); hàng không theo lô không tính lô.
+ * PN-261128-02 Minh Dũng 7.460.000 · PN-261124-01 Phương Nam 1.488.000 · PN-261120-03 An Việt 4.662.000 · PN-261115-01 Mua lẻ 1.392.000 (tổng 15.002.000, 4 phiếu).
+ */
 export const PURCHASES = (() => {
   const mk = (name, receipts, lines, freight, trade, rebate) => {
     const purchase = lines.reduce((s, l) => s + l.paid * l.price, 0);
@@ -138,9 +141,10 @@ export const PURCHASES = (() => {
     return { name, receipts, purchase, freight, trade, landed: purchase + freight - trade, rebate, products };
   };
   return [
-    mk('Đại lý Thuốc thú y Minh Dũng', 1, [{ id: 'nob', paid: 70, price: 188000 }, { id: 'fro', paid: 24, price: 131000 }], 120000, 0, 0),
-    mk('Công ty TNHH Thú y An Việt', 2, [{ id: 'wk', paid: 96, price: 14600 }, { id: 'oxy', paid: 31, price: 49200 }], 0, 37200, 0),
-    mk('Công ty CP Dược thú y Phương Nam', 1, [{ id: 'amx', paid: 24, price: 96500 }], 0, 0, 176700),
+    mk('Đại lý Thuốc thú y Minh Dũng', 1, [{ id: 'nob', paid: 30, price: 188000 }, { id: 'fro', paid: 14, price: 130000 }], 0, 0, 0),
+    mk('Công ty TNHH Thú y An Việt', 1, [{ id: 'fro', paid: 24, price: 128000 }, { id: 'amx', paid: 17, price: 92000 }], 26000, 0, 0),
+    mk('Công ty CP Dược thú y Phương Nam', 1, [{ id: 'oxy', paid: 31, price: 48000 }], 0, 0, 176700),
+    mk('Mua lẻ / khác', 1, [{ id: 'wk', paid: 96, price: 14500 }], 0, 0, 0),
   ];
 })();
 /**
@@ -164,7 +168,6 @@ export function supplierPurchasePage(state, v) {
   const wide = v.width >= 1024;
   const title = 'Nhập hàng theo NCC';
   if (!wide && (state === 'list' || state === 'empty')) return mobileSupplierPurchase(state);
-  if (state === 'denied') return page(v, { title, body: center(invDenied('xem báo cáo nhập hàng', 'Chỉ chủ cửa hàng xem báo cáo nhập hàng.')) });
   if (!wide) return mobileTabPage('Báo cáo', mobileSwitch(REPORT_TABS, 2), state === 'loading' ? scroll(invLoading(['row', 'row', 'row'])) : center(invEmpty({ title: 'Không tải được báo cáo nhập hàng theo NCC.', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })));
   const bar = periodBar(LAST_MONTH, { asOf: state === 'loading' || state === 'error' ? null : '01/12/2026 · 09:41' });
   let content;

@@ -43,8 +43,9 @@ export function infoRow(label, value, { tone = '', trailing = '' } = {}) {
  * Row[Expanded(VButton secondary "Hủy"), khe 16, Expanded(VButton primary)]. Đang gửi: "Hủy" tắt, nút chính vòng xoay (tắt).
  * Nằm TRONG thân (Column[Expanded(ListView), bar]), không phải VPageScaffold.bottomBar → web: bar rộng bằng cột 720, không hết cửa sổ.
  */
-export function editorBar({ cancel = 'Hủy', submit = 'Lưu', loading = false } = {}) {
-  return `<div class="t8-editbar"><div class="t8-row2">${button(cancel, { variant: 'secondary', disabled: loading })}${button(submit, { loading })}</div></div>`;
+export function editorBar({ cancel = 'Hủy', submit = 'Lưu', loading = false, submitDisabled = false } = {}) {
+  // Rà luồng 2026-12-06: "Lưu" mờ khi chưa đổi gì (submitDisabled), như Theme 2 / Theme 4.
+  return `<div class="t8-editbar"><div class="t8-row2">${button(cancel, { variant: 'secondary', disabled: loading })}${button(submit, { loading, disabled: submitDisabled })}</div></div>`;
 }
 
 /** Thanh dưới tự dựng của HD-02 (trạng thái thông tin): cùng khuôn với editorBar, nội dung tuỳ ý. */
@@ -88,6 +89,9 @@ export function commonState(kind) {
 
 /**
  * VToast.show trong Scaffold của VPageScaffold (không bottomNavigationBar): SnackBar floating cách đáy 14 + vùng an toàn (iPhone 34).
- * Thanh dưới nằm trong thân nên toast đè lên thanh "Hủy / Lưu". Chỉ hiện message (title không vẽ).
+ * Flutter cũ: thanh dưới nằm trong thân nên toast đè lên thanh "Hủy / Lưu"; rà luồng 2026-12-06: iPhone đẩy toast lên trên thanh. Chỉ hiện message.
  */
-export const pageToast = (v, type, message) => toast(type, '', message, { bottom: 14 + (v.device === 'iphone' ? 34 : 0) });
+export const pageToast = (v, type, message, { bar = true, action = '' } = {}) => toast(type, '', message, {
+  // Rà luồng 2026-12-06: iPhone có thanh nút → toast nổi trên thanh (đệm 16 + nút 44 + đệm 16 + vùng an toàn 34 + khe 8), không đè nút.
+  bottom: v.device === 'iphone' ? (bar ? 118 : 48) : 14, action,
+});

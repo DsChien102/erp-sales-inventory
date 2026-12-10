@@ -111,10 +111,14 @@ void main() {
     await tester.pumpWidget(buildCatalogPostCreateRouter());
     await tester.pumpAndSettle();
 
+    // T2-F5 Q6/Q9: "Lưu" tắt khi form trống → nhập SKU (chưa có tên) rồi lưu.
+    await tester.enterText(find.byKey(const Key('input_guided_sku')), 'SKU-NO-NAME');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('btn_guided_save')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('wgt_e02_u01_fr01_01')), findsOneWidget);
+    expect(find.text('Tên nội bộ không được bỏ trống'), findsOneWidget);
     expect(find.byKey(const Key('wgt_e02_u03_fr01_01')), findsNothing);
     expect(find.text('Vui lòng nhập tên nội bộ sản phẩm.'), findsOneWidget);
   });

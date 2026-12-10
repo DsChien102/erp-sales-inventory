@@ -7,7 +7,12 @@ import 'package:erp/features/catalog/data/product_price_repository.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/catalog/presentation.dart';
 
-import '../widgets/dashed_border_container.dart';
+import '../routing/product_subroute_page.dart';
+import '../utils/product_subroute_toast.dart';
+import '../widgets/pcc/product_form_dialog.dart';
+import '../widgets/price/base_price_narrow_body.dart';
+import '../widgets/price/base_price_web_body.dart';
+import '../widgets/price/base_unit_required_box.dart';
 import '../widgets/product_form_bottom_bar.dart';
 
 class ProductManualBasePriceRouteArgs {
@@ -124,23 +129,32 @@ class _ProductManualBasePriceViewState extends State<_ProductManualBasePriceView
     return null;
   }
 
+  void _close() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.pop();
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dynamicColors = context.vColors;
+    final isDialog = ProductSubrouteScope.maybeOf(context)?.isDialog ?? false;
     final resolvedBaseUnit = _resolveBaseUnitName();
     final hasBaseUnit = resolvedBaseUnit != null;
     final baseUnitName = resolvedBaseUnit ?? 'đơn vị cơ sở';
+    final card = widget.basePriceCard;
+    final currencySymbol = card.currency == 'VND' ? 'đ' : card.currency;
+    final currentText = card.isMissing || card.amount == null
+        ? null
+        : formatCatalogCurrency(card.amount);
 
     return BlocConsumer<ProductManualBasePriceCubit, ProductManualBasePriceState>(
       listener: (context, state) {
         if (state.status == ProductManualBasePriceStatus.success) {
-          VToast.show(
-            context,
-            title: 'Thành công',
-            message: 'Đã lưu giá cơ sở',
-            type: VToastType.success,
-          );
-          context.pop();
+          popWithSuccessToast(context, 'Đã lưu giá cơ sở');
         } else if (state.status == ProductManualBasePriceStatus.failure) {
           VToast.show(
             context,
@@ -151,6 +165,36 @@ class _ProductManualBasePriceViewState extends State<_ProductManualBasePriceView
         }
       },
       builder: (context, state) {
+        final loading = state.status == ProductManualBasePriceStatus.loading;
+        final saveEnabled = hasBaseUnit && _hasPriceChanges;
+
+        if (isDialog) {
+          return KeyedSubtree(
+            key: const Key('wgt_e06_u01_fr01_01'),
+            child: ProductFormDialog(
+              title: 'Giá cơ sở',
+              subtitle: widget.product.name,
+              groups: [
+                hasBaseUnit
+                    ? BasePriceWebBody(
+                        currentText: currentText,
+                        unit: baseUnitName,
+                        controller: _priceController,
+                        currencySymbol: currencySymbol,
+                      )
+                    : const BaseUnitRequiredBox(kind: BaseUnitRequiredKind.basePrice),
+              ],
+              footer: ProductFormDialogFooter(
+                onCancel: _close,
+                saveKey: const Key('btn_manual_base_price_save'),
+                isLoading: loading,
+                saveEnabled: saveEnabled,
+                onSave: () => _onSave(context),
+              ),
+            ),
+          );
+        }
+
         return VPageScaffold(
           key: const Key('wgt_e06_u01_fr01_01'),
           title: 'Giá cơ sở',
@@ -161,7 +205,7 @@ class _ProductManualBasePriceViewState extends State<_ProductManualBasePriceView
           subtitle: widget.product.name,
           leading: IconButton(
             icon: VIcon(icon: VIcons.arrowBack, color: dynamicColors.textPrimary),
-            onPressed: () => context.pop(),
+            onPressed: _close,
           ),
           body: Column(
             children: [
@@ -170,106 +214,22 @@ class _ProductManualBasePriceViewState extends State<_ProductManualBasePriceView
                   child: Padding(
                     padding: const EdgeInsets.all(VSpacing.space4),
                     child: hasBaseUnit
-                        ? VCard(
-                            padding: const EdgeInsets.all(VSpacing.space4),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                // Current base price read-only display
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: dynamicColors.textSecondary.withValues(alpha: 0.2),
-                                    ),
-                                    borderRadius: BorderRadius.circular(VRadius.r8),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      VText(
-                                        'Giá cơ sở hiện tại',
-                                        variant: VTextVariant.bodyDefault,
-                                        color: dynamicColors.textSecondary,
-                                      ),
-                                      VText(
-                                        widget.basePriceCard.isMissing
-                                            ? '—'
-                                            : formatCatalogCurrency(widget.basePriceCard.amount),
-                                        variant: VTextVariant.bodyDefault,
-                                        color: dynamicColors.textPrimary,
-                                        style: const TextStyle(fontWeight: FontWeight.bold),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: VSpacing.space4),
-
-                                VText(
-                                  'Giá cơ sở mới (${widget.basePriceCard.currency == 'VND' ? 'đ' : widget.basePriceCard.currency} / 1 $baseUnitName)',
-                                  variant: VTextVariant.bodySmall,
-                                  color: dynamicColors.textSecondary,
-                                ),
-                                const SizedBox(height: VSpacing.space2),
-                                VMoneyField(
-                                  key: const Key('input_base_price_amount'),
-                                  controller: _priceController,
-                                  hintText: 'Ví dụ: 45,000',
-                                  textAlign: TextAlign.left,
-                                  suffixText:
-                                      '${widget.basePriceCard.currency == 'VND' ? 'đ' : widget.basePriceCard.currency} / $baseUnitName',
-                                ),
-                                const SizedBox(height: VSpacing.space2),
-                                VText(
-                                  'Giá cơ sở luôn gắn với đơn vị cơ sở của sản phẩm ($baseUnitName).',
-                                  variant: VTextVariant.bodySmall,
-                                  color: dynamicColors.textSecondary,
-                                ),
-                              ],
-                            ),
+                        ? BasePriceNarrowBody(
+                            currentText: currentText,
+                            unit: baseUnitName,
+                            controller: _priceController,
+                            current: card.isMissing ? null : card.amount,
+                            currencySymbol: currencySymbol,
                           )
-                        : DashedBorderContainer(
-                            padding: const EdgeInsets.all(VSpacing.space4),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                RichText(
-                                  text: TextSpan(
-                                    style: VTypography.bodyDefault.copyWith(
-                                      color: dynamicColors.textPrimary,
-                                    ),
-                                    children: [
-                                      const TextSpan(text: 'Cần thiết lập '),
-                                      TextSpan(
-                                        text: 'đơn vị cơ sở',
-                                        style: VTypography.bodyDefault.copyWith(
-                                          color: dynamicColors.textPrimary,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const TextSpan(
-                                        text: ' cho sản phẩm trước khi nhập giá cơ sở.',
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: VSpacing.space2),
-                                VText(
-                                  'Giá cơ sở luôn gắn với đơn vị cơ sở của sản phẩm.',
-                                  variant: VTextVariant.bodySmall,
-                                  color: dynamicColors.textSecondary,
-                                ),
-                              ],
-                            ),
-                          ),
+                        : const BaseUnitRequiredBox(kind: BaseUnitRequiredKind.basePrice),
                   ),
                 ),
               ),
               ProductFormBottomBar(
-                onCancel: () => context.pop(),
+                onCancel: _close,
                 saveKey: const Key('btn_manual_base_price_save'),
-                isLoading: state.status == ProductManualBasePriceStatus.loading,
-                saveEnabled: hasBaseUnit && _hasPriceChanges,
+                isLoading: loading,
+                saveEnabled: saveEnabled,
                 onSave: () => _onSave(context),
               ),
             ],

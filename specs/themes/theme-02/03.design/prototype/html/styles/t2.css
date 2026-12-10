@@ -1189,6 +1189,8 @@
 .t2cm .t2cm-tip svg { flex: 0 0 18px; margin-top: 1px; font-size: 18px; }
 .t2cm .t2cm-foot { display: flex; align-items: center; justify-content: space-between; }
 .t2cm .t2cm-next { min-width: 140px; }
+.t2cm .t2cm-prev { display: inline-flex; align-items: center; gap: 2px; padding: 0 12px 0 4px; } /* T2-F5: "Quay lại" thay "Bỏ qua" */
+.t2cm .t2cm-prev svg { font-size: 20px; }
 .t2cm .t2cm-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); overflow: hidden; }
 .t2cm .t2cm-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; cursor: pointer; }
 .t2cm .t2cm-row + .t2cm-row { border-top: 1px solid var(--c45-v2-border-default); }
@@ -1547,3 +1549,47 @@
 /* PCC đang tải (TH-02 P-01, 2026-12-06): khối thẻ trắng có viền, vạch xám bên trong — nhìn ra trên nền canvas. */
 .t2-skelcard { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-surface-default); }
 .t2-skelcard .t2-skel { background: var(--c45-v2-border-default); }
+
+/* ================================================ T2-F1 (chốt 2026-12-07): web 840–1023 (không thanh bên)
+   Bảng đủ ngang: thẻ bảng < 800 → ẩn cột "Thông tin bổ sung" (ở 840: 676 tối thiểu + 4 khe 16 + đệm 40 > 776).
+   Đã chọn sản phẩm: vùng .t2d < 920 → ngăn 560 đè lên bên phải bảng, bóng e3, bảng phía sau phủ nền mờ overlay-black-48. */
+.t2-area > .t2b .t2b-card { container-type: inline-size; }
+@container (max-width: 799px) {
+  .t2b-tr { grid-template-columns: minmax(240px, 2.4fr) minmax(110px, 1fr) 64px minmax(72px, .7fr) 20px; }
+  .t2b-tr > :nth-child(2) { display: none; }
+}
+.t2d { container-type: inline-size; position: relative; }
+@container (max-width: 919px) {
+  .t2d-table { position: relative; }
+  .t2d-table::after { content: ''; position: absolute; inset: 0; background: var(--c45-v2-overlay-black-48); }
+  .t2d-pane { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; border-left: 0; box-shadow: var(--c45-v2-elevation-e3); }
+}
+/* T2-F1: sheet "Lọc theo tồn kho" (iPhone) — dòng 52, đệm ngang 20, chữ 14/600, ✓ 20 primary */
+.t2l-opts { display: flex; flex-direction: column; padding: 4px 0 8px; }
+.t2l-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 52px; padding: 0 20px; border: 0; background: transparent; font: inherit; font-size: var(--sh-fs-md); line-height: 22px; font-weight: 600; color: var(--c45-v2-text-primary); text-align: left; cursor: pointer; }
+.t2l-opt + .t2l-opt { border-top: 1px solid var(--c45-v2-border-default); }
+.t2l-opt small { margin-left: 6px; font-size: var(--sh-fs-xs); font-weight: 600; color: var(--c45-v2-text-muted); font-variant-numeric: tabular-nums; }
+.t2l-opt.is-on { color: var(--c45-v2-text-brand); }
+.t2l-opt svg { width: 20px; height: 20px; color: var(--c45-v2-action-primary-default); }
+/* T2-F4 (2026-12-07): khung giá lỗi tải có "Thử lại"; SP-13 iPhone lỗi sàn / không áp được khung cửa hàng */
+.t2pb-err p { margin: 0; }
+.t2pb-err .t2-btn { height: 40px; }
+.t2ek .t2ek-list > li.t2ek-err { min-height: 0; padding: 0 var(--c45-v2-space-4) 10px; border-top: 0; font-size: var(--sh-fs-sm); line-height: 20px; font-weight: 500; color: var(--c45-v2-text-danger); }
+.t2ek-warn { display: flex; gap: 8px; padding: 12px var(--c45-v2-space-4); border: 1px solid var(--c45-v2-border-default); border-radius: var(--c45-v2-radius-card); background: var(--c45-v2-neutral-50); font-size: var(--sh-fs-md); line-height: 22px; font-weight: 500; color: var(--c45-v2-text-secondary); }
+.t2ek-warn svg { flex: 0 0 auto; margin-top: 3px; font-size: 16px; color: var(--c45-v2-text-muted); }
+/* ================================================ T2-F6 (2026-12-08): Cài đặt sản phẩm web từ 840
+   840–1023 không có thanh bên, route ngoài nhánh tab nên không có thanh dưới → nút ← trước "Sản phẩm" (về Thiết lập /more/settings).
+   Trang < 1000 (không thanh bên): cột trái 248, cột phải đệm ngang 24; bảng nhóm cột "Trường" 150; bảng trường ẩn cột "Thuộc tính". */
+.t2st-navhead { display: flex; align-items: center; gap: 4px; padding: 0 0 12px; }
+.t2st-navhead h1 { padding: 0; }
+.t2st-back { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; margin-left: -4px; padding: 0; border: 0; border-radius: var(--c45-v2-radius-button); background: transparent; color: var(--c45-v2-text-primary); font-size: 22px; cursor: pointer; }
+.t2st-back:hover { background: var(--c45-v2-neutral-50); }
+.t2-area > .t2st2 { container-type: inline-size; }
+@container (max-width: 999px) {
+  .t2st-nav { flex-basis: 248px; padding: 16px 12px; }
+  .t2gr, .t2sr { padding-left: 24px; padding-right: 24px; }
+  .t2gr-tr { grid-template-columns: 28px minmax(0, 1fr) 150px 104px 24px; }
+  .t2gd-tr { grid-template-columns: 28px minmax(0, 1fr) 104px 88px 24px; }
+  .t2gd-tr > :nth-child(4) { display: none; }
+}
+.t2gd-head .t2-pill { white-space: nowrap; }

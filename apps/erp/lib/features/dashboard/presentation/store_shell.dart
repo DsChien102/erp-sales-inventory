@@ -19,13 +19,17 @@ const _unboundedWidth = VResponsiveValue<double>(
   desktop: double.infinity,
 );
 
-/// Route Theme 1 tự bó cột thân trong trang (10-8): ở ≥ 1024 không bó 1120.
+/// Route tự bó cột thân trong trang (Theme 1, 10-8) hoặc chiếm hết bề ngang
+/// (bảng sản phẩm, T2-F1): ở ≥ 1024 không bó 1120.
 const _unboundedPrefixes = <String>[
   '/more/organization-profile',
   '/more/users',
   '/more/roles',
   '/more/audit-logs',
   '/more/my-account',
+  '/more/product-settings',
+  '/products/items',
+  '/pricing',
 ];
 
 /// `true` khi [path] là Trang chủ (`/`) hoặc nằm dưới một route Theme 1 tự bó

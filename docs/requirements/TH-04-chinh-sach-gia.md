@@ -1,10 +1,11 @@
 # TH-04 — Chính sách giá (giá riêng theo khách hàng)
 
 > **Vai trò:** **đặc tả chuẩn (source of truth)** cho app sau refactor. Theme đã hoàn thành: **code hiện tại là phạm vi chuẩn**. Mọi quy tắc mặc định = hành vi code hiện tại (SCOPE: giữ 100% chức năng, giữ RPC). Gắn 🔧 = code hiện tại **sai**, phải sửa khi refactor. Làm theo tài liệu, không chép lỗi của code cũ.
-> **Phiên bản:** 3.3 · **Ngày:** 2026-11-06 (3.2: 2026-11-06; 3.1: 2026-11-05; 3.0: 2026-10-07) · **Branch đối chiếu:** `refactor/simple-arch` @ `47b4cb188`
+> **Phiên bản:** 3.4 · **Ngày:** 2026-12-06 (3.3: 2026-11-06; 3.2: 2026-11-06; 3.1: 2026-11-05; 3.0: 2026-10-07) · **Branch đối chiếu:** `refactor/simple-arch` @ `47b4cb188`
 > **Bản 3.1:** bỏ nhập Excel (EP-04, PR-09, BR-25…BR-33, KI-03, kịch bản 5) và màn "Chọn cách thêm" (PR-03): nút thêm mở thẳng form. Người dùng chốt 2026-11-04 (plan 6-A1 Q9, 6-A2 Q10).
 > **Bản 3.2:** đã sửa theo 6-B (KI-02, 04, 05, 07, 08, 10, 11, 13, 14; KI-15 ở 6-A): bỏ 🔧 ở các mục đó; lọc "Trạng thái" chọn một (Q3); lịch sử bỏ nhóm "Nguồn" (Q6); chữ ký RPC `search_*` / `update_*` mới; `iam._member_display_name`; "Người tắt" / "Cập nhật bởi" là tên thành viên.
 > **Bản 3.3:** đã dọn module pricing và xoá phần nhập Excel, 2 RPC create/update context trong DB ở 6-C.
+> **Bản 3.4:** rà luồng prototype 2026-12-06 (người dùng chốt): bộ lọc danh sách thêm trạng thái "Chưa hiệu lực", bỏ nguồn "Nhập Excel", thời gian có "Mọi lúc" (US-01.3 FR-02, BR-23).
 > **Thay thế:** bản 2.1 (2026-10-06) và `Theme 4_ Chính sách giá và ưu đãi.md` (v1). Spec v1 có 6 epic; bản này gồm **EP02 (giá riêng)** và thứ tự áp giá khi bán (một phần EP05). Phần còn lại ở [mục 8](#8-ngoài-phạm-vi-so-với-spec-v1).
 > **Nguồn đối chiếu:**
 > - DB: schema `pricing`, migration `20260725001`…`20260725018`, `20260805001/002`, `20260810001`, `20260830003` (áp giá khi bán).
@@ -214,7 +215,7 @@ Số BR giữ từ bản 2.1; BR-33…35 (trước đây bỏ trống) dùng cho
 | BR-20 | Danh sách bỏ qua giá riêng `deleted`. Server sắp xếp mặc định theo cập nhật mới nhất. Phân trang bằng cursor, mặc định 20 dòng | `search_customer_price_rules` |
 | BR-21 | Tìm kiếm **bỏ dấu, không phân biệt hoa thường**, trên: tên khách, SĐT khách, tên sản phẩm, mã sản phẩm (`reference_id`), SKU; ngoài ra khớp theo chuỗi id | như trên |
 | BR-22 | Lọc nhanh: Tất cả / Đang áp dụng / Dưới giá sàn. "Dưới giá sàn" so với **giá sàn hiện tại** của catalog (khung giá hiện hành; không có thì snapshot), giống màn chi tiết; mã `below_floor_price` đã lưu bị bỏ nếu không còn dưới sàn hiện tại | như trên |
-| BR-23 | Bộ lọc: trạng thái hiển thị (chọn một), nguồn tạo (Tạo thủ công, Nhập Excel), cảnh báo "Dưới giá sàn", thời gian cập nhật (7 / 30 ngày). Mọi bộ lọc tính ở **server**. Không có cảnh báo "Trùng rule" / "Dữ liệu lỗi" | `search_customer_price_rules` |
+| BR-23 | Bộ lọc: trạng thái hiển thị (chọn một: Đang áp dụng, Chưa hiệu lực, Đã tắt, Hết hiệu lực, Cần kiểm tra), nguồn tạo (Tạo thủ công; bỏ "Nhập Excel" khỏi bộ lọc 2026-12-06, nhãn vẫn hiện ở dữ liệu cũ), cảnh báo "Dưới giá sàn", thời gian cập nhật (Mọi lúc / 7 / 30 ngày). Mọi bộ lọc tính ở **server**. Không có cảnh báo "Trùng rule" / "Dữ liệu lỗi" | `search_customer_price_rules` |
 | BR-24 | Sắp xếp: cập nhật mới/cũ, giá cao/thấp, tên khách A-Z/Z-A, cảnh báo trước. Sắp xếp ở **server** trên toàn danh sách (`p_sort`), phân trang keyset theo khoá sắp + `id`; tiêu đề hiện tổng số (`total_count`) | như trên |
 
 **Nhập Excel** — BR-25 … BR-32 **bỏ** cùng EP-04 (2026-11-04, mục 8).
@@ -313,7 +314,7 @@ Khác ▸ "Giá riêng" ─▶ Danh sách (PR-01) ──[+]──▶ Form (PR-04
 
 **Yêu cầu chức năng**
 
-- FR-01: Tiêu đề "Giá riêng", dòng "`<N>` giá riêng" (`<N>` = tổng số sau lọc, `total_count` của server).
+- FR-01: Tiêu đề "Giá riêng", dòng "`<N>` giá riêng" (`<N>` = tổng số giá riêng chưa xoá của cửa hàng, `overall_count` của server; `total_count` là tổng sau lọc dùng cho "Hiển thị n / total").
 - FR-02: Mỗi thẻ: khách hàng (+ SĐT), sản phẩm, "Đơn vị: `<đơn vị>`", "Giá riêng", "Giá niêm yết" (hiện tại từ catalog), "Hiệu lực: `<từ> – <đến | Không giới hạn>`", badge trạng thái (Đang áp dụng / Chưa hiệu lực / Hết hiệu lực / Đã tắt / Cần kiểm tra), nhãn "Dưới giá sàn".
 - FR-03: Không hiện giá riêng `deleted`; mặc định cập nhật mới nhất trước; cursor 20 dòng.
 - FR-04: Nút "Thêm giá riêng" → PR-04 (form tạo); hiện khi `available_actions` có `create_manual`. Lưu xong → mở chi tiết PR-08; quay về danh sách thì tải lại.
@@ -340,8 +341,8 @@ Khác ▸ "Giá riêng" ─▶ Danh sách (PR-01) ──[+]──▶ Form (PR-04
 
 **Yêu cầu chức năng**
 
-- FR-01: Chip nhanh: "Tất cả", "Đang áp dụng", "Dưới giá sàn".
-- FR-02: Sheet "Bộ lọc giá riêng": "Trạng thái" (chọn một: Đang áp dụng, Đã tắt, Hết hiệu lực, Cần kiểm tra); "Nguồn tạo" (Tạo thủ công, Nhập Excel); "Cảnh báo" (Dưới giá sàn); "Thời gian cập nhật" (7 / 30 ngày gần đây); "Đặt lại", "Áp dụng"; "Đang chọn `<n>` bộ lọc".
+- FR-01: Chip nhanh / tab: "Tất cả", "Đang áp dụng", "Dưới giá sàn", kèm số đếm `quick_counts` từ server (đếm trên tập đã lọc mọi điều kiện trừ chip nhanh).
+- FR-02: Sheet "Bộ lọc giá riêng": "Trạng thái" (chọn một: Đang áp dụng, Chưa hiệu lực 🆕, Đã tắt, Hết hiệu lực, Cần kiểm tra); "Nguồn tạo" (Tạo thủ công; bỏ "Nhập Excel" 🔧); "Cảnh báo" (Dưới giá sàn); "Thời gian cập nhật" (Mọi lúc 🆕 / 7 / 30 ngày gần đây); "Đặt lại", "Áp dụng"; "Đang chọn `<n>` bộ lọc". RPC `search_customer_price_rules` đã nhận `not_yet_effective`. Bố cục sheet / bảng nổi theo prototype đã chốt (rà luồng 2026-12-06).
 - FR-03: Không có "Từ đơn hàng", "Migration" (nguồn), "Trùng rule", "Dữ liệu lỗi" (cảnh báo), "Tùy chọn" (thời gian).
 - FR-04: Mọi lọc tính ở server; "Dưới giá sàn" so với giá sàn **hiện tại** (BR-22).
 
@@ -809,7 +810,7 @@ Page ─▶ Cubit ─▶ CustomerPriceRuleRepository / SalesPricingRepository �
 
 | Nhóm | RPC | Quyền | Ghi / đọc |
 |---|---|---|---|
-| Danh sách | `search_customer_price_rules(…, p_cursor, p_limit, p_sort, p_updated_within_days)` (12 tham số) | `customer_price_rule.view` (+ `create`, `import` để tính thao tác) | đọc, keyset theo `p_sort`, trả `total_count` |
+| Danh sách | `search_customer_price_rules(…, p_cursor, p_limit, p_sort, p_updated_within_days)` (12 tham số) | `customer_price_rule.view` (+ `create`, `import` để tính thao tác) | đọc, keyset theo `p_sort`, trả `total_count`, `quick_counts`, `overall_count` |
 | Tạo | `get_customer_price_rule_create_context` | `view`, `create` | đã xoá ở 6-C (server tự kiểm khi tạo / sửa) |
 | | `create_customer_price_rule` | `create` (+ `override_floor_price` khi dưới sàn) | ghi, idempotent |
 | Chi tiết | `get_customer_price_rule_detail` | `view` | đọc, kèm `available_actions`, `updated_by_name`, `disabled_by_name` |

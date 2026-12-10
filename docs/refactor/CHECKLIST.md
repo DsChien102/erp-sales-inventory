@@ -75,27 +75,27 @@
 | Mã | Màn | Route | Thao tác chính | Cũ | Mới | Ghi chú |
 |---|---|---|---|---|---|---|
 | SP-01 | Danh sách sản phẩm | `/products/items` | Tìm, chip lọc, tải thêm | ☐ | ☐ | |
-| SP-02 | Lọc thông tin bổ sung | (sheet) | Áp dụng / bỏ lọc | ☐ | ☐ | |
-| SP-03 | Tạo nhanh sản phẩm | `/products/items/new` | Tạo sản phẩm | ☐ | ☐ | |
-| SP-04 | Product Control Center | `/products/items/pcc` | Mở các mục con | ☐ | ☐ | |
-| SP-05 | Hồ sơ sản phẩm | `…/pcc/profile-maintenance` | Lưu hồ sơ | ☐ | ☐ | |
-| SP-06 | Ảnh sản phẩm | `…/pcc/images-maintenance` | Thêm, xóa, đặt ảnh chính | ☐ | ☐ | |
-| SP-07 | Ghi chú | `…/pcc/note` | Lưu ghi chú | ☐ | ☐ | |
-| SP-08 | Nhập nhóm thông tin bổ sung | `…/pcc/custom-fields/edit` | Lưu giá trị; hỏi khi rời | ☐ | ☐ | |
-| SP-09 | Đơn vị đo lường | `…/pcc/measurement-units` | Thêm, sửa, xóa đơn vị | ☐ | ☐ | |
+| SP-02 | Lọc thông tin bổ sung | (sheet) | Áp dụng / bỏ lọc | ☐ | ☐ | bỏ — T2-F1 |
+| SP-03 | Tạo nhanh sản phẩm | `/products/items/new` | Tạo sản phẩm | ☐ | ☐ | T2-F5 |
+| SP-04 | Product Control Center | `/products/items/pcc` | Mở các mục con | ☐ | ☐ | Dựng lại ở T2-F2 (ngăn web / nhóm dòng iPhone, Nâng cao); còn kiểm tay |
+| SP-05 | Hồ sơ sản phẩm | `…/pcc/profile-maintenance` | Lưu hồ sơ | ☐ | ☐ | Dựng lại ở T2-F3; còn kiểm tay |
+| SP-06 | Ảnh sản phẩm | `…/pcc/images-maintenance` | Thêm, xóa, đặt ảnh chính | ☐ | ☐ | Dựng lại ở T2-F3; còn kiểm tay |
+| SP-07 | Ghi chú | `…/pcc/note` | Lưu ghi chú | ☐ | ☐ | Dựng lại ở T2-F3; còn kiểm tay |
+| SP-08 | Nhập nhóm thông tin bổ sung | `…/pcc/custom-fields/edit` | Lưu giá trị; hỏi khi rời | ☐ | ☐ | Dựng lại ở T2-F3; còn kiểm tay |
+| SP-09 | Đơn vị đo lường | `…/pcc/measurement-units` | Thêm, sửa, xóa đơn vị | ☐ | ☐ | Dựng lại ở T2-F4 (menu ⋮, chân lưu, Thử lại); golden 2 khổ + 900; còn kiểm tay |
 | SP-10 | Tồn kho | `…/pcc/stock` | Điều chỉnh tồn | ☐ | ☐ | KI-01…07 TH-02 |
-| SP-11 | Giá cơ sở | `…/pcc/manual-base-price` | Lưu giá cơ sở | ☐ | ☐ | |
-| SP-12 | Khung giá bán | `…/pcc/price-bands` | Xem khung giá | ☐ | ☐ | |
-| SP-13 | Sửa khung giá một đơn vị | `…/pcc/price-bands/edit` | Lưu khung giá | ☐ | ☐ | |
-| SP-14 | Cài đặt sản phẩm | `/more/product-settings` | Điều hướng | ☐ | ☐ | |
-| SP-15 | Nhóm & trường thông tin | `…/custom-fields` | Danh sách nhóm | ☐ | ☐ | |
-| SP-16 | Chi tiết / sửa nhóm | `…/custom-fields/:groupId`, `…/upsert-group` | Tạo, sửa nhóm | ☐ | ☐ | |
-| SP-17 | Tạo / sửa trường | `…/custom-fields/:groupId/upsert-field` | Tạo, sửa trường | ☐ | ☐ | |
-| SP-18 | Khung giá cửa hàng | `…/store-price-rule` | Xem | ☐ | ☐ | |
-| SP-19 | Sửa khung giá cửa hàng | `…/store-price-rule/edit` | Lưu | ☐ | ☐ | |
-| SP-20 | Lịch sử khung giá cửa hàng | `…/store-price-rule/history` | Xem | ☐ | ☐ | |
-| SP-21 | Checklist readiness | `…/pcc/checklist` | Xem blocker | ☐ | ☐ | |
-| SP-22 | Lịch sử thay đổi sản phẩm | `…/pcc/change-history` | Xem | ☐ | ☐ | |
+| SP-11 | Giá cơ sở | `…/pcc/manual-base-price` | Lưu giá cơ sở | ☐ | ☐ | Dựng lại ở T2-F4; golden 2 khổ; còn kiểm tay |
+| SP-12 | Khung giá bán | `…/pcc/price-bands` | Xem khung giá | ☐ | ☐ | Dựng lại ở T2-F4 (khung chờ giá cơ sở, Thử lại); golden 2 khổ + 900; còn kiểm tay |
+| SP-13 | Sửa khung giá một đơn vị | `…/pcc/price-bands/edit` | Lưu khung giá | ☐ | ☐ | Dựng lại ở T2-F4 (Cách tính phân đoạn, lưu khung chờ, lỗi sàn dưới ô); golden 2 khổ + 900; còn kiểm tay |
+| SP-14 | Cài đặt sản phẩm | `/more/product-settings` | Điều hướng | ☐ | ✅ | T2-F6 |
+| SP-15 | Nhóm & trường thông tin | `…/custom-fields` | Danh sách nhóm | ☐ | ✅ | T2-F6 |
+| SP-16 | Chi tiết / sửa nhóm | `…/custom-fields/:groupId`, `…/upsert-group` | Tạo, sửa nhóm | ☐ | ✅ | T2-F6 |
+| SP-17 | Tạo / sửa trường | `…/custom-fields/:groupId/upsert-field` | Tạo, sửa trường | ☐ | ✅ | T2-F6 |
+| SP-18 | Khung giá cửa hàng | `…/store-price-rule` | Xem | ☐ | ✅ | T2-F6 |
+| SP-19 | Sửa khung giá cửa hàng | `…/store-price-rule/edit` | Lưu | ☐ | ✅ | T2-F6 |
+| SP-20 | Lịch sử khung giá cửa hàng | `…/store-price-rule/history` | Xem | ☐ | ✅ | T2-F6 |
+| SP-21 | Checklist readiness | `…/pcc/checklist` | Xem blocker | ☐ | ☐ | Dựng lại ở T2-F2; còn kiểm tay |
+| SP-22 | Lịch sử thay đổi sản phẩm | `…/pcc/change-history` | Xem | ☐ | ☐ | Dựng lại ở T2-F2; còn kiểm tay |
 
 ## P4 — TH-03 Đối tác giao dịch
 

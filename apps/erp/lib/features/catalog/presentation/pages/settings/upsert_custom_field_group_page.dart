@@ -1,22 +1,27 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/catalog/presentation.dart';
 
-import '../../widgets/product_form_bottom_bar.dart';
-import '../../widgets/unsaved_changes_confirm_sheet.dart';
+import '../../../data/models.dart';
+import '../../../logic/custom_field_config_cubit.dart';
+import '../../../logic/custom_field_config_state.dart';
+import '../../routing/product_leave_guard.dart';
+import '../../routing/product_subroute_page.dart';
 import '../../widgets/custom_field_group_deactivate_confirm_sheet.dart';
+import '../../widgets/settings/upsert_group_bodies.dart';
+import '../../widgets/unsaved_changes_confirm_sheet.dart';
 
+/// SP-16 Tạo / Sửa nhóm thông tin (Q15, Q16, Q32).
 class UpsertCustomFieldGroupPage extends StatefulWidget {
-  final CustomFieldConfigCubit cubit;
-  final String? initialGroupId;
-
   const UpsertCustomFieldGroupPage({
     super.key,
-    required this.cubit,
+    this.cubit,
     this.initialGroupId,
   });
+
+  final CustomFieldConfigCubit? cubit;
+  final String? initialGroupId;
 
   @override
   State<UpsertCustomFieldGroupPage> createState() => _UpsertCustomFieldGroupPageState();
@@ -24,46 +29,14 @@ class UpsertCustomFieldGroupPage extends StatefulWidget {
 
 class _UpsertCustomFieldGroupPageState extends State<UpsertCustomFieldGroupPage> {
   final _nameController = TextEditingController();
-  final _descriptionController = TextEditingController();
   String _selectedEmoji = '💊';
   bool _isActive = true;
 
-  late final String _initialName;
-  late final String _initialEmoji;
-  late final bool _initialIsActive;
-
-  final List<String> _availableEmojis = [
-    '💊',
-    '🧪',
-    '💉',
-    '🩺',
-    '🧬',
-    '🧫',
-    '🏥',
-    '🌡️',
-    '📦',
-    '🏷️',
-    '📋',
-    '📝',
-    '🗂️',
-    '🧾',
-    '🔒',
-    '⚠️',
-    '🐄',
-    '🐖',
-    '🐔',
-    '🐟',
-    '🐶',
-    '🐱',
-    '🌾',
-    '🏭',
-    '🥛',
-    '🍖',
-    '🌿',
-    '🔬',
-    '🧴',
-    '🧰',
-  ];
+  String _initialName = '';
+  String _initialEmoji = '💊';
+  bool _initialIsActive = true;
+  bool _seeded = false;
+  bool _leaving = false;
 
   bool get _isCreate => widget.initialGroupId == null;
 
@@ -75,16 +48,28 @@ class _UpsertCustomFieldGroupPageState extends State<UpsertCustomFieldGroupPage>
   @override
   void initState() {
     super.initState();
+    _nameController.addListener(_onFormChanged);
+    final cubit = widget.cubit ?? context.read<CustomFieldConfigCubit>();
+    if (cubit.state.loaded) {
+      _seedFromState(cubit.state);
+    }
+    ProductLeaveGuard.register(_confirmLeave);
+  }
+
+  void _seedFromState(CustomFieldConfigState state) {
+    if (_seeded) return;
+    _seeded = true;
     if (!_isCreate) {
-      final group = widget.cubit.state.groups.firstWhere((g) => g.groupId == widget.initialGroupId);
-      _nameController.text = group.name;
-      _selectedEmoji = group.iconKey ?? '💊';
-      _isActive = group.status.name == 'active';
+      final group = state.groups.where((g) => g.groupId == widget.initialGroupId).firstOrNull;
+      if (group != null) {
+        _nameController.text = group.name;
+        _selectedEmoji = group.iconKey?.isNotEmpty == true ? group.iconKey! : '💊';
+        _isActive = group.status == CustomFieldConfigStatus.active;
+      }
     }
     _initialName = _nameController.text.trim();
     _initialEmoji = _selectedEmoji;
     _initialIsActive = _isActive;
-    _nameController.addListener(_onFormChanged);
   }
 
   void _onFormChanged() {
@@ -93,19 +78,21 @@ class _UpsertCustomFieldGroupPageState extends State<UpsertCustomFieldGroupPage>
 
   @override
   void dispose() {
+    ProductLeaveGuard.unregister(_confirmLeave);
     _nameController.removeListener(_onFormChanged);
     _nameController.dispose();
-    _descriptionController.dispose();
     super.dispose();
   }
 
+  Future<bool> _confirmLeave() async {
+    if (!_hasChanges || _leaving) return true;
+    final leave = await UnsavedChangesConfirmSheet.show(context);
+    return leave == true;
+  }
+
   Future<void> _handleLeave() async {
-    if (!_hasChanges) {
-      if (mounted) context.pop();
-      return;
-    }
-    final shouldLeave = await UnsavedChangesConfirmSheet.show(context);
-    if (shouldLeave && mounted) {
+    if (await _confirmLeave() && mounted) {
+      _leaving = true;
       context.pop();
     }
   }
@@ -121,13 +108,17 @@ class _UpsertCustomFieldGroupPageState extends State<UpsertCustomFieldGroupPage>
       );
       return;
     }
-    final success = await widget.cubit.upsertGroup(
+
+    final cubit = widget.cubit ?? context.read<CustomFieldConfigCubit>();
+    final err = await cubit.upsertGroup(
       groupId: widget.initialGroupId,
       name: name,
       iconKey: _selectedEmoji,
       isActive: _isActive,
     );
-    if (success && mounted) {
+    if (!mounted) return;
+    if (err == null) {
+      _leaving = true;
       VToast.show(
         context,
         title: 'Thành công',
@@ -135,176 +126,106 @@ class _UpsertCustomFieldGroupPageState extends State<UpsertCustomFieldGroupPage>
         type: VToastType.success,
       );
       context.pop();
+    } else {
+      VToast.show(context, title: 'Lỗi', message: err, type: VToastType.danger);
+    }
+  }
+
+  Future<void> _handleActiveChanged(
+    bool value,
+    CustomFieldGroupConfigDto? group,
+  ) async {
+    if (!value && group != null) {
+      final confirmed = await CustomFieldGroupDeactivateConfirmSheet.show(
+        context,
+        fieldCount: group.fieldCount,
+        requiredFieldCount: group.requiredFieldCount,
+      );
+      if (confirmed == true && mounted) {
+        setState(() => _isActive = false);
+      }
+    } else {
+      setState(() => _isActive = value);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.vColors;
+    final cubit = widget.cubit ?? context.read<CustomFieldConfigCubit>();
+    final isDialog = ProductSubrouteScope.maybeOf(context)?.isDialog ?? false;
 
     return BlocProvider.value(
-      value: widget.cubit,
-      child: PopScope(
-        canPop: !_hasChanges,
-        onPopInvokedWithResult: (didPop, _) async {
-          if (didPop) return;
-          await _handleLeave();
+      value: cubit,
+      child: BlocConsumer<CustomFieldConfigCubit, CustomFieldConfigState>(
+        listenWhen: (_, cur) => !_seeded && cur.loaded,
+        listener: (context, state) {
+          setState(() => _seedFromState(state));
         },
-        child: VPageScaffold(
-          title: _isCreate ? 'Tạo nhóm thông tin' : 'Sửa nhóm thông tin',
-          showBackButton: false,
-          leading: IconButton(
-            icon: VIcon(icon: VIcons.arrowBack, color: colors.textPrimary),
-            onPressed: _handleLeave,
-          ),
-          body: ListView(
-            padding: const EdgeInsets.all(VSpacing.screenMobile),
-            children: [
-              VText(
-                'Icon',
-                variant: VTextVariant.bodyDefault,
-                color: colors.textPrimary,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: VSpacing.space2),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        builder: (context, state) {
+          if (!state.loaded) {
+            return const SizedBox(
+              height: 220,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          final group = _isCreate
+              ? null
+              : state.groups.where((g) => g.groupId == widget.initialGroupId).firstOrNull;
+
+          if (!_isCreate && group == null) {
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(VRadius.r12),
-                      border: Border.all(color: colors.borderDefault),
-                    ),
-                    alignment: Alignment.center,
-                    child: VText(
-                      _selectedEmoji,
-                      style: const TextStyle(fontSize: 28),
-                    ),
-                  ),
-                  const SizedBox(width: VSpacing.space3),
-                  Expanded(
-                    child: VText(
-                      'Icon sẽ hiển thị trên card nhóm ở màn hình chi tiết sản phẩm và tạo sản phẩm.',
-                      variant: VTextVariant.bodySmall,
-                      color: colors.textSecondary,
-                    ),
+                  const Text('Không tìm thấy nhóm'),
+                  const SizedBox(height: 16),
+                  VButton(
+                    label: 'Đóng',
+                    variant: VButtonVariant.secondary,
+                    onPressed: () => context.pop(),
                   ),
                 ],
               ),
-              const SizedBox(height: VSpacing.space4),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 8,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                ),
-                itemCount: _availableEmojis.length,
-                itemBuilder: (context, index) {
-                  final emoji = _availableEmojis[index];
-                  final isSelected = _selectedEmoji == emoji;
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedEmoji = emoji),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isSelected ? colors.surfaceBrand : colors.surface,
-                        borderRadius: BorderRadius.circular(VRadius.r8),
-                        border: Border.all(
-                          color: isSelected ? colors.primary : colors.borderDefault,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: VText(
-                        emoji,
-                        style: const TextStyle(fontSize: 20),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: VSpacing.space4),
-              VField(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const VFieldLabel('Tên nhóm', isRequired: true),
-                    VTextField(
-                      controller: _nameController,
-                      hintText: 'Nhập tên nhóm',
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: VSpacing.space4),
-              VField(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const VFieldLabel('Mô tả (tuỳ chọn)'),
-                    VTextArea(
-                      controller: _descriptionController,
-                      hintText: 'Nhập mô tả nhóm',
-                      maxLines: 3,
-                    ),
-                  ],
-                ),
-              ),
-              if (!_isCreate) ...[
-                const SizedBox(height: VSpacing.space4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    VText(
-                      'Trạng thái hoạt động',
-                      variant: VTextVariant.bodyDefault,
-                      color: colors.textPrimary,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    Switch(
-                      value: _isActive,
-                      onChanged: (val) async {
-                        if (!val) {
-                          final group = widget.cubit.state.groups.firstWhere(
-                            (g) => g.groupId == widget.initialGroupId,
-                          );
-                          final confirmed = await CustomFieldGroupDeactivateConfirmSheet.show(
-                            context,
-                            fieldCount: group.fieldCount,
-                            requiredFieldCount: group.requiredFieldCount,
-                          );
-                          if (confirmed == true) {
-                            setState(() => _isActive = false);
-                          }
-                        } else {
-                          setState(() => _isActive = true);
-                        }
-                      },
-                      activeThumbColor: colors.surface,
-                      activeTrackColor: colors.success,
-                      inactiveThumbColor: colors.surface,
-                      inactiveTrackColor: colors.borderStrong,
-                      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-          bottomBar: BlocBuilder<CustomFieldConfigCubit, CustomFieldConfigState>(
-            builder: (context, state) {
-              return ProductFormBottomBar(
-                onCancel: state.isSaving ? null : _handleLeave,
-                isLoading: state.isSaving,
-                saveEnabled: _hasChanges,
-                onSave: _handleSave,
-              );
+            );
+          }
+
+          return PopScope(
+            canPop: !_hasChanges || _leaving,
+            onPopInvokedWithResult: (didPop, _) async {
+              if (didPop) return;
+              await _handleLeave();
             },
-          ),
-        ),
+            child: isDialog
+                ? UpsertGroupWebBody(
+                    isCreate: _isCreate,
+                    nameController: _nameController,
+                    selectedEmoji: _selectedEmoji,
+                    onEmojiSelected: (e) => setState(() => _selectedEmoji = e),
+                    isActive: _isActive,
+                    onActiveChanged: (v) => _handleActiveChanged(v, group),
+                    saveEnabled: _hasChanges && !state.isSaving,
+                    isSaving: state.isSaving,
+                    onCancel: state.isSaving ? null : _handleLeave,
+                    onSave: _handleSave,
+                  )
+                : UpsertGroupMobileBody(
+                    isCreate: _isCreate,
+                    nameController: _nameController,
+                    selectedEmoji: _selectedEmoji,
+                    onEmojiSelected: (e) => setState(() => _selectedEmoji = e),
+                    isActive: _isActive,
+                    onActiveChanged: (v) => _handleActiveChanged(v, group),
+                    fieldCount: group?.fieldCount ?? 0,
+                    requiredFieldCount: group?.requiredFieldCount ?? 0,
+                    saveEnabled: _hasChanges && !state.isSaving,
+                    isSaving: state.isSaving,
+                    onCancel: state.isSaving ? null : _handleLeave,
+                    onSave: _handleSave,
+                  ),
+          );
+        },
       ),
     );
   }

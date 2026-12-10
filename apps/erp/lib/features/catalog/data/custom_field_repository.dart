@@ -12,8 +12,8 @@ class CustomFieldRepository {
   CustomFieldRepository({
     required SupabaseRpc rpc,
     required Future<String> Function() tenantId,
-  })  : _rpc = rpc,
-        _tenantId = tenantId;
+  }) : _rpc = rpc,
+       _tenantId = tenantId;
 
   final SupabaseRpc _rpc;
   final Future<String> Function() _tenantId;
@@ -139,7 +139,7 @@ class CustomFieldRepository {
           'p_options': options
               .map(
                 (option) => <String, dynamic>{
-                  'option_id': option.optionId,
+                  'option_id': _isUuid(option.optionId) ? option.optionId : null,
                   'label': option.label,
                   'sort_order': option.sortOrder,
                   'is_active': option.isActive,
@@ -247,25 +247,27 @@ class CustomFieldRepository {
         params: {
           'p_tenant_id': tid,
           'p_product_id': productId,
-          'p_values': values.map((input) {
-            final json = <String, dynamic>{'field_id': input.fieldId};
-            if (input.textValue != null) {
-              json['text_value'] = input.textValue;
-            }
-            if (input.numberValue != null) {
-              json['number_value'] = input.numberValue;
-            }
-            if (input.dateValue != null) {
-              json['date_value'] = _dateOnly(input.dateValue!);
-            }
-            if (input.booleanValue != null) {
-              json['boolean_value'] = input.booleanValue;
-            }
-            if (input.optionId != null) {
-              json['option_id'] = input.optionId;
-            }
-            return json;
-          }).toList(growable: false),
+          'p_values': values
+              .map((input) {
+                final json = <String, dynamic>{'field_id': input.fieldId};
+                if (input.textValue != null) {
+                  json['text_value'] = input.textValue;
+                }
+                if (input.numberValue != null) {
+                  json['number_value'] = input.numberValue;
+                }
+                if (input.dateValue != null) {
+                  json['date_value'] = _dateOnly(input.dateValue!);
+                }
+                if (input.booleanValue != null) {
+                  json['boolean_value'] = input.booleanValue;
+                }
+                if (input.optionId != null) {
+                  json['option_id'] = input.optionId;
+                }
+                return json;
+              })
+              .toList(growable: false),
         },
       );
       if (result == null || (result is Map && result.isEmpty)) {
@@ -285,4 +287,9 @@ Map<String, dynamic> _asMap(Object? result) {
   return const <String, dynamic>{};
 }
 
+final _uuidRegExp = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  caseSensitive: false,
+);
 
+bool _isUuid(String? value) => value != null && _uuidRegExp.hasMatch(value);

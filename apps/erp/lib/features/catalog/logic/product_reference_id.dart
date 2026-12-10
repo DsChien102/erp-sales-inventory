@@ -49,4 +49,3 @@ String _base32Encode(List<int> bytes) {
 
   return output.toString();
 }
-

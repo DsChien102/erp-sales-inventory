@@ -139,27 +139,44 @@ class CatalogUiMapper {
     ProductControlCenterDto cc, {
     ProductListItemModel? base,
   }) {
-    final seed = base ??
+    final seed =
+        base ??
         minimalFromDuplicate(
           productId: cc.profile.productId,
           productName: cc.profile.name,
           sku: cc.profile.sku,
           barcode: cc.profile.barcode,
         );
-    return seed.copyWith(
-      name: cc.profile.name,
-      tradeName: cc.profile.tradeName,
-      sku: cc.profile.sku,
-      barcode: cc.profile.barcode,
-      images: cc.profile.images,
-      imageUrl: cc.profile.primaryImageUrl,
-      businessStatus: cc.profile.businessStatus,
-      baseUnit: cc.units.baseUnitName,
-      notes: cc.profile.note,
-      stockQty: cc.stock.quantity,
-      trackingMode: cc.profile.trackingMode,
-      expiryRequired: cc.profile.expiryRequired,
-      hasInventoryMovements: cc.profile.hasInventoryMovements,
+    // Trường hồ sơ lấy thẳng từ PCC (kể cả null = đã xoá trắng): `copyWith` dùng `??` nên sẽ giữ
+    // giá trị cũ của dòng danh sách → lưu ghi chú / hồ sơ làm sống lại tên thương mại, ghi chú… đã xoá.
+    // `base` chỉ cấp trường riêng của danh sách (giá, nhãn tồn, trạng thái sẵn sàng…).
+    final profile = cc.profile;
+    return ProductListItemModel(
+      id: seed.id,
+      name: profile.name,
+      tradeName: profile.tradeName,
+      sku: profile.sku,
+      barcode: profile.barcode,
+      imageUrl: profile.primaryImageUrl,
+      businessStatus: profile.businessStatus,
+      readinessStatus: seed.readinessStatus,
+      listPriceLabel: seed.listPriceLabel,
+      stockLabel: seed.stockLabel,
+      stockQty: cc.stock.quantity ?? seed.stockQty,
+      baseUnit: cc.units.baseUnitName ?? seed.baseUnit,
+      listBeforeVat: seed.listBeforeVat,
+      floorBeforeVat: seed.floorBeforeVat,
+      listAfterVat: seed.listAfterVat,
+      floorAfterVat: seed.floorAfterVat,
+      baseCost: seed.baseCost,
+      industryInfo: seed.industryInfo,
+      notes: profile.note,
+      images: profile.images,
+      trackingMode: profile.trackingMode,
+      expiryRequired: profile.expiryRequired,
+      hasInventoryMovements: profile.hasInventoryMovements,
+      description: profile.description,
+      version: profile.version,
     );
   }
 }

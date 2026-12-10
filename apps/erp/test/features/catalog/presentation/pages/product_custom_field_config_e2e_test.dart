@@ -1,7 +1,8 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
+import 'package:erp/features/catalog/presentation/pages/settings/product_settings_cubits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:c45_design_system/design_system.dart';
 
 import '../../catalog_e2e_harness.dart';
 
@@ -11,6 +12,7 @@ void main() {
   });
 
   tearDown(() async {
+    productSettingsCubits.reset();
     await getIt.reset();
   });
 
@@ -34,23 +36,25 @@ void main() {
     await tester.pumpWidget(buildCustomFieldSettingsRouter());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.tap(find.byKey(const Key('btn_add_group')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(VTextField).first, 'Thông tin tuân thủ');
-    await tester.tap(find.text('Lưu'));
+    await tester.pump();
+    await tester.tap(find.text('Lưu thay đổi'));
     await tester.pumpAndSettle();
 
     expect(find.text('Thông tin tuân thủ'), findsOneWidget);
     await tester.tap(find.text('Thông tin tuân thủ'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.more_vert).first);
+    await tester.tap(find.byKey(const Key('btn_edit_group')));
     await tester.pumpAndSettle();
     expect(find.text('Sửa nhóm thông tin'), findsOneWidget);
     await tester.enterText(find.byType(VTextField).first, 'Thông tin tuân thủ mới');
-    await tester.tap(find.text('Lưu'));
+    await tester.pump();
+    await tester.tap(find.text('Lưu thay đổi'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Thông tin tuân thủ mới'), findsOneWidget);
+    expect(find.text('Thông tin tuân thủ mới'), findsWidgets);
   });
 
   testWidgets('e2e_e03_u01_fr03_01: reorder groups updates visual order', (tester) async {
@@ -65,11 +69,12 @@ void main() {
     final beforeBottom = tester.getTopLeft(find.text('Quy cách & bảo quản'));
     expect(beforeTop.dy, lessThan(beforeBottom.dy));
 
-    final groupDragHandle = find.byIcon(Icons.drag_indicator).at(1);
-    final groupDragGesture = await tester.startGesture(tester.getCenter(groupDragHandle));
-    await tester.pump(const Duration(milliseconds: 600));
-    await groupDragGesture.moveBy(const Offset(0, -220));
-    await groupDragGesture.up();
+    final groupDragHandle = find.byType(ReorderableDragStartListener).first;
+    await tester.timedDrag(
+      groupDragHandle,
+      const Offset(0, 70),
+      const Duration(milliseconds: 300),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Thông tin thuốc'), findsOneWidget);
@@ -89,20 +94,27 @@ void main() {
     await tester.tap(find.text('Thông tin thuốc'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Thêm trường'));
+    await tester.tap(find.byKey(const Key('btn_add_field')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(VTextField).first, 'Dạng bào chế');
-    await tester.tap(find.text('Text'));
+    await tester.tap(find.byKey(const Key('field_type_singleSelect')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Single select').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lưu'));
+    await tester.tap(find.text('Lưu thay đổi'));
     await tester.pumpAndSettle();
     expect(find.text('Cần có ít nhất 1 tùy chọn'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
 
-    await tester.tap(find.widgetWithText(TextButton, 'Thêm'));
+    await tester.tap(find.byKey(const Key('btn_add_option')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lưu'));
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('option_row_0')),
+        matching: find.byType(TextField),
+      ),
+      'Viên nén',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Lưu thay đổi'));
     await tester.pumpAndSettle();
 
     expect(find.text('Dạng bào chế'), findsOneWidget);
@@ -120,14 +132,14 @@ void main() {
     await tester.tap(find.text('Thành phần'));
     await tester.pumpAndSettle();
 
-    final switches = find.byType(Switch);
-    expect(switches, findsAtLeastNWidgets(1));
-    await tester.tap(switches.at(0));
+    await tester.tap(find.byKey(const Key('prop_required')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lưu'));
+    await tester.tap(find.text('Xác nhận'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lưu thay đổi'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Bắt buộc'), findsOneWidget);
+    expect(find.textContaining('Thành phần *'), findsOneWidget);
   });
 
   testWidgets('e2e_e03_u01_fr06_01: reorder fields within group', (tester) async {
@@ -144,11 +156,12 @@ void main() {
     final beforeSecond = tester.getTopLeft(find.text('Chỉ định'));
     expect(beforeFirst.dy, lessThan(beforeSecond.dy));
 
-    final fieldDragHandle = find.byIcon(Icons.drag_indicator).at(1);
-    final fieldDragGesture = await tester.startGesture(tester.getCenter(fieldDragHandle));
-    await tester.pump(const Duration(milliseconds: 600));
-    await fieldDragGesture.moveBy(const Offset(0, -220));
-    await fieldDragGesture.up();
+    final fieldDragHandle = find.byType(ReorderableDragStartListener).first;
+    await tester.timedDrag(
+      fieldDragHandle,
+      const Offset(0, 70),
+      const Duration(milliseconds: 300),
+    );
     await tester.pumpAndSettle();
 
     final afterFirst = tester.getTopLeft(find.text('Thành phần'));

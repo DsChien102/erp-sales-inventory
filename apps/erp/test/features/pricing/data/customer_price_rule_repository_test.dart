@@ -1,6 +1,8 @@
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/core/supabase/supabase_rpc.dart';
 import 'package:erp/features/pricing/data/customer_price_rule_repository.dart';
+import 'package:erp/features/pricing/data/mappers/customer_price_rule_json.dart';
+import 'package:erp/features/pricing/data/models.dart';
 import 'package:erp/features/pricing/data/pricing_errors.dart';
 import 'package:erp/features/pricing/logic/price_rule_list_filters.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -287,11 +289,34 @@ void main() {
     });
 
     test('h4_search_parses_total_count', () async {
-      rpc.nextCallResult = sampleSearchResultJson()..['total_count'] = 45;
+      rpc.nextCallResult = sampleSearchResultJson()
+        ..['total_count'] = 45
+        ..['quick_counts'] = {'all': 45, 'applying': 30, 'below_floor': 2}
+        ..['overall_count'] = 60;
 
       final result = await repo.search(businessDate: parityBusinessDate);
 
       expect(result.totalCount, 45);
+      expect(
+        result.quickCounts,
+        const PriceRuleQuickCounts(all: 45, applying: 30, belowFloor: 2),
+      );
+      expect(result.overallCount, 60);
+    });
+
+    test('missing counts parse as null', () async {
+      rpc.nextCallResult = sampleSearchResultJson();
+
+      final result = await repo.search(businessDate: parityBusinessDate);
+
+      expect(result.quickCounts, isNull);
+      expect(result.overallCount, isNull);
+
+      final badJson = sampleSearchResultJson()..['quick_counts'] = 'invalid';
+      expect(
+        () => CustomerPriceRuleJson.searchResult(badJson),
+        throwsA(isA<FormatException>()),
+      );
     });
 
     test('h6_detail_parses_names', () async {

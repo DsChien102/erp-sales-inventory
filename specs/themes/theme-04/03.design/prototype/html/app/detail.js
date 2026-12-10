@@ -58,10 +58,13 @@ export function detailState(state) {
   switch (state) {
     case 'below-floor': return { ...d, price: 92000, below: true };
     case 'needs-review': return { ...d, customer: 'Công ty CP Dược Thú y Sài Gòn', phone: null, product: 'Vắc-xin 5 bệnh cho chó', unit: 'Lọ', price: 82000, list: null, floor: null, status: 'needsReview', issues: ['product_unit_reference_inactive'], from: '10/10/2026' };
-    case 'disabled': case 'toast-disabled': return { ...d, status: 'disabled', persisted: 'disabled', actions: ['reenable', 'history'], disabledBy: 'Trần Minh Đức', disabledAt: '02/09/2026 16:40', disabledReason: 'Khách tạm ngưng nhập hàng' };
-    case 'disabled-no-reason': return { ...d, status: 'disabled', persisted: 'disabled', actions: ['reenable', 'history'], disabledBy: null, disabledAt: '02/09/2026 16:40', disabledReason: null };
+    // available_actions theo RPC get_customer_price_rule_detail (20260805001): edit khi status active / needs_review / disabled;
+    // disable khi active / needs_review (kể cả hết hiệu lực — status vẫn active); reenable khi disabled. Rà luồng 2026-12-06.
+    case 'disabled': case 'toast-disabled': return { ...d, status: 'disabled', persisted: 'disabled', actions: ['edit', 'reenable', 'history'], disabledBy: 'Trần Minh Đức', disabledAt: '02/09/2026 16:40', disabledReason: 'Khách tạm ngưng nhập hàng' };
+    case 'disabled-no-reason': return { ...d, status: 'disabled', persisted: 'disabled', actions: ['edit', 'reenable', 'history'], disabledBy: null, disabledAt: '02/09/2026 16:40', disabledReason: null };
+    case 'disabled-expired': return { ...d, status: 'disabled', persisted: 'disabled', from: '01/03/2026', to: '30/09/2026', actions: ['edit', 'reenable', 'history'], disabledBy: 'Trần Minh Đức', disabledAt: '02/09/2026 16:40', disabledReason: 'Khách tạm ngưng nhập hàng' };
     case 'not-yet': return { ...d, status: 'notYetEffective', from: '01/12/2026', to: '31/03/2027' };
-    case 'expired': return { ...d, status: 'expired', from: '01/03/2026', to: '30/09/2026', actions: ['history'] };
+    case 'expired': return { ...d, status: 'expired', from: '01/03/2026', to: '30/09/2026', actions: ['edit', 'disable', 'history'] };
     case 'floor-hidden': return { ...d, floorHidden: true };
     case 'no-actions': return { ...d, actions: [] };
     case 'no-history': return { ...d, recent: [] };
@@ -78,7 +81,7 @@ export function detailState(state) {
 // Không còn nút "Thao tác" + sheet Thao tác. Đã tắt: chân "Bật lại giá riêng" (nút chính) + nhóm "Thông tin tắt". Web (detail-web.js) không đổi.
 // Lệch Flutter cũ: mã lỗi thô (product_unit_reference_inactive) đổi ra câu; thiếu giá sàn → "—" (không ghi "Ẩn theo quyền"); chênh lệch có dấu đủ.
 
-const ISSUE_TEXT = { product_unit_reference_inactive: 'Đơn vị bán của sản phẩm đã ngừng sử dụng' };
+export const ISSUE_TEXT = { product_unit_reference_inactive: 'Đơn vị bán của sản phẩm đã ngừng sử dụng' };
 const TODAY = '04/12/2026';
 const toDay = (dmy) => { const [d, m, y] = dmy.split('/').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
 
@@ -125,9 +128,10 @@ export function detailContent(r, { advOpen = false } = {}) {
   const timeline = `<p class="t4md-cap">Hiệu lực</p><div class="t4md-group t4md-pad"><div class="t4md-tl${off ? ' is-off' : ''}">
     <div class="t4md-tlbar${r.to ? '' : ' is-open'}"><i class="t4md-tlfill" style="width:${pos}%"></i><span class="t4md-tlnow" style="left:${pos}%"><em>Hôm nay</em></span></div>
     <div class="t4md-tllab"><span><small>Từ</small>${esc(r.from)}</span><span class="is-r"><small>Đến</small>${esc(r.to ?? 'Không giới hạn')}</span></div></div></div>`;
+  // Không có quyền xem lịch sử (không có 'history' trong available_actions) → bỏ cả nhóm, không gọi lịch sử (T4-F5 Q9).
   const recent = r.recent ?? ACTIVITIES.slice(0, 3);
-  const hist = `<p class="t4md-cap">Lịch sử gần đây</p><div class="t4md-group">${recent.length ? `<ul class="t4md-hist">${recent.map(recentRow).join('')}</ul>` : '<p class="t4md-none">Chưa có hoạt động nào.</p>'}
-    ${r.actions.includes('history') || r.actions.length === 0 ? `<button type="button" class="t4md-link">Xem tất cả lịch sử${icon('chevronRight')}</button>` : ''}</div>`;
+  const hist = r.actions.includes('history') ? `<p class="t4md-cap">Lịch sử gần đây</p><div class="t4md-group">${recent.length ? `<ul class="t4md-hist">${recent.map(recentRow).join('')}</ul>` : '<p class="t4md-none">Chưa có hoạt động nào.</p>'}
+    <button type="button" class="t4md-link">Xem tất cả lịch sử${icon('chevronRight')}</button></div>` : '';
   const adv = r.actions.includes('disable')
     ? `<details class="t4md-adv"${advOpen ? ' open' : ''}><summary>Nâng cao${icon('chevronDown')}</summary><button type="button" class="t4md-danger">${icon('powerOff')}<span><b>Tắt giá riêng</b><small>Không áp dụng cho đơn hàng mới. Lịch sử vẫn được giữ.</small></span></button></details>` : '';
   return `<div class="t4md-scroll">${hero}${offInfo}${timeline}${hist}${adv}</div>`;
@@ -189,6 +193,12 @@ export function disableSheet(r, { submitting = false, reason = '' } = {}) {
   </div>`;
 }
 
+/**
+ * Lý do chặn bật lại (messageForPrecheckBlocked, TH-04 US-03.3 FR-04). Ca mẫu dùng "hết hiệu lực" — lý do hay gặp nhất và có lối ra:
+ * sửa "Đến ngày" rồi bật lại (AC-01). Precheck không bao giờ chặn vì trùng giá riêng khác (trùng thì ghi đè, BR-18). Rà luồng 2026-12-06.
+ */
+export const BLOCKED_EXPIRED = 'Giá riêng đã hết hiệu lực, không thể bật lại.';
+
 /** Khung tải kiểm tra trước khi bật lại: đệm 16, VSkeleton ∞ × 56 + khe 16 + ∞ × 120. */
 export const reenableLoading = () => `<div class="t4-pickskel t4-pickskel--16">${skeleton(56, { radius: 4 })}${skeleton(120, { radius: 4 })}</div>`;
 /** Lỗi kiểm tra: VEmptyState (đệm 16) "Không thể kiểm tra" + câu + "Thử lại". */
@@ -197,7 +207,7 @@ export const reenableError = () => `<div class="t4-sheetpad">${legacyEmpty({ ic:
 /**
  * PriceRuleReenableSheet (kiểm tra xong): icon tròn 56 (checkCircle xanh / alert đỏ khi bị chặn) + "Bật lại giá riêng?" / "Không thể bật lại";
  * thẻ tóm tắt + "Hiệu lực từ" / "Đến ngày" (caption muted | monoNumeric). Dưới sàn → banner vàng + ô xác nhận (nút Bật lại mờ tới khi tích);
- * bình thường → banner "Lưu ý" ghi đè (xoá). Bị chặn → chỉ còn "Giữ đã tắt" (nút viền đầy ngang, không có nút chính). Đệm đáy 20.
+ * bình thường → banner "Lưu ý" ghi đè (xoá). Bị chặn (hết hiệu lực) → "Giữ đã tắt" | "Sửa giá riêng" (lối sửa Đến ngày, rà luồng 2026-12-06). Đệm đáy 20.
  */
 export function reenableSheet(r, { mode = 'ok', ack = false } = {}) {
   const blocked = mode === 'blocked';
@@ -210,12 +220,12 @@ export function reenableSheet(r, { mode = 'ok', ack = false } = {}) {
   }
   const canConfirm = mode === 'ok' || (mode === 'below' && ack);
   const buttons = blocked
-    ? `<div class="t4-row2">${button('Giữ đã tắt', { variant: 'secondary', full: true })}</div>`
+    ? `<div class="t4-row2">${button('Giữ đã tắt', { variant: 'secondary', full: true })}${button('Sửa giá riêng', { full: true })}</div>`
     : `<div class="t4-row2">${button('Giữ đã tắt', { variant: 'secondary', full: true })}${button('Bật lại giá riêng', { full: true, disabled: !canConfirm })}</div>`;
   return `<div class="t4-sheetpad t4-sheetpad--top8 t4-sheetpad--bottom20">
     <div class="t4-center-box">${iconBox({ ic: blocked ? 'alert' : 'checkCircle', size: 56, iconSize: 28, circle: true, cls: blocked ? 't4-ibox--danger' : 't4-ibox--success' })}</div>
     <i class="t4-gap" style="height:16px"></i><p class="t4-h3 t4-center">${blocked ? 'Không thể bật lại' : 'Bật lại giá riêng?'}</p><i class="t4-gap" style="height:4px"></i>
-    <p class="t4-small2 t4-center">${blocked ? 'Đã có giá riêng khác đang áp dụng cho cùng khách hàng và sản phẩm.' : 'Giá riêng sẽ được áp dụng lại nếu còn trong thời gian hiệu lực.'}</p>
+    <p class="t4-small2 t4-center">${blocked ? BLOCKED_EXPIRED : 'Giá riêng sẽ được áp dụng lại nếu còn trong thời gian hiệu lực.'}</p>
     <i class="t4-gap" style="height:16px"></i>
     ${ruleSummary(r, meta)}${extra}
     <i class="t4-gap" style="height:16px"></i>${buttons}

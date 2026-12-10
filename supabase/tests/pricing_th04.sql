@@ -277,6 +277,16 @@ begin
     raise exception 'FAIL: Ca 3 expected review_status warning with below_floor_price';
   end if;
 
+  -- Ca 3b: quick_counts.below_floor >= 1 khi có giá riêng dưới sàn (T4-F1 Q5)
+  v_res := pricing.search_customer_price_rules(
+    p_tenant_id => v_ta,
+    p_business_date => current_date
+  );
+  if coalesce((v_res -> 'quick_counts' ->> 'below_floor')::int, 0) < 1 then
+    raise exception 'FAIL: Ca 3b expected quick_counts.below_floor >= 1, got %',
+      v_res -> 'quick_counts';
+  end if;
+
   -- =========================================================================
   -- Ca 4: H5 Lý do sửa giá riêng
   -- =========================================================================
@@ -518,6 +528,55 @@ begin
     or (v_items -> 2 -> 'customer' ->> 'display_name') is distinct from 'Cường'
     or (v_items -> 3 -> 'customer' ->> 'display_name') is distinct from 'Đại lý An Bình' then
     raise exception 'FAIL: Ca 6 customer_name_asc order wrong: %', v_items;
+  end if;
+
+  -- Ca 6b: quick_counts / overall_count (T4-F1 Q5)
+  select count(*)::int into v_count
+  from pricing.customer_price_rules
+  where tenant_id = v_ta
+    and status <> 'deleted'
+    and deleted_at is null;
+
+  v_res := pricing.search_customer_price_rules(
+    p_tenant_id => v_ta,
+    p_business_date => current_date,
+    p_product_id => v_p2,
+    p_quick_filter => 'below_floor'
+  );
+  if (v_res ->> 'total_count')::int <> 0
+    or (v_res -> 'quick_counts' ->> 'all')::int <> 4
+    or (v_res -> 'quick_counts' ->> 'applying')::int <> 4
+    or (v_res -> 'quick_counts' ->> 'below_floor')::int <> 0
+    or (v_res ->> 'overall_count')::int <> v_count then
+    raise exception 'FAIL: Ca 6b below_floor quick_counts/overall_count unexpected: % (expected overall=%)',
+      v_res, v_count;
+  end if;
+
+  v_res := pricing.search_customer_price_rules(
+    p_tenant_id => v_ta,
+    p_business_date => current_date,
+    p_product_id => v_p2,
+    p_q => 'cường'
+  );
+  if (v_res ->> 'total_count')::int <> 1
+    or (v_res -> 'quick_counts' ->> 'all')::int <> 1
+    or (v_res ->> 'overall_count')::int <> v_count then
+    raise exception 'FAIL: Ca 6b query quick_counts/overall_count unexpected: % (expected overall=%)',
+      v_res, v_count;
+  end if;
+
+  v_res := pricing.search_customer_price_rules(
+    p_tenant_id => v_ta,
+    p_business_date => current_date,
+    p_product_id => v_p2,
+    p_statuses => array['disabled']
+  );
+  if (v_res -> 'quick_counts' ->> 'all')::int <> 0
+    or (v_res -> 'quick_counts' ->> 'applying')::int <> 0
+    or (v_res -> 'quick_counts' ->> 'below_floor')::int <> 0
+    or (v_res ->> 'overall_count')::int <> v_count then
+    raise exception 'FAIL: Ca 6b disabled status quick_counts/overall_count unexpected: % (expected overall=%)',
+      v_res, v_count;
   end if;
 
   -- Cursor price_desc gửi kèm price_asc -> VALIDATION_ERROR

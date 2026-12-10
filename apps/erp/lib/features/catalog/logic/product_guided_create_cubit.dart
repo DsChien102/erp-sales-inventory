@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
 import 'package:erp/core/errors/app_exception.dart';
 
 import '../data/custom_field_repository.dart';
@@ -23,12 +27,14 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
     required MeasurementUnitRepository measurementUnitRepository,
     required ProductPriceRepository productPriceRepository,
     required CustomFieldRepository customFieldRepository,
-  })  : _productRepository = productRepository,
-        _measurementUnitRepository = measurementUnitRepository,
-        _productPriceRepository = productPriceRepository,
-        _customFieldRepository = customFieldRepository,
-        super(const ProductGuidedCreateState()) {
+  }) : _productRepository = productRepository,
+       _measurementUnitRepository = measurementUnitRepository,
+       _productPriceRepository = productPriceRepository,
+       _customFieldRepository = customFieldRepository,
+       super(const ProductGuidedCreateState()) {
     loadCustomFieldGroups();
+    loadTenantMeasurementUnits();
+    loadStorePriceRule();
   }
 
   final ProductRepository _productRepository;
@@ -36,11 +42,13 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
   final ProductPriceRepository _productPriceRepository;
   final CustomFieldRepository _customFieldRepository;
   final ImagePicker _picker = ImagePicker();
+  final String _idempotencyKey = const Uuid().v4();
 
   Future<void> loadCustomFieldGroups() async {
     emit(state.copyWith(isCustomFieldsLoading: true));
     try {
       final config = await _customFieldRepository.listConfig();
+      if (isClosed) return;
       final activeGroups = config.groups
           .where((g) => g.status == CustomFieldConfigStatus.active)
           .map((g) {
@@ -67,6 +75,7 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(state.copyWith(isCustomFieldsLoading: false));
     }
   }
@@ -94,6 +103,7 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
     emit(state.copyWith(isTenantUnitsLoading: true));
     try {
       final units = await _measurementUnitRepository.listTenantUnits(limit: 50);
+      if (isClosed) return;
       emit(
         state.copyWith(
           tenantUnits: units,
@@ -101,6 +111,7 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(state.copyWith(isTenantUnitsLoading: false));
     }
   }
@@ -174,6 +185,9 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
         sku: sku.isNotEmpty ? sku : null,
         barcode: barcode.isNotEmpty ? barcode : null,
       );
+      if (isClosed) return;
+      // Người dùng đã sửa mã trong lúc chờ → kết quả này đã cũ.
+      if (state.sku.trim() != sku || state.barcode.trim() != barcode) return;
 
       String? skuError;
       String? barcodeError;
@@ -216,32 +230,29 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
 
     try {
       final remaining = ProductGuidedCreateState.maxImages - state.imageDrafts.length;
-      List<String> paths = [];
+      final picked = <XFile>[];
 
       if (source == ProductImageSource.camera) {
-        final picked = await _picker.pickImage(source: ImageSource.camera, imageQuality: 85);
-        if (picked != null) {
-          paths.add(picked.path);
-        }
+        final one = await _picker.pickImage(source: ImageSource.camera, imageQuality: 85);
+        if (one != null) picked.add(one);
       } else if (source == ProductImageSource.gallery) {
-        final picked = await _picker.pickMultiImage(imageQuality: 85);
-        paths.addAll(picked.map((e) => e.path));
+        picked.addAll(await _picker.pickMultiImage(imageQuality: 85));
       } else if (source == ProductImageSource.file) {
+        // Web: `paths` ném UnsupportedError → lấy `xFiles` (kèm bytes).
         final result = await FilePicker.pickFiles(
           type: FileType.custom,
-          allowedExtensions: ['jpg', 'jpeg', 'png', 'heic', 'webp'],
+          allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
           allowMultiple: true,
+          withData: kIsWeb,
         );
-        if (result != null) {
-          paths.addAll(result.paths.whereType<String>());
-        }
+        if (result != null) picked.addAll(result.xFiles);
       }
 
-      if (paths.isEmpty) {
+      if (picked.isEmpty) {
         return;
       }
 
-      final toAdd = paths.take(remaining).map((p) => XFile(p)).toList();
+      final toAdd = picked.take(remaining).toList();
       await _uploadPickedFiles(toAdd);
     } catch (_) {
       emit(
@@ -253,18 +264,79 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
     }
   }
 
-  Future<void> _uploadPickedFiles(List<XFile> files) async {
+  Future<void> addDroppedImages(List<XFile> files) async {
+    if (files.isEmpty) return;
+    final room = ProductGuidedCreateState.maxImages - state.imageDrafts.length;
+    if (room <= 0) {
+      emit(
+        state.copyWith(
+          errorMessage: 'Chỉ được tải lên tối đa 8 ảnh.',
+          status: ProductGuidedCreateStatus.error,
+        ),
+      );
+      return;
+    }
+
+    final accepted = <XFile>[];
+    final contentTypes = <String>[];
+    for (final file in files) {
+      final type = ProductImageUploadClient.contentTypeOf(file);
+      if (type == null) continue;
+      accepted.add(file);
+      contentTypes.add(type);
+    }
+
+    final wrongType = accepted.length < files.length;
+    final overflow = accepted.length > room;
+    final toUpload = accepted.take(room).toList();
+    final types = contentTypes.take(room).toList();
+
+    if (toUpload.isNotEmpty) {
+      await _uploadPickedFiles(toUpload, types);
+    }
+    if (wrongType) {
+      emit(
+        state.copyWith(
+          errorMessage: 'Chỉ nhận ảnh JPG, PNG hoặc WebP.',
+          status: ProductGuidedCreateStatus.error,
+        ),
+      );
+    } else if (overflow) {
+      emit(
+        state.copyWith(
+          errorMessage: 'Chỉ được tải lên tối đa 8 ảnh.',
+          status: ProductGuidedCreateStatus.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _uploadPickedFiles(List<XFile> files, [List<String>? contentTypes]) async {
     if (files.isEmpty) {
       return;
     }
 
     var drafts = [...state.imageDrafts];
 
-    for (final file in files) {
+    for (var i = 0; i < files.length; i++) {
+      final file = files[i];
+      Uint8List? readBytes;
+      try {
+        readBytes = await file.readAsBytes();
+      } catch (_) {
+        readBytes = null;
+      }
+      final previewBytes = kIsWeb ? readBytes : null;
+
       drafts = [
         ...drafts,
-        ProductImageDraft(localPath: file.path, status: ProductImageUploadStatus.uploading),
+        ProductImageDraft(
+          localPath: file.path,
+          status: ProductImageUploadStatus.uploading,
+          previewBytes: previewBytes,
+        ),
       ];
+      if (isClosed) return;
       emit(
         state.copyWith(
           imageDrafts: drafts,
@@ -276,10 +348,12 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
 
       final index = drafts.length - 1;
       final fileName = file.name.isNotEmpty ? file.name : file.path.split('/').last;
-      final contentType = ProductImageUploadClient.contentTypeForFileName(fileName);
+      final contentType = (contentTypes != null && i < contentTypes.length)
+          ? contentTypes[i]
+          : ProductImageUploadClient.contentTypeForFileName(fileName);
 
       try {
-        final bytes = await file.readAsBytes();
+        final bytes = readBytes ?? await file.readAsBytes();
         final slot = await _productRepository.requestImageUpload(
           fileName: fileName,
           contentType: contentType,
@@ -298,6 +372,7 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
           storageKey: slot.storageKey,
           slotId: slot.slotId,
           status: ProductImageUploadStatus.uploaded,
+          previewBytes: previewBytes,
         );
       } catch (e) {
         drafts = [...drafts];
@@ -305,9 +380,11 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
           localPath: file.path,
           status: ProductImageUploadStatus.failed,
           errorMessage: catalogErrorMessage(e, fallback: 'Upload ảnh thất bại.'),
+          previewBytes: previewBytes,
         );
       }
 
+      if (isClosed) return;
       emit(
         state.copyWith(
           imageDrafts: drafts,
@@ -375,6 +452,7 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
 
     try {
       final rule = await _productPriceRepository.getStorePriceRule();
+      if (isClosed) return;
 
       if (rule == null) {
         emit(
@@ -407,6 +485,7 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
         ),
       );
     } catch (e) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           isStorePriceRuleLoading: false,
@@ -434,64 +513,32 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
 
   void setStep(int idx) {
     final clamped = idx.clamp(0, state.stepCount - 1);
-    if (state.activeStepIndex == idx) {
-      emit(state.copyWith(activeStepIndex: -1));
-    } else {
-      emit(state.copyWith(activeStepIndex: clamped));
-      _onStepEntered(clamped);
-    }
+    emit(state.copyWith(activeStepIndex: clamped));
   }
 
   void nextStep() {
     if (state.activeStepIndex < state.stepCount - 1) {
-      final nextIndex = state.activeStepIndex + 1;
-      emit(state.copyWith(activeStepIndex: nextIndex));
-      _onStepEntered(nextIndex);
-    } else if (state.activeStepIndex >= 0) {
-      emit(state.copyWith(activeStepIndex: -1));
+      emit(state.copyWith(activeStepIndex: state.activeStepIndex + 1));
     }
   }
 
   void prevStep() {
     if (state.activeStepIndex > 0) {
-      final previousIndex = state.activeStepIndex - 1;
-      emit(state.copyWith(activeStepIndex: previousIndex));
-      _onStepEntered(previousIndex);
+      emit(state.copyWith(activeStepIndex: state.activeStepIndex - 1));
     }
-  }
-
-  void _onStepEntered(int stepIndex) {
-    if (stepIndex == 2) {
-      loadTenantMeasurementUnits();
-    } else if (stepIndex == 5) {
-      loadStorePriceRule();
-    }
-  }
-
-  void deferPriceBandStep() {
-    emit(
-      state.copyWith(
-        pricingMethod: 'storeRule',
-        customAutoMarkup: '',
-        customAutoFloorMarkup: '',
-        manualListPrice: '',
-        manualFloorPrice: '',
-        priceBandConfigured: false,
-        clearManualPriceError: true,
-        clearError: true,
-      ),
-    );
-    nextStep();
   }
 
   void confirmPriceBandStep() {
+    if (!state.canAdvanceFromPriceStep(unitCommitted: state.baseUnit.trim().isNotEmpty)) {
+      return;
+    }
     final resolution = GuidedPriceBandSubmissionResolver.resolve(state);
     if (resolution case GuidedPriceBandInvalid()) {
       _emitPriceBandValidationError(resolution);
       return;
     }
 
-    emit(state.copyWith(priceBandConfigured: true, clearError: true));
+    emit(state.copyWith(clearError: true));
     nextStep();
   }
 
@@ -599,10 +646,8 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
         barcode: state.barcode.trim().isNotEmpty ? state.barcode.trim() : null,
         note: state.note.trim().isNotEmpty ? state.note.trim() : null,
         images: _toImageInputs(),
-        baseUnit: state.baseUnit.trim().isEmpty
-            ? null
-            : _resolveBaseUnitSelection(state.baseUnit),
-        basePrice: double.tryParse(state.baseCost.trim().replaceAll(',', '')),
+        baseUnit: state.baseUnit.trim().isEmpty ? null : _resolveBaseUnitSelection(state.baseUnit),
+        basePrice: state.parsedBaseCost,
         listBeforeVat: priceBandSubmission.listBeforeVat,
         floorBeforeVat: priceBandSubmission.floorBeforeVat,
         useStorePriceRule: priceBandSubmission.useStorePriceRule,
@@ -612,6 +657,7 @@ class ProductGuidedCreateCubit extends Cubit<ProductGuidedCreateState> {
         customFieldValues: activeValues,
         trackingMode: state.trackingMode,
         expiryRequired: state.expiryRequired,
+        idempotencyKey: _idempotencyKey,
       );
 
       final createResult = await _productRepository.createGuided(input);

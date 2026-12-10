@@ -15,24 +15,49 @@ export const SUPPLIERS = [
   { id: 'le', name: 'Mua lẻ / khác', code: null },
 ];
 export const RECEIPTS = [
-  { id: 'r1', no: 'PN-261201-01', supplier: 'Công ty TNHH Thú y An Việt', lines: 3, lots: 4, total: 9845000, date: '01/12/2026', by: 'Phạm Thu Hà' },
+  { id: 'r1', no: 'PN-261201-01', supplier: 'Công ty TNHH Thú y An Việt', lines: 3, lots: 2, total: 9845000, date: '01/12/2026', by: 'Phạm Thu Hà' },
   { id: 'r2', no: 'PN-261128-02', supplier: 'Đại lý Thuốc thú y Minh Dũng', lines: 2, lots: 2, total: 7460000, date: '28/11/2026', by: 'Phạm Thu Hà' },
-  { id: 'r3', no: 'PN-261124-01', supplier: 'Công ty CP Dược thú y Phương Nam', lines: 1, lots: 1, total: 1488000, date: '24/11/2026', by: 'Lê Quốc Bảo' },
-  { id: 'r4', no: 'PN-261120-03', supplier: 'Công ty TNHH Thú y An Việt', lines: 2, lots: 3, total: 4662000, date: '20/11/2026', by: 'Phạm Thu Hà' },
+  { id: 'r3', no: 'PN-261124-01', supplier: 'Công ty CP Dược thú y Phương Nam', lines: 1, lots: 0, total: 1488000, date: '24/11/2026', by: 'Lê Quốc Bảo' },
+  { id: 'r4', no: 'PN-261120-03', supplier: 'Công ty TNHH Thú y An Việt', lines: 2, lots: 1, total: 4662000, date: '20/11/2026', by: 'Phạm Thu Hà' },
   { id: 'r5', no: 'PN-261115-01', supplier: 'Mua lẻ / khác', lines: 1, lots: 1, total: 1392000, date: '15/11/2026', by: 'Lê Quốc Bảo' },
 ];
 const plain = (n) => Math.round(n).toLocaleString('de-DE');
 const vnd = (n) => `${plain(n)} đ`;
 
-/** Dòng phiếu nháp. lots: [{code, exp, mfg, qty}] (qty gồm hàng tặng); paid = tổng − tặng. hint: ưu đãi NCC. */
+/**
+ * Dòng phiếu nháp. lots: [{code, exp, mfg, qty}] (qty gồm hàng tặng); paid = tổng − tặng. hint: ưu đãi NCC. rebate: chương trình đạt mốc mà dòng được tính vào.
+ * Rà luồng 2026-12-06 (người dùng chốt): An Việt mỗi lúc chỉ một chương trình → phiếu An Việt chỉ có "Chiết khấu đạt mốc · An Việt 2026" (không giảm bậc, không tặng);
+ * các ca giảm bậc / tặng của màn sửa dòng vẽ bằng NCC khác (EDITOR_CASES).
+ */
+const AV_REBATE = { kind: 'rebate', name: 'Chiết khấu đạt mốc · An Việt 2026', lines: ['Số lượng nhập lần này được tính vào tiến độ chương trình; giá mua không đổi.'] };
 export const DRAFT_LINES = [
-  { key: 'l1', name: 'Nobivac DHPPi', code: 'SP-000184', unit: 'hộp', lotTracked: true, expiryRequired: true, price: 180000, free: 0, tier: 5,
-    lots: [{ code: 'DH2602', exp: '28/02/2028', qty: 40 }, { code: 'DH2604', exp: '30/04/2028', qty: 20 }],
-    hint: { kind: 'tier', name: 'Giảm theo bậc · An Việt Q4/2026', lines: ['Đang áp bậc từ 50: giảm 5%', 'Nhập thêm 40 hộp để được giảm 8%'] } },
-  { key: 'l2', name: 'Amox 500', code: 'SP-000066', unit: 'hộp', lotTracked: false, price: 92000, free: 2, tier: null, lots: [{ code: '', exp: '', qty: 24 }],
-    hint: { kind: 'free', name: 'Mua 10 tặng 1 · Amox', lines: ['Tặng 2 hộp (mua 10 tặng 1)'] } },
+  { key: 'l1', name: 'Nobivac DHPPi', code: 'SP-000184', unit: 'hộp', lotTracked: true, expiryRequired: true, price: 180000, free: 0, tier: null, rebate: 'Chiết khấu đạt mốc · An Việt 2026',
+    lots: [{ code: 'DH2602', exp: '28/02/2028', qty: 40 }, { code: 'DH2604', exp: '30/04/2028', qty: 20 }], hint: AV_REBATE },
+  { key: 'l2', name: 'Amox 500', code: 'SP-000066', unit: 'hộp', lotTracked: false, price: 92000, free: 0, tier: null, rebate: 'Chiết khấu đạt mốc · An Việt 2026', lots: [{ code: '', exp: '', qty: 24 }], hint: AV_REBATE },
   { key: 'l3', name: 'Tylosin 20%', code: 'SP-000122', unit: 'lọ', lotTracked: true, expiryRequired: true, price: 70000, free: 0, tier: null, lots: [{ code: 'TY2610', exp: '', qty: 12 }], hint: null },
 ];
+/** Ca ưu đãi của màn sửa dòng (SCR-084) — NCC khác An Việt. sup: id trong SUPPLIERS. */
+export const EDITOR_CASES = {
+  lots: { sup: 'pn', line: { key: 'e1', name: 'Frontline Plus chó 10–20kg', code: 'SP-000203', unit: 'tuýp', lotTracked: true, expiryRequired: true, price: 125000, free: 2, tier: null,
+    lots: [{ code: 'FP2611', exp: '30/11/2028', qty: 12 }, { code: 'FP2612', exp: '31/12/2028', qty: 10 }], hint: { kind: 'free', name: 'Mua 10 tặng 1 Frontline · Phương Nam', lines: ['Tặng 2 tuýp (mua 10 tặng 1)'] } } },
+  untracked: { sup: 'md', line: { key: 'e2', name: 'Amox 500', code: 'SP-000066', unit: 'hộp', lotTracked: false, price: 95000, free: 0, tier: 3, lots: [{ code: '', exp: '', qty: 120 }],
+    hint: { kind: 'tier', name: 'Giảm theo bậc Amox · Minh Dũng', lines: ['Đang áp bậc từ 100: giảm 3%', 'Nhập thêm 180 hộp để được giảm 5%'] } } },
+};
+EDITOR_CASES['free-error'] = EDITOR_CASES.lots;
+EDITOR_CASES['offer-loading'] = { sup: 'av', line: DRAFT_LINES[0] };
+/**
+ * PN-261201-01 (phiếu An Việt ghi sáng 01/12, trước 09:41 — đã có trong tồn, thẻ kho, báo cáo và tiến độ chương trình; mở từ danh sách): 3 dòng, 2 lô;
+ * giá mua 9.588.000 + chi phí 257.000 = giá gốc 9.845.000 (khớp RECEIPTS r1). Rà luồng 2026-12-07 (người dùng chốt): Nobivac một lô DH2507, Royal Canin thay Amox (Amox 41 hộp không đổi).
+ */
+export const DETAIL_LINES = [
+  { key: 'd1', name: 'Nobivac DHPPi', code: 'SP-000184', unit: 'hộp', lotTracked: true, expiryRequired: true, price: 180000, free: 0, tier: null, rebate: 'Chiết khấu đạt mốc · An Việt 2026',
+    lots: [{ code: 'DH2507', exp: '30/11/2027', qty: 35 }] },
+  { key: 'd2', name: 'Royal Canin Mini Adult 2kg', code: 'SP-000031', unit: 'gói', lotTracked: false, price: 342000, free: 0, tier: null, lots: [{ code: '', exp: '', qty: 9 }] },
+  { key: 'd3', name: 'Tylosin 20%', code: 'SP-000122', unit: 'lọ', lotTracked: true, expiryRequired: true, price: 70000, free: 0, tier: null, lots: [{ code: 'TY2511', exp: '11/2027', qty: 3 }] },
+];
+export const DETAIL_COST = { freight: 257000, discount: 0 };
+/** "Giảm 5% · tặng 2 hộp" / "Tính vào Chiết khấu đạt mốc · An Việt 2026" — dùng chung các bản. */
+export const offerText = (l) => { const p = []; if (l.tier) p.push(`Giảm ${l.tier}%`); if (l.free) p.push(`tặng ${l.free} ${l.unit}`); if (l.rebate) p.push(`Tính vào ${l.rebate}`); return p.join(' · '); };
 const totalQty = (l) => l.lots.reduce((s, x) => s + x.qty, 0);
 const paidQty = (l) => totalQty(l) - l.free;
 export const purchaseOf = (l) => { const g = paidQty(l) * l.price; return g - (l.tier ? Math.round(g * l.tier / 100) : 0); };
@@ -48,7 +73,7 @@ export function invalidReason(l) {
   return null;
 }
 /** offerSummary: "Giảm 5% · tặng 2 hộp". */
-const offerSummary = (l) => { const p = []; if (l.tier) p.push(`Giảm ${l.tier}%`); if (l.free) p.push(`tặng ${l.free} ${l.unit}`); return p.length ? p.join(' · ') : null; };
+const offerSummary = (l) => offerText(l) || null;
 /** computeReceiptCost: phân bổ chi phí / chiết khấu theo giá mua dòng. */
 export function costBreakdown(lines, freight, discount) {
   const purchaseTotal = lines.reduce((s, l) => s + purchaseOf(l), 0);
@@ -74,11 +99,11 @@ const mono = (t) => `<span class="t7-mono">${esc(t)}</span>`;
 
 // ---------------------------------------------------------------- SCR-007 danh sách phiếu nhận
 function recordCard(r) {
-  return `<div class="t7-card t7-card--pad t7rc-card"><b class="t7rc-l">${esc(r.no)} · ${esc(r.supplier)}</b><span class="t7rc-s">${r.lines} dòng (${r.lots} lô)</span><b class="t7rc-amt">${vnd(r.total)}</b><small class="t7rc-c">${esc(r.date)} · ${esc(r.by)}</small></div>`;
+  return `<div class="t7-card t7-card--pad t7rc-card"><b class="t7rc-l">${esc(r.no)} · ${esc(r.supplier)}</b><span class="t7rc-s">${r.lines} dòng${r.lots ? ` (${r.lots} lô)` : ' (không theo lô)'}</span><b class="t7rc-amt">${vnd(r.total)}</b><small class="t7rc-c">${esc(r.date)} · ${esc(r.by)}</small></div>`;
 }
 function recordTable(rows) {
   const h = ['Số phiếu', 'Nhà cung cấp', 'Dòng / Lô', 'Tổng giá gốc', 'Ngày nhận', 'Người nhận'];
-  return `<table class="t7rc-table"><thead><tr>${h.map((x, i) => `<th${i === 3 ? ' class="is-num"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(r.no)}</b></td><td>${esc(r.supplier)}</td><td>${r.lines} dòng / ${r.lots} lô</td><td class="is-num"><b class="t7rc-amt">${vnd(r.total)}</b></td><td>${esc(r.date)}</td><td>${esc(r.by)}</td></tr>`).join('')}</tbody></table>`;
+  return `<table class="t7rc-table"><thead><tr>${h.map((x, i) => `<th${i === 3 ? ' class="is-num"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(r.no)}</b></td><td>${esc(r.supplier)}</td><td>${r.lines} dòng / ${r.lots ? `${r.lots} lô` : 'không theo lô'}</td><td class="is-num"><b class="t7rc-amt">${vnd(r.total)}</b></td><td>${esc(r.date)}</td><td>${esc(r.by)}</td></tr>`).join('')}</tbody></table>`;
 }
 /** state: loaded | supplier | search | no-result | empty | loading | error */
 export function receiptListPage(state, v) {
@@ -127,7 +152,7 @@ function mobileReceiptList(state) {
   else if (state === 'empty') content = msg('Chưa có phiếu nhận hàng nào.');
   else if (!rows.length) content = msg('Không tìm thấy phiếu nhận phù hợp.');
   else content = `<p class="t7rcm-cap">${rows.length} phiếu · mới nhất trước</p><ul class="t7rcm-list">${rows.map((r) => `<li role="button"><span class="t7rcm-date"><b class="t7-mono">${r.date.slice(0, 2)}</b><small>Th${+r.date.slice(3, 5)}</small></span>
-      <div class="t7rcm-txt"><b>${esc(shortSupplier(r.supplier))}</b><span class="t7-mono">${esc(r.no)}</span><span>${r.lines} dòng · ${r.lots} lô · ${esc(r.by)}</span></div>
+      <div class="t7rcm-txt"><b>${esc(shortSupplier(r.supplier))}</b><span class="t7-mono">${esc(r.no)}</span><span>${r.lines} dòng · ${r.lots ? `${r.lots} lô` : 'không theo lô'} · ${esc(r.by)}</span></div>
       <b class="t7rcm-amt t7-mono">${vnd(r.total)}</b></li>`).join('')}</ul>`;
   const add = `<button type="button" class="t7rcm-add" aria-label="Nhận hàng">${icon('plus')}</button>`;
   return `<div class="t7-page t7rcm">${appBar('Phiếu nhận hàng', { subtitle: sup ? `Nhà cung cấp: ${sup.name}` : '', leading: backArrow('Quay về Kho'), actions: add })}
@@ -195,7 +220,6 @@ export function lineEditor(l, { expand = 0, hintsLoading = false, freeError = fa
 export const LINE_SETS = {
   first: [{ ...DRAFT_LINES[2], lots: [{ code: '', exp: '', qty: 0 }], price: 0 }],
   several: DRAFT_LINES,
-  'from-product': [{ ...DRAFT_LINES[0], lots: [{ code: '', exp: '', qty: 0 }], price: 0, tier: null, hint: null }], // addInitialProductLine()
   done: DRAFT_LINES.map((l) => (l.key === 'l3' ? { ...l, lots: [{ code: 'TY2610', exp: '31/10/2028', qty: 12 }] } : l)),
   empty: [],
 };
@@ -219,7 +243,7 @@ export function receiptLinesPage(state, v) {
 /** SCR-084 (iPhone: trang riêng; web: cột phải của SCR-009). state: lots | untracked | offer-loading | free-error | incomplete */
 export function receiptEditorPage(state, v) {
   if (v.width >= 1024) return receiptLinesPage(state === 'incomplete' ? 'first' : 'several', v);
-  const l = { lots: DRAFT_LINES[0], untracked: DRAFT_LINES[1], 'offer-loading': DRAFT_LINES[0], 'free-error': DRAFT_LINES[1], incomplete: LINE_SETS.first[0] }[state];
+  const l = state === 'incomplete' ? LINE_SETS.first[0] : EDITOR_CASES[state].line;
   return page(v, { title: 'Chi tiết hàng thực nhận', leading: backChevron(), body: `<div class="t7-scroll">${lineEditor(l, { hintsLoading: state === 'offer-loading', freeError: state === 'free-error' })}</div>` });
 }
 /** Sheet chọn sản phẩm / đơn vị (showVAdaptiveSheet). */
@@ -242,7 +266,7 @@ export function receiptReviewPage(state, v) {
   FREIGHT = 300000; DISCOUNT = state === 'discount-too-large' ? 99000000 : 150000;
   const b = costBreakdown(lines, FREIGHT, DISCOUNT);
   const banners = [
-    state === 'attention' ? banner('info', 'Ưu đãi đã cập nhật', 'Ưu đãi cho Nobivac DHPPi đã thay đổi thành "Giảm theo bậc · An Việt Q4/2026".') : '',
+    state === 'attention' ? banner('info', 'Ưu đãi đã cập nhật', 'Nobivac DHPPi giờ được tính vào "Chiết khấu đạt mốc · An Việt 2026" (không đổi giá mua).') : '',
     state === 'network-error' ? banner('error', 'Chưa ghi nhận được do mất kết nối.', '', { footer: button('Thử lại', { size: 'small' }) }) : '',
   ].filter(Boolean).map((x) => `${x}<i class="t7-gap" style="height:8px"></i>`).join('');
   const cards = lines.map((l) => `<div class="t7-card t7-card--pad t7rc-rline"><span><b>${esc(l.name)}</b><small>${totalQty(l)} ${esc(l.unit)} · ${l.lots.length} lô</small>${offerSummary(l) ? `<small class="t7rc-brand">${esc(offerSummary(l))}</small>` : ''}</span>${icon('chevronRight')}</div>`).join('<i class="t7-gap" style="height:8px"></i>');
@@ -268,7 +292,7 @@ export function reviewLineSheet(w) {
 // ---------------------------------------------------------------- SCR-012 kết quả (K4ResultPage)
 /** state: success | reached */
 export function receiptResultPage(state, v) {
-  const facts = [kvRow('Số phiếu', 'PN-261201-02', { mono: true }), kvRow('Nhà cung cấp', SUPPLIERS[0].name), kvRow('Số chứng từ', 'HĐ 0001523'), kvRow('Người nhận', 'Phạm Thu Hà'), kvRow('Ngày nhập', '01/12/2026'), kvRow('Số dòng hàng', '3 dòng (4 lô)'), kvRow('Tổng giá gốc', vnd(16034000), { strong: true }),
+  const facts = [kvRow('Số phiếu', 'PN-261201-02', { mono: true }), kvRow('Nhà cung cấp', SUPPLIERS[0].name), kvRow('Số chứng từ', 'HĐ 0001523'), kvRow('Người nhận', 'Phạm Thu Hà'), kvRow('Ngày nhập', '01/12/2026'), kvRow('Số dòng hàng', '3 dòng (3 lô)'), kvRow('Tổng giá gốc', vnd(costBreakdown(LINE_SETS.done, 300000, 150000).landedTotal), { strong: true }),
     ...(state === 'reached' ? [kvRow('Chương trình đạt mốc', 'Chiết khấu đạt mốc · An Việt 2026', { strong: true })] : []),
     kvRow('Nobivac DHPPi', '120 → 180 hộp', { mono: true }), kvRow('Amox 500', '41 → 65 hộp', { mono: true }), kvRow('Tylosin 20%', '14 → 26 lọ', { mono: true })];
   const wide = v.width >= 1024;
@@ -284,15 +308,15 @@ export function receiptResultPage(state, v) {
 export function receiptDetailPage(state, v) {
   if (state !== 'loaded') {
     const msg = { loading: '<span class="t7-spin t7-spin--material"></span>', 'not-found': '<p class="t7-body14">Không tìm thấy phiếu nhận hàng.</p>', error: '<p class="t7-body14">Đã có lỗi xảy ra khi tải phiếu nhận.</p>' }[state];
-    return page(v, { title: 'Phiếu nhận hàng', leading: backChevron(), body: `<div class="t7rc-center t7-grow">${msg}</div>` });
+    return page(v, { title: 'Phiếu nhận PN-261201-01', leading: backChevron(), body: `<div class="t7rc-center t7-grow">${msg}</div>` });
   }
-  const lines = LINE_SETS.done; const b = costBreakdown(lines, 300000, 150000);
-  const head = `<div class="t7-card">${kvRow('Số phiếu', 'PN-261201-01', { mono: true })}${kvRow('Nhà cung cấp', SUPPLIERS[0].name)}${kvRow('Số chứng từ NCC', 'HĐ 0001523')}${kvRow('Kho nhập', 'Kho chính')}${kvRow('Ngày nhập', '01/12/2026')}${kvRow('Người nhận', 'Phạm Thu Hà')}</div>`;
-  const strip = `<div class="t7rc-strip">${[['Giá mua', b.purchaseTotal], ['Chi phí (+)', 300000], ['Chiết khấu (-)', 150000], ['Giá gốc (=)', b.landedTotal]].map(([k, val]) => `<div><small>${k}</small><b class="t7-mono">${vnd(val)}</b></div>`).join('')}</div>`;
+  const lines = DETAIL_LINES; const b = costBreakdown(lines, DETAIL_COST.freight, DETAIL_COST.discount);
+  const head = `<div class="t7-card">${kvRow('Số phiếu', 'PN-261201-01', { mono: true })}${kvRow('Nhà cung cấp', SUPPLIERS[0].name)}${kvRow('Số chứng từ NCC', 'HĐ 0001498')}${kvRow('Kho nhập', 'Kho chính')}${kvRow('Ngày nhập', '01/12/2026')}${kvRow('Người nhận', 'Phạm Thu Hà')}</div>`;
+  const strip = `<div class="t7rc-strip">${[['Giá mua', b.purchaseTotal], ['Chi phí (+)', DETAIL_COST.freight], ['Chiết khấu (-)', DETAIL_COST.discount], ['Giá gốc (=)', b.landedTotal]].map(([k, val]) => `<div><small>${k}</small><b class="t7-mono">${vnd(val)}</b></div>`).join('')}</div>`;
   const cards = b.rows.map((r) => `<div class="t7-card t7-card--pad"><b class="t7-h4">${esc(r.l.name)} (${esc(r.l.unit)})</b><i class="t7-gap" style="height:4px"></i>
     ${kvRow('Số lượng mua', `${paidQty(r.l)} ${r.l.unit}`)}${r.l.free ? kvRow('Số lượng tặng', `${r.l.free} ${r.l.unit}`) : ''}${kvRow('Đơn giá mua', vnd(r.l.price))}${r.tier ? kvRow('Giảm bậc', `-${vnd(r.tier)}`) : ''}${kvRow('Thành tiền mua', vnd(r.purchase))}${kvRow('Chi phí phân bổ', `+${vnd(r.freight)}`)}${kvRow('Chiết khấu phân bổ', `-${vnd(r.discount)}`)}${kvRow('Giá gốc đã lưu', vnd(r.landed), { strong: true })}${kvRow('Đơn giá gốc', `${vnd(r.unit)}/${r.l.unit}`)}
     ${r.l.lotTracked ? `<i class="t7-gap" style="height:8px"></i><hr class="t7-divider"><i class="t7-gap" style="height:4px"></i><small class="t7rc-cap">Các lô (${r.l.lots.length}):</small>${r.l.lots.map((x) => `<div class="t7rc-lotrow"><span>${esc(x.code)}</span><span>${x.qty} ${esc(r.l.unit)}</span><span class="t7rc-brand">${vnd(r.landed * x.qty / totalQty(r.l))}</span></div>`).join('')}` : ''}</div>`).join('<i class="t7-gap" style="height:8px"></i>');
   const body = `${head}<i class="t7-gap" style="height:16px"></i>${strip}<i class="t7-gap" style="height:16px"></i><h3 class="t7-h4">Danh sách hàng nhận (${lines.length})</h3><i class="t7-gap" style="height:8px"></i>${cards}`;
-  return page(v, { title: 'Phiếu nhận PN-261201-01', subtitle: `${SUPPLIERS[0].name} · HĐ: HĐ 0001523 · 01/12/2026`, leading: backArrow(), wide1200: true, body: scroll(body) });
+  return page(v, { title: 'Phiếu nhận PN-261201-01', subtitle: `${SUPPLIERS[0].name} · HĐ: HĐ 0001498 · 01/12/2026`, leading: backArrow(), wide1200: true, body: scroll(body) });
 }
 

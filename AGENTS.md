@@ -37,6 +37,7 @@ apps/erp/lib/
 
 - Mỗi việc trong PLAN có file plan ở [docs/refactor/plans/](docs/refactor/plans/README.md); cập nhật cột Plan / Làm / Review trong PLAN.md.
 - Trả lời người dùng bằng tiếng Việt.
+- **Không tự commit**: agent không chạy `git commit` / `--amend` / `push`; để thay đổi ở working tree, báo file đã sửa và gợi ý message. Chỉ người dùng commit (trừ khi người dùng bảo rõ trong lượt đó).
 - Làm theo `docs/requirements`. Mục 🔧 = code cũ sai, phải sửa khi chuyển; 🆕 = chưa có, phải làm. Không chép lỗi cũ.
 - Giữ chữ ký RPC hiện có trừ khi tài liệu TH ghi sửa.
 - **Phạm vi kiểm thử:** khi làm từng việc/plan, **chỉ chạy test trong phạm vi plan** (file/thư mục test liên quan trực tiếp của feature, `dart analyze lib test`, `dart run tool/check_feature_imports.dart`). **Không chạy test toàn app** (`flutter test`) ở từng plan con để tránh mất thời gian; chỉ chạy toàn app khi nghiệm thu kết thúc Phase để đối chiếu với `TEST-BASELINE.md` hoặc khi người dùng yêu cầu rõ. Tick cột "Mới" trong CHECKLIST khi hoàn thành phase.

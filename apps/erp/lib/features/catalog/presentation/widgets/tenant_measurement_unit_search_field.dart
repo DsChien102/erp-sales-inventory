@@ -57,6 +57,7 @@ class TenantMeasurementUnitSearchField extends StatefulWidget {
     this.useVTextField = false,
     this.dropdownKey = const Key('dropdown_tenant_measurement_unit_matches'),
     this.overlayOpensAbove = false,
+    this.inlineSuggestions = false,
     this.disabledUnitNames = const [],
     this.isUnitsLoading = false,
   });
@@ -72,6 +73,7 @@ class TenantMeasurementUnitSearchField extends StatefulWidget {
   final bool useVTextField;
   final Key dropdownKey;
   final bool overlayOpensAbove;
+  final bool inlineSuggestions;
   final List<String> disabledUnitNames;
   final bool isUnitsLoading;
 
@@ -146,6 +148,12 @@ class _TenantMeasurementUnitSearchFieldState extends State<TenantMeasurementUnit
   }
 
   void _syncOverlayController() {
+    if (widget.inlineSuggestions) {
+      if (_overlayController.isShowing) {
+        _overlayController.hide();
+      }
+      return;
+    }
     final shouldShow = _focusNode.hasFocus && (widget.isUnitsLoading || _matches.isNotEmpty);
     if (shouldShow) {
       if (!_overlayController.isShowing) {
@@ -169,6 +177,112 @@ class _TenantMeasurementUnitSearchFieldState extends State<TenantMeasurementUnit
   Widget build(BuildContext context) {
     final dynamicColors = context.vColors;
     final matches = _matches;
+
+    final field = widget.useVTextField
+        ? VTextField(
+            key: widget.fieldKey,
+            controller: widget.controller,
+            focusNode: _focusNode,
+            hintText: widget.hintText,
+            onChanged: (value) {
+              widget.onChanged(value);
+              _onOverlayStateChanged();
+            },
+          )
+        : TextField(
+            key: widget.fieldKey,
+            controller: widget.controller,
+            focusNode: _focusNode,
+            decoration: widget.inputDecoration,
+            style: widget.textStyle,
+            onChanged: (value) {
+              widget.onChanged(value);
+              _onOverlayStateChanged();
+            },
+          );
+
+    if (widget.inlineSuggestions) {
+      final showList = _focusNode.hasFocus && (widget.isUnitsLoading || matches.isNotEmpty);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          field,
+          if (showList) ...[
+            const SizedBox(height: 4),
+            Container(
+              key: widget.dropdownKey,
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              decoration: BoxDecoration(
+                color: dynamicColors.surface,
+                border: Border.all(color: dynamicColors.borderDefault),
+                borderRadius: BorderRadius.circular(VRadius.input),
+                boxShadow: VShadows.e2,
+              ),
+              child: widget.isUnitsLoading
+                  ? Padding(
+                      padding: const EdgeInsets.all(VSpacing.space3),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: dynamicColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: VSpacing.space3),
+                          VText(
+                            'Đang tải đơn vị...',
+                            variant: VTextVariant.bodyDefault,
+                            color: dynamicColors.textSecondary,
+                          ),
+                        ],
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: matches.map((unit) {
+                        final isDisabled = _isDisabledUnit(unit);
+                        return Listener(
+                          key: Key('dropdown_tenant_measurement_unit_item_${unit.id}'),
+                          onPointerDown: isDisabled ? null : (_) => _selectUnit(unit),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            color: Colors.transparent,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isDisabled ? Icons.block : Icons.sell_outlined,
+                                  size: 18,
+                                  color: isDisabled
+                                      ? dynamicColors.textSecondary
+                                      : dynamicColors.textMuted,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: VText(
+                                    isDisabled ? '${unit.name} (đơn vị cơ sở)' : unit.name,
+                                    variant: VTextVariant.bodyDefault,
+                                    color: isDisabled
+                                        ? dynamicColors.textSecondary
+                                        : dynamicColors.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(growable: false),
+                    ),
+            ),
+          ],
+        ],
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -218,28 +332,7 @@ class _TenantMeasurementUnitSearchFieldState extends State<TenantMeasurementUnit
                 child: _buildMatchList(context, matches),
               );
             },
-            child: widget.useVTextField
-                ? VTextField(
-                    key: widget.fieldKey,
-                    controller: widget.controller,
-                    focusNode: _focusNode,
-                    hintText: widget.hintText,
-                    onChanged: (value) {
-                      widget.onChanged(value);
-                      _onOverlayStateChanged();
-                    },
-                  )
-                : TextField(
-                    key: widget.fieldKey,
-                    controller: widget.controller,
-                    focusNode: _focusNode,
-                    decoration: widget.inputDecoration,
-                    style: widget.textStyle,
-                    onChanged: (value) {
-                      widget.onChanged(value);
-                      _onOverlayStateChanged();
-                    },
-                  ),
+            child: field,
           ),
         );
       },

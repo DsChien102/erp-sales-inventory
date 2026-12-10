@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 
+import '../../../../core/config/wide_layout.dart';
+
 /// Bottom sheet xác nhận thoát form khi còn thay đổi chưa lưu.
 class UnsavedChangesConfirmSheet extends StatelessWidget {
   const UnsavedChangesConfirmSheet({super.key});
 
   /// Trả về `true` nếu người dùng chọn thoát.
   static Future<bool> show(BuildContext context) async {
-    final result = await showVAdaptiveSheet<bool>(
-      context: context,
-      title: 'Thoát mà không lưu?',
-      child: const UnsavedChangesConfirmSheet(),
-    );
+    // Cùng ngưỡng với khu Sản phẩm (840): rộng → hộp thoại, hẹp → sheet đáy.
+    const title = 'Thoát mà không lưu?';
+    const child = UnsavedChangesConfirmSheet();
+    final result = isWideLayout(context)
+        ? await showDialog<bool>(
+            context: context,
+            builder: (_) => const VSheetDialog(title: title, child: child),
+          )
+        : await showVBottomSheet<bool>(context: context, title: title, child: child);
     return result ?? false;
   }
 

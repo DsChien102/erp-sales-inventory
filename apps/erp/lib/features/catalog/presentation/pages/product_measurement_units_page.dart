@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -8,9 +7,18 @@ import 'package:erp/features/catalog/data/models.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/catalog/presentation.dart';
 
+import '../../logic/product_units_view.dart';
+import '../routing/product_subroute_page.dart';
+import '../utils/product_subroute_toast.dart';
+import '../widgets/pcc/product_form_dialog.dart';
+import '../widgets/product_conversion_unit_deactivate_confirm_dialog.dart';
 import '../widgets/product_conversion_unit_delete_blocked_dialog.dart';
-import '../widgets/product_conversion_unit_item.dart';
-import '../widgets/product_measurement_units_bottom_bar.dart';
+import '../widgets/product_conversion_unit_delete_confirm_dialog.dart';
+import '../widgets/product_conversion_unit_reactivate_confirm_dialog.dart';
+import '../widgets/product_form_bottom_bar.dart';
+import '../widgets/units/units_form_controller.dart';
+import '../widgets/units/units_narrow_body.dart';
+import '../widgets/units/units_web_body.dart';
 
 class ProductMeasurementUnitsRouteArgs {
   final ProductListItemModel product;
@@ -45,18 +53,43 @@ class _ProductMeasurementUnitsView extends StatefulWidget {
   State<_ProductMeasurementUnitsView> createState() => _ProductMeasurementUnitsViewState();
 }
 
+/// Một State cho hộp web và trang iPhone: kéo cửa sổ qua 840 không mất chữ đang gõ.
 class _ProductMeasurementUnitsViewState extends State<_ProductMeasurementUnitsView> {
-  bool _isEditingBaseUnit = false;
   final _baseUnitController = TextEditingController();
   final _conversionUnitNameController = TextEditingController();
   final _conversionUnitRatioController = TextEditingController();
-  bool _isAddingConversionUnit = false;
+  late final UnitsFormController _form;
   bool _sessionHasPersistedChanges = false;
+
+  /// Chân "Lưu thay đổi" vừa chạy luồng lưu biểu mẫu đang mở: đóng khi lưu xong (Q10).
+  bool _closeAfterSave = false;
+
+  /// Trạng thái đã xử lý: `listener` nhận cả lần đổi của trường kia, không được báo lại.
+  ProductMeasurementUnitsStatus _seenSave = ProductMeasurementUnitsStatus.initial;
+  ProductMeasurementUnitsStatus _seenMutation = ProductMeasurementUnitsStatus.initial;
 
   @override
   void initState() {
     super.initState();
-    _baseUnitController.addListener(() => setState(() {}));
+    _form = UnitsFormController(
+      baseUnit: _baseUnitController,
+      convName: _conversionUnitNameController,
+      convRate: _conversionUnitRatioController,
+      onStartBase: () => setState(() => _form.editingBase = true),
+      onCancelBase: () => setState(() => _form.editingBase = false),
+      onSaveBase: _onSaveBaseUnit,
+      onStartAdd: () => setState(() => _form.adding = true),
+      onCancelAdd: () => setState(() => _form.adding = false),
+      onSubmitAdd: _onSubmitConversion,
+      onChangedInput: _rebuild,
+    );
+    // Cập nhật chân khi gõ (bật / tắt "Lưu thay đổi").
+    _baseUnitController.addListener(_rebuild);
+    _conversionUnitNameController.addListener(_rebuild);
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -67,48 +100,123 @@ class _ProductMeasurementUnitsViewState extends State<_ProductMeasurementUnitsVi
     super.dispose();
   }
 
-  List<TenantMeasurementUnitDto> _availableConversionUnitSuggestions(
-    ProductMeasurementUnitsState state,
-  ) {
-    return excludeTenantMeasurementUnits(
-      state.tenantUnits,
-      state.conversionUnits.map((unit) => unit.name),
-    );
+  void _toastError(String message) {
+    VToast.show(context, title: 'Lỗi', message: message, type: VToastType.danger);
   }
 
-  List<String> _disabledConversionUnitNames(ProductMeasurementUnitsState state) {
-    final baseUnitName = state.baseUnitName?.trim();
-    if (baseUnitName == null || baseUnitName.isEmpty) {
-      return const [];
-    }
-    return [baseUnitName];
-  }
-
-  void _onSaveBaseUnit(BuildContext context, ProductMeasurementUnitsState state) {
+  /// Trả `true` khi đã gửi lệnh lưu (không phải lỗi kiểm tra).
+  bool _onSaveBaseUnit() {
+    final state = context.read<ProductMeasurementUnitsCubit>().state;
     final text = _baseUnitController.text.trim().toLowerCase();
     if (text.isEmpty) {
-      VToast.show(
-        context,
-        title: 'Lỗi',
-        message: 'Vui lòng nhập tên đơn vị cơ sở',
-        type: VToastType.danger,
-      );
-      return;
+      _toastError('Vui lòng nhập tên đơn vị cơ sở');
+      return false;
     }
-
     final cubit = context.read<ProductMeasurementUnitsCubit>();
-    // Check if it exists in tenantUnits
     final existingUnit = state.tenantUnits.where((u) => u.name.toLowerCase() == text).firstOrNull;
     if (existingUnit != null) {
       cubit.setBaseUnitExisting(existingUnit.id, existingUnit.name);
     } else {
       cubit.setBaseUnitNew(text);
     }
+    return true;
+  }
+
+  bool _onSubmitConversion() {
+    final state = context.read<ProductMeasurementUnitsCubit>().state;
+    final name = _conversionUnitNameController.text.trim().toLowerCase();
+    final ratio = double.tryParse(_conversionUnitRatioController.text.trim());
+    if (name.isEmpty) {
+      _toastError('Vui lòng nhập tên đơn vị');
+      return false;
+    }
+    if (ratio == null || ratio <= 0) {
+      _toastError('Tỷ lệ quy đổi phải > 0');
+      return false;
+    }
+    final baseUnitName = state.baseUnitName;
+    if (baseUnitName != null && isSameMeasurementUnitName(name, baseUnitName)) {
+      _toastError('Không thể dùng đơn vị cơ sở làm đơn vị quy đổi');
+      return false;
+    }
+    context.read<ProductMeasurementUnitsCubit>().addConversionUnit(name, ratio);
+    return true;
+  }
+
+  void _toggle(ProductUnitDto unit) {
+    final cubit = context.read<ProductMeasurementUnitsCubit>();
+    if (unit.isActive) {
+      ProductConversionUnitDeactivateConfirmDialog.show(
+        context,
+        unitName: unit.name,
+        onConfirm: () => cubit.deactivateConversionUnit(unit.id),
+      );
+    } else {
+      ProductConversionUnitReactivateConfirmDialog.show(
+        context,
+        unitName: unit.name,
+        onConfirm: () => cubit.reactivateConversionUnit(unit.id),
+      );
+    }
+  }
+
+  void _delete(ProductUnitDto unit) {
+    final cubit = context.read<ProductMeasurementUnitsCubit>();
+    ProductConversionUnitDeleteConfirmDialog.show(
+      context,
+      unitName: unit.name,
+      onConfirm: () => cubit.deleteConversionUnit(unit.id),
+    );
+  }
+
+  void _close() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.pop();
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  bool _footerEnabled(ProductMeasurementUnitsState state) => unitsFooterSaveEnabled(
+    persisted: _sessionHasPersistedChanges,
+    editingBase: _form.editingBase,
+    baseInput: _baseUnitController.text,
+    baseName: state.baseUnitName ?? '',
+    adding: _form.adding,
+    convName: _conversionUnitNameController.text,
+  );
+
+  /// "Lưu thay đổi" ở chân: lưu biểu mẫu đang mở rồi đóng; không còn gì đang mở thì đóng (Q10).
+  void _onFooterSave(ProductMeasurementUnitsState state) {
+    final typedBase =
+        _form.editingBase &&
+        _baseUnitController.text.trim().toLowerCase() !=
+            (state.baseUnitName ?? '').trim().toLowerCase();
+    if (typedBase) {
+      _closeAfterSave = _onSaveBaseUnit();
+      return;
+    }
+    if (_form.adding && _conversionUnitNameController.text.trim().isNotEmpty) {
+      _closeAfterSave = _onSubmitConversion();
+      return;
+    }
+    _close();
+  }
+
+  void _onSaveSuccess(String message) {
+    if (_closeAfterSave) {
+      _closeAfterSave = false;
+      popWithSuccessToast(context, message);
+      return;
+    }
+    VToast.show(context, title: 'Thành công', message: message, type: VToastType.success);
   }
 
   @override
   Widget build(BuildContext context) {
     final dynamicColors = context.vColors;
+    final isDialog = ProductSubrouteScope.maybeOf(context)?.isDialog ?? false;
 
     return BlocConsumer<ProductMeasurementUnitsCubit, ProductMeasurementUnitsState>(
       listenWhen: (previous, current) =>
@@ -116,40 +224,33 @@ class _ProductMeasurementUnitsViewState extends State<_ProductMeasurementUnitsVi
           previous.unitMutationStatus != current.unitMutationStatus ||
           previous.deleteBlockedUnitId != current.deleteBlockedUnitId,
       listener: (context, state) {
-        if (state.saveStatus == ProductMeasurementUnitsStatus.success) {
-          VToast.show(
-            context,
-            title: 'Thành công',
-            message: 'Đã lưu đơn vị cơ sở',
-            type: VToastType.success,
-          );
+        final saveChanged = state.saveStatus != _seenSave;
+        final mutationChanged = state.unitMutationStatus != _seenMutation;
+        _seenSave = state.saveStatus;
+        _seenMutation = state.unitMutationStatus;
+
+        if (saveChanged && state.saveStatus == ProductMeasurementUnitsStatus.success) {
           setState(() {
-            _isEditingBaseUnit = false;
+            _form.editingBase = false;
             _sessionHasPersistedChanges = true;
           });
-        } else if (state.saveStatus == ProductMeasurementUnitsStatus.failure) {
-          VToast.show(
-            context,
-            title: 'Lỗi',
-            message: state.errorMessage ?? 'Có lỗi xảy ra',
-            type: VToastType.danger,
-          );
+          _onSaveSuccess('Đã lưu đơn vị cơ sở');
+        } else if (saveChanged && state.saveStatus == ProductMeasurementUnitsStatus.failure) {
+          _closeAfterSave = false;
+          _toastError(state.errorMessage ?? 'Có lỗi xảy ra');
         }
 
-        if (state.unitMutationStatus == ProductMeasurementUnitsStatus.success) {
-          VToast.show(
-            context,
-            title: 'Thành công',
-            message: 'Đã cập nhật đơn vị quy đổi',
-            type: VToastType.success,
-          );
+        if (mutationChanged && state.unitMutationStatus == ProductMeasurementUnitsStatus.success) {
           setState(() {
-            _isAddingConversionUnit = false;
+            _form.adding = false;
             _conversionUnitNameController.clear();
             _conversionUnitRatioController.clear();
             _sessionHasPersistedChanges = true;
           });
-        } else if (state.unitMutationStatus == ProductMeasurementUnitsStatus.failure) {
+          _onSaveSuccess('Đã cập nhật đơn vị quy đổi');
+        }
+        if (mutationChanged && state.unitMutationStatus == ProductMeasurementUnitsStatus.failure) {
+          _closeAfterSave = false;
           final blockedUnitId = state.deleteBlockedUnitId;
           if (blockedUnitId != null) {
             final cubit = context.read<ProductMeasurementUnitsCubit>();
@@ -166,18 +267,49 @@ class _ProductMeasurementUnitsViewState extends State<_ProductMeasurementUnitsVi
             );
             cubit.clearDeleteBlocked();
           } else {
-            VToast.show(
-              context,
-              title: 'Lỗi',
-              message: state.errorMessage ?? 'Có lỗi xảy ra',
-              type: VToastType.danger,
-            );
+            _toastError(state.errorMessage ?? 'Có lỗi xảy ra');
           }
         }
       },
       builder: (context, state) {
-        final hasBaseUnit = state.baseUnitName != null && state.baseUnitName!.isNotEmpty;
+        final cubit = context.read<ProductMeasurementUnitsCubit>();
+        final failed = state.unitsStatus == ProductMeasurementUnitsStatus.failure;
+        final saving =
+            state.saveStatus == ProductMeasurementUnitsStatus.loading ||
+            state.unitMutationStatus == ProductMeasurementUnitsStatus.loading;
 
+        if (isDialog) {
+          return ProductFormDialog(
+            title: 'Đơn vị đo lường',
+            subtitle: widget.product.name,
+            groups: [
+              UnitsWebBody(
+                state: state,
+                form: _form,
+                onToggle: _toggle,
+                onDelete: _delete,
+                onRetry: cubit.retry,
+              ),
+            ],
+            // Lỗi tải: không chân (Q11).
+            footer: failed
+                ? null
+                : ProductFormDialogFooter(
+                    onCancel: _close,
+                    saveEnabled: _footerEnabled(state),
+                    isLoading: saving && _closeAfterSave,
+                    onSave: () => _onFooterSave(state),
+                  ),
+          );
+        }
+
+        final narrow = UnitsNarrowBody(
+          state: state,
+          form: _form,
+          onToggle: _toggle,
+          onDelete: _delete,
+          onRetry: cubit.retry,
+        );
         return VPageScaffold(
           title: 'Đơn vị đo lường',
           titleStyle: VTypography.headingH3.copyWith(
@@ -187,344 +319,19 @@ class _ProductMeasurementUnitsViewState extends State<_ProductMeasurementUnitsVi
           subtitle: widget.product.name,
           leading: IconButton(
             icon: VIcon(icon: VIcons.arrowBack, color: dynamicColors.textPrimary),
-            onPressed: () => context.pop(),
+            onPressed: _close,
           ),
-          body: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(VSpacing.space4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Base Unit Card
-                  VCard(
-                    padding: const EdgeInsets.all(VSpacing.space4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        VText(
-                          'ĐƠN VỊ CƠ SỞ',
-                          variant: VTextVariant.bodySmall,
-                          color: dynamicColors.textSecondary,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: VSpacing.space3),
-                        if (!hasBaseUnit && !_isEditingBaseUnit) ...[
-                          VText(
-                            'Chưa thiết lập (không bắt buộc).',
-                            variant: VTextVariant.bodyDefault,
-                            color: dynamicColors.textPrimary,
-                          ),
-                          const SizedBox(height: VSpacing.space4),
-                          InkWell(
-                            onTap: () {
-                              setState(() {
-                                _isEditingBaseUnit = true;
-                              });
-                            },
-                            borderRadius: BorderRadius.circular(VRadius.r8),
-                            child: Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                border: Border.all(
-                                  color: dynamicColors.primary.withValues(alpha: 0.5),
-                                  style: BorderStyle
-                                      .solid, // dotted in mockup but dashed/dotted usually needs custom painter or package, so we just use border
-                                ),
-                                borderRadius: BorderRadius.circular(VRadius.r8),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  VIcon(icon: VIcons.add, color: dynamicColors.primary, size: 18),
-                                  const VGap.horizontalSm(),
-                                  VText(
-                                    'Thiết lập đơn vị cơ sở',
-                                    variant: VTextVariant.bodyDefault,
-                                    color: dynamicColors.primary,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ] else if (_isEditingBaseUnit) ...[
-                          VText(
-                            'Tên đơn vị cơ sở',
-                            variant: VTextVariant.bodySmall,
-                            color: dynamicColors.textSecondary,
-                          ),
-                          const SizedBox(height: VSpacing.space2),
-                          TenantMeasurementUnitSearchField(
-                            controller: _baseUnitController,
-                            units: state.tenantUnits,
-                            onChanged: (_) => setState(() {}),
-                            hintText: 'hộp, chai, gói, lọ, kg...',
-                            useVTextField: true,
-                            fieldKey: const Key('input_base_unit_name'),
-                          ),
-                          const SizedBox(height: VSpacing.space2),
-                          VText(
-                            'Sẽ lưu ở dạng chữ thường: ${_baseUnitController.text.toLowerCase()}',
-                            variant: VTextVariant.bodySmall,
-                            color: dynamicColors.textSecondary,
-                          ),
-                          const SizedBox(height: VSpacing.space4),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              TextButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _isEditingBaseUnit = false;
-                                  });
-                                },
-                                child: VText(
-                                  'Huỷ',
-                                  variant: VTextVariant.bodyDefault,
-                                  color: dynamicColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(width: VSpacing.space2),
-                              VButton(
-                                label: 'Lưu',
-                                isLoading:
-                                    state.saveStatus == ProductMeasurementUnitsStatus.loading,
-                                onPressed: () => _onSaveBaseUnit(context, state),
-                              ),
-                            ],
-                          ),
-                        ] else ...[
-                          VText(
-                            state.baseUnitName!,
-                            variant: VTextVariant.headingH4,
-                            color: dynamicColors.textPrimary,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: VSpacing.space1),
-                          VText(
-                            'Đơn vị cơ sở không đổi được sau khi đã đặt.',
-                            variant: VTextVariant.bodySmall,
-                            color: dynamicColors.textSecondary,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: VSpacing.space4),
-
-                  // Conversion Units Card
-                  VCard(
-                    padding: const EdgeInsets.all(VSpacing.space4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        VText(
-                          'ĐƠN VỊ QUY ĐỔI (${state.conversionUnits.length})',
-                          variant: VTextVariant.bodySmall,
-                          color: dynamicColors.textSecondary,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: VSpacing.space3),
-                        if (!hasBaseUnit) ...[
-                          VText(
-                            'Cần đặt đơn vị cơ sở trước khi thêm đơn vị quy đổi.',
-                            variant: VTextVariant.bodyDefault,
-                            color: dynamicColors.textPrimary,
-                          ),
-                        ] else ...[
-                          if (state.conversionUnits.isEmpty && !_isAddingConversionUnit)
-                            VText(
-                              'Chưa có đơn vị quy đổi.',
-                              variant: VTextVariant.bodyDefault,
-                              color: dynamicColors.textPrimary,
-                            )
-                          else if (state.conversionUnits.isNotEmpty)
-                            ...state.conversionUnits.map((u) {
-                              return ProductConversionUnitItem(
-                                key: Key('conversion_unit_item_${u.id}'),
-                                unit: u,
-                                baseUnitName: state.baseUnitName!,
-                              );
-                            }),
-
-                          const SizedBox(height: VSpacing.space4),
-
-                          if (!_isAddingConversionUnit)
-                            InkWell(
-                              key: const Key('btn_add_conversion_unit'),
-                              onTap: () {
-                                setState(() {
-                                  _isAddingConversionUnit = true;
-                                });
-                              },
-                              borderRadius: BorderRadius.circular(VRadius.r8),
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color: dynamicColors.primary.withValues(alpha: 0.5),
-                                  ),
-                                  borderRadius: BorderRadius.circular(VRadius.r8),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    VIcon(icon: VIcons.add, color: dynamicColors.primary, size: 18),
-                                    const VGap.horizontalSm(),
-                                    VText(
-                                      'Thêm đơn vị quy đổi',
-                                      variant: VTextVariant.bodyDefault,
-                                      color: dynamicColors.primary,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          else ...[
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      VText(
-                                        'Tên đơn vị',
-                                        variant: VTextVariant.bodySmall,
-                                        color: dynamicColors.textSecondary,
-                                      ),
-                                      const SizedBox(height: VSpacing.space2),
-                                      TenantMeasurementUnitSearchField(
-                                        controller: _conversionUnitNameController,
-                                        units: _availableConversionUnitSuggestions(state),
-                                        disabledUnitNames: _disabledConversionUnitNames(state),
-                                        onChanged: (_) => setState(() {}),
-                                        hintText: 'hộp, thùng...',
-                                        useVTextField: true,
-                                        fieldKey: const Key('input_conversion_unit_name'),
-                                        dropdownKey: const Key(
-                                          'dropdown_conversion_unit_matches',
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: VSpacing.space4),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      VText(
-                                        'Tỉ lệ (x ${state.baseUnitName})',
-                                        variant: VTextVariant.bodySmall,
-                                        color: dynamicColors.textSecondary,
-                                      ),
-                                      const SizedBox(height: VSpacing.space2),
-                                      VTextField(
-                                        key: const Key('input_conversion_unit_rate'),
-                                        controller: _conversionUnitRatioController,
-                                        hintText: '10',
-                                        keyboardType: TextInputType.number,
-                                        inputFormatters: [
-                                          FilteringTextInputFormatter.digitsOnly,
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: VSpacing.space2),
-                            VText(
-                              'Sẽ lưu ở dạng chữ thường: ${_conversionUnitNameController.text.trim().isEmpty ? '—' : _conversionUnitNameController.text.trim().toLowerCase()}',
-                              variant: VTextVariant.bodySmall,
-                              color: dynamicColors.textSecondary,
-                            ),
-                            const SizedBox(height: VSpacing.space4),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                TextButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      _isAddingConversionUnit = false;
-                                    });
-                                  },
-                                  child: VText(
-                                    'Huỷ',
-                                    variant: VTextVariant.bodyDefault,
-                                    color: dynamicColors.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(width: VSpacing.space2),
-                                VButton(
-                                  key: const Key('btn_submit_conversion_unit'),
-                                  label: 'Thêm',
-                                  isLoading:
-                                      state.unitMutationStatus ==
-                                      ProductMeasurementUnitsStatus.loading,
-                                  onPressed: () {
-                                    final name = _conversionUnitNameController.text
-                                        .trim()
-                                        .toLowerCase();
-                                    final ratioStr = _conversionUnitRatioController.text.trim();
-                                    final ratio = double.tryParse(ratioStr);
-
-                                    if (name.isEmpty) {
-                                      VToast.show(
-                                        context,
-                                        title: 'Lỗi',
-                                        message: 'Vui lòng nhập tên đơn vị',
-                                        type: VToastType.danger,
-                                      );
-                                      return;
-                                    }
-                                    if (ratio == null || ratio <= 0) {
-                                      VToast.show(
-                                        context,
-                                        title: 'Lỗi',
-                                        message: 'Tỷ lệ quy đổi phải > 0',
-                                        type: VToastType.danger,
-                                      );
-                                      return;
-                                    }
-                                    final baseUnitName = state.baseUnitName;
-                                    if (baseUnitName != null &&
-                                        isSameMeasurementUnitName(name, baseUnitName)) {
-                                      VToast.show(
-                                        context,
-                                        title: 'Lỗi',
-                                        message: 'Không thể dùng đơn vị cơ sở làm đơn vị quy đổi',
-                                        type: VToastType.danger,
-                                      );
-                                      return;
-                                    }
-
-                                    context.read<ProductMeasurementUnitsCubit>().addConversionUnit(
-                                      name,
-                                      ratio,
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          bottomBar: ProductMeasurementUnitsBottomBar(
-            saveEnabled:
-                _sessionHasPersistedChanges ||
-                (_isEditingBaseUnit &&
-                    _baseUnitController.text.trim().toLowerCase() !=
-                        (state.baseUnitName ?? '').trim().toLowerCase()),
-          ),
+          body: state.unitsStatus == ProductMeasurementUnitsStatus.success
+              ? SingleChildScrollView(child: narrow)
+              : narrow,
+          bottomBar: failed
+              ? null
+              : ProductFormBottomBar(
+                  onCancel: _close,
+                  saveEnabled: _footerEnabled(state),
+                  isLoading: saving && _closeAfterSave,
+                  onSave: () => _onFooterSave(state),
+                ),
         );
       },
     );

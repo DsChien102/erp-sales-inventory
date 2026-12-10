@@ -41,10 +41,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('input_guided_name')), 'Thuốc có ghi chú');
     await tester.pump();
 
-    final noteStep = find.text('6. Ghi chú');
-    await tester.ensureVisible(noteStep);
-    await tester.tap(noteStep);
-    await tester.pumpAndSettle();
+    await goToGuidedStep(tester, 5);
     await tester.enterText(
       find.byKey(const Key('input_guided_note')),
       'Hàng nhập từ nhà cung cấp A',
@@ -55,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Thuốc có ghi chú'), findsWidgets);
-    expect(find.text('Đã điền ghi chú'), findsOneWidget);
+    expect(find.text('Đã điền'), findsOneWidget);
   });
 
   testWidgets('e2e_e02_u01_fr01_01: duplicate SKU opens existing product in PCC', (tester) async {
@@ -81,64 +78,41 @@ void main() {
     expect(find.text('Thiếu dữ liệu'), findsOneWidget);
   });
 
-  testWidgets('e2e_e02_u02_fr01_01: guided create with initial stock and base cost', (
+  testWidgets('e2e_e02_u02_fr01_01: guided create with base unit, base cost and store price band', (
     tester,
   ) async {
+    // T2-F5: bỏ tồn khởi tạo (US-02.4 → TH-07 BJ-12); kiểm dữ liệu gửi lên thay vì chữ PCC cũ.
     await setUpErpCatalogE2E();
 
     await tester.pumpWidget(buildGuidedCreateRouter());
     await tester.pumpAndSettle();
 
-    // Fill Step 1 Name
-    await tester.enterText(find.byKey(const Key('input_guided_name')), 'Paracetamol 500mg');
+    await tester.enterText(find.byKey(const Key('input_guided_name')), 'Paracetamol 650mg mới');
     await tester.pump();
 
-    // Open Step 3: Đơn vị cơ sở
-    final step3Finder = find.text('3. Đơn vị cơ sở');
-    await tester.ensureVisible(step3Finder);
-    await tester.tap(step3Finder);
-    await tester.pumpAndSettle();
-
-    // Fill Base Unit
+    await goToGuidedStep(tester, 2);
     await tester.enterText(find.byKey(const Key('input_guided_base_unit')), 'Hộp');
     await tester.pump();
 
-    // Open Step 4: Giá cơ sở
-    final step4Finder = find.text('4. Giá cơ sở');
-    await tester.ensureVisible(step4Finder);
-    await tester.tap(step4Finder);
-    await tester.pumpAndSettle();
-
-    // Fill Base Cost
+    await goToGuidedStep(tester, 3);
     await tester.enterText(find.byKey(const Key('input_guided_base_cost')), '5000');
     await tester.pump();
 
-    // Confirm step 5 price band (store rule preview)
-    final step5Finder = find.text('5. Khung giá bán');
-    await tester.ensureVisible(step5Finder);
-    await tester.tap(step5Finder);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('btn_guided_price_band_confirm')));
+    await goToGuidedStep(tester, 4);
     await tester.tap(find.byKey(const Key('btn_guided_price_band_confirm')));
     await tester.pumpAndSettle();
 
-    // Save product
     await tester.tap(find.byKey(const Key('btn_guided_save')));
     await tester.pumpAndSettle();
 
-    // Verify PCC is reached and shows the created product
-    expect(find.text('Paracetamol 500mg'), findsWidgets);
-    expect(find.text('Tồn (Hộp): 150'), findsOneWidget);
-    expect(find.text('Giá niêm yết: 7,500 đ'), findsOneWidget);
-    expect(find.text('Tồn kho'), findsOneWidget);
-    expect(find.textContaining('150 Hộp'), findsOneWidget);
-    expect(find.text('Giá cơ sở'), findsOneWidget);
-    expect(find.textContaining('5,000 đ'), findsOneWidget);
-    expect(find.text('Khung giá'), findsOneWidget);
-    expect(
-      find.text('Niêm yết: 7,500 đ · Sàn: 6,250 đ · Đơn vị: Hộp · Mặc định bán lẻ'),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('wgt_e02_u01_fr01_01')), findsNothing);
+    expect(find.text('Paracetamol 650mg mới'), findsWidgets);
+
+    final backend = (getIt<ProductRepository>() as FakeProductRepository).backend;
+    final created = backend.products.firstWhere((p) => p.name == 'Paracetamol 650mg mới');
+    expect(created.baseUnit.toLowerCase(), 'hộp');
+    expect(created.baseCost, 5000);
+    expect(created.priceBandSourceType, PriceBandSourceType.ruleBased);
   });
 
   testWidgets('e2e_e02_u01_fr03_01: base unit dropdown lists all units and filters on type', (
@@ -149,10 +123,7 @@ void main() {
     await tester.pumpWidget(buildGuidedCreateRouter());
     await tester.pumpAndSettle();
 
-    final step3Finder = find.text('3. Đơn vị cơ sở');
-    await tester.ensureVisible(step3Finder);
-    await tester.tap(step3Finder);
-    await tester.pumpAndSettle();
+    await goToGuidedStep(tester, 2);
 
     final inputFinder = find.byKey(const Key('input_guided_base_unit'));
     await tester.tap(inputFinder);
@@ -213,46 +184,6 @@ void main() {
     expect(find.text('Lọ'), findsOneWidget);
   });
 
-  testWidgets('e2e_e02_u02_fr03_01: skip price band defers setup and shows blocker', (
-    tester,
-  ) async {
-    await setUpErpCatalogE2E();
-
-    await tester.pumpWidget(buildGuidedCreateRouter());
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byKey(const Key('input_guided_name')), 'Paracetamol skip price');
-    await tester.pump();
-
-    final step3Finder = find.text('3. Đơn vị cơ sở');
-    await tester.ensureVisible(step3Finder);
-    await tester.tap(step3Finder);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('input_guided_base_unit')), 'Hộp');
-    await tester.pump();
-
-    final step4Finder = find.text('4. Giá cơ sở');
-    await tester.ensureVisible(step4Finder);
-    await tester.tap(step4Finder);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('input_guided_base_cost')), '5000');
-    await tester.pump();
-
-    final step5Finder = find.text('5. Khung giá bán');
-    await tester.ensureVisible(step5Finder);
-    await tester.tap(step5Finder);
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('btn_guided_save')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Paracetamol skip price'), findsWidgets);
-    expect(find.text('Thiếu dữ liệu'), findsOneWidget);
-    expect(find.text('Giá niêm yết: --'), findsOneWidget);
-    expect(find.textContaining('Thiếu khung giá'), findsOneWidget);
-    expect(find.text('Cần bổ sung (2)'), findsOneWidget);
-  });
-
   testWidgets('guided create registers new base unit in tenant master list', (
     tester,
   ) async {
@@ -268,10 +199,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('input_guided_name')), 'Thuoc chai');
     await tester.pump();
 
-    final step3Finder = find.text('3. Đơn vị cơ sở');
-    await tester.ensureVisible(step3Finder);
-    await tester.tap(step3Finder);
-    await tester.pumpAndSettle();
+    await goToGuidedStep(tester, 2);
     await tester.enterText(find.byKey(const Key('input_guided_base_unit')), 'chai');
     await tester.pump();
 

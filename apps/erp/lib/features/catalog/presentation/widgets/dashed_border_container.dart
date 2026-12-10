@@ -7,10 +7,22 @@ class DashedBorderContainer extends StatelessWidget {
     super.key,
     required this.child,
     this.padding,
+    this.color,
+    this.radius = 8.0,
+    this.dashWidth = 6.0,
+    this.dashSpace = 4.0,
+    this.strokeWidth = 1.0,
   });
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
+
+  /// Mặc định viền `borderDefault`.
+  final Color? color;
+  final double radius;
+  final double dashWidth;
+  final double dashSpace;
+  final double strokeWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -18,11 +30,11 @@ class DashedBorderContainer extends StatelessWidget {
 
     return CustomPaint(
       painter: _DashedBorderPainter(
-        color: dynamicColors.borderDefault,
-        strokeWidth: 1.0,
-        radius: 8.0,
-        dashWidth: 6.0,
-        dashSpace: 4.0,
+        color: color ?? dynamicColors.borderDefault,
+        strokeWidth: strokeWidth,
+        radius: radius,
+        dashWidth: dashWidth,
+        dashSpace: dashSpace,
       ),
       child: Container(
         padding: padding,

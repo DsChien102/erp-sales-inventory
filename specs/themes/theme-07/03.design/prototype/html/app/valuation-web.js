@@ -29,6 +29,8 @@ const CASES = {
   done: { runs: [R.ready, ...DONE], pending: true, locked: true },
   attention: { runs: [R.blocked, R.stale, ...DONE], pending: false, locked: true },
   'todo-empty': { runs: DONE, pending: false, locked: true },
+  // Vừa công bố Chốt kỳ 11/2026 (cost-result-web.js): kỳ đã chốt → không còn nút chốt kỳ (rà luồng 2026-12-06).
+  published: { runs: [{ kind: 'PERIOD_CLOSE', month: [2026, 11], status: 'PUBLISHED', publishedAt: '01/12/2026 · 09:41', valueAdjust: -30000 }, ...DONE], pending: false, locked: true },
   first: { runs: [], pending: false, locked: false },
 };
 const plus = (l, opt = {}) => button(l, opt).replace(`<span>${l}</span>`, `${icon('plus')}<span>${l}</span>`);
@@ -43,8 +45,9 @@ const blockCard = (r) => `<div class="t7ca1-block"><header><span class="t7hw-ic 
 
 /** Tab Giá trị kho (chỉ chủ cửa hàng — khu valuation ownerOnly). state = ca SCR-072: todo | done | attention | todo-empty | first | loading | denied | error. */
 export function webValuationPage(state = 'todo') {
-  const wrap = (inner) => kho('loaded', 'valuation', true, inner);
-  const head = (acts) => `<header class="t7vl-head"><div><h2>Giá vốn</h2><span class="t7vl-pol">${icon('info')}Chính sách: <b>Bình quân liên hoàn</b>${acts.change ? ' · <a class="t7hw-link">Đổi</a>' : ''}</span></div><span class="t7ca-acts">${acts.mid ? button('Cập nhật giữa kỳ', { variant: 'tertiary' }) : ''}${acts.close ? button('Chốt kỳ 11/2026', { variant: 'secondary' }) : ''}</span></header>`;
+  let over = {};
+  const wrap = (inner) => kho('loaded', 'valuation', true, inner, over);
+  const head = (acts) => `<header class="t7vl-head"><div><h2>Giá vốn</h2><span class="t7vl-pol">${icon('info')}Chính sách: <b>Bình quân liên hoàn</b>${acts.change ? ' · <a class="t7hw-link">Đổi</a>' : ''}</span></div><span class="t7ca-acts">${acts.mid ? button('Cập nhật giữa kỳ', { variant: 'tertiary' }) : ''}${acts.close ? button(acts.close, { variant: 'secondary' }) : ''}</span></header>`;
   const center = (ic, tone, t, d, act = '') => `<div class="t7sd-center"><span class="t7hw-ic${tone ? ` t7hw-ic--${tone}` : ''}">${icon(ic)}</span><b>${esc(t)}</b><p>${esc(d)}</p>${act}</div>`;
   const live = [...PROGRAMS.filter((p) => p.status === 'REACHED'), ...PROGRAMS.filter((p) => p.status === 'ACTIVE')];
   const reached = PROGRAMS.find((p) => p.status === 'REACHED');
@@ -56,7 +59,6 @@ export function webValuationPage(state = 'todo') {
   const page = (tasks, cost, listCls = '') => wrap(`${tasks.length ? `<section class="t7vp1-todo"><h2>Cần bạn xử lý <em>${tasks.length}</em></h2><div class="t7vp1-list${listCls}">${tasks.join('')}</div></section>` : ''}<div class="t7vp1-2">${cost}${prog}</div>`);
 
   if (state === 'loading') return wrap(`<section class="t7hw-card">${head({})}${skeleton(56, { radius: 0 }).repeat(3)}</section>`);
-  if (state === 'denied') return wrap(`<section class="t7hw-card">${center('lock', 'warn', 'Bạn chưa có quyền xem giá vốn', 'Chỉ chủ cửa hàng xem và công bố giá vốn.')}</section>`);
   if (state === 'error') return wrap(`<section class="t7hw-card">${center('error', 'danger', 'Không tải được dữ liệu giá vốn', 'Kiểm tra kết nối rồi thử lại.', button('Thử lại', { variant: 'secondary' }))}</section>`);
 
   const d = CASES[state] || CASES.todo;
@@ -68,7 +70,10 @@ export function webValuationPage(state = 'todo') {
   if (ready) tasks.push(task('calendar', '', `Công bố giá vốn kỳ ${runTitle(ready.kind, ready.month).replace('Chốt kỳ ', '')}`, `${ready.productCount} sản phẩm · chênh lệch ${signedMoney(ready.valueAdjust)}`, small('Xem và công bố')));
   if (stale) tasks.push(task('refresh', 'warn', `${runTitle(stale.kind, stale.month)} cần tính lại`, `${stale.productCount} sản phẩm · dữ liệu đã đổi sau lần tính`, small('Mở lần tính')));
   tasks.push(reachedTask);
-  const acts = { mid: !d.pending, close: true, change: !d.locked };
+  // Nút chốt kỳ (rà luồng 2026-12-06): kỳ 11/2026 đang có lần tính chưa công bố → mở lần tính đó; đã công bố → ẩn.
+  const run11 = d.runs.find((r) => r.kind === 'PERIOD_CLOSE' && r.month[0] === 2026 && r.month[1] === 11);
+  const acts = { mid: !d.pending, close: !run11 ? 'Chốt kỳ 11/2026' : run11.status === 'PUBLISHED' ? '' : 'Tiếp tục chốt kỳ 11/2026', change: !d.locked };
+  over = { valuation: tasks.length };
   let table;
   if (!d.runs.length) table = center('coins', '', 'Không có công việc giá vốn', 'Chưa có phạm vi cần cập nhật hoặc chốt kỳ.');
   else table = `<table class="t7sw-table t7sw-table--click t7vl-table"><thead><tr><th>Lần tính</th><th class="is-num">Chênh lệch giá trị kho</th><th>Tình trạng</th><th></th></tr></thead><tbody>${d.runs.map((r) => { const m = runStatus(r); return `<tr><td><b class="t7vl-b">${esc(runTitle(r.kind, r.month))}</b><small class="t7vl-s">${esc(m.subtitle)}</small></td><td class="is-num"><span class="t7-mono">${r.valueAdjust != null ? esc(signedMoney(r.valueAdjust)) : '—'}</span></td><td>${badge(m.label, { tone: m.tone })}</td>${chev}</tr>`; }).join('')}</tbody></table>`;

@@ -9,8 +9,8 @@ import 'product_measurement_units_state.dart';
 class ProductMeasurementUnitsCubit extends Cubit<ProductMeasurementUnitsState> {
   ProductMeasurementUnitsCubit({
     required MeasurementUnitRepository measurementUnitRepository,
-  })  : _measurementUnitRepository = measurementUnitRepository,
-        super(const ProductMeasurementUnitsState());
+  }) : _measurementUnitRepository = measurementUnitRepository,
+       super(const ProductMeasurementUnitsState());
 
   final MeasurementUnitRepository _measurementUnitRepository;
 
@@ -19,6 +19,7 @@ class ProductMeasurementUnitsCubit extends Cubit<ProductMeasurementUnitsState> {
       state.copyWith(
         productId: productId,
         baseUnitName: initialBaseUnitName,
+        unitsStatus: ProductMeasurementUnitsStatus.loading,
       ),
     );
     loadTenantUnits();
@@ -58,11 +59,24 @@ class ProductMeasurementUnitsCubit extends Cubit<ProductMeasurementUnitsState> {
         state.copyWith(
           productUnits: productUnits,
           baseUnitName: productUnits.baseUnitName,
+          unitsStatus: ProductMeasurementUnitsStatus.success,
         ),
       );
-    } catch (_) {
-      // It's okay if it fails (e.g., not found), we just don't have units yet.
+    } catch (e) {
+      emit(
+        state.copyWith(
+          unitsStatus: ProductMeasurementUnitsStatus.failure,
+          unitsError: catalogErrorMessage(e),
+          unitsCanRetry: !(e is AppException && e.isNoPermission),
+        ),
+      );
     }
+  }
+
+  /// "Thử lại" khi tải đơn vị lỗi: tải lại danh sách đơn vị và gợi ý tên.
+  Future<void> retry() async {
+    emit(state.copyWith(unitsStatus: ProductMeasurementUnitsStatus.loading));
+    await Future.wait([loadProductUnits(), loadTenantUnits()]);
   }
 
   Future<void> setBaseUnitExisting(String unitId, String unitName) async {

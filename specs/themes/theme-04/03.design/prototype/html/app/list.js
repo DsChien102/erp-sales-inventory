@@ -82,9 +82,9 @@ export function legacyEmpty({ ic, title, desc = '', action = '', tone = '' }) {
 const QUICK_COUNTS = { all: 24, applying: 15, belowFloor: 1 };
 const QUICK = [['all', 'Tất cả'], ['applying', 'Đang áp dụng'], ['belowFloor', 'Dưới giá sàn']];
 const FILTER_LABELS = {
-  status: { applying: 'Đang áp dụng', disabled: 'Đã tắt', expired: 'Hết hiệu lực', needsReview: 'Cần kiểm tra' },
+  status: { applying: 'Đang áp dụng', notYetEffective: 'Chưa hiệu lực', disabled: 'Đã tắt', expired: 'Hết hiệu lực', needsReview: 'Cần kiểm tra' },
   warning: { belowFloor: 'Dưới giá sàn' },
-  source: { manual: 'Tạo thủ công', excelImport: 'Nhập Excel' },
+  source: { manual: 'Tạo thủ công' },
   updatedWithin: { last7Days: '7 ngày gần đây', last30Days: '30 ngày gần đây' },
 };
 /** Nhãn các bộ lọc nâng cao đang bật, theo thứ tự nhóm. */
@@ -94,6 +94,10 @@ export const activeFilterLabels = (f) => Object.keys(FILTER_LABELS).filter((k) =
 export const percentVsList = (price, list) => (list ? Math.round(((price - list) / list) * 100) : null);
 /** Hiệu lực gọn trên dòng (đủ "từ – đến" ở màn chi tiết): có ngày đến → "Đến dd/mm/yyyy"; không → "Từ dd/mm/yyyy". */
 export const effectiveShort = (from, to) => (to ? `Đến ${to}` : `Từ ${from}`);
+/** Tìm / lọc không ra (L-04): cùng chữ cho iPhone và web. Rà luồng 2026-12-06. */
+export const isNoResult = (s) => !!(s.query || s.quick !== 'all' || activeCount(s.filter));
+export const noResultParts = (s) => ({ title: 'Không tìm thấy giá riêng', desc: 'Thử từ khóa khác hoặc bỏ bộ lọc.', action: s.query ? 'Xóa từ khóa' : 'Xóa lọc' });
+
 /** "Hiển thị n / tổng" (đã tải hết → "Hiển thị n"). */
 export const shownText = (n, total, reachedMax) => `Hiển thị <b>${n}</b>${reachedMax ? '' : ` / ${total}`}`;
 
@@ -142,8 +146,9 @@ function listBody(s) {
   const branch = bodyBranch({ kind: s.kind, items: s.items.length });
   if (branch === 'skeleton') return `<div class="t4m-scroll"><ul class="t4m-list">${Array.from({ length: 7 }, skelRow).join('')}</ul></div>`;
   if (branch === 'no-permission') return legacyEmpty({ ic: 'lock', title: 'Không có quyền truy cập', desc: 'Bạn không có quyền xem danh sách giá riêng.' });
-  if (branch === 'empty' && (s.query || s.quick !== 'all' || activeCount(s.filter))) {
-    return emptyState({ header: [emptyMedia('searchOff'), emptyTitle('Không tìm thấy giá riêng'), emptyDesc('Thử từ khóa khác hoặc bỏ bộ lọc.')], content: `${gap(24)}${button(s.query ? 'Xóa từ khóa' : 'Xóa lọc', { variant: 'secondary' })}` });
+  if (branch === 'empty' && isNoResult(s)) {
+    const n = noResultParts(s);
+    return emptyState({ header: [emptyMedia('searchOff'), emptyTitle(n.title), emptyDesc(n.desc)], content: `${gap(24)}${button(n.action, { variant: 'secondary' })}` });
   }
   if (branch === 'empty') return legacyEmpty({ ic: 'tag', title: 'Chưa có giá riêng nào', desc: 'Tạo giá riêng để bắt đầu.', action: s.canCreate ? 'Thêm giá riêng' : '' });
   const errMore = s.kind === 'error';
@@ -160,10 +165,10 @@ export function listPage(s, v) { // eslint-disable-line no-unused-vars
   const body = isInitialError
     ? legacyEmpty({ ic: 'cloudOff', tone: 'danger', title: 'Không tải được danh sách', desc: 'Vui lòng kiểm tra kết nối internet\nhoặc thử lại sau.', action: 'Thử lại' })
     : `${toolsRow(s)}${quickChips(s, !loading && s.kind !== 'no-permission')}${activeFilterRow(s)}${listBody(s)}`;
-  const emptyWithAction = !isInitialError && s.kind === 'loaded' && s.items.length === 0;
+  const emptyWithAction = !isInitialError && s.kind === 'loaded' && s.items.length === 0 && !isNoResult(s);
   const showFab = !isInitialError && s.canCreate && !emptyWithAction;
   return `<div class="t4-page t4m">
-    <header class="t4m-bar"><h1>Giá riêng</h1><p>${s.total} giá riêng</p></header>
+    <header class="t4m-bar"><button type="button" class="t4m-back" aria-label="Quay lại Khác">${icon('chevronLeft')}<span>Khác</span></button><h1>Giá riêng</h1><p>${s.total} giá riêng</p></header>
     ${body}
     ${showFab ? `<button type="button" class="t4m-fab" aria-label="Thêm giá riêng">${icon('plus')}</button>` : ''}
   </div>`;

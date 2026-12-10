@@ -115,9 +115,11 @@ void main() {
       expect(loaded.validationErrors['field-2'], 'Nhiệt độ bảo quản phải là số dương.');
     });
 
-    test('loadGroup failure emits loaded state with empty group and error message', () async {
+    test('load failure emits Error and retry reloads', () async {
+      final calls = <String>[];
       final repo = _MockCustomFieldRepository(
         onGetProductValues: (id, {includeInactiveValues = false}) async {
+          calls.add(id);
           throw Exception('Failed to load values');
         },
       );
@@ -125,10 +127,27 @@ void main() {
       final cubit = ProductCustomFieldGroupEditCubit(customFieldRepository: repo);
       await cubit.loadGroup('prod-1', 'group-1');
 
-      expect(cubit.state, isA<ProductCustomFieldGroupEditLoaded>());
-      final loaded = cubit.state as ProductCustomFieldGroupEditLoaded;
-      expect(loaded.group.fields, isEmpty);
-      expect(loaded.error, isNotNull);
+      expect(cubit.state, isA<ProductCustomFieldGroupEditError>());
+      expect((cubit.state as ProductCustomFieldGroupEditError).message, isNotEmpty);
+
+      await cubit.retry();
+      expect(calls, ['prod-1', 'prod-1']);
+    });
+
+    test('retry before any load does nothing', () async {
+      final cubit = ProductCustomFieldGroupEditCubit(customFieldRepository: _MockCustomFieldRepository());
+      await cubit.retry();
+      expect(cubit.state, isA<ProductCustomFieldGroupEditInitial>());
+    });
+
+    test('missing group emits Error', () async {
+      final cubit = ProductCustomFieldGroupEditCubit(customFieldRepository: _MockCustomFieldRepository());
+      await cubit.loadGroup('prod-1', 'khong-co');
+      expect(cubit.state, isA<ProductCustomFieldGroupEditError>());
+      expect(
+        (cubit.state as ProductCustomFieldGroupEditError).message,
+        'Nhóm thông tin không tồn tại',
+      );
     });
   });
 }

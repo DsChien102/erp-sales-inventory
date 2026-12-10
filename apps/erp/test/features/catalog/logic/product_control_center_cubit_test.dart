@@ -31,7 +31,14 @@ final class _MockProductRepository extends Fake implements ProductRepository {
   _MockProductRepository({
     this.onGetControlCenter,
     this.onDeactivate,
+    this.onReactivate,
   });
+
+  final Future<void> Function({required String productId, int? expectedVersion})? onReactivate;
+
+  @override
+  Future<void> reactivate({required String productId, int? expectedVersion, String? reason}) =>
+      onReactivate!(productId: productId, expectedVersion: expectedVersion);
 
   final Future<ProductControlCenterDto> Function(String productId)? onGetControlCenter;
   final Future<void> Function({
@@ -168,6 +175,61 @@ void main() {
 
       expect(cubit.state.status, ProductControlCenterStatus.failure);
       expect(cubit.state.errorMessage, 'Sản phẩm không tồn tại hoặc đã bị xoá.');
+    });
+  
+    test('deactivate and reactivate send expected version', () async {
+      int? deactivateVersion;
+      int? reactivateVersion;
+      final repo = _MockProductRepository(
+        onDeactivate: ({
+          required String productId,
+          int? expectedVersion,
+          String? reason,
+          bool confirmAcknowledgeWarnings = false,
+        }) async {
+          deactivateVersion = expectedVersion;
+        },
+        onReactivate: ({required productId, expectedVersion}) async {
+          reactivateVersion = expectedVersion;
+        },
+        onGetControlCenter: (_) async => throw const AppException(CatalogErrorCodes.productNotFound),
+      );
+      final cubit = buildCubit(repo);
+
+      await cubit.deactivateProduct('product-1', expectedVersion: 7);
+      await cubit.reactivateProduct('product-1', expectedVersion: 8);
+
+      expect(deactivateVersion, 7);
+      expect(reactivateVersion, 8);
+    });
+
+    test('stale version shows message and reloads', () async {
+      var loads = 0;
+      Future<void> stale() async => throw const AppException(CatalogErrorCodes.staleProductVersion);
+      final repo = _MockProductRepository(
+        onDeactivate: ({
+          required String productId,
+          int? expectedVersion,
+          String? reason,
+          bool confirmAcknowledgeWarnings = false,
+        }) => stale(),
+        onReactivate: ({required productId, expectedVersion}) => stale(),
+        onGetControlCenter: (_) async {
+          loads++;
+          throw const AppException(CatalogErrorCodes.productNotFound);
+        },
+      );
+      final cubit = buildCubit(repo);
+
+      await cubit.deactivateProduct('product-1', expectedVersion: 7);
+      expect(
+        cubit.state.actionErrorMessage,
+        'Sản phẩm đã được cập nhật ở nơi khác. Vui lòng tải lại.',
+      );
+      expect(loads, 1);
+
+      await cubit.reactivateProduct('product-1', expectedVersion: 7);
+      expect(loads, 2);
     });
   });
 }

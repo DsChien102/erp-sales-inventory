@@ -130,7 +130,6 @@ export function policyPage(state, v, { base } = {}) {
   const wide = v.width >= 1024;
   const page = (body, bottom = '', toastHtml = '', center = false) => invPage({ title: 'Chính sách tồn & cận hạn', backLabel: 'Quay về Kho', body, wide, maxW: 1024, bottom, toastHtml, center });
   if (state === 'loading') return page(invLoading(['card', 'row', 'row', 'row']));
-  if (state === 'denied') return page(invDenied('xem hoặc thay đổi chính sách tồn', 'Liên hệ chủ cửa hàng nếu cần.'), '', '', true);
   if (state === 'error') return page(invEmpty({ title: 'Không thể tải chính sách', desc: 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.', action: 'Thử lại', fill: false }), '', '', true);
   const s = base || state;
   const readOnly = s === 'staff';
@@ -237,6 +236,32 @@ export function addProductSheet(windowWidth) {
   return adaptiveSheet(windowWidth, body, { title: 'Thêm sản phẩm' });
 }
 
+/**
+ * iPhone sheet sửa số ngày cận hạn riêng (rà luồng 2026-12-06, người dùng chốt — cùng khung sheet sửa ngưỡng .t7tem, thước như hộp web webExpiryDialog .t7pwd-):
+ * mở từ dòng "Sản phẩm có số ngày riêng" hoặc khi chọn sản phẩm ở sheet Thêm sản phẩm. Đầu tên + "mã · Số ngày cận hạn riêng" + × tròn;
+ * thẻ thước Hôm nay → n ngày (vùng cận hạn vàng nhạt tới vạch số ngày, chấm từng lô còn hạn, lô trong vùng màu vàng); ô Số ngày cận hạn + "Mặc định: 30 ngày";
+ * "Lô cận hạn sau khi lưu" (danh sách lô / "Không có lô nào…"); dòng "Nâng cao" gập (phụ đề "Dùng mặc định (30 ngày)" — mở ra mới có nút bỏ số ngày riêng, không hiện sẵn); Lưu (mờ khi chưa đổi hoặc số ngày sai).
+ */
+export function expiryProductSheet(windowWidth, { id = 'nob', days = '60' } = {}) {
+  const p = byId(id);
+  const cur = POLICY.overrides.find((o) => o.id === id)?.days;
+  const lots = p.lots.filter((l) => !l.expired).map((l) => ({ ...l, left: expiryDays(l.expiry) })).sort((a, b) => a.left - b.left);
+  const err = days !== '' && !(Number.isInteger(Number(days)) && Number(days) > 0) ? DAYS_ERR : '';
+  const n = days === '' || err ? null : Number(days);
+  const max = Math.max(n ?? 0, Number(cur ?? POLICY.defaultDays), lots[0]?.left ?? 0, 30) * 1.5;
+  const pct = (d) => `${Math.min(100, (d / max) * 100).toFixed(1)}%`;
+  const inScale = lots.filter((l) => l.left <= max);
+  const far = lots.length - inScale.length;
+  const ruler = `<div class="t7tem-card t7epm-card"><div class="t7pwd-ruler" aria-hidden="true"><div class="t7pwd-track">${n != null ? `<i class="t7pwd-low" style="width:${pct(n)}"></i><i class="t7pwd-tick t7pwd-tick--t" style="left:${pct(n)}"><em>${n} ngày</em></i>` : ''}${inScale.map((l) => `<b class="t7pwd-lot${n != null && l.left <= n ? ' is-near' : ''}" style="left:${pct(l.left)}"><em>${esc(l.code)}</em></b>`).join('')}</div><div class="t7pwd-scale"><span>Hôm nay</span><span>${Math.round(max)} ngày${far ? ` · ${far} lô xa hơn` : ''}</span></div></div></div>`;
+  const field = `<div class="t7tem-two t7epm-one"><label><span>Số ngày cận hạn</span><span class="t7tem-in${err ? ' is-err' : ''}"><b class="t7-mono">${esc(days || '—')}</b><small>ngày</small></span></label><span class="t7epm-def">Mặc định: ${POLICY.defaultDays} ngày</span></div>${err ? `<p class="t7tem-err">${esc(err)}</p>` : ''}`;
+  const near = n == null ? [] : lots.filter((l) => l.left <= n);
+  const result = err ? '' : `<div class="t7tem-after t7epm-after"><span>Lô cận hạn sau khi lưu</span>${near.length ? `<ul>${near.map((l) => `<li><b class="t7-mono">${esc(l.code)}</b> · HSD <span class="t7-mono">${esc(l.expiry)}</span> · còn ${l.left} ngày</li>`).join('')}</ul>` : '<p>Không có lô nào trong khoảng này.</p>'}</div>`;
+  const unchanged = cur != null && String(cur) === days;
+  return `<div class="sh-scrim sh-scrim--sheet"><section class="t7-sheet t7tem t7epm" role="dialog" aria-modal="true" aria-label="Số ngày cận hạn riêng ${esc(p.name)}"><div class="sh-sheet__handle" aria-hidden="true"></div>
+    <div class="t7tem-head"><div><h2>${esc(p.name)}</h2><p>${esc(p.code)} · Số ngày cận hạn riêng</p></div><button type="button" class="t7tem-x" aria-label="Đóng">${icon('close')}</button></div>
+    <div class="t7tem-body">${ruler}${field}${result}${cur != null ? `<button type="button" class="t7epm-adv" aria-expanded="false"><span><b>Nâng cao</b><small>Dùng mặc định (${POLICY.defaultDays} ngày)</small></span>${icon('chevronDown')}</button>` : ''}</div><div class="t7tem-act">${button('Lưu', { full: true, disabled: unchanged || !!err })}</div></section></div>`;
+}
+
 /** showVConfirmDialog khi rời trang còn thay đổi chưa lưu. */
 export const leaveDialog = (wide) => confirmDialog({ title: 'Bỏ thay đổi chưa lưu?', message: 'Các giá trị vừa sửa sẽ không được lưu.', cancel: 'Ở lại', action: 'Bỏ thay đổi', destructive: true, wide });
 
@@ -266,9 +291,9 @@ function mobileSingleBody(p, t, g, err, preview, readOnly) {
 export function singlePage(state, v) {
   const wide = v.width >= 1024;
   const bare = (title, body, center = true) => invPage({ title, body, wide, maxW: 560, center, backIcon: 'chevronLeft' });
-  if (state === 'loading') return invPage({ title: 'Đang tải...', body: invLoading(), wide, maxW: 560, backIcon: 'chevronLeft' });
-  if (state === 'denied') return bare('Ngưỡng tồn', invDenied('xem hoặc thay đổi chính sách tồn', 'Liên hệ chủ cửa hàng nếu cần.'));
-  if (state === 'not-found') return bare('Không tìm thấy', '<p class="t7-body14 t7-center">Sản phẩm không tồn tại.</p>');
+// Rà luồng 2026-12-06 (mục 17): mọi ca của một màn dùng cùng tiêu đề với ca thường.
+  if (state === 'loading') return invPage({ title: byId(SINGLE.default[0]).name, body: invLoading(), wide, maxW: 560, backIcon: 'chevronLeft' });
+  if (state === 'not-found') return bare('Ngưỡng tồn', '<p class="t7-body14 t7-center">Sản phẩm không tồn tại.</p>');
   const [id, t0, g0] = SINGLE[state];
   const p = byId(id);
   const t = state === 'staff' ? String(p.threshold) : t0;

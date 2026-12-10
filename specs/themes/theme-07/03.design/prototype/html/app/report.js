@@ -93,16 +93,21 @@ export function periodSheet(w, mode = 'this') {
 }
 
 // ---------------------------------------------------------------- dữ liệu mẫu NXT
-/** Tháng 11/2026 theo sản phẩm: [id, đầu kỳ, nhập, xuất, giá trị cuối kỳ]. Cuối kỳ = tồn hiện tại (data.js), trừ Royal Canin vừa bán 2 gói hôm nay. */
-const NOV_ROWS = [['nob', 80, 71, 31, 22200000], ['amx', 50, 24, 33, 3915500], ['enro', 6, 0, 6, 0], ['tylo', 14, 0, 0, 1029000],
-  ['oxy', 0, 31, 20, 528000], ['fro', 18, 24, 6, 4662000], ['rc', 25, 0, 5, 6800000], ['wk', 0, 96, 0, 1401600]];
+/**
+ * Tháng 11/2026 theo sản phẩm: [id, đầu kỳ, nhập, xuất, giá trị cuối kỳ]. Tháng 12 (đến 09:41 01/12): nhập PN-261201-01 (DEC_IN), Royal Canin bán 2 gói;
+ * cuối tháng 12 = tồn hiện tại (data.js), giá trị = giá trị sổ. Rà luồng 2026-12-07 (người dùng chốt): Nobivac nhận 28/11 là 30 hộp (Minh Dũng), PN-261201-01 tính vào tháng 12.
+ */
+const NOV_ROWS = [['nob', 85, 31, 31, 15725000], ['amx', 50, 24, 33, 3915500], ['enro', 6, 0, 6, 0], ['tylo', 11, 0, 0, 814000],
+  ['oxy', 0, 31, 20, 528000], ['fro', 18, 24, 6, 4662000], ['rc', 25, 0, 14, 3740000], ['wk', 0, 96, 0, 1401600]];
+const DEC_IN = { nob: 35, tylo: 3, rc: 9 };
 /** StockReportRow: { id, name, code, uom, opening, in, out, closing, available, value }. */
 export function stockReportRows(month) {
   return NOV_ROWS.map(([id, o, i, x, val]) => {
     const p = byId(id); const close = o + i - x;
     if (month === 'last') return { id, name: p.name, code: p.code, uom: p.uom, opening: o, in: i, out: x, closing: close, available: null, value: val };
     const out = id === 'rc' ? 2 : 0; // 01/12: chỉ Royal Canin bán 2 gói
-    return { id, name: p.name, code: p.code, uom: p.uom, opening: close, in: 0, out, closing: close - out, available: p.available, value: id === 'rc' ? 6120000 : val };
+    const inn = DEC_IN[id] || 0;
+    return { id, name: p.name, code: p.code, uom: p.uom, opening: close, in: inn, out, closing: close + inn - out, available: p.available, value: p.cost.ledger };
   });
 }
 
@@ -135,7 +140,6 @@ function mobileStockReport(state, month, p) {
 export function stockReportPage(state, v) {
   const wide = v.width >= 1024;
   const base = { title: 'Báo cáo nhập – xuất – tồn', leading: back('Quay về Kho') };
-  if (state === 'denied') return page(v, { ...base, body: center(invDenied('xem báo cáo tồn', 'Liên hệ chủ cửa hàng để được cấp quyền xem Kho.')) });
   const month = state === 'last-month' ? 'last' : 'this';
   const p = month === 'last' ? LAST_MONTH : THIS_MONTH;
   if (!wide && ['this-month', 'last-month', 'staff', 'search-empty', 'empty'].includes(state)) return mobileStockReport(state, month, p);
@@ -172,10 +176,10 @@ export function stockReportPage(state, v) {
 const BAO = 'Lê Quốc Bảo'; const HA = 'Phạm Thu Hà';
 /** StockCardLine tháng 11/2026: [ngày, chứng từ, kind, intent, reason, lô, ±sl, người]. balanceAfter tính dồn từ đầu kỳ. */
 export const CARD_LINES = {
-  nob: { opening: 80, lots: [['DH2509', 80, 50], ['DH2507', 0, 70]], value: 22200000, rows: [
+  nob: { opening: 85, lots: [['DH2509', 80, 50], ['DH2507', 5, 35]], value: 15725000, rows: [ // Rà luồng 2026-12-07 (người dùng chốt): Minh Dũng 28/11 nhận 30 hộp; PN-261201-01 (+35 DH2507) thuộc tháng 12
     ['03/11/2026', 'DH-261103-0012', 'SALE', 'SALE', null, 'DH2509', -6, BAO], ['12/11/2026', 'DH-261112-0031', 'SALE', 'SALE', null, 'DH2509', -10, BAO],
     ['15/11/2026', 'KK-261115-01', 'COUNT_LOSS', 'STOCKTAKE', null, 'DH2509', -2, HA], ['22/11/2026', 'TH-261122-0003', 'RETURN_IN', 'RETURN', null, 'DH2509', 1, BAO],
-    ['25/11/2026', 'DH-261125-0047', 'SALE', 'SALE', null, 'DH2509', -13, BAO], ['28/11/2026', 'PN-261128-02', 'RECEIPT', 'RECEIPT', null, 'DH2507', 70, HA]] },
+    ['25/11/2026', 'DH-261125-0047', 'SALE', 'SALE', null, 'DH2509', -13, BAO], ['28/11/2026', 'PN-261128-02', 'RECEIPT', 'RECEIPT', null, 'DH2507', 30, HA]] },
   amx: { opening: 50, lots: [], value: 3915500, rows: [
     ['05/11/2026', 'DH-261105-0018', 'SALE', 'SALE', null, null, -12, BAO], ['14/11/2026', 'DH-261114-0026', 'SALE', 'SALE', null, null, -9, BAO],
     ['21/11/2026', 'DH-261121-0040', 'SALE', 'SALE', null, null, -9, HA], ['24/11/2026', 'PN-261124-01', 'RECEIPT', 'RECEIPT', null, null, 24, BAO],
@@ -225,9 +229,8 @@ export function stockCardPage(state, v) {
   const wide = v.width >= 1024;
   const id = state === 'no-lot' ? 'amx' : 'nob';
   const p = byId(id);
-  const subtitle = state === 'loading' || state === 'error' || state === 'denied' ? '' : `${p.name} · ${p.code} · ${p.uom}`;
+  const subtitle = state === 'loading' || state === 'error' ? '' : `${p.name} · ${p.code} · ${p.uom}`;
   const base = { title: 'Thẻ kho', subtitle };
-  if (state === 'denied') return page(v, { ...base, body: center(invDenied('xem thẻ kho', 'Liên hệ chủ cửa hàng để được cấp quyền xem Kho.')) });
   if (!wide && ['lots', 'lot-filter', 'no-lot', 'staff', 'empty'].includes(state)) return mobileStockCard(state, id, p, subtitle);
   const bar = periodBar(LAST_MONTH, { asOf: state === 'loading' ? null : AS_OF });
   let content;
@@ -262,10 +265,10 @@ export function stockCardPage(state, v) {
 
 // ---------------------------------------------------------------- SCR-056 Chi tiết biến động
 export const MOVES = {
-  sale: { id: 'nob', lot: 'DH2509', kind: 'SALE', intent: 'SALE', doc: 'DH-261125-0047', delta: -13, before: 63, date: '25/11/2026', at: '25/11/2026 · 15:22', actor: BAO, value: -13 * 184000 },
-  receipt: { id: 'nob', lot: 'DH2507', kind: 'RECEIPT', intent: 'RECEIPT', doc: 'PN-261128-02', delta: 70, before: 50, date: '28/11/2026', at: '28/11/2026 · 10:05', actor: HA, value: 70 * 188000 },
+  sale: { id: 'nob', lot: 'DH2509', kind: 'SALE', intent: 'SALE', doc: 'DH-261125-0047', delta: -13, before: 68, date: '25/11/2026', at: '25/11/2026 · 15:22', actor: BAO, value: -13 * 184000 },
+  receipt: { id: 'nob', lot: 'DH2507', kind: 'RECEIPT', intent: 'RECEIPT', doc: 'PN-261128-02', delta: 30, before: 55, date: '28/11/2026', at: '28/11/2026 · 10:05', actor: HA, value: 30 * 188000 },
   count: { id: 'tylo', lot: 'TY2408', kind: 'COUNT_LOSS', intent: 'STOCKTAKE', reason: 'EXPIRED', doc: 'KK-261201-02', delta: -11, before: 11, date: '01/12/2026', at: '01/12/2026 · 08:30', actor: BAO, value: -11 * 74000 },
-  staff: { id: 'amx', lot: null, kind: 'SALE', intent: 'SALE', doc: 'DH-261121-0040', delta: -9, before: 39, date: '21/11/2026', at: '21/11/2026 · 17:48', actor: HA, value: null },
+  'no-lot': { id: 'amx', lot: null, kind: 'SALE', intent: 'SALE', doc: 'DH-261121-0040', delta: -9, before: 39, date: '21/11/2026', at: '21/11/2026 · 17:48', actor: HA, value: -9 * 95500 },
 };
 /**
  * iPhone (chốt Impeccable Live 2026-12-05, PA2 "Thanh tồn" — CSS .t7mvm): app bar "Chi tiết biến động"; thẻ đầu diễn giải + chứng từ | ±sl đvt (đỏ giảm / xanh tăng);
@@ -286,11 +289,10 @@ function mobileMovement(m, p) {
   const link = `<ul class="t7mvm-link"><li role="button">${icon('box')}<div><b>Mở phiếu gốc</b><span class="t7-mono">${esc(m.doc)} · đã hoàn tất</span></div>${icon('chevronRight')}</li></ul>`;
   return `<div class="t7-page t7mvm">${appBar('Chi tiết biến động', { leading: back() })}<div class="t7-scroll t7mvm-scroll">${card}${group}${link}</div></div>`;
 }
-/** state: sale | count | receipt | staff | loading | error | denied */
+/** state: sale | count | receipt | no-lot | loading | error */
 export function movementDetailPage(state, v) {
   const wide = v.width >= 1024;
   const opts = { maxW: 960 };
-  if (state === 'denied') return page(v, { ...opts, title: 'Chi tiết biến động', body: center(invDenied('xem chi tiết biến động', 'Liên hệ chủ cửa hàng để được cấp quyền xem Kho.')) });
   if (state === 'loading') return page(v, { ...opts, title: 'Chi tiết biến động', body: `<div class="t7-pad16">${invLoading(['heading', 'card', 'card'])}</div>` });
   if (state === 'error') return page(v, { ...opts, title: 'Chi tiết biến động', body: center(invEmpty({ title: 'Không tải được chi tiết biến động.', desc: 'Kiểm tra kết nối rồi thử lại.', action: 'Thử lại', fill: false })) });
   const m = MOVES[state] || MOVES.sale;

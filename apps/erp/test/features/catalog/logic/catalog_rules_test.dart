@@ -836,10 +836,21 @@ void main() {
       });
 
       group('checkUnitPriceBand', () {
-        test('fails for ruleBased source type', () {
+        test('check_rule_based_pending', () {
           expect(
             () => app_rules.checkUnitPriceBand(
               sourceType: app_enum.PriceBandSourceType.ruleBased,
+            ),
+            returnsNormally,
+          );
+        });
+
+        test('fails for ruleBased source type with prices', () {
+          expect(
+            () => app_rules.checkUnitPriceBand(
+              sourceType: app_enum.PriceBandSourceType.ruleBased,
+              listBeforeVat: 10000,
+              listAfterVat: 10000,
             ),
             throwsA(
               isA<AppException>()

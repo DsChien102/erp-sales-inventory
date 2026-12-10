@@ -51,6 +51,9 @@ void main() {
     expect(find.text('Tồn kho'), findsOneWidget);
     expect(find.text('Khung giá'), findsOneWidget);
     expect(find.textContaining('Chai'), findsWidgets);
-    expect(find.textContaining('Thiếu khung giá'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('pcc_row_priceBand')), matching: find.text('Thiếu')),
+      findsOneWidget,
+    );
   });
 }

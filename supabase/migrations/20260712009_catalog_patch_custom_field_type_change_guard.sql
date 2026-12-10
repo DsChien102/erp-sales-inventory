@@ -65,6 +65,9 @@ declare
   v_duplicate_id uuid;
   v_option jsonb;
   v_option_index int := 0;
+  v_option_id_text text;
+  v_option_id uuid;
+  v_kept_option_ids uuid[] := '{}'::uuid[];
   v_current_field_type text;
 begin
   perform catalog._assert_custom_fields_permission(p_tenant_id);
@@ -141,9 +144,6 @@ begin
       status = v_status,
       updated_at = now()
     where f.id = v_field_id;
-
-    delete from catalog.custom_field_options o
-    where o.field_id = v_field_id;
   else
     select f.id
     into v_duplicate_id
@@ -180,27 +180,79 @@ begin
     returning id into v_field_id;
   end if;
 
-  if p_field_type = 'singleSelect' and p_options is not null then
-    for v_option in
-      select value
-      from jsonb_array_elements(p_options)
-    loop
-      insert into catalog.custom_field_options (
-        tenant_id,
-        field_id,
-        label,
-        sort_order,
-        is_active
-      )
-      values (
-        p_tenant_id,
-        v_field_id,
-        btrim(v_option ->> 'label'),
-        coalesce((v_option ->> 'sort_order')::int, v_option_index),
-        coalesce((v_option ->> 'is_active')::boolean, true)
-      );
-      v_option_index := v_option_index + 1;
-    end loop;
+  if p_field_type = 'singleSelect' then
+    if p_options is not null then
+      for v_option in
+        select value
+        from jsonb_array_elements(p_options)
+      loop
+        v_option_id_text := nullif(btrim(v_option ->> 'option_id'), '');
+        if v_option_id_text is not null then
+          if v_option_id_text !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+            raise exception 'validation_exception: Invalid option id.';
+          end if;
+          v_option_id := v_option_id_text::uuid;
+
+          update catalog.custom_field_options o
+          set
+            label = btrim(v_option ->> 'label'),
+            sort_order = coalesce((v_option ->> 'sort_order')::int, v_option_index),
+            is_active = coalesce((v_option ->> 'is_active')::boolean, true),
+            updated_at = now()
+          where o.id = v_option_id
+            and o.field_id = v_field_id;
+
+          if not found then
+            raise exception 'validation_exception: Invalid option id.';
+          end if;
+
+          v_kept_option_ids := array_append(v_kept_option_ids, v_option_id);
+        else
+          insert into catalog.custom_field_options (
+            tenant_id,
+            field_id,
+            label,
+            sort_order,
+            is_active
+          )
+          values (
+            p_tenant_id,
+            v_field_id,
+            btrim(v_option ->> 'label'),
+            coalesce((v_option ->> 'sort_order')::int, v_option_index),
+            coalesce((v_option ->> 'is_active')::boolean, true)
+          )
+          returning id into v_option_id;
+
+          v_kept_option_ids := array_append(v_kept_option_ids, v_option_id);
+        end if;
+        v_option_index := v_option_index + 1;
+      end loop;
+
+      update catalog.custom_field_options o
+      set
+        is_active = false,
+        updated_at = now()
+      where o.field_id = v_field_id
+        and not (o.id = any(v_kept_option_ids))
+        and exists (
+          select 1
+          from catalog.product_custom_field_values v
+          where v.value_option_id = o.id
+        );
+
+      delete from catalog.custom_field_options o
+      where o.field_id = v_field_id
+        and not (o.id = any(v_kept_option_ids))
+        and not exists (
+          select 1
+          from catalog.product_custom_field_values v
+          where v.value_option_id = o.id
+        );
+    end if;
+  else
+    delete from catalog.custom_field_options o
+    where o.field_id = v_field_id;
   end if;
 
   return catalog._custom_field_to_json(v_field_id);

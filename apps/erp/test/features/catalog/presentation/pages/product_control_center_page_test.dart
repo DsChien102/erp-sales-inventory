@@ -140,7 +140,10 @@ void main() {
     expect(find.text('Tồn kho'), findsOneWidget);
     expect(find.text('Khung giá'), findsOneWidget);
     expect(find.textContaining('Chai'), findsWidgets);
-    expect(find.textContaining('Thiếu khung giá'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('pcc_row_priceBand')), matching: find.text('Thiếu')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('wgt_e01_u02_fr01_01: ready PCC shows success badge and stock', (tester) async {
@@ -208,7 +211,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Đã cấu hình – chờ Giá cơ sở'), findsOneWidget);
+    expect(find.text('Chờ giá cơ sở'), findsOneWidget);
+    expect(find.text('Đã cấu hình'), findsOneWidget);
     expect(find.text('Giá niêm yết: --'), findsOneWidget);
   });
 
@@ -228,7 +232,7 @@ void main() {
     // Check if custom field group cards are displayed based on Fake data.
     // In FakeCatalogScenario.pccCustomFieldCards, there's a group "Thông tin thuốc"
     expect(find.text('Thông tin thuốc'), findsOneWidget);
-    expect(find.textContaining('trường đã điền'), findsWidgets);
+    expect(find.textContaining(RegExp(r'^\d+/\d+$')), findsWidgets);
   });
 
   testWidgets('PCC instantiated by productId alone loads DTO and displays product details', (tester) async {
@@ -406,10 +410,10 @@ void main() {
     expect(find.text('Tồn kho'), findsOneWidget);
     expect(find.textContaining('7'), findsWidgets);
     expect(find.text('Thiếu thiết lập tồn kho'), findsNothing);
-    expect(find.text('Xem tồn kho'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Xem tồn kho'));
-    await tester.tap(find.text('Xem tồn kho'));
+    // Chỉ xem: chạm dòng mở màn tồn kho.
+    await tester.ensureVisible(find.byKey(const Key('pcc_row_stock')));
+    await tester.tap(find.byKey(const Key('pcc_row_stock')));
     await tester.pumpAndSettle();
 
     expect(find.text('warehouse-stock-product-1'), findsOneWidget);

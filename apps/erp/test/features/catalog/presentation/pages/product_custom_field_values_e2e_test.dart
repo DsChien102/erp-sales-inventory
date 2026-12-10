@@ -55,8 +55,8 @@ void main() {
     expect(find.byKey(const Key('wgt_e01_u02_fr01_01')), findsOneWidget);
     expect(find.text('Thông tin thuốc'), findsOneWidget);
     expect(find.text('Quy cách & bảo quản'), findsOneWidget);
-    expect(find.textContaining('0/2 trường đã điền'), findsOneWidget);
-    expect(find.textContaining('0/1 trường đã điền'), findsOneWidget);
+    expect(find.text('0/2'), findsOneWidget);
+    expect(find.text('0/1'), findsOneWidget);
   });
 
   testWidgets('e2e_e03_u02_fr02_01: save text custom field value and refresh PCC', (tester) async {
@@ -69,7 +69,7 @@ void main() {
     await _saveCustomFieldGroup(tester);
 
     expect(find.text('Thông tin thuốc'), findsOneWidget);
-    expect(find.textContaining('1/3 trường đã điền'), findsOneWidget);
+    expect(find.text('1/3'), findsOneWidget);
   });
 
   testWidgets('e2e_e03_u02_fr02_02: invalid number value shows field-level error', (tester) async {
@@ -97,7 +97,7 @@ void main() {
     await _saveCustomFieldGroup(tester);
 
     expect(find.text('Thông tin thuốc'), findsOneWidget);
-    expect(find.textContaining('1/2 trường đã điền'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
     expect(find.text('Trường này là bắt buộc'), findsNothing);
     expect(find.text('Thiếu dữ liệu'), findsOneWidget);
   });
@@ -117,6 +117,6 @@ void main() {
     await _saveCustomFieldGroup(tester);
 
     expect(find.text('Sẵn sàng bán'), findsOneWidget);
-    expect(find.textContaining('1/2 trường đã điền'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
   });
 }

@@ -6,6 +6,7 @@ import 'package:erp/features/catalog/data/models.dart';
 import 'package:erp/features/catalog/data/models/store_price_rule.dart';
 import 'package:erp/features/catalog/data/product_price_repository.dart';
 import 'package:erp/features/catalog/presentation/pages/settings/edit_store_price_rule_page.dart';
+import 'package:erp/features/catalog/presentation/pages/settings/product_settings_cubits.dart';
 
 import '../../../support/catalog_test_registry.dart';
 import '../../../support/recording_catalog_repositories.dart';
@@ -14,6 +15,11 @@ void main() {
   final getIt = GetIt.instance;
 
   setUp(() async {
+    await getIt.reset();
+  });
+
+  tearDown(() async {
+    productSettingsCubits.reset();
     await getIt.reset();
   });
 
@@ -37,8 +43,9 @@ void main() {
         ),
         GoRoute(
           path: '/edit',
-          builder: (context, state) => const EditStorePriceRulePage(
-            existingRule: StorePriceRuleDto(
+          builder: (context, state) => const ProductSettingsCubitsScope(
+            child: EditStorePriceRulePage(
+              existingRule: StorePriceRuleDto(
               id: 'r1',
               tenantId: 't1',
               name: 'Khung giá cửa hàng',
@@ -47,6 +54,7 @@ void main() {
               listMarkupRatio: 0.3,
               floorMarkupRatio: 0.1,
             ),
+          ),
           ),
         ),
       ],
@@ -77,7 +85,7 @@ void main() {
     expect(arg.listMarkupRatio, 0.35);
     expect(arg.floorMarkupRatio, 0.1);
     expect(arg.status, StorePriceRuleStatus.active);
-    expect(arg.name, 'Khung giá cửa hàng');
+    expect(arg.name, 'Mặc định bán lẻ');
 
     expect(find.text('Đã cập nhật khung giá cửa hàng.'), findsOneWidget);
     expect(find.byType(EditStorePriceRulePage), findsNothing);
@@ -90,8 +98,9 @@ void main() {
       routes: [
         GoRoute(
           path: '/edit',
-          builder: (context, state) => const EditStorePriceRulePage(
-            existingRule: StorePriceRuleDto(
+          builder: (context, state) => const ProductSettingsCubitsScope(
+            child: EditStorePriceRulePage(
+              existingRule: StorePriceRuleDto(
               id: 'r1',
               tenantId: 't1',
               name: 'Khung giá cửa hàng',
@@ -100,6 +109,7 @@ void main() {
               listMarkupRatio: 0.3,
               floorMarkupRatio: 0.1,
             ),
+          ),
           ),
         ),
       ],

@@ -11,9 +11,14 @@ import 'package:erp/features/pricing/presentation.dart';
 
 /// S1 & S5 — Tạo / Sửa giá riêng (US-03 — SG-03).
 class PricingFormPage extends StatefulWidget {
-  const PricingFormPage({super.key, this.initialRule});
+  const PricingFormPage({
+    super.key,
+    this.initialRule,
+    this.returnCreatedToCaller = false,
+  });
 
   final CustomerPriceRuleDetailDto? initialRule;
+  final bool returnCreatedToCaller;
 
   @override
   State<PricingFormPage> createState() => _PricingFormPageState();
@@ -72,7 +77,7 @@ class _PricingFormPageState extends State<PricingFormPage> {
     setState(() => _allowPop = true);
     if (_isEdit) {
       context.pop(rule);
-    } else if (context.canPop()) {
+    } else if (widget.returnCreatedToCaller && context.canPop()) {
       context.pop(rule);
     } else {
       context.go('/pricing/${rule.id}');

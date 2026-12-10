@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../logic/product_images_maintenance_cubit.dart';
 import '../models/product_image_draft.dart';
 import 'image_picker/product_image_grid_item.dart';
@@ -14,6 +15,7 @@ class ProductImagePickerPanel extends StatelessWidget {
     required this.drafts,
     required this.coverImageIndex,
     required this.onPickImage,
+    this.onDropFiles,
     required this.onSetCover,
     required this.onRemoveAt,
     this.maxImages = 8,
@@ -22,15 +24,19 @@ class ProductImagePickerPanel extends StatelessWidget {
   final List<ProductImageDraft> drafts;
   final int coverImageIndex;
   final void Function(ProductImageSource) onPickImage;
+  final void Function(List<XFile>)? onDropFiles;
   final void Function(int index) onSetCover;
   final void Function(int index) onRemoveAt;
   final int maxImages;
 
   Future<void> _showAddImageOptions(BuildContext context) async {
-    final source = await ProductImageAddSheet.show(context);
-    if (!context.mounted) return;
-    if (source != null) {
-      onPickImage(source);
+    final choice = await ProductImageAddSheet.show(context);
+    if (!context.mounted || choice == null) return;
+    switch (choice) {
+      case ProductImageAddPick(:final source):
+        onPickImage(source);
+      case ProductImageAddDropped(:final files):
+        onDropFiles?.call(files);
     }
   }
 
@@ -84,6 +90,7 @@ class ProductImagePickerPanel extends StatelessWidget {
               return ProductImageGridItem(
                 localPath: draft.localPath,
                 storageKey: draft.storageKey,
+                previewBytes: draft.previewBytes,
                 isPrimary: coverImageIndex == index,
                 isUploading: draft.status == ProductImageUploadStatus.uploading,
                 isFailed: draft.status == ProductImageUploadStatus.failed,

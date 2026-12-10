@@ -7,9 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 final class _MockProductPriceRepository extends Fake implements ProductPriceRepository {
   _MockProductPriceRepository({
+    this.onGetStorePriceRule,
     this.onSetStorePriceRule,
   });
 
+  final Future<StorePriceRuleDto?> Function()? onGetStorePriceRule;
   final Future<StorePriceRuleDto> Function({
     required String name,
     required double listMarkupRatio,
@@ -19,6 +21,9 @@ final class _MockProductPriceRepository extends Fake implements ProductPriceRepo
 
   @override
   Future<StorePriceRuleDto?> getStorePriceRule() async {
+    if (onGetStorePriceRule != null) {
+      return onGetStorePriceRule!();
+    }
     return const StorePriceRuleDto(
       id: 'rule-1',
       tenantId: 'tenant-1',
@@ -50,8 +55,8 @@ final class _MockProductPriceRepository extends Fake implements ProductPriceRepo
 }
 
 void main() {
-  group('StorePriceRuleSettingsCubit (H16)', () {
-    test('1. saveRule emits error when floorMarkupRatio > listMarkupRatio', () async {
+  group('StorePriceRuleSettingsCubit', () {
+    test('1. saveRule trả câu lỗi khi floor > list, giữ rule và status loaded (Q23)', () async {
       final repo = _MockProductPriceRepository(
         onSetStorePriceRule: ({
           required name,
@@ -64,19 +69,21 @@ void main() {
       );
 
       final cubit = StorePriceRuleSettingsCubit(productPriceRepository: repo);
+      await cubit.loadRule();
+      final existingRule = cubit.state.rule;
 
-      final result = await cubit.saveRule(
+      final error = await cubit.saveRule(
         listMarkupRatio: 0.1,
         floorMarkupRatio: 0.2,
       );
 
-      expect(result, isFalse);
-      expect(cubit.state, isA<StorePriceRuleSettingsError>());
-      final errorState = cubit.state as StorePriceRuleSettingsError;
-      expect(errorState.message, 'Giá sàn không được lớn hơn giá niêm yết.');
+      expect(error, 'Giá sàn không được lớn hơn giá niêm yết.');
+      expect(cubit.state.status, StoreRuleLoadStatus.loaded);
+      expect(cubit.state.rule, existingRule);
+      expect(cubit.state.isSaving, isFalse);
     });
 
-    test('2. saveRule successfully emits Loaded with new rule', () async {
+    test('2. saveRule thành công cập nhật rule và trả null', () async {
       const updatedRule = StorePriceRuleDto(
         tenantId: 'tenant-1',
         id: 'rule-1',
@@ -100,15 +107,30 @@ void main() {
 
       final cubit = StorePriceRuleSettingsCubit(productPriceRepository: repo);
 
-      final result = await cubit.saveRule(
+      final error = await cubit.saveRule(
         listMarkupRatio: 0.35,
         floorMarkupRatio: 0.20,
       );
 
-      expect(result, isTrue);
-      expect(cubit.state, isA<StorePriceRuleSettingsLoaded>());
-      final loadedState = cubit.state as StorePriceRuleSettingsLoaded;
-      expect(loadedState.rule, updatedRule);
+      expect(error, isNull);
+      expect(cubit.state.status, StoreRuleLoadStatus.loaded);
+      expect(cubit.state.rule, updatedRule);
+    });
+
+    test('3. loadRule lỗi lần đầu → failure, rule null (Q23)', () async {
+      final repo = _MockProductPriceRepository(
+        onGetStorePriceRule: () async {
+          throw const AppException(AppErrorCode.network);
+        },
+      );
+
+      final cubit = StorePriceRuleSettingsCubit(productPriceRepository: repo);
+      await cubit.loadRule();
+
+      expect(cubit.state.status, StoreRuleLoadStatus.failure);
+      expect(cubit.state.rule, isNull);
+      expect(cubit.state.loadError, isNotNull);
+      expect(cubit.state.loadErrorRetryable, isTrue);
     });
   });
 }

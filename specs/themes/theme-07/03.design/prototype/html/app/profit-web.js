@@ -22,7 +22,6 @@ export function webGrossProfitPage(state) {
   const open = state === 'period-sheet';
   const period = `<span class="t7nxp-w"><button type="button" class="t7-btn t7-btn--secondary t7rr-period${open ? ' is-open' : ''}">${icon('calendar')}<span>${reportPeriodLabel(LAST_MONTH)}</span>${icon('chevronDown')}</button>${open ? periodMenu('last') : ''}</span>`;
   const tool = `<div class="t7k-tool">${seg(REPORTS.map((l, i) => [l, null, i === 1]))}<div class="t7rr-right">${period}</div></div>`;
-  if (state === 'denied') return { page: wrap(`<section class="t7hw-card t7hw1-start"><span class="t7hw-ic">${icon('lock')}</span><div><h2>Bạn chưa có quyền xem lãi gộp</h2><p>Chỉ chủ cửa hàng xem báo cáo lãi gộp.</p>${button('Về Kho', { variant: 'secondary' })}</div></section>`) };
   const none = (t, d, a = '') => `<div class="t7sw-none"><b>${esc(t)}</b><span>${esc(d)}</span>${a}</div>`;
   if (state === 'loading') return { page: wrap(`<section class="t7hw-card">${tool}<div class="t7gp2">${skeleton(34, { radius: 6, w: '30%' })}${skeleton(16, { radius: 8 })}${skeleton(14, { radius: 4, w: '60%' })}</div><div class="t7gp-sk">${skeleton(14, { radius: 4 }).repeat(5)}</div></section>`) };
   if (state === 'error') return { page: wrap(`<section class="t7hw-card">${tool}${none('Không tải được báo cáo lãi gộp.', 'Kiểm tra kết nối rồi thử lại.', button('Thử lại', { variant: 'secondary' }))}</section>`) };

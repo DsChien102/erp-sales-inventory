@@ -95,6 +95,8 @@ final class FakePricingBackend {
             PricingAvailableActions.import,
           ],
           totalCount: 0,
+          quickCounts: PriceRuleQuickCounts(all: 0, applying: 0, belowFloor: 0),
+          overallCount: 0,
         );
       case FakePricingScenario.searchRulesDefault:
         return _searchResult(businessDate);
@@ -1002,6 +1004,12 @@ final class FakePricingBackend {
         PricingAvailableActions.import,
       ],
       totalCount: 2,
+      quickCounts: const PriceRuleQuickCounts(
+        all: 2,
+        applying: 1,
+        belowFloor: 1,
+      ),
+      overallCount: 2,
     );
   }
 

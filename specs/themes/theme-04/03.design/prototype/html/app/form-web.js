@@ -5,7 +5,7 @@
 // Chặn (không quyền / dữ liệu đã đổi) vẽ trong cùng hộp. iPhone / cửa sổ hẹp giữ form.js.
 // Chưa đổi: màn chọn khách / sản phẩm / đơn vị (PR-05…07) và các sheet của form vẫn như Flutter.
 import { badge, button, datePicker, emptyDesc, emptyMedia, emptyState, emptyTitle, esc, field, gap, icon, moneyField, pickerField, textAreaCounter, textAreaPlain, toast } from './ds.js';
-import { identityCard, isValid, lastUpdatedCard, showSummary, summaryCard, warnings } from './form.js';
+import { canSave, formState, identityCard, lastUpdatedCard, showSummary, summaryCard, warnings } from './form.js';
 import { webListPage } from './list-web.js';
 import { listState } from './list.js';
 
@@ -17,7 +17,7 @@ function body(f) {
   const kh = pickerField({ label: 'Khách hàng', required: true, value: f.customer, hint: 'Tìm và chọn khách hàng...' });
   const sp = pickerField({ label: 'Sản phẩm', required: true, value: f.product, hint: 'Tìm và chọn sản phẩm...' });
   const dv = pickerField({ label: 'Đơn vị bán', required: true, value: f.unit, hint: f.product ? 'Chọn đơn vị bán...' : 'Chọn sản phẩm trước', disabled: !unitEnabled });
-  const priceText = f.price != null ? String(f.price).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
+  const priceText = f.price != null ? String(f.price).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; // dấu chấm như mọi chỗ khác (rà luồng 2026-12-06)
   return `${warnings(f)}
     ${sec('Thông tin áp dụng')}${edit ? identityCard(f) : `${kh}<div class="t4fd-g2">${sp}${dv}</div>`}
     ${sec('Mức giá áp dụng')}<div class="t4fd-g2">${moneyField({ label: 'Giá riêng cho khách', required: true, value: priceText })}<span></span></div>
@@ -39,7 +39,7 @@ const backdrop = () => webListPage(listState('loaded'));
 
 export function webFormPage(f, { toastHtml = '' } = {}) {
   const edit = f.mode === 'edit';
-  const foot = `${button('Hủy', { variant: 'secondary', disabled: f.submitting })}${button(f.submitting ? 'Đang lưu...' : 'Lưu', { disabled: f.submitting || !isValid(f) })}`;
+  const foot = `${button('Hủy', { variant: 'secondary', disabled: f.submitting })}${button(f.submitting ? 'Đang lưu...' : 'Lưu', { disabled: !canSave(f) })}`;
   return `${backdrop()}${dialog({ title: edit ? 'Sửa giá riêng' : 'Tạo giá riêng', sub: edit ? f.customer : '', inner: body(f), foot })}${toastHtml}`;
 }
 
@@ -55,8 +55,9 @@ export function webFormNoPermission(edit) {
   return `${backdrop()}${dialog({ title: edit ? 'Sửa giá riêng' : 'Tạo giá riêng', cls: 't4fd--blocked', inner: blocked({ ic: 'lock', tone: 'primary', title: edit ? 'Bạn không có quyền sửa giá riêng' : 'Bạn không có quyền tạo giá riêng', desc: edit ? 'Liên hệ quản trị viên nếu bạn cần quyền chỉnh sửa giá riêng.' : 'Liên hệ quản trị viên nếu bạn cần quyền tạo giá riêng.', action: 'Đóng' }) })}`;
 }
 
+/** F-07 (rà luồng 2026-12-06): giữ hộp sửa, thông báo "Dữ liệu đã thay đổi" + "Tải lại" ở đầu thân; Lưu mờ tới khi tải lại. */
 export function webFormStateChanged() {
-  return `${backdrop()}${dialog({ title: 'Sửa giá riêng', cls: 't4fd--blocked', inner: blocked({ ic: 'refresh', tone: 'warning', title: 'Giá riêng đã được cập nhật', desc: 'Giá riêng này vừa được cập nhật bởi người khác. Vui lòng tải lại trước khi sửa.', action: 'Tải lại' }) })}`;
+  return webFormPage(formState('state-changed'));
 }
 
 // ---------------------------------------------------------------- "Đến ngày" trên web (chốt Impeccable Live 2026-12-01, phương án 2)

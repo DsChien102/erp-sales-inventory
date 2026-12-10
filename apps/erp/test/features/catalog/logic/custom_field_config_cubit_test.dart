@@ -6,11 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 final class _MockCustomFieldRepository extends Fake implements CustomFieldRepository {
   _MockCustomFieldRepository({
+    this.onListConfig,
     this.onUpsertGroup,
     this.onUpsertField,
     this.onConfigureAttributes,
+    this.onReorderGroups,
   });
 
+  final Future<CustomFieldConfigViewDto> Function()? onListConfig;
   final Future<void> Function({
     String? groupId,
     required String name,
@@ -32,10 +35,21 @@ final class _MockCustomFieldRepository extends Fake implements CustomFieldReposi
     required bool isFilterable,
     required bool displayOnList,
   })? onConfigureAttributes;
+  final Future<void> Function(List<String> orderedGroupIds)? onReorderGroups;
 
   @override
   Future<CustomFieldConfigViewDto> listConfig() async {
+    if (onListConfig != null) {
+      return onListConfig!();
+    }
     return const CustomFieldConfigViewDto(groups: []);
+  }
+
+  @override
+  Future<void> reorderGroups(List<String> orderedGroupIds) async {
+    if (onReorderGroups != null) {
+      return onReorderGroups!(orderedGroupIds);
+    }
   }
 
   @override
@@ -100,7 +114,7 @@ final class _MockCustomFieldRepository extends Fake implements CustomFieldReposi
 }
 
 void main() {
-  group('CustomFieldConfigCubit (H11)', () {
+  group('CustomFieldConfigCubit', () {
     test('1. upsertField for new field passes new result.fieldId to configureAttributes', () async {
       String? configuredFieldId;
       final repo = _MockCustomFieldRepository(
@@ -139,7 +153,7 @@ void main() {
 
       final cubit = CustomFieldConfigCubit(customFieldRepository: repo);
 
-      final success = await cubit.upsertField(
+      final err = await cubit.upsertField(
         groupId: 'group-1',
         name: 'Thời gian bảo quản',
         fieldType: CustomFieldType.text,
@@ -149,11 +163,11 @@ void main() {
         isFilterable: false,
       );
 
-      expect(success, isTrue);
+      expect(err, isNull);
       expect(configuredFieldId, 'field-new-uuid');
     });
 
-    test('2. upsertGroup with duplicate name sets duplicate group error message', () async {
+    test('2. upsertGroup trả câu lỗi, không đặt actionError (Q11)', () async {
       final repo = _MockCustomFieldRepository(
         onUpsertGroup: ({groupId, required name, iconKey, isActive = true}) async {
           throw const AppException(
@@ -165,10 +179,90 @@ void main() {
 
       final cubit = CustomFieldConfigCubit(customFieldRepository: repo);
 
-      final success = await cubit.upsertGroup(name: 'Thông tin chung');
+      final err = await cubit.upsertGroup(name: 'Thông tin chung');
 
-      expect(success, isFalse);
-      expect(cubit.state.error, 'Tên nhóm đã tồn tại.');
+      expect(err, 'Tên nhóm đã tồn tại.');
+      expect(cubit.state.actionError, isNull);
+    });
+
+    test('3. reorderGroups nhận thứ tự phần Đang dùng, nối nhóm tạm tắt (Q9)', () async {
+      List<String>? sentIds;
+      final repo = _MockCustomFieldRepository(
+        onListConfig: () async => const CustomFieldConfigViewDto(
+          groups: [
+            CustomFieldGroupConfigDto(
+              groupId: 'a',
+              name: 'A',
+              sortOrder: 0,
+              status: CustomFieldConfigStatus.active,
+            ),
+            CustomFieldGroupConfigDto(
+              groupId: 'b',
+              name: 'B',
+              sortOrder: 1,
+              status: CustomFieldConfigStatus.inactive,
+            ),
+            CustomFieldGroupConfigDto(
+              groupId: 'c',
+              name: 'C',
+              sortOrder: 2,
+              status: CustomFieldConfigStatus.active,
+            ),
+          ],
+        ),
+        onReorderGroups: (ids) async {
+          sentIds = ids;
+        },
+      );
+
+      final cubit = CustomFieldConfigCubit(customFieldRepository: repo);
+      await cubit.loadGroups();
+      await cubit.reorderGroups(['c', 'a']);
+
+      expect(sentIds, ['c', 'a', 'b']);
+      expect(cubit.state.groups.map((g) => g.groupId).toList(), ['c', 'a', 'b']);
+    });
+
+    test('4. loadGroups lỗi lần đầu → loadError, không actionError (Q10, Q11)', () async {
+      final repo = _MockCustomFieldRepository(
+        onListConfig: () async {
+          throw const AppException(AppErrorCode.network);
+        },
+      );
+
+      final cubit = CustomFieldConfigCubit(customFieldRepository: repo);
+      await cubit.loadGroups();
+
+      expect(cubit.state.loaded, isFalse);
+      expect(cubit.state.loadError, isNotNull);
+      expect(cubit.state.loadErrorRetryable, isTrue);
+      expect(cubit.state.actionError, isNull);
+    });
+
+    test('5. loadGroups lỗi khi đã có nhóm → giữ groups, actionError (Q11)', () async {
+      var shouldFail = false;
+      final repo = _MockCustomFieldRepository(
+        onListConfig: () async {
+          if (shouldFail) {
+            throw const AppException(AppErrorCode.network);
+          }
+          return const CustomFieldConfigViewDto(
+            groups: [
+              CustomFieldGroupConfigDto(groupId: 'a', name: 'A'),
+            ],
+          );
+        },
+      );
+
+      final cubit = CustomFieldConfigCubit(customFieldRepository: repo);
+      await cubit.loadGroups();
+      shouldFail = true;
+      await cubit.loadGroups();
+
+      expect(cubit.state.loaded, isTrue);
+      expect(cubit.state.groups.length, 1);
+      expect(cubit.state.loadError, isNull);
+      expect(cubit.state.actionError, isNotNull);
     });
   });
 }

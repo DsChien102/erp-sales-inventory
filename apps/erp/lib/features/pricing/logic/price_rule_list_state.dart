@@ -13,6 +13,8 @@ sealed class PriceRuleListState extends Equatable {
     this.hasReachedMax = false,
     this.canCreate = false,
     this.totalCount = 0,
+    this.quickCounts,
+    this.overallCount,
   });
 
   final List<CustomerPriceRuleListItemDto> items;
@@ -23,6 +25,8 @@ sealed class PriceRuleListState extends Equatable {
   final bool hasReachedMax;
   final bool canCreate;
   final int totalCount;
+  final PriceRuleQuickCounts? quickCounts;
+  final int? overallCount;
 
   @override
   List<Object?> get props => [
@@ -34,6 +38,8 @@ sealed class PriceRuleListState extends Equatable {
     hasReachedMax,
     canCreate,
     totalCount,
+    quickCounts,
+    overallCount,
   ];
 }
 
@@ -50,6 +56,8 @@ final class PriceRuleListLoading extends PriceRuleListState {
     super.sortOption,
     super.canCreate,
     super.totalCount,
+    super.quickCounts,
+    super.overallCount,
     this.isFirstLoad = true,
   });
 
@@ -69,6 +77,8 @@ final class PriceRuleListLoaded extends PriceRuleListState {
     super.hasReachedMax,
     super.canCreate,
     super.totalCount,
+    super.quickCounts,
+    super.overallCount,
   });
 }
 
@@ -82,6 +92,8 @@ final class PriceRuleListError extends PriceRuleListState {
     super.sortOption,
     super.canCreate,
     super.totalCount,
+    super.quickCounts,
+    super.overallCount,
   });
 
   final String message;

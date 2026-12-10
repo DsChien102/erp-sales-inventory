@@ -11,8 +11,8 @@ class EditProductUnitPriceBandCubit extends Cubit<EditProductUnitPriceBandState>
     required ProductPriceRepository productPriceRepository,
     required this.productId,
     this.productUnitId,
-  })  : _productPriceRepository = productPriceRepository,
-        super(EditProductUnitPriceBandInitial());
+  }) : _productPriceRepository = productPriceRepository,
+       super(EditProductUnitPriceBandInitial());
 
   final ProductPriceRepository _productPriceRepository;
   final String productId;
@@ -38,12 +38,11 @@ class EditProductUnitPriceBandCubit extends Cubit<EditProductUnitPriceBandState>
         PriceBandSourceType.manual => PriceBandCalculationType.manual,
         _ => PriceBandCalculationType.storeRule,
       };
-      final initialCustomBaseMargin = currentListMarkupRatio == null
-          ? null
-          : currentListMarkupRatio * 100;
-      final initialCustomFloorMargin = currentFloorMarkupRatio == null
-          ? null
-          : currentFloorMarkupRatio * 100;
+      // Làm tròn 2 chữ số: 0.07 * 100 = 7.000000000000001 sẽ làm gõ lại "7" thành `hasChanges`.
+      double? pct(double? ratio) =>
+          ratio == null ? null : double.parse((ratio * 100).toStringAsFixed(2));
+      final initialCustomBaseMargin = pct(currentListMarkupRatio);
+      final initialCustomFloorMargin = pct(currentFloorMarkupRatio);
 
       emit(
         EditProductUnitPriceBandLoaded(
@@ -60,6 +59,9 @@ class EditProductUnitPriceBandCubit extends Cubit<EditProductUnitPriceBandState>
           initialCustomFloorMargin: initialCustomFloorMargin,
           initialManualListPrice: currentListAfterVat,
           initialManualFloorPrice: currentFloorAfterVat,
+          currentSourceType: currentSourceType,
+          currentListAfterVat: currentListAfterVat,
+          currentFloorAfterVat: currentFloorAfterVat,
         ),
       );
     } catch (e) {
@@ -76,6 +78,10 @@ class EditProductUnitPriceBandCubit extends Cubit<EditProductUnitPriceBandState>
           selectedType: PriceBandCalculationType.storeRule,
           initialSelectedType: PriceBandCalculationType.storeRule,
           error: catalogErrorMessage(e, fallback: 'Không thể tải gợi ý giá.'),
+          suggestionFailed: true,
+          currentSourceType: currentSourceType,
+          currentListAfterVat: currentListAfterVat,
+          currentFloorAfterVat: currentFloorAfterVat,
         ),
       );
     }
@@ -155,13 +161,37 @@ class EditProductUnitPriceBandCubit extends Cubit<EditProductUnitPriceBandState>
 
     try {
       if (currentState.selectedType == PriceBandCalculationType.storeRule) {
-        await _productPriceRepository.applyStorePriceRule(
-          productId: productId,
-          productUnitId: productUnitId,
-          storePriceRuleId: currentState.suggestion.storePriceRuleId,
-          basePriceVersion: currentState.suggestion.basePriceVersion,
-          confirmOverwrite: confirmOverwrite,
-        );
+        if (currentState.suggestion.canSuggest) {
+          await _productPriceRepository.applyStorePriceRule(
+            productId: productId,
+            productUnitId: productUnitId,
+            storePriceRuleId: currentState.suggestion.storePriceRuleId,
+            basePriceVersion: currentState.suggestion.basePriceVersion,
+            confirmOverwrite: confirmOverwrite,
+          );
+        } else {
+          // Khung cửa hàng chờ (Q22): `set_product_unit_price_band` không hỏi ghi đè,
+          // nên cubit hỏi trước khi đè khung thủ công đang có giá.
+          final hasManual =
+              currentState.currentSourceType == PriceBandSourceType.manual &&
+              !currentState.isNewPriceBand &&
+              (currentState.currentListAfterVat ?? 0) > 0;
+          if (hasManual && !confirmOverwrite) {
+            emit(
+              EditProductUnitPriceBandNeedsOverwriteConfirm(
+                loaded: currentState.copyWith(isSubmitting: false, clearError: true),
+                existingListAfterVat: currentState.currentListAfterVat,
+                existingFloorAfterVat: currentState.currentFloorAfterVat,
+              ),
+            );
+            return;
+          }
+          await _productPriceRepository.setUnitPriceBand(
+            productId: productId,
+            productUnitId: productUnitId,
+            sourceType: PriceBandSourceType.ruleBased,
+          );
+        }
       } else {
         if (currentState.selectedType == PriceBandCalculationType.customConfig) {
           await _productPriceRepository.setUnitPriceBand(

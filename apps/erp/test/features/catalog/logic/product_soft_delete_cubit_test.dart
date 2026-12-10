@@ -9,7 +9,6 @@ final class _MockProductRepository extends Fake implements ProductRepository {
   _MockProductRepository({
     this.onCheckDeletionEligibility,
     this.onDelete,
-    this.onRestore,
   });
 
   final Future<ProductDeletionEligibilityDto> Function(String productId)? onCheckDeletionEligibility;
@@ -19,11 +18,6 @@ final class _MockProductRepository extends Fake implements ProductRepository {
     String? reason,
     bool confirmAcknowledgeWarnings,
   })? onDelete;
-  final Future<void> Function({
-    required String productId,
-    int? expectedVersion,
-    String? reason,
-  })? onRestore;
 
   @override
   Future<ProductDeletionEligibilityDto> checkDeletionEligibility(String productId) {
@@ -50,26 +44,10 @@ final class _MockProductRepository extends Fake implements ProductRepository {
     }
     throw UnimplementedError();
   }
-
-  @override
-  Future<void> restore({
-    required String productId,
-    int? expectedVersion,
-    String? reason,
-  }) {
-    if (onRestore != null) {
-      return onRestore!(
-        productId: productId,
-        expectedVersion: expectedVersion,
-        reason: reason,
-      );
-    }
-    throw UnimplementedError();
-  }
 }
 
 void main() {
-  group('ProductSoftDeleteCubit (H5 - 5 fixed error messages)', () {
+  group('ProductSoftDeleteCubit (H5 - fixed error messages)', () {
     test('1. checkEligibility error emits fixed message', () async {
       final repo = _MockProductRepository(
         onCheckDeletionEligibility: (id) async => throw Exception('RPC failed'),
@@ -98,43 +76,16 @@ void main() {
       expect(cubit.state.errorMessage, 'Không thể xóa sản phẩm.');
     });
 
-    test('3. restoreProduct DUPLICATE_SKU emits fixed message', () async {
+    test('delete_stale_version_message', () async {
       final repo = _MockProductRepository(
-        onRestore: ({required productId, expectedVersion, reason}) async =>
-            throw const AppException(CatalogErrorCodes.duplicateSku),
+        onDelete: ({required productId, confirmAcknowledgeWarnings = false, expectedVersion, reason}) async =>
+            throw const AppException(CatalogErrorCodes.staleProductVersion),
       );
       final cubit = ProductSoftDeleteCubit(productRepository: repo);
 
-      await cubit.restoreProduct(productId: 'prod-1');
+      await cubit.deleteProduct(productId: 'prod-1', confirmAcknowledgeWarnings: false);
 
-      expect(cubit.state.status, ProductSoftDeleteStatus.error);
-      expect(cubit.state.errorMessage, 'SKU đã được sử dụng bởi sản phẩm khác.');
-    });
-
-    test('4. restoreProduct DUPLICATE_BARCODE emits fixed message', () async {
-      final repo = _MockProductRepository(
-        onRestore: ({required productId, expectedVersion, reason}) async =>
-            throw const AppException(CatalogErrorCodes.duplicateBarcode),
-      );
-      final cubit = ProductSoftDeleteCubit(productRepository: repo);
-
-      await cubit.restoreProduct(productId: 'prod-1');
-
-      expect(cubit.state.status, ProductSoftDeleteStatus.error);
-      expect(cubit.state.errorMessage, 'Mã vạch đã được sử dụng bởi sản phẩm khác.');
-    });
-
-    test('5. restoreProduct other error emits fixed message', () async {
-      final repo = _MockProductRepository(
-        onRestore: ({required productId, expectedVersion, reason}) async =>
-            throw const AppException(AppErrorCode.unknown, serverMessage: 'Other failure'),
-      );
-      final cubit = ProductSoftDeleteCubit(productRepository: repo);
-
-      await cubit.restoreProduct(productId: 'prod-1');
-
-      expect(cubit.state.status, ProductSoftDeleteStatus.error);
-      expect(cubit.state.errorMessage, 'Không thể khôi phục sản phẩm.');
+      expect(cubit.state.errorMessage, 'Sản phẩm đã được cập nhật ở nơi khác. Vui lòng tải lại.');
     });
   });
 }

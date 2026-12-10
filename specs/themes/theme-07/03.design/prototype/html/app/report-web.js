@@ -30,7 +30,6 @@ const search = (value = '') => `<label class="t7hw-search t7rr-search">${icon('s
 export function webReportPage(state, { staff = state === 'staff', periodMode = '' } = {}) {
   const wrap = (inner) => kho(staff ? 'staff' : 'loaded', 'history', !staff, inner);
   const start = (ic, tone, title, desc, action) => wrap(`<section class="t7hw-card t7hw1-start"><span class="t7hw-ic${tone ? ` t7hw-ic--${tone}` : ''}">${icon(ic)}</span><div><h2>${esc(title)}</h2><p>${esc(desc)}</p>${action}</div></section>`);
-  if (state === 'denied') return start('lock', '', 'Bạn chưa có quyền xem báo cáo tồn', 'Liên hệ chủ cửa hàng để được cấp quyền xem Kho.', button('Về Kho', { variant: 'secondary' }));
   const p = state === 'last-month' ? LAST_MONTH : THIS_MONTH;
   const showAvail = p === THIS_MONTH;
   const loading = state === 'loading';

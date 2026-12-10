@@ -1,4 +1,5 @@
 import 'package:erp/core/di/injection.dart';
+import 'package:erp/core/router/app_router.dart';
 import 'package:erp/core/supabase/supabase_module.dart';
 import 'package:erp/features/catalog/presentation/pages/product_catalog_tab_page.dart';
 import 'package:erp/features/catalog/presentation/pages/product_control_center_page.dart';
@@ -9,11 +10,6 @@ import 'package:erp/features/catalog/presentation/pages/product_measurement_unit
 import 'package:erp/features/catalog/presentation/pages/product_readiness_checklist_page.dart';
 import 'package:erp/features/catalog/presentation/pages/product_images_maintenance_page.dart';
 import 'package:erp/features/catalog/presentation/pages/product_profile_maintenance_page.dart';
-import 'package:erp/features/catalog/presentation/pages/settings/custom_field_group_detail_page.dart';
-import 'package:erp/features/catalog/presentation/pages/settings/custom_field_groups_page.dart';
-import 'package:erp/features/catalog/presentation/pages/settings/upsert_custom_field_group_page.dart';
-import 'package:erp/features/catalog/presentation/pages/settings/upsert_custom_field_page.dart';
-import 'package:erp/features/catalog/presentation/widgets/product_control_center_section_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -284,64 +280,27 @@ Widget buildCatalogDiscoveryRouter() {
 }
 
 Widget buildCustomFieldSettingsRouter() {
+  final navKey = GlobalKey<NavigatorState>();
   final router = GoRouter(
+    navigatorKey: navKey,
     initialLocation: '/more/product-settings/custom-fields',
-    routes: [
-      GoRoute(
-        path: '/more/product-settings/custom-fields',
-        builder: (context, state) => const CustomFieldGroupsPage(),
-      ),
-      GoRoute(
-        path: '/more/product-settings/custom-fields/upsert-group',
-        builder: (context, state) {
-          final cubit = state.extra as CustomFieldConfigCubit?;
-          if (cubit == null) {
-            return const Scaffold(body: Center(child: CircularProgressIndicator()));
-          }
-          final groupId = state.uri.queryParameters['groupId'];
-          return UpsertCustomFieldGroupPage(cubit: cubit, initialGroupId: groupId);
-        },
-      ),
-      GoRoute(
-        path: '/more/product-settings/custom-fields/:groupId',
-        builder: (context, state) {
-          final groupId = state.pathParameters['groupId']!;
-          final cubit = state.extra as CustomFieldConfigCubit?;
-          if (cubit == null) {
-            return const Scaffold(body: Center(child: CircularProgressIndicator()));
-          }
-          return CustomFieldGroupDetailPage(groupId: groupId, cubit: cubit);
-        },
-      ),
-      GoRoute(
-        path: '/more/product-settings/custom-fields/:groupId/upsert-field',
-        builder: (context, state) {
-          final groupId = state.pathParameters['groupId']!;
-          final cubit = state.extra as CustomFieldConfigCubit?;
-          if (cubit == null) {
-            return const Scaffold(body: Center(child: CircularProgressIndicator()));
-          }
-          final fieldId = state.uri.queryParameters['fieldId'];
-          return UpsertCustomFieldPage(groupId: groupId, cubit: cubit, initialFieldId: fieldId);
-        },
-      ),
-    ],
+    routes: productSettingsRoutes(parentNavigatorKey: navKey),
   );
 
   return MaterialApp.router(routerConfig: router);
 }
 
 Future<void> tapEditProfile(WidgetTester tester) async {
-  final profileCard = find.widgetWithText(ProductControlCenterSectionCard, 'Hồ sơ sản phẩm');
-  await tester.ensureVisible(profileCard);
-  await tester.tap(profileCard);
+  final row = find.byKey(const Key('pcc_row_profile'));
+  await tester.ensureVisible(row);
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
 Future<void> tapEditImages(WidgetTester tester) async {
-  final imagesCard = find.widgetWithText(ProductControlCenterSectionCard, 'Ảnh sản phẩm');
-  await tester.ensureVisible(imagesCard);
-  await tester.tap(imagesCard);
+  final row = find.byKey(const Key('pcc_row_images'));
+  await tester.ensureVisible(row);
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
@@ -405,30 +364,30 @@ Widget buildPccMaintenanceRouter(ProductListItemModel product) {
 }
 
 Future<void> tapEditStock(WidgetTester tester) async {
-  final stockCard = find.widgetWithText(ProductControlCenterSectionCard, 'Tồn kho');
-  await tester.ensureVisible(stockCard);
-  await tester.tap(find.descendant(of: stockCard, matching: find.text('Sửa')));
+  final row = find.byKey(const Key('pcc_row_stock'));
+  await tester.ensureVisible(row);
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
 Future<void> tapEditBasePrice(WidgetTester tester) async {
-  final basePriceCard = find.widgetWithText(ProductControlCenterSectionCard, 'Giá cơ sở');
-  await tester.ensureVisible(basePriceCard);
-  await tester.tap(find.descendant(of: basePriceCard, matching: find.text('Sửa')));
+  final row = find.byKey(const Key('pcc_row_basePrice'));
+  await tester.ensureVisible(row);
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
 Future<void> tapEditPriceBand(WidgetTester tester) async {
-  final priceBandCard = find.widgetWithText(ProductControlCenterSectionCard, 'Khung giá');
-  await tester.ensureVisible(priceBandCard);
-  await tester.tap(find.descendant(of: priceBandCard, matching: find.text('Sửa')));
+  final row = find.byKey(const Key('pcc_row_priceBand'));
+  await tester.ensureVisible(row);
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
 Future<void> tapEditCustomFieldGroup(WidgetTester tester, String groupName) async {
-  final card = find.widgetWithText(ProductControlCenterSectionCard, groupName);
-  await tester.ensureVisible(card);
-  await tester.tap(find.descendant(of: card, matching: find.text('Sửa')));
+  final row = find.text(groupName);
+  await tester.ensureVisible(row);
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
@@ -473,6 +432,27 @@ Widget buildPccPriceBandRouter(ProductListItemModel product) {
   return MaterialApp.router(routerConfig: router);
 }
 
+Future<void> goToGuidedStep(WidgetTester tester, int index) async {
+  final navFinder = find.byKey(Key('guided_nav_$index'));
+  if (navFinder.evaluate().isNotEmpty) {
+    await tester.tap(navFinder);
+    await tester.pumpAndSettle();
+    return;
+  }
+
+  for (var guard = 0; guard < 15; guard++) {
+    if (find.textContaining('Bước ${index + 1}/').evaluate().isNotEmpty) {
+      return;
+    }
+    final priceNext = find.byKey(const Key('btn_guided_price_band_confirm'));
+    final stepNext = find.byKey(const Key('btn_guided_step_next'));
+    final target = priceNext.evaluate().isNotEmpty ? priceNext : stepNext;
+    if (target.evaluate().isEmpty) return;
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> createMinimalProduct(
   WidgetTester tester, {
   String name = 'Amoxicillin 100ml',
@@ -483,14 +463,7 @@ Future<void> createMinimalProduct(
   await tester.pumpAndSettle();
 
   if (baseUnit != null) {
-    final stepFinder = find.text('3. Đơn vị cơ sở');
-    await tester.scrollUntilVisible(
-      stepFinder,
-      500,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(stepFinder);
-    await tester.pumpAndSettle();
+    await goToGuidedStep(tester, 2);
     await tester.enterText(
       find.byKey(const Key('input_guided_base_unit')),
       baseUnit,
@@ -502,3 +475,10 @@ Future<void> createMinimalProduct(
   await tester.tap(find.byKey(const Key('btn_guided_save')));
   await tester.pumpAndSettle();
 }
+
+/// Chữ [text] nằm trong dòng PCC [row] (`pcc_row_<row>`).
+Finder pccRowText(String row, String text) => find.descendant(
+  of: find.byKey(Key('pcc_row_$row')),
+  matching: find.text(text),
+);
+

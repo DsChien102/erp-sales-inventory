@@ -8,11 +8,19 @@ class StorePriceRuleChangeHistoryCubit extends Cubit<StorePriceRuleChangeHistory
   StorePriceRuleChangeHistoryCubit({
     required ProductPriceRepository productPriceRepository,
     this.pageSize = 50,
-  })  : _productPriceRepository = productPriceRepository,
-        super(StorePriceRuleChangeHistoryInitial());
+  }) : _productPriceRepository = productPriceRepository,
+       super(StorePriceRuleChangeHistoryInitial());
 
   final ProductPriceRepository _productPriceRepository;
   final int pageSize;
+  bool _loadingMore = false;
+
+  void clearLoadMoreError() {
+    final current = state;
+    if (current is StorePriceRuleChangeHistoryLoaded && current.loadMoreError != null) {
+      emit(current.copyWith(clearLoadMoreError: true));
+    }
+  }
 
   Future<void> load({bool refresh = true}) async {
     if (!refresh && state is StorePriceRuleChangeHistoryLoaded) {
@@ -24,6 +32,7 @@ class StorePriceRuleChangeHistoryCubit extends Cubit<StorePriceRuleChangeHistory
         limit: pageSize,
         offset: 0,
       );
+      if (isClosed) return;
       emit(
         StorePriceRuleChangeHistoryLoaded(
           items: result.items,
@@ -31,7 +40,10 @@ class StorePriceRuleChangeHistoryCubit extends Cubit<StorePriceRuleChangeHistory
         ),
       );
     } catch (error) {
-      emit(StorePriceRuleChangeHistoryError(message: catalogErrorMessage(error)));
+      if (isClosed) return;
+      emit(
+        StorePriceRuleChangeHistoryError(message: catalogErrorMessage(error)),
+      );
     }
   }
 
@@ -39,23 +51,20 @@ class StorePriceRuleChangeHistoryCubit extends Cubit<StorePriceRuleChangeHistory
     final current = state;
     if (current is! StorePriceRuleChangeHistoryLoaded ||
         !current.canLoadMore ||
+        _loadingMore ||
         current.isLoadingMore) {
       return;
     }
 
-    emit(
-      StorePriceRuleChangeHistoryLoaded(
-        items: current.items,
-        totalCount: current.totalCount,
-        isLoadingMore: true,
-      ),
-    );
+    _loadingMore = true;
+    emit(current.copyWith(isLoadingMore: true, clearLoadMoreError: true));
 
     try {
       final result = await _productPriceRepository.getStorePriceRuleHistory(
         limit: pageSize,
         offset: current.items.length,
       );
+      if (isClosed) return;
       emit(
         StorePriceRuleChangeHistoryLoaded(
           items: [...current.items, ...result.items],
@@ -63,7 +72,15 @@ class StorePriceRuleChangeHistoryCubit extends Cubit<StorePriceRuleChangeHistory
         ),
       );
     } catch (error) {
-      emit(StorePriceRuleChangeHistoryError(message: catalogErrorMessage(error)));
+      if (isClosed) return;
+      emit(
+        current.copyWith(
+          isLoadingMore: false,
+          loadMoreError: catalogErrorMessage(error),
+        ),
+      );
+    } finally {
+      _loadingMore = false;
     }
   }
 }

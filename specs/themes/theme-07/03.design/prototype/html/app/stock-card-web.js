@@ -15,11 +15,10 @@ const periodBtn = `<button type="button" class="t7-btn t7-btn--secondary t7rr-pe
 export function webStockCardPage(state) {
   const id = state === 'no-lot' ? 'amx' : 'nob';
   const p = byId(id);
-  const bare = ['loading', 'error', 'denied'].includes(state);
+  const bare = ['loading', 'error'].includes(state);
   const sub = bare ? '' : `${p.code} · ${p.uom} · ${reportPeriodRange(LAST_MONTH)}${state === 'loading' ? '' : ` · Số liệu đến ${AS_OF}`}`;
-  const shell = (body, withPeriod = true) => `<div class="t7hw-page t7rn"><div class="t7rn-wrap t7rn-wrap--wide"><header class="t7rn-head"><div><a class="t7rn-crumb">${icon('chevronLeft')}Kho · Báo cáo</a><h1>${bare ? 'Thẻ kho' : `Thẻ kho · ${esc(p.name)}`}</h1>${sub ? `<p class="t7cr-sub">${esc(sub)}</p>` : ''}</div>${withPeriod ? periodBtn : ''}</header>${body}</div></div>`;
+  const shell = (body, withPeriod = true) => `<div class="t7hw-page t7rn"><div class="t7rn-wrap t7rn-wrap--wide"><header class="t7rn-head"><div><a class="t7rn-crumb">${icon('chevronLeft')}Kho · Báo cáo</a><h1>Thẻ kho · ${esc(p.name)}</h1>${sub ? `<p class="t7cr-sub">${esc(sub)}</p>` : ''}</div>${withPeriod ? periodBtn : ''}</header>${body}</div></div>`;
   const center = (ic, tone, t, d, a) => `<section class="t7hw-card"><div class="t7sd-center"><span class="t7hw-ic${tone ? ` t7hw-ic--${tone}` : ''}">${icon(ic)}</span><b>${esc(t)}</b><p>${esc(d)}</p>${a}</div></section>`;
-  if (state === 'denied') return shell(center('lock', '', 'Bạn chưa có quyền xem thẻ kho', 'Liên hệ chủ cửa hàng để được cấp quyền xem Kho.', button('Về Kho', { variant: 'secondary' })), false);
   if (state === 'error') return shell(center('error', 'danger', 'Không tải được thẻ kho.', 'Kiểm tra kết nối rồi thử lại.', button('Thử lại', { variant: 'secondary' })));
   if (state === 'loading') return shell(`<section class="t7hw-card t7pf-sk">${skeleton(40, { radius: 8, w: '40%' })}${skeleton(64, { radius: 10 })}${skeleton(220, { radius: 8 })}</section>`);
 

@@ -28,11 +28,11 @@ class ProductRepository {
     required Future<String> Function() actorId,
     required bool Function(String permissionCode) hasPermission,
     required Future<String> Function(String storageKey) signUploadUrl,
-  })  : _rpc = rpc,
-        _tenantId = tenantId,
-        _actorId = actorId,
-        _hasPermission = hasPermission,
-        _signUploadUrl = signUploadUrl;
+  }) : _rpc = rpc,
+       _tenantId = tenantId,
+       _actorId = actorId,
+       _hasPermission = hasPermission,
+       _signUploadUrl = signUploadUrl;
 
   final SupabaseRpc _rpc;
   final Future<String> Function() _tenantId;
@@ -90,6 +90,7 @@ class ProductRepository {
             ProductSortOrder.relevanceDesc => 'relevance_desc',
             ProductSortOrder.updatedAtDesc => 'updated_at_desc',
           },
+          'p_stock_filter': currentCriteria.stockFilter?.toWire(),
         },
       );
 
@@ -101,6 +102,8 @@ class ProductRepository {
       final readyToSellCount = (rows.first['ready_to_sell_count'] as num?)?.toInt();
       final incompleteCount = (rows.first['incomplete_count'] as num?)?.toInt();
       final inactiveCount = (rows.first['inactive_count'] as num?)?.toInt();
+      final inStockCount = (rows.first['in_stock_count'] as num?)?.toInt();
+      final outOfStockCount = (rows.first['out_of_stock_count'] as num?)?.toInt();
 
       final items = rows
           .map(ProductListItemReadRow.fromRow)
@@ -113,6 +116,8 @@ class ProductRepository {
         readyToSellCount: readyToSellCount,
         incompleteCount: incompleteCount,
         inactiveCount: inactiveCount,
+        inStockCount: inStockCount,
+        outOfStockCount: outOfStockCount,
       );
     });
   }
@@ -143,9 +148,13 @@ class ProductRepository {
   }) async {
     final tid = await _tenantId();
     final trimmedSku = sku?.trim();
-    final finalSku = (trimmedSku != null && trimmedSku.isNotEmpty) ? trimmedSku.toUpperCase() : null;
+    final finalSku = (trimmedSku != null && trimmedSku.isNotEmpty)
+        ? trimmedSku.toUpperCase()
+        : null;
     final trimmedBarcode = barcode?.trim();
-    final finalBarcode = (trimmedBarcode != null && trimmedBarcode.isNotEmpty) ? trimmedBarcode : null;
+    final finalBarcode = (trimmedBarcode != null && trimmedBarcode.isNotEmpty)
+        ? trimmedBarcode
+        : null;
 
     return _guard(() async {
       final rows = await _rpc.rows(
@@ -170,7 +179,7 @@ class ProductRepository {
     checkCreateGuided(input);
     final tid = await _tenantId();
     final aid = await _actorId();
-    final id = const Uuid().v4();
+    final id = input.idempotencyKey ?? const Uuid().v4();
     final referenceId = productReferenceIdFromUuid(id);
 
     return _guard(() async {
@@ -617,37 +626,6 @@ class ProductRepository {
     });
   }
 
-  /// 15. Restore soft-deleted product (TH-02 5.3).
-  Future<void> restore({
-    required String productId,
-    int? expectedVersion,
-    String? reason,
-  }) async {
-    final tid = await _tenantId();
-    final aid = await _actorId();
-
-    return _guard(() async {
-      final rows = await _rpc.rows(
-        'catalog',
-        'restore_product',
-        params: {
-          'p_tenant_id': tid,
-          'p_actor_id': aid,
-          'p_product_id': productId,
-          'p_reason': _optionalText(reason),
-          'p_expected_version': expectedVersion,
-        },
-      );
-
-      if (rows.isEmpty) {
-        throw const AppException(
-          AppErrorCode.unknown,
-          serverMessage: 'Product restore did not return a result.',
-        );
-      }
-    });
-  }
-
   /// 16. Get product change history (TH-02 5.4).
   Future<ProductChangeHistoryResultDto> getChangeHistory({
     required String productId,
@@ -672,7 +650,9 @@ class ProductRepository {
         },
       );
 
-      final map = result is Map<String, dynamic> ? result : Map<String, dynamic>.from(result as Map);
+      final map = result is Map<String, dynamic>
+          ? result
+          : Map<String, dynamic>.from(result as Map);
       final page = ProductChangeHistoryPage.fromJson(map);
       return ProductChangeHistoryResultDto(
         productId: productId,

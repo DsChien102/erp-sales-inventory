@@ -55,6 +55,44 @@ void main() {
       expect(cubit.state, isA<ProductPriceBandsFailure>());
       final failure = cubit.state as ProductPriceBandsFailure;
       expect(failure.error, 'Bạn không có quyền thực hiện thao tác này.');
+      expect(failure.canRetry, isFalse); // review N2
+    });
+
+    test('3. network error keeps canRetry', () async {
+      final cubit = ProductPriceBandsCubit(
+        productPriceRepository: _MockProductPriceRepository(
+          onListUnitPriceBands: (_) async => throw Exception('x'),
+        ),
+        productId: 'prod-1',
+      );
+      await cubit.loadPriceBands();
+      expect((cubit.state as ProductPriceBandsFailure).canRetry, isTrue);
+    });
+
+    test('4. silent reload keeps Loaded until new data (review N1)', () async {
+      var n = 0;
+      final cubit = ProductPriceBandsCubit(
+        productPriceRepository: _MockProductPriceRepository(
+          onListUnitPriceBands: (_) async => ProductUnitPriceBandsDto(
+            productId: 'prod-1',
+            baseUnitName: 'hộp',
+            basePrice: (++n).toDouble(),
+            rows: const [],
+          ),
+        ),
+        productId: 'prod-1',
+      );
+      await cubit.loadPriceBands();
+      final states = <ProductPriceBandsState>[];
+      final sub = cubit.stream.listen(states.add);
+      await cubit.loadPriceBands(silent: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(states, hasLength(1));
+      expect(states.single, isA<ProductPriceBandsLoaded>());
+      await cubit.loadPriceBands(); // không silent → vẫn qua Loading
+      await Future<void>.delayed(Duration.zero);
+      expect(states[1], isA<ProductPriceBandsLoading>());
+      await sub.cancel();
     });
   });
 }

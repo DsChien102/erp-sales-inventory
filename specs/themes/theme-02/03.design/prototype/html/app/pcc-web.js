@@ -214,11 +214,13 @@ export function basePriceBody(s) {
 // Bảng Đơn vị · Giá cơ sở · Giá niêm yết (đậm) · Giá sàn · nút "Sửa" (viền) / "Thiết lập" (xanh nhạt); đơn vị tắt: nền xám + "Không hoạt động".
 export function priceBandsBody(s) {
   if (s.loading) return '<div class="t2fd-loading"><span class="t2-spin t2-spin--material"></span></div>';
-  if (s.error) return `<p class="t2pb-err">${esc(s.error)}</p>`;
+  if (s.error) return `<div class="t2pb-err"><p>${esc(s.error)}</p><i class="t2-gap" style="height:16px"></i><button type="button" class="t2-btn t2-btn--secondary"><span>Thử lại</span></button></div>`; // T2-F4: thêm "Thử lại"
   if (s.noUnit) return '<div class="t2-dashed"><p class="t2-body1">Cần thiết lập <b>đơn vị cơ sở</b> cho sản phẩm trước khi thiết lập khung giá bán.</p><i class="t2-gap" style="height:8px"></i><p class="t2-small">Khung giá bán được tính theo đơn vị cơ sở của sản phẩm.</p></div>';
   const m = (p) => (p != null ? esc(money(p)) : '<i class="t2pb-none">—</i>');
-  const unit = (r) => `<span class="t2pb-unit"><b>${esc(r.unit)}</b>${r.isBase ? '<small>Đơn vị cơ sở</small>' : ''}${r.active === false ? '<small>Đơn vị ngừng hoạt động</small>' : ''}</span>`;
-  const act = (r) => `<button type="button" class="t2pb-act${r.list != null ? '' : ' is-setup'}">${r.list != null ? 'Sửa' : 'Thiết lập'}</button>`;
+  // T2-F4: khung đã cấu hình chờ giá cơ sở → dòng phụ "Đã cấu hình – chờ Giá cơ sở", nút "Sửa".
+  const unit = (r) => `<span class="t2pb-unit"><b>${esc(r.unit)}</b>${r.isBase ? '<small>Đơn vị cơ sở</small>' : ''}${r.pending ? '<small>Đã cấu hình – chờ Giá cơ sở</small>' : ''}${r.active === false ? '<small>Đơn vị ngừng hoạt động</small>' : ''}</span>`;
+  const has = (r) => r.list != null || r.pending;
+  const act = (r) => `<button type="button" class="t2pb-act${has(r) ? '' : ' is-setup'}">${has(r) ? 'Sửa' : 'Thiết lập'}</button>`;
   const rows = s.rows.map((r) => (r.active === false
     ? `<div class="t2pb-tr is-off">${unit(r)}<span class="t2pb-offcell">${badge('Không hoạt động', { tone: 'neutral', small: true })}</span></div>`
     : `<div class="t2pb-tr">${unit(r)}<span class="is-num">${m(r.base)}</span><span class="is-num"><b>${m(r.list)}</b></span><span class="is-num">${m(r.floor)}</span>${act(r)}</div>`)).join('');

@@ -105,9 +105,10 @@ test('NXT và thẻ kho mẫu khớp tồn hiện có', () => {
   const now = stockReportRows('this');
   for (const r of now) assert.equal(r.closing, PRODUCTS.find((p) => p.id === r.id).physical, r.id);
   const c = stockCard('nob');
-  assert.deepEqual([c.opening, c.in, c.out, c.closing], [80, 71, 31, 120]);
+  // Rà luồng 2026-12-07: Minh Dũng 28/11 nhận 30 hộp; PN-261201-01 (+35 DH2507) thuộc tháng 12 → cuối tháng 11 là 85.
+  assert.deepEqual([c.opening, c.in, c.out, c.closing], [85, 31, 31, 85]);
   assert.equal(stockCard('nob', 'DH2509').closing, 50);
-  assert.equal(stockCard('nob', 'DH2507').closing, 70);
+  assert.equal(stockCard('nob', 'DH2507').closing, 35);
   assert.equal(stockCard('amx').closing, 41);
 });
 

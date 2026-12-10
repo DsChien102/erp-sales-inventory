@@ -8,7 +8,7 @@ Làm 2 đợt, mỗi đợt một commit. Cột trái trang xem chia theo đợt
 
 | Đợt | Màn | Trạng thái |
 |---|---|---|
-| 1 · Thiết lập HĐĐT | HD-01 Tổng quan, HD-02 Kết nối MISA, HD-03 Xác nhận ngắt kết nối, HD-04 Cấu hình phát hành, HD-05 Tự động hóa | ✅ 55 ca × 2 khổ |
+| 1 · Thiết lập HĐĐT | HD-01 Tổng quan, HD-02 Kết nối MISA, HD-03 Xác nhận ngắt kết nối, HD-04 Cấu hình phát hành, HD-05 Tự động hóa | ✅ 59 ca × 2 khổ |
 | 2 · Phát hành & gửi trên đơn | **Đã chuyển sang prototype Theme 5** ngày 2026-12-03 (cần thiết kế cùng màn Chi tiết đơn): HD-06 có sẵn ở `result*.js` / `detail*.js`, HD-07…13 ở `theme-05/…/app/einvoice.js` (nhóm "Hóa đơn điện tử trên đơn") | ↗ Theme 5 |
 
 ## Chạy
@@ -51,6 +51,10 @@ Có 5 bản `ds.js` (Theme 1, 3, 2, 4, 8). Việc gom về `shared/` để sau.
 | Chung | `presentation/widgets/{settings_info_row, configuration_editor_bottom_bar, configuration_load_error_state, configuration_permission_denied_state, configuration_query_failure_view}.dart`, `presentation/support/{einvoice_datetime_copy, configuration_state_copy}.dart` |
 | HD-06…13 | Đã chuyển sang Theme 5 (`theme-05/…/app/einvoice.js`) |
 | Khung | `core/router/app_router.dart` (GoRoute `/more/einvoice…` cấp gốc; quyền `einvoice.manage_configuration` chỉ kiểm ở `/more/einvoice`), `c45_design_system` `VPageScaffold`, `VSelect`, `VPasswordField`, `showVAdaptiveSheet` |
+
+## Rà luồng 2026-12-06 (người dùng chốt, cả hai khổ)
+
+Sửa logic luồng HD-01…05 trên bản đã chốt, không đổi bố cục; ghi đủ ở TH-08 KI-28, dòng Theme 8 mục 10-8 của PLAN.md và ghi chú "Rà luồng 2026-12-06" trong `app/cases.js`. Bỏ ca `connection/toast-auth-failed`, `toast-connected`, `toast-reconnected` (không xảy ra: `connect_provider` luôn trả `CHECK_REQUIRED`); thêm `connection/toast-became-connected`, `toast-became-error`, `disconnect/from-pending`, `issuance/leave-confirm`, `no-templates`, `automation/not-ready`, `not-ready-on`. Danh sách "Hiện trạng Flutter" dưới đây là bản Flutter cũ, nhiều mục đã sửa trên prototype.
 
 ## Hiện trạng Flutter (để rà): đợt 1
 

@@ -27,6 +27,8 @@ class ProductListItemModel {
     this.trackingMode = ProductTrackingMode.none,
     this.expiryRequired = false,
     this.hasInventoryMovements = false,
+    this.description,
+    this.version,
   });
 
   final String id;
@@ -52,6 +54,8 @@ class ProductListItemModel {
   final ProductTrackingMode trackingMode;
   final bool expiryRequired;
   final bool hasInventoryMovements;
+  final String? description;
+  final int? version;
 
   bool get isSoftDeleted => businessStatus.isSoftDeleted;
 
@@ -97,6 +101,8 @@ class ProductListItemModel {
     ProductTrackingMode? trackingMode,
     bool? expiryRequired,
     bool? hasInventoryMovements,
+    String? description,
+    int? version,
   }) {
     return ProductListItemModel(
       id: id ?? this.id,
@@ -122,6 +128,8 @@ class ProductListItemModel {
       trackingMode: trackingMode ?? this.trackingMode,
       expiryRequired: expiryRequired ?? this.expiryRequired,
       hasInventoryMovements: hasInventoryMovements ?? this.hasInventoryMovements,
+      description: description ?? this.description,
+      version: version ?? this.version,
     );
   }
 }

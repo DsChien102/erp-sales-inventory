@@ -59,6 +59,10 @@ void main() {
       '/more/audit-logs/a1',
       '/more/my-account',
       '/more/my-account/edit',
+      '/products/items',
+      '/products/items/p1',
+      '/pricing',
+      '/pricing/r1',
     ]) {
       expect(shellRouteIsUnbounded(p), isTrue, reason: p);
     }
@@ -69,6 +73,7 @@ void main() {
       '/more/settings',
       '/more/receivables',
       '/warehouse',
+      '/pricing-x',
     ]) {
       expect(shellRouteIsUnbounded(p), isFalse, reason: p);
     }

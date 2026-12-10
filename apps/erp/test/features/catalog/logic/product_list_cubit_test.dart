@@ -1,14 +1,17 @@
+import 'dart:async';
+
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/catalog/data/models.dart';
 import 'package:erp/features/catalog/logic/catalog_error_messages.dart';
 import 'package:erp/features/catalog/logic/product_list_cubit.dart';
+import 'package:erp/features/catalog/logic/product_list_filter.dart';
 import 'package:erp/features/catalog/logic/product_list_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_catalog_backend.dart';
 import '../support/fake_catalog_repositories.dart';
 import '../support/fake_catalog_scenario.dart';
-import '../support/recording_catalog_repositories.dart';
+import '../support/paged_product_repository.dart';
 
 class _PaginatedProductRepository extends FakeProductRepository {
   _PaginatedProductRepository({required super.backend});
@@ -128,34 +131,167 @@ void main() {
         catalogErrorMessage(const AppException(AppErrorCode.noPermission, serverMessage: 'Permission denied')),
       );
     });
+  });
 
-    test('g2_deleted_count_set_only_for_deleted_criteria', () async {
-      final backend = FakeCatalogBackend(scenario: FakeCatalogScenario.guidedCreateOk);
-      final repo = RecordingProductRepository(
-        backend: backend,
-        respond: (criteria) => const ProductSearchResultDto(
-          items: [],
-          totalCount: 2,
-        ),
+  group('ProductListCubit (T2-F1)', () {
+    List<ProductListItemDto> items() => [
+      for (var i = 1; i <= 29; i++) listItem(i),
+      for (var i = 30; i <= 48; i++) listItem(i, stock: 0),
+    ];
+
+    Future<(ProductListCubit, PagedProductRepository)> loaded() async {
+      final repo = PagedProductRepository(items());
+      final cubit = ProductListCubit(productRepository: repo);
+      await cubit.fetchProducts(criteria: productListCriteria(ProductListFilter.all));
+      return (cubit, repo);
+    }
+
+    test('selectFilter outOfStock sends server stock filter and keeps keyword', () async {
+      final (cubit, repo) = await loaded();
+      await cubit.fetchProducts(
+        criteria: productListCriteria(ProductListFilter.all, keyword: 'sản'),
+        isRefresh: true,
       );
+
+      await cubit.selectFilter(ProductListFilter.outOfStock);
+
+      expect(repo.criteria.last.stockFilter, ProductStockFilter.outOfStock);
+      expect(repo.criteria.last.keyword, 'sản');
+      expect(cubit.filter, ProductListFilter.outOfStock);
+    });
+
+    test('selectFilter same filter does nothing', () async {
+      final (cubit, repo) = await loaded();
+      final calls = repo.criteria.length;
+
+      await cubit.selectFilter(ProductListFilter.all);
+
+      expect(repo.criteria.length, calls);
+    });
+
+    test('counts only from unfiltered list, incl. stock', () async {
+      final (cubit, _) = await loaded();
+      expect(cubit.inStockCount, 29);
+      expect(cubit.outOfStockCount, 19);
+      expect(cubit.globalTotalCount, 48);
+
+      await cubit.selectFilter(ProductListFilter.inStock);
+
+      expect(cubit.inStockCount, 29);
+      expect(cubit.outOfStockCount, 19);
+      expect(cubit.globalTotalCount, 48);
+    });
+
+    test('filter survives error and retry uses same criteria', () async {
+      final (cubit, repo) = await loaded();
+      repo.failWhen = (_, _) => Exception('mất mạng');
+
+      await cubit.selectFilter(ProductListFilter.inactive);
+      expect(cubit.state, isA<ProductListError>());
+      expect(cubit.filter, ProductListFilter.inactive);
+
+      repo.failWhen = null;
+      await cubit.retry();
+      expect(repo.criteria.last.businessStatuses, {ProductBusinessStatus.inactive});
+      expect(cubit.state, isA<ProductListLoaded>());
+    });
+
+    test('refresh while loading keeps criteria', () async {
+      final (cubit, repo) = await loaded();
+      final gate = Completer<void>();
+      repo.gate = gate.future;
+
+      final first = cubit.selectFilter(ProductListFilter.inactive);
+      final second = cubit.fetchProducts(isRefresh: true);
+      gate.complete();
+      await Future.wait([first, second]);
+
+      expect(repo.criteria.last.businessStatuses, {ProductBusinessStatus.inactive});
+    });
+
+    test('permission error cannot retry', () async {
+      final repo = PagedProductRepository(items())
+        ..failWhen = (_, _) => const AppException(AppErrorCode.noPermission);
       final cubit = ProductListCubit(productRepository: repo);
 
-      await cubit.fetchProducts(
-        criteria: ProductSearchCriteria(
-          businessStatuses: {ProductBusinessStatus.softDeleted},
-          includeSoftDeleted: true,
-        ),
-        isRefresh: true,
-      );
-      expect(cubit.deletedCount, 2);
+      await cubit.fetchProducts();
 
-      await cubit.fetchProducts(
-        criteria: ProductSearchCriteria(
-          businessStatuses: {ProductBusinessStatus.active, ProductBusinessStatus.inactive},
-        ),
-        isRefresh: true,
-      );
-      expect(cubit.deletedCount, isNull);
+      expect((cubit.state as ProductListError).canRetry, isFalse);
+    });
+
+    test('first load without criteria uses active and inactive', () async {
+      final repo = PagedProductRepository(items());
+      final cubit = ProductListCubit(productRepository: repo);
+
+      await cubit.fetchProducts();
+
+      expect(repo.criteria.last.businessStatuses, {
+        ProductBusinessStatus.active,
+        ProductBusinessStatus.inactive,
+      });
+    });
+
+    test('load-more failure keeps page and sets loadMoreError', () async {
+      final (cubit, repo) = await loaded();
+      repo.failWhen = (_, offset) => offset > 0 ? Exception('mất mạng') : null;
+
+      await cubit.fetchProducts();
+
+      final state = cubit.state as ProductListLoaded;
+      expect(state.items.length, 20);
+      expect(state.loadMoreError, isNotNull);
+
+      repo.failWhen = null;
+      await cubit.fetchProducts();
+      expect((cubit.state as ProductListLoaded).items.length, 40);
+      expect((cubit.state as ProductListLoaded).loadMoreError, isNull);
+    });
+
+    test('load more ignored while loading', () async {
+      final (cubit, repo) = await loaded();
+      final gate = Completer<void>();
+      repo.gate = gate.future;
+      final calls = repo.criteria.length;
+
+      final first = cubit.fetchProducts();
+      final second = cubit.fetchProducts();
+      gate.complete();
+      await Future.wait([first, second]);
+
+      expect(repo.criteria.length, calls + 1);
+    });
+
+    test('search while loading keeps filter and stock', () async {
+      final (cubit, repo) = await loaded();
+      final gate = Completer<void>();
+      repo.gate = gate.future;
+
+      final first = cubit.selectFilter(ProductListFilter.outOfStock);
+      cubit.searchByKeyword('amox');
+      gate.complete();
+      await first;
+      await Future<void>.delayed(Duration.zero);
+
+      final c = repo.criteria.last;
+      expect(c.businessStatuses, {ProductBusinessStatus.active, ProductBusinessStatus.inactive});
+      expect(c.stockFilter, ProductStockFilter.outOfStock);
+      expect(c.keyword, 'amox');
+      expect(c.sortOrder, ProductSortOrder.relevanceDesc);
+    });
+
+    test('clearLoadMoreError emits state without error', () async {
+      final (cubit, repo) = await loaded();
+      repo.failWhen = (_, offset) => offset > 0 ? Exception('mất mạng') : null;
+      await cubit.fetchProducts();
+
+      final states = <ProductListState>[];
+      final sub = cubit.stream.listen(states.add);
+      cubit.clearLoadMoreError();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(states, hasLength(1));
+      expect((states.single as ProductListLoaded).loadMoreError, isNull);
+      await sub.cancel();
     });
   });
 }

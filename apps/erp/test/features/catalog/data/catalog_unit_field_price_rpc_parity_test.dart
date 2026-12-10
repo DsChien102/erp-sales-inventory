@@ -99,13 +99,13 @@ final _expectedUpsertCustomFieldParams = {
   'p_field_type': 'singleSelect',
   'p_options': [
     {
-      'option_id': 'opt-1',
+      'option_id': '11111111-1111-1111-1111-111111111111',
       'label': 'Viên nén',
       'sort_order': 0,
       'is_active': true,
     },
     {
-      'option_id': 'opt-2',
+      'option_id': null,
       'label': 'Siro',
       'sort_order': 1,
       'is_active': true,
@@ -570,7 +570,7 @@ void main() {
             fieldType: app_cf.CustomFieldType.singleSelect,
             options: const [
               app_cfo.CustomFieldSelectOptionDto(
-                optionId: 'opt-1',
+                optionId: '11111111-1111-1111-1111-111111111111',
                 label: 'Viên nén',
                 sortOrder: 0,
                 isActive: true,

@@ -15,4 +15,3 @@ abstract final class CatalogPermissions {
   static const manageCustomFields = 'catalog.custom_fields.manage';
   static const manageStorePriceRule = 'catalog.pricing.manage_store_rule';
 }
-

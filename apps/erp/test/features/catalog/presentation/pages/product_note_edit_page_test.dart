@@ -3,6 +3,9 @@ import 'package:erp/features/catalog/data/models.dart';
 import 'package:erp/features/catalog/data/product_repository.dart';
 import 'package:erp/features/catalog/presentation.dart';
 import 'package:erp/features/catalog/presentation/pages/product_note_edit_page.dart';
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/catalog/presentation/routing/product_subroute_page.dart';
+import 'package:erp/features/catalog/presentation/widgets/pcc/product_form_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -185,5 +188,78 @@ void main() {
     expect(find.text('Bạn không có quyền thực hiện thao tác này.'), findsWidgets);
     // Page did not pop on error
     expect(find.byKey(const Key('wgt_note_edit_page')), findsOneWidget);
+  });
+
+  Future<void> pumpScoped(
+    WidgetTester tester, {
+    required bool dialog,
+    Size size = const Size(1280, 800),
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    getIt.registerSingleton<ProductRepository>(
+      _MockProductRepository(onUpdateProfile: ({
+        required productId,
+        required productName,
+        commercialName,
+        sku,
+        barcode,
+        description,
+        note,
+        expectedVersion,
+        trackingMode,
+        expiryRequired,
+      }) async {}),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: ProductSubrouteScope(
+            isDialog: dialog,
+            maxWidth: 560,
+            child: Center(
+              child: SizedBox(
+                width: dialog ? 560 : size.width,
+                height: dialog ? 640 : size.height,
+                child: const ProductNoteEditPage(
+                  args: ProductNoteEditRouteArgs(product: dummyProduct, currentNote: 'Ghi chú cũ'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  testWidgets('note dialog', (tester) async {
+    await pumpScoped(tester, dialog: true);
+
+    expect(find.byType(ProductFormDialog), findsOneWidget);
+    expect(find.text('Ghi chú'), findsOneWidget);
+    expect(find.text('Sản phẩm thử nghiệm'), findsOneWidget);
+    expect(
+      find.text('Ghi chú riêng cho chính bạn. Không hiển thị cho khách hàng.'),
+      findsOneWidget,
+    );
+    expect(tester.widget<VButton>(find.byKey(const Key('btn_note_save'))).onPressed, isNull);
+
+    await tester.enterText(find.byKey(const Key('input_product_note')), 'Ghi chú mới');
+    await tester.pump();
+    expect(tester.widget<VButton>(find.byKey(const Key('btn_note_save'))).onPressed, isNotNull);
+  });
+
+  testWidgets('text scale 2 at 320 no overflow', (tester) async {
+    await pumpScoped(tester, dialog: false, size: const Size(320, 640), textScale: 2);
+    expect(tester.takeException(), isNull);
   });
 }

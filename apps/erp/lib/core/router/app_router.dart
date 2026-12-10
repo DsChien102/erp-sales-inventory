@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config/wide_layout.dart';
 import 'package:erp/features/assistant/data.dart';
 import 'package:erp/features/assistant/logic.dart';
 import 'package:erp/features/assistant/presentation.dart';
@@ -6,7 +7,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:go_router/go_router.dart';
 import 'package:erp/core/iam/iam_codes.dart';
-import '../../features/catalog/data/models.dart' hide ProductChangeHistoryPage;
 import 'package:erp/features/catalog/presentation.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
 import 'package:erp/features/partner/presentation/widgets/contacts/partner_contact_form_args.dart';
@@ -74,17 +74,22 @@ import '../../features/partner/logic/partner_permissions.dart';
 // Catalog
 import '../../features/catalog/presentation/pages/product_guided_create_page.dart';
 import '../../features/catalog/presentation/pages/product_control_center_page.dart';
+import '../../features/catalog/presentation/routing/product_subroute_page.dart';
+import '../../features/catalog/presentation/routing/product_leave_guard.dart';
+import '../../features/catalog/presentation/routing/product_pcc_base.dart';
+import '../../features/catalog/presentation/pages/product_manual_base_price_page.dart';
+import '../../features/catalog/presentation/pages/product_price_bands_page.dart';
+import '../../features/catalog/presentation/pages/edit_product_unit_price_band_page.dart';
 import '../../features/catalog/presentation/pages/product_readiness_checklist_page.dart';
 import '../../features/catalog/presentation/pages/product_measurement_units_page.dart';
 import '../../features/catalog/presentation/pages/product_note_edit_page.dart';
-import '../../features/catalog/presentation/pages/product_manual_base_price_page.dart';
-import '../../features/catalog/presentation/pages/product_price_bands_page.dart';
 import '../../features/catalog/presentation/pages/product_profile_maintenance_page.dart';
 import '../../features/catalog/presentation/pages/product_images_maintenance_page.dart';
 import '../../features/catalog/presentation/pages/product_change_history_page.dart';
 import '../../features/catalog/presentation/pages/product_custom_field_group_edit_page.dart';
-import '../../features/catalog/presentation/pages/edit_product_unit_price_band_page.dart';
 import '../../features/catalog/presentation/pages/settings/product_settings_page.dart';
+import '../../features/catalog/presentation/pages/settings/product_settings_area_shell.dart';
+import '../../features/catalog/presentation/pages/settings/product_settings_cubits.dart';
 import '../../features/catalog/presentation/pages/settings/custom_field_groups_page.dart';
 import '../../features/catalog/presentation/pages/settings/upsert_custom_field_group_page.dart';
 import '../../features/catalog/presentation/pages/settings/custom_field_group_detail_page.dart';
@@ -116,10 +121,185 @@ import '../di/injection.dart';
 import '../errors/app_exception.dart';
 import '../session/session_controller.dart';
 import '../session/session_state.dart';
+import 'root_navigator_key.dart';
 import 'route_guard.dart';
 import 'session_refresh.dart';
 
+/// Checklist và lịch sử: route con của PCC trên navigator gốc (web hộp thoại, iPhone toàn màn).
+/// [view] = nhánh `/products/items/:productId/view` (trợ lý AI, tạo trùng mã).
+List<RouteBase> _productSubroutes({bool view = false}) {
+  final suffix = view ? '.view' : '';
+  String fallback(GoRouterState state) =>
+      '/products/items/${state.pathParameters['productId']}${view ? '/view' : ''}';
+  return [
+    GoRoute(
+      path: 'checklist',
+      name: 'products.items.pcc.checklist$suffix',
+      parentNavigatorKey: rootNavigatorKey,
+      redirect: (context, state) =>
+          state.extra is ProductReadinessChecklistRouteArgs ? null : fallback(state),
+      pageBuilder: (context, state) {
+        final args = state.extra as ProductReadinessChecklistRouteArgs;
+        return ProductSubroutePage(
+          key: state.pageKey,
+          maxWidth: 560,
+          child: ProductReadinessChecklistPage(
+            readinessView: args.readinessView,
+            product: args.product,
+            customFieldGroupCards: args.customFieldGroupCards,
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: 'change-history',
+      name: 'products.items.pcc.change-history$suffix',
+      parentNavigatorKey: rootNavigatorKey,
+      redirect: (context, state) =>
+          state.extra is ProductListItemModel ? null : fallback(state),
+      pageBuilder: (context, state) {
+        final product = state.extra as ProductListItemModel;
+        return ProductSubroutePage(
+          key: state.pageKey,
+          maxWidth: 880,
+          child: ProductChangeHistoryPage(productId: product.id, productName: product.name),
+        );
+      },
+    ),
+    GoRoute(
+      path: 'profile-maintenance',
+      name: 'products.items.pcc.profile-maintenance$suffix',
+      parentNavigatorKey: rootNavigatorKey,
+      redirect: (context, state) =>
+          state.extra is ProductListItemModel ? null : fallback(state),
+      pageBuilder: (context, state) => ProductSubroutePage(
+        key: state.pageKey,
+        maxWidth: 560,
+        child: ProductProfileMaintenancePage(product: state.extra as ProductListItemModel),
+      ),
+    ),
+    GoRoute(
+      path: 'images-maintenance',
+      name: 'products.items.pcc.images-maintenance$suffix',
+      parentNavigatorKey: rootNavigatorKey,
+      redirect: (context, state) =>
+          state.extra is ProductListItemModel ? null : fallback(state),
+      pageBuilder: (context, state) => ProductSubroutePage(
+        key: state.pageKey,
+        maxWidth: 560,
+        child: ProductImagesMaintenancePage(product: state.extra as ProductListItemModel),
+      ),
+    ),
+    GoRoute(
+      path: 'note',
+      name: 'products.items.pcc.note$suffix',
+      parentNavigatorKey: rootNavigatorKey,
+      redirect: (context, state) =>
+          state.extra is ProductNoteEditRouteArgs ? null : fallback(state),
+      pageBuilder: (context, state) => ProductSubroutePage(
+        key: state.pageKey,
+        maxWidth: 560,
+        child: ProductNoteEditPage(args: state.extra as ProductNoteEditRouteArgs),
+      ),
+    ),
+    GoRoute(
+      path: 'measurement-units',
+      name: 'products.items.pcc.measurement-units$suffix',
+      parentNavigatorKey: rootNavigatorKey,
+      redirect: (context, state) => state.extra is ProductMeasurementUnitsRouteArgs
+          ? null
+          : productPccBase(state.matchedLocation),
+      pageBuilder: (context, state) => ProductSubroutePage(
+        key: state.pageKey,
+        maxWidth: 600,
+        child: ProductMeasurementUnitsPage(
+          product: (state.extra as ProductMeasurementUnitsRouteArgs).product,
+        ),
+      ),
+    ),
+    GoRoute(
+      path: 'manual-base-price',
+      name: 'products.items.pcc.manual-base-price$suffix',
+      parentNavigatorKey: rootNavigatorKey,
+      redirect: (context, state) => state.extra is ProductManualBasePriceRouteArgs
+          ? null
+          : productPccBase(state.matchedLocation),
+      pageBuilder: (context, state) {
+        final args = state.extra as ProductManualBasePriceRouteArgs;
+        return ProductSubroutePage(
+          key: state.pageKey,
+          maxWidth: 600,
+          child: ProductManualBasePricePage(
+            product: args.product,
+            basePriceCard: args.basePriceCard,
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: 'price-bands',
+      name: 'products.items.pcc.price-bands$suffix',
+      parentNavigatorKey: rootNavigatorKey,
+      // Không redirect theo `extra`: go_router chạy redirect của mọi route trong chuỗi khớp với
+      // cùng `extra` (SP-13 đẩy `EditProductUnitPriceBandRouteArgs`), và Back / Forward của trình
+      // duyệt trả `extra == null`. Tên sản phẩm lấy từ args nào có.
+      pageBuilder: (context, state) {
+        final extra = state.extra;
+        final name = switch (extra) {
+          ProductPriceBandsRouteArgs a => a.productName,
+          EditProductUnitPriceBandRouteArgs a => a.productName,
+          _ => '',
+        };
+        return ProductSubroutePage(
+          key: state.pageKey,
+          maxWidth: 760,
+          hideWhenCovered: true,
+          child: ProductPriceBandsPage(
+            args: ProductPriceBandsRouteArgs(
+              productId: state.pathParameters['productId']!,
+              productName: name,
+            ),
+          ),
+        );
+      },
+      routes: [
+        GoRoute(
+          path: 'edit',
+          name: 'products.items.pcc.price-bands.edit$suffix',
+          parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) => state.extra is EditProductUnitPriceBandRouteArgs
+              ? null
+              : '${productPccBase(state.matchedLocation)}/price-bands',
+          pageBuilder: (context, state) => ProductSubroutePage(
+            key: state.pageKey,
+            maxWidth: 680,
+            child: EditProductUnitPriceBandPage(
+              args: state.extra as EditProductUnitPriceBandRouteArgs,
+            ),
+          ),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: 'custom-fields/edit',
+      name: 'products.items.pcc.custom-fields.edit$suffix',
+      parentNavigatorKey: rootNavigatorKey,
+      onExit: ProductLeaveGuard.onExit,
+      redirect: (context, state) =>
+          state.extra is ProductCustomFieldGroupEditRouteArgs ? null : fallback(state),
+      pageBuilder: (context, state) => ProductSubroutePage(
+        key: state.pageKey,
+        maxWidth: 560,
+        child: ProductCustomFieldGroupEditPage(
+          args: state.extra as ProductCustomFieldGroupEditRouteArgs,
+        ),
+      ),
+    ),
+  ];
+}
+
 final appRouter = GoRouter(
+  navigatorKey: rootNavigatorKey,
   initialLocation: '/',
   refreshListenable: sessionRefresh,
   redirect: (context, state) {
@@ -365,126 +545,7 @@ final appRouter = GoRouter(
           initialProduct: initial,
         );
       },
-    ),
-    GoRoute(
-      path: '/products/items/:productId/checklist',
-      name: 'products.items.pcc.checklist',
-      redirect: (context, state) => state.extra is ProductReadinessChecklistRouteArgs
-          ? null
-          : '/products/items/${state.pathParameters['productId']}',
-      builder: (context, state) {
-        final args = state.extra as ProductReadinessChecklistRouteArgs;
-        return ProductReadinessChecklistPage(
-          readinessView: args.readinessView,
-          product: args.product,
-          customFieldGroupCards: args.customFieldGroupCards,
-        );
-      },
-    ),
-    GoRoute(
-      path: '/products/items/:productId/measurement-units',
-      name: 'products.items.pcc.measurement-units',
-      redirect: (context, state) => state.extra is ProductMeasurementUnitsRouteArgs
-          ? null
-          : '/products/items/${state.pathParameters['productId']}',
-      builder: (context, state) {
-        final args = state.extra as ProductMeasurementUnitsRouteArgs;
-        return ProductMeasurementUnitsPage(product: args.product);
-      },
-    ),
-    GoRoute(
-      path: '/products/items/:productId/note',
-      name: 'products.items.pcc.note',
-      redirect: (context, state) => state.extra is ProductNoteEditRouteArgs
-          ? null
-          : '/products/items/${state.pathParameters['productId']}',
-      builder: (context, state) {
-        final args = state.extra as ProductNoteEditRouteArgs;
-        return ProductNoteEditPage(args: args);
-      },
-    ),
-    GoRoute(
-      path: '/products/items/:productId/manual-base-price',
-      name: 'products.items.pcc.manual-base-price',
-      redirect: (context, state) => state.extra is ProductManualBasePriceRouteArgs
-          ? null
-          : '/products/items/${state.pathParameters['productId']}',
-      builder: (context, state) {
-        final args = state.extra as ProductManualBasePriceRouteArgs;
-        return ProductManualBasePricePage(
-          product: args.product,
-          basePriceCard: args.basePriceCard,
-        );
-      },
-    ),
-    GoRoute(
-      path: '/products/items/:productId/price-bands',
-      name: 'products.items.pcc.price-bands',
-      redirect: (context, state) => state.extra is ProductPriceBandsRouteArgs
-          ? null
-          : '/products/items/${state.pathParameters['productId']}',
-      builder: (context, state) {
-        final args = state.extra as ProductPriceBandsRouteArgs;
-        return ProductPriceBandsPage(args: args);
-      },
-    ),
-    GoRoute(
-      path: '/products/items/:productId/price-bands/edit',
-      name: 'products.items.pcc.price-bands.edit',
-      redirect: (context, state) => state.extra is EditProductUnitPriceBandRouteArgs
-          ? null
-          : '/products/items/${state.pathParameters['productId']}',
-      builder: (context, state) {
-        final args = state.extra as EditProductUnitPriceBandRouteArgs;
-        return EditProductUnitPriceBandPage(args: args);
-      },
-    ),
-    GoRoute(
-      path: '/products/items/:productId/custom-fields/edit',
-      name: 'products.items.pcc.custom-fields.edit',
-      redirect: (context, state) => state.extra is ProductCustomFieldGroupEditRouteArgs
-          ? null
-          : '/products/items/${state.pathParameters['productId']}',
-      builder: (context, state) {
-        final args = state.extra as ProductCustomFieldGroupEditRouteArgs;
-        return ProductCustomFieldGroupEditPage(args: args);
-      },
-    ),
-    GoRoute(
-      path: '/products/items/:productId/profile-maintenance',
-      name: 'products.items.pcc.profile-maintenance',
-      redirect: (context, state) => state.extra is ProductListItemModel
-          ? null
-          : '/products/items/${state.pathParameters['productId']}',
-      builder: (context, state) {
-        final product = state.extra as ProductListItemModel;
-        return ProductProfileMaintenancePage(product: product);
-      },
-    ),
-    GoRoute(
-      path: '/products/items/:productId/images-maintenance',
-      name: 'products.items.pcc.images-maintenance',
-      redirect: (context, state) => state.extra is ProductListItemModel
-          ? null
-          : '/products/items/${state.pathParameters['productId']}',
-      builder: (context, state) {
-        final product = state.extra as ProductListItemModel;
-        return ProductImagesMaintenancePage(product: product);
-      },
-    ),
-    GoRoute(
-      path: '/products/items/:productId/change-history',
-      name: 'products.items.pcc.change-history',
-      redirect: (context, state) => state.extra is ProductListItemModel
-          ? null
-          : '/products/items/${state.pathParameters['productId']}',
-      builder: (context, state) {
-        final product = state.extra as ProductListItemModel;
-        return ProductChangeHistoryPage(
-          productId: product.id,
-          productName: product.name,
-        );
-      },
+      routes: _productSubroutes(view: true),
     ),
     ShellRoute(
       builder: (context, state, child) => StoreShell(child: child),
@@ -539,21 +600,8 @@ final appRouter = GoRouter(
                       path: '/products/items',
                       name: 'products.items',
                       builder: (context, state) {
-                        if (VListDetailLayout.isSplitOf(context)) {
-                          return Scaffold(
-                            backgroundColor: context.vColors.surfaceAlt,
-                            body: const Center(
-                              child: VEmptyState(
-                                child: VEmptyHeader(
-                                  children: [
-                                    VEmptyMedia(icon: VIcons.inventory),
-                                    VEmptyTitle('Chọn một sản phẩm để xem chi tiết.'),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        }
+                        // Web rộng: danh sách do ProductAreaShell dựng.
+                        if (isWideLayout(context)) return const SizedBox.shrink();
                         return ProductCatalogTabPage(
                           cubit: context.read<ProductListCubit>(),
                         );
@@ -577,6 +625,7 @@ final appRouter = GoRouter(
                               onMutated: () => listCubit.fetchProducts(isRefresh: true),
                             );
                           },
+                          routes: _productSubroutes(),
                         ),
                       ],
                     ),
@@ -1039,147 +1088,77 @@ final appRouter = GoRouter(
     ),
     // Sales typed routes: ShellRoute(drafts+compose) + remaining /sales/* ($appRoutes).
     ...$appRoutes,
-    GoRoute(
-      path: '/more/product-settings',
-      name: 'more.product-settings',
-      builder: (context, state) {
-        // We will just let anyone with view permission access the settings and do checking later, or use manage permission.
-        return const ProductSettingsPage();
-      },
-    ),
-    GoRoute(
-      path: '/more/product-settings/custom-fields',
-      name: 'more.product-settings.custom-fields',
-      builder: (context, state) => const CustomFieldGroupsPage(),
-    ),
-    GoRoute(
-      path: '/more/product-settings/custom-fields/upsert-group',
-      name: 'more.product-settings.custom-fields.upsert-group',
-      builder: (context, state) {
-        final cubit = state.extra as CustomFieldConfigCubit?;
-        if (cubit == null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) context.go('/more/product-settings/custom-fields');
-          });
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-        final groupId = state.uri.queryParameters['groupId'];
-        return UpsertCustomFieldGroupPage(cubit: cubit, initialGroupId: groupId);
-      },
-    ),
-    GoRoute(
-      path: '/more/product-settings/custom-fields/:groupId',
-      name: 'more.product-settings.custom-fields.detail',
-      builder: (context, state) {
-        final groupId = state.pathParameters['groupId']!;
-        final cubit = state.extra as CustomFieldConfigCubit?;
-        if (cubit == null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) context.go('/more/product-settings/custom-fields');
-          });
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-        return CustomFieldGroupDetailPage(groupId: groupId, cubit: cubit);
-      },
-    ),
-    GoRoute(
-      path: '/more/product-settings/custom-fields/:groupId/upsert-field',
-      name: 'more.product-settings.custom-fields.upsert-field',
-      builder: (context, state) {
-        final groupId = state.pathParameters['groupId']!;
-        final cubit = state.extra as CustomFieldConfigCubit?;
-        if (cubit == null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) context.go('/more/product-settings/custom-fields');
-          });
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-        final fieldId = state.uri.queryParameters['fieldId'];
-        return UpsertCustomFieldPage(groupId: groupId, cubit: cubit, initialFieldId: fieldId);
-      },
-    ),
-    GoRoute(
-      path: '/more/product-settings/store-price-rule',
-      name: 'more.product-settings.store-price-rule',
-      builder: (context, state) => const StorePriceRuleSettingsPage(),
-    ),
-    GoRoute(
-      path: '/more/product-settings/store-price-rule/edit',
-      name: 'more.product-settings.store-price-rule.edit',
-      builder: (context, state) {
-        final rule = state.extra as StorePriceRuleDto?;
-        return EditStorePriceRulePage(existingRule: rule);
-      },
-    ),
-    GoRoute(
-      path: '/more/product-settings/store-price-rule/history',
-      name: 'more.product-settings.store-price-rule.history',
-      builder: (context, state) => const StorePriceRuleChangeHistoryPage(),
-    ),
+    ...productSettingsRoutes(),
 
     // ── Pricing (TH-04 EP02) ──
     GoRoute(
       path: '/pricing',
       name: 'pricing.list',
       builder: (context, state) => const PricingListPage(),
-    ),
-    GoRoute(
-      path: '/pricing/new',
-      name: 'pricing.new',
-      builder: (context, state) => const PricingFormPage(),
-    ),
-    // SG-03: pickers — search & chọn trực tiếp, không footer action.
-    GoRoute(
-      path: '/pricing/pick-customer',
-      name: 'pricing.pick-customer',
-      builder: (context, state) => const PricingPickCustomerPage(),
-    ),
-    GoRoute(
-      path: '/pricing/pick-product',
-      name: 'pricing.pick-product',
-      builder: (context, state) => const PricingPickProductPage(),
-    ),
-    GoRoute(
-      path: '/pricing/pick-unit/:productId',
-      name: 'pricing.pick-unit',
-      builder: (context, state) => PricingPickUnitPage(
-        productId: state.pathParameters['productId']!,
-      ),
-    ),
-    GoRoute(
-      path: '/pricing/:ruleId',
-      name: 'pricing.detail',
-      builder: (context, state) {
-        final ruleId = state.pathParameters['ruleId']!;
-        return PricingDetailPage(ruleId: ruleId);
-      },
-    ),
-    GoRoute(
-      path: '/pricing/:ruleId/edit',
-      name: 'pricing.edit',
-      builder: (context, state) {
-        final rule = state.extra as CustomerPriceRuleDetailDto?;
-        if (rule == null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) {
-              context.go('/pricing');
-            }
-          });
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-        return PricingFormPage(initialRule: rule);
-      },
-    ),
+      routes: [
         GoRoute(
-          path: '/pricing/:ruleId/history',
-          name: 'pricing.history',
+          path: 'new',
+          name: 'pricing.new',
+          builder: (context, state) => PricingFormPage(
+            returnCreatedToCaller: state.extra == true,
+          ),
+        ),
+        // SG-03: pickers — search & chọn trực tiếp, không footer action.
+        GoRoute(
+          path: 'pick-customer',
+          name: 'pricing.pick-customer',
+          builder: (context, state) => const PricingPickCustomerPage(),
+        ),
+        GoRoute(
+          path: 'pick-product',
+          name: 'pricing.pick-product',
+          builder: (context, state) => const PricingPickProductPage(),
+        ),
+        GoRoute(
+          path: 'pick-unit/:productId',
+          name: 'pricing.pick-unit',
+          builder: (context, state) => PricingPickUnitPage(
+            productId: state.pathParameters['productId']!,
+          ),
+        ),
+        GoRoute(
+          path: ':ruleId',
+          name: 'pricing.detail',
           builder: (context, state) {
             final ruleId = state.pathParameters['ruleId']!;
-            return PricingHistoryPage(ruleId: ruleId);
+            return PricingDetailPage(ruleId: ruleId);
           },
+          routes: [
+            GoRoute(
+              path: 'edit',
+              name: 'pricing.edit',
+              builder: (context, state) {
+                final rule = state.extra as CustomerPriceRuleDetailDto?;
+                if (rule == null) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (context.mounted) {
+                      context.go('/pricing');
+                    }
+                  });
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                return PricingFormPage(initialRule: rule);
+              },
+            ),
+            GoRoute(
+              path: 'history',
+              name: 'pricing.history',
+              builder: (context, state) {
+                final ruleId = state.pathParameters['ruleId']!;
+                return PricingHistoryPage(ruleId: ruleId);
+              },
+            ),
+          ],
         ),
+      ],
+    ),
       ],
     ),
   ],
@@ -1221,4 +1200,125 @@ Widget _permissionDeniedScaffold(
       ),
     ),
   );
+}
+
+List<RouteBase> productSettingsRoutes({
+  GlobalKey<NavigatorState>? parentNavigatorKey,
+}) {
+  final navKey = parentNavigatorKey ?? rootNavigatorKey;
+  return [
+    ShellRoute(
+      builder: (context, state, child) =>
+          ProductSettingsAreaShell(child: child),
+      routes: [
+        GoRoute(
+          path: '/more/product-settings',
+          name: 'more.product-settings',
+          builder: (context, state) => const ProductSettingsPage(),
+          routes: [
+            GoRoute(
+              path: 'store-price-rule',
+              name: 'more.product-settings.store-price-rule',
+              builder: (context, state) => const StorePriceRuleSettingsPage(),
+              routes: [
+                GoRoute(
+                  path: 'edit',
+                  name: 'more.product-settings.store-price-rule.edit',
+                  parentNavigatorKey: navKey,
+                  onExit: ProductLeaveGuard.onExit,
+                  pageBuilder: (context, state) => ProductSubroutePage(
+                    key: state.pageKey,
+                    maxWidth: 600,
+                    child: const ProductSettingsCubitsScope(
+                      child: EditStorePriceRulePage(),
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'history',
+                  name: 'more.product-settings.store-price-rule.history',
+                  parentNavigatorKey: navKey,
+                  pageBuilder: (context, state) => ProductSubroutePage(
+                    key: state.pageKey,
+                    maxWidth: 760,
+                    child: const ProductSettingsCubitsScope(
+                      child: StorePriceRuleChangeHistoryPage(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            GoRoute(
+              path: 'custom-fields',
+              name: 'more.product-settings.custom-fields',
+              builder: (context, state) => const CustomFieldGroupsPage(),
+              routes: [
+                GoRoute(
+                  path: 'upsert-group',
+                  name: 'more.product-settings.custom-fields.upsert-group',
+                  parentNavigatorKey: navKey,
+                  onExit: ProductLeaveGuard.onExit,
+                  redirect: (context, state) {
+                    final gid = state.uri.queryParameters['groupId'];
+                    if (gid != null && gid.isNotEmpty) {
+                      return '/more/product-settings/custom-fields/$gid/edit';
+                    }
+                    return null;
+                  },
+                  pageBuilder: (context, state) => ProductSubroutePage(
+                    key: state.pageKey,
+                    maxWidth: 600,
+                    child: const ProductSettingsCubitsScope(
+                      child: UpsertCustomFieldGroupPage(),
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: ':groupId',
+                  name: 'more.product-settings.custom-fields.detail',
+                  builder: (context, state) => CustomFieldGroupDetailPage(
+                    groupId: state.pathParameters['groupId']!,
+                  ),
+                  routes: [
+                    GoRoute(
+                      path: 'edit',
+                      name: 'more.product-settings.custom-fields.edit-group',
+                      parentNavigatorKey: navKey,
+                      onExit: ProductLeaveGuard.onExit,
+                      pageBuilder: (context, state) => ProductSubroutePage(
+                        key: state.pageKey,
+                        maxWidth: 600,
+                        child: ProductSettingsCubitsScope(
+                          child: UpsertCustomFieldGroupPage(
+                            initialGroupId: state.pathParameters['groupId']!,
+                          ),
+                        ),
+                      ),
+                    ),
+                    GoRoute(
+                      path: 'upsert-field',
+                      name: 'more.product-settings.custom-fields.upsert-field',
+                      parentNavigatorKey: navKey,
+                      onExit: ProductLeaveGuard.onExit,
+                      pageBuilder: (context, state) => ProductSubroutePage(
+                        key: state.pageKey,
+                        maxWidth: 600,
+                        child: ProductSettingsCubitsScope(
+                          child: UpsertCustomFieldPage(
+                            groupId: state.pathParameters['groupId']!,
+                            initialFieldId:
+                                state.uri.queryParameters['fieldId'],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    ),
+  ];
 }

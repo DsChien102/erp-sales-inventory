@@ -30,10 +30,11 @@ export function webHistoryPage(stateId) {
   const filtered = known ? filterActivities(s.items, { quick: s.quick, type: s.type, actor: s.actor, time: s.time, q: s.q, newestFirst: s.newestFirst }) : [];
   const isFiltered = s.type !== 'Tất cả' || s.actor !== 'Tất cả' || s.time !== 'Tất cả';
   const anyFilter = isFiltered || s.quick !== 'all';
-  const seg = [['all', 'Tất cả'], ['priceEdit', 'Sửa giá']].map(([id, l]) => `<button type="button" class="${s.quick === id ? 'is-on' : ''}" aria-pressed="${s.quick === id}">${l}</button>`).join('');
+  // Rà luồng 2026-12-06: thêm "Bật / tắt" như iPhone (ca quick-toggle trước đây lọc mà không nút nào sáng).
+  const seg = [['all', 'Tất cả'], ['priceEdit', 'Sửa giá'], ['toggle', 'Bật / tắt']].map(([id, l]) => `<button type="button" class="${s.quick === id ? 'is-on' : ''}" aria-pressed="${s.quick === id}">${l}</button>`).join('');
   const tools = `<div class="t4hw-tools"><div class="t4hw-search">${searchBar({ value: s.q, hint: 'Tìm theo hành động, người thực hiện...', clear: !!s.q })}</div>
     <div class="t4hw-seg" role="group" aria-label="Lọc nhanh">${seg}</div><span class="t4hw-grow"></span>
-    <button type="button" class="t4hw-tool${anyFilter ? ' is-active' : ''}" aria-label="Lọc lịch sử thay đổi">${icon('tune')}<span>Bộ lọc</span>${anyFilter ? '<i class="t4hw-dot"></i>' : ''}</button>
+    <button type="button" class="t4hw-tool${isFiltered ? ' is-active' : ''}" aria-label="Lọc lịch sử thay đổi">${icon('tune')}<span>Bộ lọc</span>${isFiltered ? '<i class="t4hw-dot"></i>' : ''}</button>
     <button type="button" class="t4hw-tool">${icon('swapVert')}<span>${s.newestFirst ? 'Mới nhất trước' : 'Cũ nhất trước'}</span></button></div>`;
   const tags = isFiltered ? `<div class="t4hw-tags">${s.type !== 'Tất cả' ? chip(s.type, { tone: 'primary', remove: true }) : ''}${s.time !== 'Tất cả' ? chip(s.time, { tone: 'primary', remove: true }) : ''}${button('Xóa lọc', { variant: 'tertiary', size: 'small', fg: 'danger' })}</div>` : '';
   let body;

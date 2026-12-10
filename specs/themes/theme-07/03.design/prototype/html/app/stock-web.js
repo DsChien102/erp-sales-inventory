@@ -26,7 +26,6 @@ const STATES = { loaded: ['all', ''], 'filter-low': ['low', ''], search: ['all',
 /** state: loaded | filter-low | search | no-result | selected | stale | empty | loading | error | denied */
 export function webStockListPage(state, { staff = false } = {}) {
   const wrap = (inner) => kho(state === 'empty' ? 'not-activated' : staff ? 'staff' : 'loaded', 'inventory', !staff, inner);
-  if (state === 'denied') return wrap(`<section class="t7hw-card t7hw1-start"><span class="t7hw-ic">${icon('lock')}</span><div><h2>Bạn chưa có quyền xem tồn kho</h2><p>Bạn chưa được cấp quyền xem tồn kho. Liên hệ chủ cửa hàng nếu cần.</p>${button('Về Kho', { variant: 'secondary' })}</div></section>`);
   if (state === 'empty') return wrap(`<section class="t7hw-card t7hw1-start"><span class="t7hw-ic">${icon('inbox')}</span><div><h2>Chưa có dữ liệu tồn kho</h2><p>Kho chưa có hàng. Lập phiếu nhận đầu tiên để bắt đầu theo dõi tồn kho.</p>${button('Lập phiếu nhận')}</div></section>`);
   if (state === 'error') return wrap(`<section class="t7hw-card t7hw1-start"><span class="t7hw-ic t7hw-ic--danger">${icon('error')}</span><div><h2>Không thể tải dữ liệu tồn kho</h2><p>Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.</p>${button('Thử lại', { variant: 'secondary' })}</div></section>`);
   const tableHead = '<thead><tr><th>Sản phẩm</th><th class="is-num">Khả dụng</th><th class="is-num">Tồn vật lý</th><th class="is-num">Ngưỡng / mục tiêu</th><th>Lô gần hạn nhất</th><th>Chỉ báo</th><th></th></tr></thead>';

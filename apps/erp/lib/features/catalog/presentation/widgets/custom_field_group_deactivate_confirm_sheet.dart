@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 
+import 'catalog_confirm_sheet.dart';
+
 class CustomFieldGroupDeactivateConfirmSheet extends StatelessWidget {
   const CustomFieldGroupDeactivateConfirmSheet({
     super.key,
@@ -16,8 +18,8 @@ class CustomFieldGroupDeactivateConfirmSheet extends StatelessWidget {
     required int fieldCount,
     required int requiredFieldCount,
   }) {
-    return showVAdaptiveSheet<bool>(
-      context: context,
+    return showCatalogConfirmSheet<bool>(
+      context,
       child: CustomFieldGroupDeactivateConfirmSheet(
         fieldCount: fieldCount,
         requiredFieldCount: requiredFieldCount,

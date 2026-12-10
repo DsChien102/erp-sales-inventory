@@ -91,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Now in Measurement Units Page
-    expect(find.text('ĐƠN VỊ CƠ SỞ'), findsOneWidget);
+    expect(find.text('Đơn vị cơ sở'), findsOneWidget);
 
     // Tap the outline button to add a new unit
     expect(find.text('Thiết lập đơn vị cơ sở'), findsOneWidget);
@@ -195,7 +195,7 @@ void main() {
 
       await _tapWhenVisible(tester, find.byKey(const Key('btn_submit_conversion_unit')));
 
-      expect(find.textContaining('1 chai = 5'), findsOneWidget);
+      expect(find.textContaining('= 5 Hộp'), findsOneWidget);
       expect(find.byKey(const Key('btn_add_conversion_unit')), findsOneWidget);
     });
 
@@ -288,7 +288,7 @@ void main() {
       await _tapWhenVisible(tester, find.byKey(const Key('btn_submit_conversion_unit')));
 
       expect(find.byKey(const Key('btn_submit_conversion_unit')), findsOneWidget);
-      expect(find.textContaining('Vỉ = 10'), findsOneWidget);
+      expect(find.textContaining('= 10 Hộp'), findsOneWidget);
     });
 
     testWidgets('e2e_e04_u02_fr03_01: deactivate active conversion unit', (tester) async {
@@ -299,7 +299,7 @@ void main() {
 
       expect(find.byKey(const Key('conversion_unit_item_product-1-unit-vi')), findsOneWidget);
 
-      await tester.longPress(
+      await tester.tap(
         find.byKey(const Key('btn_expand_conversion_unit_product-1-unit-vi')),
       );
       await tester.pumpAndSettle();
@@ -345,7 +345,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.longPress(
+      await tester.tap(
         find.byKey(const Key('btn_expand_conversion_unit_product-1-unit-thung')),
       );
       await tester.pumpAndSettle();
@@ -361,7 +361,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('conversion_unit_item_product-1-unit-thung')),
-          matching: find.text('100 x Hộp'),
+          matching: find.text('= 100 Hộp'),
         ),
         findsOneWidget,
       );

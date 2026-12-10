@@ -5,7 +5,7 @@
 // Đợt 2 (HĐĐT trên đơn, HD-06…13) đã chuyển sang prototype Theme 5 ngày 2026-12-03 (app/einvoice.js ở Theme 5).
 import { DESKTOP, DEVICE, renderShell } from '../shared/shell.js';
 import { SCREENS } from './cases.js';
-import { automationPage, connectionPage, disconnectSheet, issuancePage, overviewPage } from './setup.js';
+import { automationPage, connectionPage, connectionState, disconnectFrom, disconnectSheet, issuancePage, overviewPage } from './setup.js';
 import { webDisconnectDialog, webEinvoicePage } from './overview-web.js';
 
 /** Trạng thái ban đầu của một ca. */
@@ -25,15 +25,15 @@ export function renderView(v) {
   // danh sách – chi tiết; HD-03 là hộp thoại đè lên trang (overview-web.js). iPhone giữ các trang riêng bên dưới.
   if (v.width >= DESKTOP && WEB_SETUP.includes(v.screen)) {
     ({ page, overlay } = webEinvoicePage(v.screen, v.state));
-    if (v.screen === 'disconnect') overlay += webDisconnectDialog();
+    if (v.screen === 'disconnect') overlay += webDisconnectDialog(connectionState(disconnectFrom(v.state)).status);
     return renderShell({ device: v.device, width: v.width, height: v.height, location: '/more', orgName: 'Mosaic Retail Demo', overlay }, page);
   }
   switch (v.screen) {
     case 'overview': page = overviewPage(v, v.state); break;
     case 'connection': page = connectionPage(v, v.state); break;
     case 'disconnect':
-      page = connectionPage(v, v.state === 'from-error' ? 'error' : 'connected');
-      overlay = disconnectSheet(v);
+      page = connectionPage(v, disconnectFrom(v.state));
+      overlay = disconnectSheet(connectionState(disconnectFrom(v.state)).status);
       break;
     case 'issuance': page = issuancePage(v, v.state); break;
     case 'automation': page = automationPage(v, v.state); break;

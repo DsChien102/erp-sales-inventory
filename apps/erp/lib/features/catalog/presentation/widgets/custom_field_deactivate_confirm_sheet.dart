@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 
+import 'catalog_confirm_sheet.dart';
+
 class CustomFieldDeactivateConfirmSheet extends StatelessWidget {
   const CustomFieldDeactivateConfirmSheet({super.key});
 
   static Future<bool?> show(BuildContext context) {
-    return showVAdaptiveSheet<bool>(
-      context: context,
+    return showCatalogConfirmSheet<bool>(
+      context,
       child: const CustomFieldDeactivateConfirmSheet(),
     );
   }

@@ -32,7 +32,6 @@ class ProductGuidedCreateState {
     this.storeRuleListMarkupRatio,
     this.storeRuleFloorMarkupRatio,
     this.storePriceRuleUnavailableReason,
-    this.priceBandConfigured = false,
     this.activeStepIndex = 0,
     this.status = ProductGuidedCreateStatus.initial,
     this.errorMessage,
@@ -76,9 +75,6 @@ class ProductGuidedCreateState {
   final double? storeRuleFloorMarkupRatio;
   final String? storePriceRuleUnavailableReason;
 
-  /// True when user confirms step 6 (Khung giá bán) via "Tiếp".
-  final bool priceBandConfigured;
-
   final int activeStepIndex;
   final ProductGuidedCreateStatus status;
   final String? errorMessage;
@@ -115,6 +111,9 @@ class ProductGuidedCreateState {
     return null;
   }
 
+  /// Giá cơ sở đã đọc (bỏ dấu phân cách "." và ","), T2-F5 Q31.
+  double? get parsedBaseCost => parseCatalogCurrencyAmount(baseCost)?.toDouble();
+
   bool get canSubmit =>
       isStep1Valid &&
       baseCostError == null &&
@@ -128,6 +127,9 @@ class ProductGuidedCreateState {
       storePriceRuleUnavailableReason == null;
 
   bool get canConfirmStoreRulePriceBand => pricingMethod != 'storeRule' || isStorePriceRuleReady;
+
+  bool canAdvanceFromPriceStep({required bool unitCommitted}) =>
+      !unitCommitted || canConfirmStoreRulePriceBand;
 
   double? get parsedCustomAutoMarkupPercent {
     final value = double.tryParse(customAutoMarkup.trim().replaceAll(',', ''));
@@ -183,7 +185,6 @@ class ProductGuidedCreateState {
     String? storePriceRuleUnavailableReason,
     bool clearStorePriceRuleUnavailable = false,
     bool clearStorePriceRule = false,
-    bool? priceBandConfigured,
     int? activeStepIndex,
     ProductGuidedCreateStatus? status,
     String? errorMessage,
@@ -238,7 +239,6 @@ class ProductGuidedCreateState {
       storePriceRuleUnavailableReason: clearStorePriceRuleUnavailable
           ? null
           : (storePriceRuleUnavailableReason ?? this.storePriceRuleUnavailableReason),
-      priceBandConfigured: priceBandConfigured ?? this.priceBandConfigured,
       activeStepIndex: activeStepIndex ?? this.activeStepIndex,
       status: status ?? this.status,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),

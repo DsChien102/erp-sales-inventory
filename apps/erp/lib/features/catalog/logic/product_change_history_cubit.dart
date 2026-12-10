@@ -10,11 +10,19 @@ class ProductChangeHistoryCubit extends Cubit<ProductChangeHistoryState> {
 
   ProductChangeHistoryCubit({
     required ProductRepository productRepository,
-  })  : _productRepository = productRepository,
-        super(const ProductChangeHistoryState());
+  }) : _productRepository = productRepository,
+       super(const ProductChangeHistoryState());
 
-  Future<void> loadHistory(String productId) async {
-    if (state.hasReachedMax) return;
+  /// Mã lượt tải: kết quả của lượt đã bị "làm mới" thay thế thì bỏ.
+  int _generation = 0;
+  bool _loading = false;
+
+  Future<void> loadHistory(String productId, {bool refresh = false}) async {
+    // Chặn tải trùng (cuộn gọi liên tục); "làm mới" thì không bị chặn.
+    if (!refresh && (_loading || state.hasReachedMax)) return;
+    final generation = ++_generation;
+    _loading = true;
+    if (refresh) emit(const ProductChangeHistoryState());
 
     try {
       if (state.status == ProductChangeHistoryStatus.initial) {
@@ -26,31 +34,32 @@ class ProductChangeHistoryCubit extends Cubit<ProductChangeHistoryState> {
         limit: _limit,
         offset: state.offset,
       );
-
-      final newItems = List.of(state.items)..addAll(result.items);
+      if (isClosed || generation != _generation) return;
 
       emit(
         state.copyWith(
           status: ProductChangeHistoryStatus.success,
-          items: newItems,
+          items: [...state.items, ...result.items],
           totalCount: result.totalCount,
           hasReachedMax: result.items.length < _limit,
           offset: state.offset + _limit,
-          errorMessage: null,
         ),
       );
     } catch (e) {
+      if (isClosed || generation != _generation) return;
+      final message = catalogErrorMessage(e, fallback: 'Đã xảy ra lỗi không xác định');
+      // Trang 2 trở đi lỗi: giữ danh sách đang có, cuộn tiếp thì thử lại.
       emit(
-        state.copyWith(
-          status: ProductChangeHistoryStatus.failure,
-          errorMessage: catalogErrorMessage(e, fallback: 'Đã xảy ra lỗi không xác định'),
-        ),
+        state.items.isEmpty
+            ? state.copyWith(status: ProductChangeHistoryStatus.failure, errorMessage: message)
+            : state.copyWith(status: ProductChangeHistoryStatus.success, loadMoreError: message),
       );
+    } finally {
+      if (generation == _generation) _loading = false;
     }
   }
 
-  void refresh(String productId) {
-    emit(const ProductChangeHistoryState());
-    loadHistory(productId);
-  }
+  void clearLoadMoreError() => emit(state.copyWith());
+
+  Future<void> refresh(String productId) => loadHistory(productId, refresh: true);
 }

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 enum ProductImageUploadStatus {
   local,
   uploading,
@@ -13,6 +15,7 @@ class ProductImageDraft {
     this.slotId,
     this.status = ProductImageUploadStatus.local,
     this.errorMessage,
+    this.previewBytes,
   });
 
   final String localPath;
@@ -20,6 +23,7 @@ class ProductImageDraft {
   final String? slotId;
   final ProductImageUploadStatus status;
   final String? errorMessage;
+  final Uint8List? previewBytes;
 
   bool get isUploaded => status == ProductImageUploadStatus.uploaded;
 
@@ -30,6 +34,7 @@ class ProductImageDraft {
     ProductImageUploadStatus? status,
     String? errorMessage,
     bool clearError = false,
+    Uint8List? previewBytes,
   }) {
     return ProductImageDraft(
       localPath: localPath ?? this.localPath,
@@ -37,6 +42,7 @@ class ProductImageDraft {
       slotId: slotId ?? this.slotId,
       status: status ?? this.status,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      previewBytes: previewBytes ?? this.previewBytes,
     );
   }
 }

@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { CASES, iphoneOnly } from '../app/cases.js';
+import { CASES, iphoneOnly, webOnly } from '../app/cases.js';
 
 const SIZE = { iphone: '390,844', web: '1280,800' };
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -34,6 +34,7 @@ for (const device of Object.keys(SIZE)) {
     const name = `${screen}__${state}`;
     if (!name.startsWith(filter)) continue;
     if (device === 'web' && iphoneOnly(screen, state)) continue; // web đã gộp vào tab Kho
+    if (device === 'iphone' && webOnly(screen, state)) continue; // rà luồng 2026-12-06: ca chỉ-web không chụp khổ iPhone
     n++;
     const file = path.join(root, device, `${name}.png`);
     fs.rmSync(file, { force: true });

@@ -25,4 +25,3 @@ abstract final class StorePriceSuggestionCalculator {
 
   static int basePriceVersionFor(double basePrice) => basePrice.hashCode;
 }
-

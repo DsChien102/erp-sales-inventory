@@ -5,8 +5,9 @@ import { render } from '../app/main.js';
 import { CASES, SCREENS, GROUPS } from '../app/cases.js';
 import { checkedAt, syncedAt, updatedAt } from '../app/common.js';
 import {
-  automationSubtitle, completeTarget, connectionSubtitle, infoKind, issuanceSubtitle, maskAccount, notReadyDescription, overviewState,
-  showsForm, statusValue, templateOptionLabel, templateSymbolValue,
+  automationDirty, automationState, automationSubtitle, completeTarget, connectionSubtitle, infoKind, issuanceCanSave, issuanceState,
+  issuanceSubtitle, issueLocked, keepLabel, maskAccount, notReadyDescription, overviewState, showsForm, statusValue, templateMissing,
+  templateOptionLabel, templateSymbolValue,
 } from '../app/setup.js';
 import { TEMPLATES } from '../app/data.js';
 
@@ -17,19 +18,53 @@ test('EInvoiceDateTimeCopy: "HH:mm, dd/MM/yyyy"', () => {
   assert.equal(updatedAt(d), 'Cập nhật gần nhất: 07:03, 05/01/2026');
 });
 
-test('HD-01: phụ đề ba mục', () => {
+test('HD-01: phụ đề ba mục (rà luồng 2026-12-06: không in GUID, chính sách thật, chữ trạng thái như HD-02)', () => {
   assert.equal(connectionSubtitle('disconnected'), 'Chưa kết nối MISA meInvoice');
   assert.equal(connectionSubtitle('connected'), 'MISA meInvoice · Đã kết nối');
-  assert.equal(connectionSubtitle('checkRequired'), 'Cần kiểm tra lại');
-  assert.equal(connectionSubtitle('reconnectRequired'), 'Cần kết nối lại');
+  assert.equal(connectionSubtitle('checkRequired'), `MISA meInvoice · ${statusValue('checkRequired')}`);
+  assert.equal(connectionSubtitle('reconnectRequired'), `MISA meInvoice · ${statusValue('reconnectRequired')}`);
+  const T0 = TEMPLATES[0].templateId;
   assert.equal(issuanceSubtitle(null, TEMPLATES), 'Chưa chọn mẫu hóa đơn mặc định');
   assert.equal(issuanceSubtitle('', TEMPLATES), 'Chưa chọn mẫu hóa đơn mặc định');
-  assert.equal(issuanceSubtitle(TEMPLATES[0].templateId, TEMPLATES), '1C26TAA · Có mã của cơ quan thuế');
-  assert.equal(issuanceSubtitle(TEMPLATES[0].templateId, []), TEMPLATES[0].templateId);
-  assert.equal(automationSubtitle(false, { autoIssue: true, autoSend: true }), 'Phát hành hóa đơn và gửi email tự động.');
-  assert.equal(automationSubtitle(true, { autoIssue: true, autoSend: false }), 'Phát hành tự động · Gửi email thủ công');
-  assert.equal(automationSubtitle(true, { autoIssue: false, autoSend: true }), 'Phát hành thủ công · Gửi email tự động');
+  assert.equal(issuanceSubtitle(T0, TEMPLATES), '1C26TAA · Có mã của cơ quan thuế');
+  assert.equal(issuanceSubtitle(T0, [], 'checkRequired'), 'Đã chọn mẫu · Chờ kết nối để kiểm tra');
+  assert.equal(issuanceSubtitle(T0, [], 'reconnectRequired'), 'Đã chọn mẫu · Kết nối lại để kiểm tra');
+  assert.equal(issuanceSubtitle('e5b27c90-x', TEMPLATES), 'Mẫu không còn trên MISA · Chọn lại');
+  assert.equal(templateMissing(overviewState('template-unknown')), true);
+  assert.equal(templateMissing(overviewState('ready-manual')), false);
+  assert.equal(automationSubtitle({ autoIssue: true, autoSend: false }), 'Phát hành tự động · Gửi email thủ công');
+  assert.equal(automationSubtitle({ autoIssue: false, autoSend: true }), 'Phát hành thủ công · Gửi email tự động');
   assert.equal(notReadyDescription(1), 'Còn 1 điều kiện cần hoàn tất trước khi có thể phát hành hóa đơn điện tử.');
+});
+
+test('Không ca nào in GUID mẫu hóa đơn thô', () => {
+  const guids = [...TEMPLATES.map((t) => t.templateId), 'e5b27c90-6d14-4a3f-b8e2-91c0f4a7d356'];
+  for (const [screen, states] of Object.entries(CASES)) for (const state of states) for (const device of ['iphone', 'web']) {
+    const html = render(screen, state, device);
+    for (const g of guids) assert.ok(!html.includes(g), `${screen}/${state}/${device}`);
+  }
+});
+
+test('HD-03: nút giữ theo trạng thái; HD-04 / HD-05: Lưu mờ khi chưa đổi, khoá bật mới khi chưa sẵn sàng', () => {
+  assert.equal(keepLabel('connected'), 'Giữ kết nối');
+  assert.equal(keepLabel('reconnectRequired'), 'Hủy');
+  assert.equal(keepLabel('checkRequired'), 'Hủy');
+  assert.equal(issuanceCanSave(issuanceState('selected')), false);
+  assert.equal(issuanceCanSave(issuanceState('selected-other')), true);
+  assert.equal(issuanceCanSave(issuanceState('empty')), true);
+  assert.equal(issuanceCanSave(issuanceState('no-templates')), false);
+  assert.equal(automationDirty(automationState('off')), false);
+  assert.equal(automationDirty(automationState('issue-on')), true);
+  assert.equal(issueLocked(automationState('not-ready')), true);
+  assert.equal(issueLocked(automationState('not-ready-on')), false);
+  assert.equal(automationState('toast-not-ready').autoIssue, false);
+  // iPhone lưu xong quay về tổng quan.
+  assert.ok(render('issuance', 'toast-saved', 'iphone').includes('Sẵn sàng phát hành'));
+  assert.ok(render('automation', 'toast-saved', 'iphone').includes('Phát hành tự động · Gửi email tự động'));
+  // Web: cột trái / đầu trang theo giá trị đã lưu.
+  assert.ok(render('automation', 'toast-not-ready', 'web').includes('Chưa sẵn sàng phát hành'));
+  assert.ok(render('issuance', 'toast-not-connected', 'web').includes('MISA meInvoice · Lỗi kết nối'));
+  assert.ok(!render('issuance', 'selected-other', 'web').includes('1C26TVE · Có mã'));
 });
 
 test('HD-01: "Xem và hoàn tất" mở mục cần làm đầu tiên; mẫu chỉ có khi đã kết nối', () => {
@@ -37,7 +72,7 @@ test('HD-01: "Xem và hoàn tất" mở mục cần làm đầu tiên; mẫu ch�
   assert.equal(completeTarget({ isReady: false, connection: 'checkRequired', templateId: 'x' }), 'connection');
   assert.equal(completeTarget({ isReady: false, connection: 'connected', templateId: null }), 'issuance');
   assert.equal(completeTarget({ isReady: false, connection: 'connected', templateId: 'x' }), 'automation');
-  assert.equal(overviewState('check-required').templates.length, 0);
+  assert.equal(overviewState('check-required').templates.length, 0); // chưa kết nối → không tải mẫu (phụ đề không in GUID, xem test trên)
   assert.equal(overviewState('ready-manual').isReady, true);
   assert.equal(overviewState('not-ready').blockerCount, 1);
 });

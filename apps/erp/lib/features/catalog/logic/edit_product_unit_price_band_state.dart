@@ -40,6 +40,14 @@ class EditProductUnitPriceBandLoaded extends EditProductUnitPriceBandState {
   final bool isSubmitting;
   final String? error;
 
+  /// `suggestUnitPrice` ném lỗi (không biết trạng thái máy chủ) → chặn lưu khung cửa hàng.
+  final bool suggestionFailed;
+
+  /// Khung hiện tại của dòng (để hỏi ghi đè khi lưu khung cửa hàng chờ, Q22d).
+  final PriceBandSourceType? currentSourceType;
+  final int? currentListAfterVat;
+  final int? currentFloorAfterVat;
+
   const EditProductUnitPriceBandLoaded({
     required this.suggestion,
     this.isNewPriceBand = false,
@@ -55,6 +63,10 @@ class EditProductUnitPriceBandLoaded extends EditProductUnitPriceBandState {
     this.initialManualFloorPrice,
     this.isSubmitting = false,
     this.error,
+    this.suggestionFailed = false,
+    this.currentSourceType,
+    this.currentListAfterVat,
+    this.currentFloorAfterVat,
   });
 
   EditProductUnitPriceBandLoaded copyWith({
@@ -90,7 +102,33 @@ class EditProductUnitPriceBandLoaded extends EditProductUnitPriceBandState {
       initialManualFloorPrice: initialManualFloorPrice,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       error: clearError ? null : (error ?? this.error),
+      suggestionFailed: suggestionFailed,
+      currentSourceType: currentSourceType,
+      currentListAfterVat: currentListAfterVat,
+      currentFloorAfterVat: currentFloorAfterVat,
     );
+  }
+
+  /// Câu lý do sàn > niêm yết (hiện dưới ô sàn). null khi hợp lệ / không áp dụng.
+  String? get floorError {
+    switch (selectedType) {
+      case PriceBandCalculationType.storeRule:
+        return null;
+      case PriceBandCalculationType.customConfig:
+        final l = customBaseMargin;
+        final f = customFloorMargin;
+        if (l != null && f != null && f > l) {
+          return 'Tỷ lệ giá sàn không được lớn hơn tỷ lệ giá niêm yết.';
+        }
+        return null;
+      case PriceBandCalculationType.manual:
+        final l = manualListPrice;
+        final f = manualFloorPrice;
+        if (l != null && f != null && f > l) {
+          return 'Giá sàn không được lớn hơn giá niêm yết.';
+        }
+        return null;
+    }
   }
 
   int? get calculatedListPrice {
@@ -128,7 +166,7 @@ class EditProductUnitPriceBandLoaded extends EditProductUnitPriceBandState {
     if (isSubmitting) return false;
     if (!isNewPriceBand && !hasChanges) return false;
     if (selectedType == PriceBandCalculationType.storeRule) {
-      return suggestion.canSuggest;
+      return suggestion.canSuggest || !suggestionFailed;
     }
     if (selectedType == PriceBandCalculationType.customConfig) {
       final listMargin = customBaseMargin;
@@ -162,6 +200,10 @@ class EditProductUnitPriceBandLoaded extends EditProductUnitPriceBandState {
     initialManualFloorPrice,
     isSubmitting,
     error,
+    suggestionFailed,
+    currentSourceType,
+    currentListAfterVat,
+    currentFloorAfterVat,
   ];
 }
 

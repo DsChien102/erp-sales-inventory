@@ -37,7 +37,7 @@ function formSheetCase(v) {
     case 'effective-to': return { page: formPage(formState('filled'), v), overlay: v.width >= DESKTOP ? webEffectiveToDialog() : bottomSheet(effectiveToSheet()) };
     case 'overwrite': return { page: formPage(formState('filled'), v), overlay: v.width >= DESKTOP ? webOverwriteDialog() : bottomSheet(overwriteSheet(), { label: 'Xác nhận tự động ghi đè giá riêng' }) };
     case 'leave': return { page: formPage(formState('filled'), v), overlay: v.width >= DESKTOP ? webLeaveDialog() : bottomSheet(leaveSheet(), { title: 'Rời khỏi màn hình?' }) };
-    case 'save-confirm': return { page: formPage({ ...formState('edit'), price: 99000 }, v), overlay: saveConfirmFor(v, { oldPrice: '105.000đ', newPrice: '99.000đ', oldTo: 'Không giới hạn', newTo: 'Không giới hạn' }) };
+    case 'save-confirm': return { page: formPage({ ...formState('edit'), price: 99000, dirty: true }, v), overlay: saveConfirmFor(v, { oldPrice: '105.000đ', newPrice: '99.000đ', oldTo: 'Không giới hạn', newTo: 'Không giới hạn' }) };
     case 'save-confirm-dates': return { page: formPage(formState('edit-dates'), v), overlay: saveConfirmFor(v, { oldPrice: '105.000đ', newPrice: '99.000đ', oldTo: 'Không giới hạn', newTo: '31/12/2026', reason: 'Điều chỉnh theo phụ lục HĐ' }) };
     default: return { page: '', overlay: '' };
   }
@@ -104,7 +104,8 @@ export function renderView(v) {
         reenable: () => [off, web ? webReenableDialog(off) : bottomSheet(reenableSheet(off), { title: 'Bật lại giá riêng' })],
         'reenable-below': () => [off, web ? webReenableDialog(off, { mode: 'below' }) : bottomSheet(reenableSheet(off, { mode: 'below' }), { title: 'Bật lại giá riêng' })],
         'reenable-below-ack': () => [off, web ? webReenableDialog(off, { mode: 'below', ack: true }) : bottomSheet(reenableSheet(off, { mode: 'below', ack: true }), { title: 'Bật lại giá riêng' })],
-        'reenable-blocked': () => [off, web ? webReenableDialog(off, { mode: 'blocked' }) : bottomSheet(reenableSheet(off, { mode: 'blocked' }), { title: 'Bật lại giá riêng' })],
+        // Bị chặn vì đã hết hiệu lực (01/03 – 30/09/2026): sheet có lối "Sửa giá riêng" (rà luồng 2026-12-06).
+        'reenable-blocked': () => { const ex = detailState('disabled-expired'); return [off, web ? webReenableDialog(ex, { mode: 'blocked' }) : bottomSheet(reenableSheet(ex, { mode: 'blocked' }), { title: 'Bật lại giá riêng' })]; },
         'reenable-error': () => [off, web ? webReenableError() : bottomSheet(reenableError(), { title: 'Bật lại giá riêng' })],
       };
       const [rule, sheet0] = sheets[v.state]();
@@ -112,7 +113,8 @@ export function renderView(v) {
       // iPhone (chốt 2026-12-04): cũng không còn sheet "Thao tác" — "Sửa" ở thanh trên, "Tắt" trong "Nâng cao" (ca actions: mở sẵn), "Bật lại" ở chân.
       const isActions = v.state === 'actions' || v.state === 'actions-disabled';
       const sheet = isActions ? '' : sheet0;
-      page = web ? webDetailPage(rule === off ? 'disabled' : 'applying') : detailPage(rule === off ? 'disabled' : 'applying', v, { advOpen: v.state === 'actions' });
+      const bg = v.state === 'reenable-blocked' ? 'disabled-expired' : rule === off ? 'disabled' : 'applying';
+      page = web ? webDetailPage(bg) : detailPage(bg, v, { advOpen: v.state === 'actions' });
       overlay = sheet;
       break;
     }
@@ -127,7 +129,9 @@ export function renderView(v) {
       break;
     default: break;
   }
-  return renderShell({ device: v.device, width: v.width, height: v.height, location: v.location, orgName: 'Mosaic Retail Demo', overlay }, page);
+  // Rà luồng 2026-12-06 (người dùng chốt): web vào khung — có thanh bên, mục "Giá riêng" sáng (thực tế /pricing nằm trong ShellRoute,
+  // xem ghi chú insideShell); iPhone vẫn ngoài khung (không thanh dưới), danh sách có "‹ Khác" để quay về.
+  return renderShell({ device: v.device, width: v.width, height: v.height, location: v.location, orgName: 'Mosaic Retail Demo', overlay, inShell: web ? true : undefined }, page);
 }
 
 export function render(screen, state, device) {

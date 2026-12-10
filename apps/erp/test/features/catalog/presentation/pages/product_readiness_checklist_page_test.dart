@@ -1,3 +1,5 @@
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/catalog/presentation/routing/product_subroute_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -207,4 +209,105 @@ void main() {
     expect(find.textContaining('đang được xây dựng'), findsNothing);
     expect(find.textContaining('hoàn thiện ở màn sau'), findsNothing);
   });
+
+  Future<void> pumpChecklist(
+    WidgetTester tester,
+    List<String> codes, {
+    Size size = const Size(390, 844),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    registerFakeCatalog(getIt);
+    const messages = {
+      'missing_image': 'Chưa có ảnh sản phẩm',
+      'missing_price': 'Thiếu giá',
+      'missing_price_band': 'Thiếu khung giá bán',
+    };
+    final router = GoRouter(
+      initialLocation: '/checklist',
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Scaffold()),
+        GoRoute(
+          path: '/checklist',
+          pageBuilder: (context, state) => ProductSubroutePage<void>(
+            key: state.pageKey,
+            maxWidth: 560,
+            child: ProductReadinessChecklistPage(
+              product: product,
+              readinessView: ProductReadinessViewDto(
+                productId: 'p1',
+                productName: 'Thuốc A',
+                readinessSummary: ReadinessSummaryDto(
+                  status: ReadinessStatus.incomplete,
+                  blockers: [
+                    for (final c in codes) ReadinessBlockerDto(code: c, message: messages[c]!),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('required numbered and recommended image', (tester) async {
+    await pumpChecklist(tester, ['missing_image', 'missing_price', 'missing_price_band']);
+
+    for (final text in [
+      'Cần bổ sung (2)',
+      '1',
+      '2',
+      'Thiếu giá',
+      'Thiếu khung giá bán',
+      'Nên bổ sung',
+      'Chưa có ảnh sản phẩm',
+      'Quản lý ảnh',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(find.text('3'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Nên bổ sung')).dy,
+      greaterThan(tester.getTopLeft(find.text('Thiếu khung giá bán')).dy),
+    );
+  });
+
+  testWidgets('dialog subtitle uses same count', (tester) async {
+    await pumpChecklist(
+      tester,
+      ['missing_image', 'missing_price', 'missing_price_band'],
+      size: const Size(1280, 800),
+    );
+
+    expect(find.text('Thuốc A · Cần bổ sung (2)'), findsOneWidget);
+    expect(find.text('Cần bổ sung (2)'), findsNothing);
+    expect(find.text('Thiết lập giá cơ sở'), findsOneWidget);
+  });
+
+  testWidgets('dialog toast is shown inside the dialog route', (tester) async {
+    await pumpChecklist(tester, ['missing_price'], size: const Size(1280, 800));
+
+    ScaffoldMessenger.of(tester.element(find.text('Thiếu giá'))).showSnackBar(
+      const SnackBar(content: Text('toast trong hộp')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(
+      find.ancestor(of: find.text('toast trong hộp'), matching: find.byType(ProductSubrouteScope)),
+      findsNothing,
+    );
+    expect(find.text('toast trong hộp').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('no blockers', (tester) async {
+    await pumpChecklist(tester, const []);
+
+    expect(find.text('Sản phẩm đã sẵn sàng vận hành.'), findsOneWidget);
+  });
 }
+
