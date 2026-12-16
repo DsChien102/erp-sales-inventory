@@ -40,18 +40,6 @@
       ]
     },
     {
-      "name": "ERP · staging",
-      "type": "dart",
-      "request": "launch",
-      "cwd": "${workspaceFolder}/apps/erp",
-      "program": "lib/main.dart",
-      "args": [
-        "--flavor",
-        "staging",
-        "--dart-define-from-file=.env.staging"
-      ]
-    },
-    {
       "name": "ERP · production",
       "type": "dart",
       "request": "launch",
@@ -62,24 +50,6 @@
         "production",
         "--dart-define-from-file=.env.production"
       ]
-    },
-    // ── Design system example (no env sync required) ─────────────────────────
-    {
-      "name": "Design system · example",
-      "type": "dart",
-      "request": "launch",
-      "cwd": "${workspaceFolder}/packages/c45_design_system/example",
-      "program": "lib/main.dart",
-      "preLaunchTask": "design-system:example pub get"
-    },
-    {
-      "name": "Design system · example · web",
-      "type": "dart",
-      "request": "launch",
-      "cwd": "${workspaceFolder}/packages/c45_design_system/example",
-      "program": "lib/main.dart",
-      "deviceId": "chrome",
-      "preLaunchTask": "design-system:example pub get"
     },
   ]
 }

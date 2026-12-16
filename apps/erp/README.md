@@ -13,8 +13,8 @@ SUPABASE_ANON_KEY=<anon key>
 ```
 
 - Supabase local (`supabase start`): URL là `http://127.0.0.1:54421`, lấy anon key bằng `supabase status`.
-- Cần nhiều môi trường: tạo `.env.staging`, `.env.production`; script build iOS ưu tiên `.env.<env>` và quay về `.env` nếu không có.
-- VS Code: dùng cấu hình **ERP · development / local / staging / production** trong `.vscode/launch.json`; chúng đọc `--dart-define-from-file=.env`.
+- Cần nhiều môi trường: tạo `.env.local` (Supabase trên máy), `.env.production`; script build iOS ưu tiên `.env.<env>` và quay về `.env` nếu không có.
+- VS Code: dùng cấu hình **ERP · development / local / web / production** trong `.vscode/launch.json`; development và web đọc `.env`, local đọc `.env.local`, production đọc `.env.production`.
 
 ## Setup
 
@@ -27,7 +27,7 @@ cd apps/erp && flutter run --flavor development --dart-define-from-file=.env
 ## iOS release
 
 ```bash
-./scripts/build_ios.sh --env staging        # build IPA (flavor suy ra từ --env)
+./scripts/build_ios.sh --env production        # build IPA (flavor suy ra từ --env)
 ```
 
 Ghi đè đường dẫn: `ERP_ENV_FILE=/đường/dẫn/.env` cho build.

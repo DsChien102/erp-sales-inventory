@@ -13,8 +13,6 @@ flutter run
 
 Thêm `-d chrome` để chạy trên web.
 
-VS Code: **Run and Debug** → `Design system · example`.
-
 ## Tabs
 
 | Tab | Nội dung |

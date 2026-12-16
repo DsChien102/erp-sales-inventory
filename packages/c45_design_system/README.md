@@ -32,8 +32,6 @@ flutter run
 
 Thêm `-d chrome` để chạy trên web.
 
-VS Code: **Run and Debug** → `Design system · example`.
-
 **Agent rule:** khi thêm/đổi public UI trong package này, phải cover example catalog (mọi state API hiện có) — xem [`.cursor/rules/c45-design-system-example.mdc`](../../.cursor/rules/c45-design-system-example.mdc).
 
 **Version / changelog:** [`CHANGELOG.md`](CHANGELOG.md) — bump with [`scripts/bump_version.sh`](scripts/bump_version.sh) (framework `flutter_lib`; see [app_versioning.md](../../docs/operations/app_versioning.md)). Tag: `c45_design_system-vX.Y.Z`.

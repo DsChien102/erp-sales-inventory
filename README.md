@@ -60,7 +60,7 @@ flutter run --flavor development --dart-define-from-file=.env             # iPho
 flutter run -d chrome --flavor development --dart-define-from-file=.env   # web
 ```
 
-Chi tiết: [apps/erp/README.md](apps/erp/README.md). Trong VS Code có sẵn các cấu hình chạy **ERP · development / local / staging / production**.
+Chi tiết: [apps/erp/README.md](apps/erp/README.md). Trong VS Code có sẵn các cấu hình chạy **ERP · development / local / web / production**.
 
 Chi tiết flavor, bundle ID: [docs/operations/environments.md](docs/operations/environments.md).
 
@@ -110,7 +110,7 @@ Chi tiết (framework flat `flutter_exec` / `dart_lib` / …): [docs/operations/
 ## Build iOS
 
 ```bash
-./apps/erp/scripts/build_ios.sh --env staging   # chỉ build
+./apps/erp/scripts/build_ios.sh --env production   # chỉ build
 ```
 
 ## CI
