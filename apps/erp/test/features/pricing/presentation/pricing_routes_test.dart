@@ -7,7 +7,7 @@ import 'package:erp/features/dashboard/data/default_pair_repository.dart';
 import 'package:erp/features/dashboard/presentation/widgets/erp_side_navigation.dart';
 import 'package:erp/features/partner/data/partner_repository.dart';
 import 'package:erp/features/pricing/data/customer_price_rule_repository.dart';
-import 'package:erp/features/pricing/presentation/pages/pricing_pick_customer_page.dart';
+import 'package:erp/features/pricing/presentation/pages/pricing_form_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -101,22 +101,16 @@ void main() {
       ),
       '/pricing/r1/edit',
     );
-    expect(
-      appRouter.namedLocation(
-        'pricing.pick-unit',
-        pathParameters: {'productId': 'p1'},
-      ),
-      '/pricing/pick-unit/p1',
-    );
   });
 
   testWidgets('pick routes are not captured by :ruleId', (tester) async {
+    // T4-F4 Q20: route pick cũ chuyển hướng về form tạo, không vào :ruleId.
     await _pumpPricingApp(
       tester,
       location: '/pricing/pick-customer',
     );
 
-    expect(find.byType(PricingPickCustomerPage), findsOneWidget);
+    expect(find.byType(PricingFormPage), findsOneWidget);
     expect(findByWgtKey('wgt_e02_u03_fr01_01'), findsNothing);
   });
 

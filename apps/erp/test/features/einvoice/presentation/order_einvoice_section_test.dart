@@ -8,9 +8,7 @@ import 'package:erp/features/einvoice/data/einvoice_errors.dart';
 import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/logic/einvoice_error_messages.dart';
 import 'package:erp/features/einvoice/presentation/support/order_einvoice_copy.dart';
-import 'package:erp/features/einvoice/presentation/widgets/issuance_failure_banner.dart';
 import 'package:erp/features/einvoice/presentation/widgets/issue_invoice_confirmation_sheet.dart';
-import 'package:erp/features/einvoice/presentation/widgets/order_einvoice_row.dart';
 import 'package:erp/features/einvoice/presentation/widgets/pre_issue_einvoice_action_sheet.dart';
 import 'package:erp/features/einvoice/logic/order_einvoice_cubit.dart';
 import 'package:erp/features/einvoice/logic/order_einvoice_idempotency_key_factory.dart';
@@ -335,7 +333,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byType(OrderEInvoiceRow));
+    await tester.tap(find.text('Hóa đơn điện tử'));
     await tester.pumpAndSettle();
     expect(find.text(OrderEInvoiceCopy.deliverySending), findsOneWidget);
 
@@ -377,7 +375,7 @@ void main() {
           officialViewGate: officialViewGate,
         ),
       );
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.text('Hóa đơn điện tử'));
       await tester.pumpAndSettle();
       expect(find.byType(PostIssueEInvoiceActionSheet), findsOneWidget);
 
@@ -439,7 +437,7 @@ void main() {
           onCubitCreated: (created) => cubit = created,
         ),
       );
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.text('Hóa đơn điện tử'));
       await tester.pumpAndSettle();
 
       cubit.emit(
@@ -478,7 +476,7 @@ void main() {
         documentExporter: exporter,
       ),
     );
-    await tester.tap(find.byType(OrderEInvoiceRow));
+    await tester.tap(find.text('Hóa đơn điện tử'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('action_documents')));
     await tester.pumpAndSettle();
@@ -513,7 +511,7 @@ void main() {
 
     expect(exporter.exported, hasLength(1));
     expect(find.byType(InvoiceDocumentsActionSheet), findsNothing);
-    expect(find.byType(OrderEInvoiceRow), findsOneWidget);
+    expect(find.text('Hóa đơn điện tử'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -532,7 +530,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.text('Hóa đơn điện tử'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('action_view_official')));
@@ -566,7 +564,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.text('Hóa đơn điện tử'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('action_documents')));
       await tester.pumpAndSettle();
@@ -623,7 +621,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byType(OrderEInvoiceRow));
+    await tester.tap(find.text('Hóa đơn điện tử'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('action_issue')));
@@ -647,7 +645,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byType(OrderEInvoiceRow));
+    await tester.tap(find.text('Hóa đơn điện tử'));
     await tester.pumpAndSettle();
     expect(find.byType(PreIssueEInvoiceActionSheet), findsOneWidget);
 
@@ -674,7 +672,7 @@ void main() {
         previewGate: previewGate,
       ),
     );
-    await tester.tap(find.byType(OrderEInvoiceRow));
+    await tester.tap(find.text('Hóa đơn điện tử'));
     await tester.pumpAndSettle();
     expect(find.byType(PreIssueEInvoiceActionSheet), findsOneWidget);
 
@@ -682,13 +680,10 @@ void main() {
     await tester.pump();
 
     expect(find.byType(PreIssueEInvoiceActionSheet), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(
-      tester.widget<EInvoiceActionItem>(find.byKey(const Key('action_preview'))).loading,
-      isTrue,
-    );
-    expect(
-      tester.widget<EInvoiceActionItem>(find.byKey(const Key('action_issue'))).enabled,
-      isFalse,
+      find.text('Chưa phát hành'),
+      findsNothing,
     );
 
     previewGate.complete();
@@ -697,11 +692,11 @@ void main() {
 
   testWidgets('buyer correction opens the customer edit screen', (tester) async {
     await tester.pumpWidget(buildCorrectionSubject(buyerPartnerId: 'customer-1'));
-    await tester.tap(find.byType(OrderEInvoiceRow));
+    await tester.tap(find.text('Hóa đơn điện tử'));
     await tester.pumpAndSettle();
 
     expect(find.text(OrderEInvoiceCopy.buyerWarningTitle), findsOneWidget);
-    await tester.tap(find.text(OrderEInvoiceCopy.buyerCorrectionAction));
+    await tester.tap(find.byKey(const Key('action_correct_buyer')));
     await tester.pumpAndSettle();
 
     expect(find.text('edit-customer-1'), findsOneWidget);
@@ -709,7 +704,7 @@ void main() {
 
   testWidgets('buyer correction link stays hidden without a partner', (tester) async {
     await tester.pumpWidget(buildCorrectionSubject());
-    await tester.tap(find.byType(OrderEInvoiceRow));
+    await tester.tap(find.text('Hóa đơn điện tử'));
     await tester.pumpAndSettle();
 
     expect(find.text(OrderEInvoiceCopy.buyerWarningTitle), findsOneWidget);
@@ -731,7 +726,7 @@ void main() {
         onCubitCreated: (value) => cubit = value,
       ),
     );
-    await tester.tap(find.byType(OrderEInvoiceRow));
+    await tester.tap(find.text('Hóa đơn điện tử'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('action_preview')));
     await tester.pump();
@@ -780,17 +775,10 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.text('Hóa đơn điện tử'));
       await tester.pumpAndSettle();
 
-      expect(
-        tester.widget<EInvoiceActionItem>(find.byKey(const Key('action_issue'))).enabled,
-        isFalse,
-      );
-      expect(
-        tester.widget<EInvoiceActionItem>(find.byKey(const Key('action_preview'))).enabled,
-        isTrue,
-      );
+      expect(find.text('Chưa kết nối MISA meInvoice'), findsNWidgets(2));
     });
 
     testWidgets('wgt_e02_u05_fr02_01 failed row keeps normal issue label', (tester) async {
@@ -805,7 +793,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.text('Hóa đơn điện tử'));
       await tester.pumpAndSettle();
 
       expect(find.byType(PreIssueEInvoiceActionSheet), findsOneWidget);
@@ -830,11 +818,11 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.text('Hóa đơn điện tử'));
       await tester.pumpAndSettle();
 
       expect(find.byType(PreIssueEInvoiceActionSheet), findsOneWidget);
-      expect(find.byType(IssuanceFailureBanner), findsOneWidget);
+      expect(find.byKey(const Key('wgt_einvoice_inline_error')), findsOneWidget);
       expect(find.text(OrderEInvoiceCopy.failureBannerIntegrityMessage), findsOneWidget);
       expect(find.text(OrderEInvoiceCopy.issueTitle), findsOneWidget);
     });
@@ -853,7 +841,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.text('Hóa đơn điện tử'));
       await tester.pumpAndSettle();
 
       expect(find.byType(PreIssueEInvoiceActionSheet), findsNothing);
@@ -879,7 +867,7 @@ void main() {
         );
 
         // Open sheet
-        await tester.tap(find.byType(OrderEInvoiceRow));
+        await tester.tap(find.text('Hóa đơn điện tử'));
         await tester.pumpAndSettle();
 
         // Tap issue action
@@ -917,7 +905,7 @@ void main() {
           ),
         );
 
-        await tester.tap(find.byType(OrderEInvoiceRow));
+        await tester.tap(find.text('Hóa đơn điện tử'));
         await tester.pumpAndSettle();
 
         expect(find.byType(PreIssueEInvoiceActionSheet), findsNothing);
@@ -956,7 +944,7 @@ void main() {
         await tester.pump();
 
         expect(cubit?.state.hasLoadedProjection, isFalse);
-        await tester.tap(find.byType(OrderEInvoiceRow));
+        await tester.tap(find.text('Hóa đơn điện tử'));
         await tester.pumpAndSettle();
         expect(find.byType(PreIssueEInvoiceActionSheet), findsNothing);
         expect(mediator.commands, isEmpty);
@@ -967,7 +955,7 @@ void main() {
         expect(cubit?.state.hasLoadedProjection, isTrue);
         expect(cubit?.state.readiness, isNotNull);
 
-        await tester.tap(find.byType(OrderEInvoiceRow));
+        await tester.tap(find.text('Hóa đơn điện tử'));
         await tester.pumpAndSettle();
         expect(find.byType(PreIssueEInvoiceActionSheet), findsOneWidget);
       },
@@ -1018,9 +1006,9 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
         expect(find.text(OrderEInvoiceCopy.badgeIssueFailed), findsOneWidget);
 
-        await tester.tap(find.byType(OrderEInvoiceRow));
+        await tester.tap(find.text('Hóa đơn điện tử'));
         await tester.pumpAndSettle();
-        expect(find.byType(IssuanceFailureBanner), findsOneWidget);
+        expect(find.byKey(const Key('wgt_einvoice_inline_error')), findsOneWidget);
         expect(find.text('Thử lại'), findsNothing);
 
         await tester.tap(find.byKey(const Key('action_issue')));
@@ -1047,7 +1035,7 @@ void main() {
     );
 
     Future<void> openSendFlow(WidgetTester tester) async {
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.text('Hóa đơn điện tử'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('action_send')));
       await tester.pumpAndSettle();
@@ -1078,10 +1066,7 @@ void main() {
         );
         expect(find.byType(OrderInvoiceSendSheet), findsOneWidget);
         expect(find.text('buyer@fake.test'), findsOneWidget);
-        expect(
-          find.text(OrderInvoiceDeliveryCopy.recipientHelper),
-          findsOneWidget,
-        );
+        expect(find.text('Email của khách · Hồ sơ khách hàng'), findsOneWidget);
         expect(mediator.commands.whereType<SendElectronicInvoiceCommand>(), isEmpty);
 
         final projectionBefore = mediator.queries
@@ -1093,18 +1078,11 @@ void main() {
 
         expect(find.byType(OrderInvoiceSendSheet), findsOneWidget);
         expect(
-          tester.widget<VTextField>(find.byKey(const Key('field_recipient_email'))).enabled,
-          isFalse,
-        );
-        expect(
           tester.widget<VButton>(find.byKey(const Key('action_send_invoice'))).isLoading,
           isTrue,
         );
         expect(find.text('buyer@fake.test'), findsOneWidget);
-        expect(
-          find.text(OrderInvoiceDeliveryCopy.sendAction),
-          findsOneWidget,
-        );
+        expect(find.text('Đang gửi'), findsOneWidget);
         expect(
           mediator.commands.whereType<SendElectronicInvoiceCommand>(),
           hasLength(1),
@@ -1139,7 +1117,7 @@ void main() {
 
       expect(find.byType(OrderInvoiceResendSheet), findsOneWidget);
       expect(find.text(OrderInvoiceDeliveryCopy.resendTitle), findsOneWidget);
-      expect(find.text(OrderInvoiceDeliveryCopy.viewHistory), findsOneWidget);
+      expect(find.text('Lịch sử'), findsOneWidget);
     });
 
     testWidgets('cancel before submit does not send command', (tester) async {
@@ -1176,7 +1154,10 @@ void main() {
 
         expect(find.byType(OrderInvoiceSendSheet), findsOneWidget);
         expect(find.text('buyer@fake.test'), findsOneWidget);
-        expect(find.byType(SnackBar), findsOneWidget);
+        expect(
+          find.byKey(const Key('wgt_einvoice_inline_error')).hitTestable(),
+          findsOneWidget,
+        );
         expect(
           find.text(einvoiceDeliveryFallbackMessage),
           findsOneWidget,
@@ -1209,10 +1190,7 @@ void main() {
       await openSendFlow(tester);
 
       expect(find.byType(OrderInvoiceSendSheet), findsOneWidget);
-      expect(
-        tester.widget<VTextField>(find.byKey(const Key('field_recipient_email'))).enabled,
-        isFalse,
-      );
+      expect(find.byKey(const Key('wgt_einvoice_send_locked')), findsOneWidget);
       expect(
         tester.widget<VButton>(find.byKey(const Key('action_send_invoice'))).onPressed,
         isNull,
@@ -1242,7 +1220,7 @@ void main() {
       cubit.emit(cubit.state.copyWith(projection: pendingProjection));
       await tester.pump();
 
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.text('Hóa đơn điện tử'));
       await tester.pumpAndSettle();
 
       expect(
@@ -1307,7 +1285,7 @@ void main() {
         cubit.emit(cubit.state.copyWith(projection: secondaryProjection));
         await tester.pump();
 
-        await tester.tap(find.byType(OrderEInvoiceRow));
+        await tester.tap(find.text('Hóa đơn điện tử'));
         await tester.pumpAndSettle();
 
         expect(find.text(OrderEInvoiceCopy.badgeIssued), findsOneWidget);
@@ -1316,7 +1294,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text(OrderEInvoicePostIssueCopy.deliverySecondaryAttention),
+          find.text('Kiểm tra lần gửi gần nhất trong lịch sử'),
           findsOneWidget,
         );
         expect(

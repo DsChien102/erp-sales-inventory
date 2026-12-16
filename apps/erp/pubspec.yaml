@@ -9,7 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
   flutter_bloc: ^9.1.1
   supabase_flutter: ^2.14.1
   get_it: ^9.2.1
@@ -23,19 +22,15 @@ dependencies:
   file_picker: ^11.0.2
   desktop_drop: ^0.7.1
   cross_file: ^0.3.4+2
-  archive: ^4.0.7
   crypto: ^3.0.6
   equatable: ^2.1.0
   uuid: ^4.5.3
   http: ^1.4.0
-  path_provider: ^2.1.5
   share_plus: ^10.1.4
   url_launcher: ^6.3.0
 dev_dependencies:
   c45_lints: ^1.0.0
   flutter_test:
-    sdk: flutter
-  integration_test:
     sdk: flutter
   flutter_lints: ^6.0.0
   mocktail: ^1.0.4

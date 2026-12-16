@@ -1,14 +1,14 @@
 import 'package:erp/core/errors/app_exception.dart';
-import 'package:erp/features/sales/data/sales_order_repository.dart';
-import 'package:erp/features/sales/presentation/models/sales_order/sales_order_list_filters.dart';
-import 'package:erp/features/sales/presentation/models/sales_order/sales_order_list_item_vm.dart';
-import 'package:erp/features/sales/presentation/models/sales_order/sales_order_saved_search_preset.dart';
-import 'package:erp/features/sales/presentation/support/i_sales_active_store_context.dart';
-import 'package:erp/features/sales/presentation/support/sales_order_list_mapper.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:erp/features/sales/data/models.dart';
+import 'package:erp/features/sales/data/sales_order_repository.dart';
+import 'package:erp/features/sales/presentation/support/i_sales_active_store_context.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'sales_order_list_filters.dart';
+import 'sales_order_list_item_vm.dart';
+import 'sales_order_list_mapper.dart';
 import 'sales_order_list_state.dart';
+import 'sales_order_saved_search_preset.dart';
 
 final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
   SalesOrderListCubit({
@@ -50,6 +50,7 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
     final current = state;
     final generation = ++_requestGeneration;
     final querySnapshot = _query;
+    final presetSnapshot = _preset;
     final retained = current.items;
     final inlineRefresh = isRefresh && retained.isNotEmpty;
     if (inlineRefresh) {
@@ -60,6 +61,7 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
           nextCursor: current is SalesOrderListLoaded ? current.nextCursor : null,
           isRefreshing: true,
           requestGeneration: generation,
+          totalMatching: current.totalMatching,
           query: _query,
           preset: _preset,
           timeFilter: _timeFilter,
@@ -67,8 +69,7 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
           settlementFilter: _settlementFilter,
           postSaleFilter: _postSaleFilter,
           eInvoiceFilter: _eInvoiceFilter,
-          presetCounts: current.presetCounts,
-          totalAvailable: current.totalAvailable,
+          tabCounts: current.tabCounts,
         ),
       );
     } else {
@@ -76,6 +77,7 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
         SalesOrderListLoading(
           items: retained,
           isFirstLoad: retained.isEmpty,
+          totalMatching: current.totalMatching,
           query: _query,
           preset: _preset,
           timeFilter: _timeFilter,
@@ -83,22 +85,105 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
           settlementFilter: _settlementFilter,
           postSaleFilter: _postSaleFilter,
           eInvoiceFilter: _eInvoiceFilter,
-          presetCounts: current.presetCounts,
-          totalAvailable: current.totalAvailable,
+          tabCounts: current.tabCounts,
         ),
       );
     }
 
     try {
       final storeId = await _activeStoreContext.requireActiveStoreId();
-      if (isClosed) return;
-      final result = await _executeListQuery(
+      if (isClosed || generation != _requestGeneration) return;
+      final now = _nowBuilder() ?? DateTime.now();
+
+      final listFilter = SalesOrderListMapper.toFilterInput(
+        preset: presetSnapshot,
+        timeFilter: _timeFilter,
+        lifecycleFilter: _lifecycleFilter,
+        settlementFilter: _settlementFilter,
+        postSaleFilter: _postSaleFilter,
+        eInvoiceFilter: _eInvoiceFilter,
+        now: now,
         storeId: storeId,
+      );
+
+      // Tab = Tất cả: dùng facets của chính lần gọi danh sách (1 call).
+      if (presetSnapshot == SalesOrderSavedSearchPreset.all) {
+        final result = await _callRepo(
+          queryText: querySnapshot,
+          cursor: null,
+          pageSize: 50,
+          filter: listFilter!,
+        );
+        if (isClosed || generation != _requestGeneration) return;
+        emit(
+          _toLoadedState(
+            result: result,
+            generation: generation,
+            tabCounts: SalesOrderListMapper.tabCountsFrom(result.facets),
+          ),
+        );
+        return;
+      }
+
+      // Tab ≠ Tất cả: chạy song song danh sách + lần đếm (bỏ tab, pageSize 1).
+      final countFilter = SalesOrderListMapper.toFilterInput(
+        preset: SalesOrderSavedSearchPreset.all,
+        timeFilter: _timeFilter,
+        lifecycleFilter: _lifecycleFilter,
+        settlementFilter: _settlementFilter,
+        postSaleFilter: _postSaleFilter,
+        eInvoiceFilter: _eInvoiceFilter,
+        now: now,
+        storeId: storeId,
+      )!;
+
+      final countFuture = _fetchTabCountsSafe(
+        queryText: querySnapshot,
+        filter: countFilter,
+      );
+
+      if (listFilter == null) {
+        // Q5: xung đột giữa tab và bộ lọc sheet → không gọi danh sách, trả rỗng 0.
+        final tabCounts = await countFuture;
+        if (isClosed || generation != _requestGeneration) return;
+        emit(
+          SalesOrderListLoaded(
+            items: const <SalesOrderListItemVm>[],
+            hasMore: false,
+            requestGeneration: generation,
+            totalMatching: 0,
+            isDefaultScopeEmpty: false,
+            query: _query,
+            preset: _preset,
+            timeFilter: _timeFilter,
+            lifecycleFilter: _lifecycleFilter,
+            settlementFilter: _settlementFilter,
+            postSaleFilter: _postSaleFilter,
+            eInvoiceFilter: _eInvoiceFilter,
+            tabCounts: tabCounts,
+          ),
+        );
+        return;
+      }
+
+      final listFuture = _callRepo(
         queryText: querySnapshot,
         cursor: null,
+        pageSize: 50,
+        filter: listFilter,
       );
+
+      final results = await Future.wait<Object?>([listFuture, countFuture]);
       if (isClosed || generation != _requestGeneration) return;
-      emit(_toLoadedState(result: result, generation: generation));
+      final result = results[0]! as PagedSalesOrderListDto;
+      final tabCounts = results[1] as SalesOrderTabCounts?;
+      emit(
+        _toLoadedState(
+          result: result,
+          generation: generation,
+          tabCounts: tabCounts,
+        ),
+      );
     } on AppException catch (error) {
       if (isClosed) return;
       if (error.code == 'NO_PERMISSION' || error.code == 'DATA_SCOPE_DENIED') {
@@ -116,6 +201,52 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
     }
   }
 
+  Future<SalesOrderTabCounts?> _fetchTabCountsSafe({
+    required String? queryText,
+    required SalesOrderListFilterInput filter,
+  }) async {
+    try {
+      final countResult = await _callRepo(
+        queryText: queryText,
+        cursor: null,
+        pageSize: 1,
+        filter: filter,
+      );
+      return SalesOrderListMapper.tabCountsFrom(countResult.facets);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Q7: Đếm trước cho sheet lọc iPhone. Trả `null` khi lỗi; xung đột Q5 → `0`.
+  Future<int?> countMatching(SalesOrderListFilters candidate) async {
+    if (isClosed) return null;
+    try {
+      final storeId = await _activeStoreContext.requireActiveStoreId();
+      if (isClosed) return null;
+      final filter = SalesOrderListMapper.toFilterInput(
+        preset: _preset,
+        timeFilter: candidate.time,
+        lifecycleFilter: candidate.lifecycle,
+        settlementFilter: candidate.settlement,
+        postSaleFilter: candidate.postSale,
+        eInvoiceFilter: candidate.eInvoice,
+        now: _nowBuilder() ?? DateTime.now(),
+        storeId: storeId,
+      );
+      if (filter == null) return 0;
+      final result = await _callRepo(
+        queryText: _query,
+        cursor: null,
+        pageSize: 1,
+        filter: filter,
+      );
+      return result.totalMatching ?? result.page.items.length;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> searchByKeyword(String query) async {
     _query = query.trim().isEmpty ? null : query.trim();
     await _runFreshRequest(isRefresh: false);
@@ -124,6 +255,16 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
   Future<void> selectPreset(SalesOrderSavedSearchPreset preset) async {
     if (preset == _preset) return;
     await applyFilters(preset: preset);
+  }
+
+  Future<void> applySheetFilters(SalesOrderListFilters filters) {
+    return applyFilters(
+      timeFilter: filters.time,
+      lifecycleFilter: filters.lifecycle,
+      settlementFilter: filters.settlement,
+      postSaleFilter: filters.postSale,
+      eInvoiceFilter: filters.eInvoice,
+    );
   }
 
   Future<void> applyFilters({
@@ -187,29 +328,41 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
         settlementFilter: _settlementFilter,
         postSaleFilter: _postSaleFilter,
         eInvoiceFilter: _eInvoiceFilter,
-        presetCounts: current.presetCounts,
-        totalAvailable: current.totalAvailable,
+        tabCounts: current.tabCounts,
       ),
     );
 
     try {
       final storeId = await _activeStoreContext.requireActiveStoreId();
       if (isClosed || generation != _requestGeneration) return;
-      final result = await _executeListQuery(
+      final filter = SalesOrderListMapper.toFilterInput(
+        preset: _preset,
+        timeFilter: _timeFilter,
+        lifecycleFilter: _lifecycleFilter,
+        settlementFilter: _settlementFilter,
+        postSaleFilter: _postSaleFilter,
+        eInvoiceFilter: _eInvoiceFilter,
+        now: _nowBuilder() ?? DateTime.now(),
         storeId: storeId,
+      );
+      if (filter == null) return;
+      final result = await _callRepo(
         queryText: _query,
         cursor: cursor,
+        pageSize: 50,
+        filter: filter,
       );
       if (isClosed || generation != _requestGeneration) return;
       final incoming = result.page.items.map(SalesOrderListMapper.toVm).toList(growable: false);
       final merged = _mergeUniqueById(current.items, incoming);
+      // Q4: loadMore giữ nguyên tabCounts và totalMatching của lần tải đầu.
       emit(
         SalesOrderListLoaded(
           items: merged,
           hasMore: result.page.hasMore,
           nextCursor: result.page.nextCursor,
           requestGeneration: current.requestGeneration,
-          totalMatching: result.totalMatching ?? merged.length,
+          totalMatching: current.totalMatching,
           isDefaultScopeEmpty: merged.isEmpty && _isDefaultScope,
           query: _query,
           preset: _preset,
@@ -218,11 +371,7 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
           settlementFilter: _settlementFilter,
           postSaleFilter: _postSaleFilter,
           eInvoiceFilter: _eInvoiceFilter,
-          presetCounts: SalesOrderListMapper.presetCountsFrom(
-            result.facets,
-            totalAvailable: result.totalMatching ?? merged.length,
-          ),
-          totalAvailable: result.totalMatching ?? merged.length,
+          tabCounts: current.tabCounts,
         ),
       );
     } catch (_) {
@@ -231,33 +380,24 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
     }
   }
 
-  Future<PagedSalesOrderListDto> _executeListQuery({
-    required String storeId,
+  Future<PagedSalesOrderListDto> _callRepo({
     required String? queryText,
     required String? cursor,
+    required int pageSize,
+    required SalesOrderListFilterInput filter,
   }) {
-    final filter = SalesOrderListMapper.toFilterInput(
-      preset: _preset,
-      timeFilter: _timeFilter,
-      lifecycleFilter: _lifecycleFilter,
-      settlementFilter: _settlementFilter,
-      postSaleFilter: _postSaleFilter,
-      eInvoiceFilter: _eInvoiceFilter,
-      now: _nowBuilder() ?? DateTime.now(),
-      storeId: storeId,
-    );
     final q = queryText;
     if (q == null || q.isEmpty) {
       return _repository.list(
         cursor: cursor,
-        pageSize: 50,
+        pageSize: pageSize,
         filter: filter,
       );
     }
     return _repository.search(
       searchText: q,
       cursor: cursor,
-      pageSize: 50,
+      pageSize: pageSize,
       filter: filter,
     );
   }
@@ -265,6 +405,7 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
   SalesOrderListLoaded _toLoadedState({
     required PagedSalesOrderListDto result,
     required int generation,
+    required SalesOrderTabCounts? tabCounts,
   }) {
     final items = result.page.items.map(SalesOrderListMapper.toVm).toList(growable: false);
     final total = result.totalMatching ?? items.length;
@@ -282,8 +423,7 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
       settlementFilter: _settlementFilter,
       postSaleFilter: _postSaleFilter,
       eInvoiceFilter: _eInvoiceFilter,
-      presetCounts: SalesOrderListMapper.presetCountsFrom(result.facets, totalAvailable: total),
-      totalAvailable: total,
+      tabCounts: tabCounts,
     );
   }
 
@@ -305,8 +445,7 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
       settlementFilter: _settlementFilter,
       postSaleFilter: _postSaleFilter,
       eInvoiceFilter: _eInvoiceFilter,
-      presetCounts: current.presetCounts,
-      totalAvailable: current.totalAvailable,
+      tabCounts: current.tabCounts,
     );
   }
 
@@ -343,8 +482,7 @@ final class SalesOrderListCubit extends Cubit<SalesOrderListState> {
       settlementFilter: _settlementFilter,
       postSaleFilter: _postSaleFilter,
       eInvoiceFilter: _eInvoiceFilter,
-      presetCounts: state.presetCounts,
-      totalAvailable: state.totalAvailable,
+      tabCounts: null,
     );
   }
 }

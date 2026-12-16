@@ -1,8 +1,32 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:erp/features/sales/presentation/models/sales_order_draft/sales_draft_list_item_vm.dart';
+import 'sales_draft_list_item_vm.dart';
 
 enum SalesDraftScopeFilter { mine, all }
+
+/// Số đơn nháp do máy chủ trả (T5-F1 Q6).
+final class SalesDraftCounts extends Equatable {
+  const SalesDraftCounts({
+    required this.mine,
+    required this.all,
+    required this.filtered,
+  });
+
+  final int mine;
+  final int all;
+  final int filtered;
+
+  SalesDraftCounts afterDiscard({required bool ownedByMe}) {
+    return SalesDraftCounts(
+      mine: ownedByMe ? (mine - 1).clamp(0, 1 << 30) : mine,
+      all: (all - 1).clamp(0, 1 << 30),
+      filtered: (filtered - 1).clamp(0, 1 << 30),
+    );
+  }
+
+  @override
+  List<Object?> get props => [mine, all, filtered];
+}
 
 sealed class SalesDraftListState extends Equatable {
   const SalesDraftListState({
@@ -12,6 +36,7 @@ sealed class SalesDraftListState extends Equatable {
     this.needsReload = false,
     this.actionMessage,
     this.totalCount = 0,
+    this.counts,
     this.scope = SalesDraftScopeFilter.mine,
     this.hasMore = false,
     this.nextCursor,
@@ -28,6 +53,9 @@ sealed class SalesDraftListState extends Equatable {
   /// Tổng số đơn nháp active của store (từ server) — không lọc theo scope hay từ khóa.
   final int totalCount;
 
+  /// Số theo phạm vi và khớp tìm (T5-F1 Q6); `null` nếu máy chủ chưa trả đủ 2 trường mới.
+  final SalesDraftCounts? counts;
+
   final SalesDraftScopeFilter scope;
   final bool hasMore;
   final String? nextCursor;
@@ -42,6 +70,7 @@ sealed class SalesDraftListState extends Equatable {
     needsReload,
     actionMessage,
     totalCount,
+    counts,
     scope,
     hasMore,
     nextCursor,
@@ -64,6 +93,7 @@ final class SalesDraftListLoading extends SalesDraftListState {
     super.needsReload,
     super.actionMessage,
     super.totalCount,
+    super.counts,
     super.scope,
     super.hasMore,
     super.nextCursor,
@@ -88,6 +118,7 @@ final class SalesDraftListLoaded extends SalesDraftListState {
     super.needsReload,
     super.actionMessage,
     super.totalCount,
+    super.counts,
     super.scope,
     super.hasMore,
     super.nextCursor,
@@ -107,6 +138,7 @@ final class SalesDraftListLoaded extends SalesDraftListState {
     bool? needsReload,
     String? actionMessage,
     int? totalCount,
+    SalesDraftCounts? counts,
     SalesDraftScopeFilter? scope,
     bool? hasMore,
     String? nextCursor,
@@ -115,6 +147,7 @@ final class SalesDraftListLoaded extends SalesDraftListState {
     bool clearActionMessage = false,
     bool clearDiscarding = false,
     bool clearLoadMoreError = false,
+    bool clearCounts = false,
   }) {
     return SalesDraftListLoaded(
       items: items ?? this.items,
@@ -125,6 +158,7 @@ final class SalesDraftListLoaded extends SalesDraftListState {
       needsReload: needsReload ?? this.needsReload,
       actionMessage: clearActionMessage ? null : (actionMessage ?? this.actionMessage),
       totalCount: totalCount ?? this.totalCount,
+      counts: clearCounts ? null : (counts ?? this.counts),
       scope: scope ?? this.scope,
       hasMore: hasMore ?? this.hasMore,
       nextCursor: nextCursor ?? this.nextCursor,
@@ -146,6 +180,7 @@ final class SalesDraftListError extends SalesDraftListState {
     super.needsReload,
     super.actionMessage,
     super.totalCount,
+    super.counts,
     super.scope,
     super.hasMore,
     super.nextCursor,

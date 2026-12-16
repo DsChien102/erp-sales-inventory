@@ -125,9 +125,10 @@ class SalesSlipPdfGenerator {
           ? plan.processedRefundMinor
           : plan.refundAmountMinor;
       return [
-        // Headline is the real cash refund, not |net|: with order debt the
-        // rest of |net| is the debt reduction below.
-        ('Cần hoàn tiền', MoneyFormatter.formatMinor(plan.refundAmountMinor)),
+        // Rà luồng 2026-12-06: cấn trừ hết (hoàn 0) → dòng tiêu điểm là số khách được hưởng.
+        plan.refundAmountMinor > 0 || plan.offsetAmountMinor <= 0
+            ? ('Cần hoàn tiền', MoneyFormatter.formatMinor(plan.refundAmountMinor))
+            : ('Khách được hưởng', MoneyFormatter.formatMinor(-netMinor)),
         if (debtReduction > 0) ('Giảm nợ đơn', MoneyFormatter.formatMinor(debtReduction)),
         if (plan.offsetAmountMinor > 0)
           ('Cấn trừ sang đơn khác', MoneyFormatter.formatMinor(plan.offsetAmountMinor)),

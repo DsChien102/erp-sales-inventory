@@ -92,13 +92,111 @@ void main() {
       when(() => mockRepository.formOptions()).thenAnswer((_) async => options);
     });
 
-    test('list_default_active_filter', () async {
+    test('status_filter_null_is_all', () async {
       final cubit = ProgramListCubit(repository: mockRepository);
       await cubit.load();
 
       expect(cubit.state.status, ProgramListStatus.ready);
-      expect(cubit.state.statusFilter, ProgramStatus.active);
-      expect(cubit.state.visible.map((e) => e.id).toList(), ['p1']);
+      expect(cubit.state.statusFilter, isNull);
+      expect(cubit.state.countAll, 3);
+      expect(cubit.state.visible.map((e) => e.id).toList(), ['p1', 'p2', 'p3']);
+    });
+
+    test('select_all_after_status_sets_null', () async {
+      final cubit = ProgramListCubit(repository: mockRepository);
+      await cubit.load();
+
+      cubit.setStatus(ProgramStatus.reached);
+      expect(cubit.state.statusFilter, ProgramStatus.reached);
+
+      cubit.setStatus(null);
+      expect(cubit.state.statusFilter, isNull);
+      expect(cubit.state.visible.length, 3);
+    });
+
+    test('query_status_reached', () async {
+      final cubit = ProgramListCubit(
+        repository: mockRepository,
+        initialStatus: ProgramStatus.reached,
+      );
+      await cubit.load();
+
+      expect(cubit.state.statusFilter, ProgramStatus.reached);
+      expect(cubit.state.visible.map((e) => e.id).toList(), ['p2']);
+    });
+
+    test('narrow_effective_active', () async {
+      final cubit = ProgramListCubit(repository: mockRepository);
+      await cubit.load();
+
+      expect(cubit.state.effectiveStatus(narrow: true), ProgramStatus.active);
+      expect(
+        cubit.state.visibleFor(narrow: true).map((e) => e.id).toList(),
+        ['p1'],
+      );
+      expect(cubit.state.visibleFor(narrow: false).length, 3);
+    });
+
+    test('product_options_only_in_programs_and_supplier_options_all', () async {
+      when(() => mockRepository.formOptions()).thenAnswer(
+        (_) async => const ProgramFormOptions(
+          suppliers: [
+            SupplierOption(partnerId: 'sup-1', displayName: 'Cty Thú Y Á Châu'),
+            SupplierOption(partnerId: 'sup-2', displayName: 'NCC A'),
+            SupplierOption(partnerId: 'sup-3', displayName: 'Vemedim'),
+          ],
+          products: [
+            ProductOption(
+              productId: 'prod-1',
+              name: 'Nobivac DHPPi',
+              code: 'NOBI-01',
+              baseUnitId: 'u-1',
+              baseUom: 'hộp',
+            ),
+            ProductOption(
+              productId: 'prod-2',
+              name: 'Amox 500',
+              code: 'AMX-01',
+              baseUnitId: 'u-1',
+              baseUom: 'hộp',
+            ),
+            ProductOption(
+              productId: 'prod-unused',
+              name: 'Tylosin 200',
+              code: 'TYLO-01',
+              baseUnitId: 'u-2',
+              baseUom: 'chai',
+            ),
+          ],
+        ),
+      );
+      final cubit = ProgramListCubit(repository: mockRepository);
+      await cubit.load();
+
+      expect(cubit.state.supplierOptions.length, 3);
+      expect(
+        cubit.state.productOptions.map((e) => e.productId).toList(),
+        ['prod-2', 'prod-1'],
+      );
+    });
+
+    test('has_filters_any_dimension', () async {
+      final cubit = ProgramListCubit(repository: mockRepository);
+      await cubit.load();
+      expect(cubit.state.hasFilters, isFalse);
+
+      cubit.setQuery('nob');
+      expect(cubit.state.hasFilters, isTrue);
+
+      cubit.clearFilters();
+      expect(cubit.state.hasFilters, isFalse);
+
+      cubit.setSupplier('sup-1');
+      expect(cubit.state.hasFilters, isTrue);
+
+      cubit.clearFilters();
+      cubit.setProduct('prod-1');
+      expect(cubit.state.hasFilters, isTrue);
     });
 
     test('list_counts_ignore_status_filter', () async {
@@ -122,7 +220,10 @@ void main() {
     });
 
     test('list_query_matches_unaccented', () async {
-      final cubit = ProgramListCubit(repository: mockRepository);
+      final cubit = ProgramListCubit(
+        repository: mockRepository,
+        initialStatus: ProgramStatus.active,
+      );
       await cubit.load();
 
       cubit.setQuery('nobivac bac');

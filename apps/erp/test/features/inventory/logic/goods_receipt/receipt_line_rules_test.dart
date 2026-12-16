@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
 import 'package:erp/features/inventory/data/models/lot_date.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
@@ -174,7 +173,7 @@ void main() {
         ],
         unitPriceVnd: 0,
       );
-      expect(lineInvalidReason(line, knownLots: const []), 'Nhập giá mua.');
+      expect(lineInvalidReason(line, knownLots: const []), 'Nhập giá mua');
     });
 
     test('free_qty_gte_total_qty', () {
@@ -297,38 +296,59 @@ void main() {
       expect(cleared.tierPercent, isNull);
     });
 
-    test('offer_summary_parts', () {
-      final l1 = ReceiptLineDraft(
+    test('invalid_reason_price_no_period', () {
+      final l = ReceiptLineDraft(
         key: 'k1',
         product: dummyProductNone,
         unit: dummyUnit,
         lots: const [ReceiptLotEntry(key: 'l1', code: '', expiryText: '', manufactureText: '', quantity: 10)],
-        unitPriceVnd: 100000,
-        tierPercent: 5.0,
-        freeQty: 1,
+        unitPriceVnd: 0,
       );
-      expect(offerSummary(l1), 'Giảm 5% · tặng 1 hộp');
-
-      final l2 = ReceiptLineDraft(
-        key: 'k2',
-        product: dummyProductNone,
-        unit: dummyUnit,
-        lots: const [ReceiptLotEntry(key: 'l1', code: '', expiryText: '', manufactureText: '', quantity: 10)],
-        unitPriceVnd: 100000,
-      );
-      expect(offerSummary(l2), isNull);
+      expect(lineInvalidReason(l, knownLots: const []), 'Nhập giá mua');
     });
 
-    test('review_attention_order', () {
+    test('field_issues_match_reason', () {
+      final tylEmpty = ReceiptLineDraft(
+        key: 'k1',
+        product: dummyProductLot,
+        unit: dummyUnit,
+        lots: const [ReceiptLotEntry(key: 'l1', code: '', expiryText: '', manufactureText: '', quantity: 0)],
+        unitPriceVnd: 0,
+      );
+      final issues = lineFieldIssues(tylEmpty, knownLots: const []);
+      expect(issues.lots.first.code, 'Nhập mã lô');
+      expect(issues.lots.first.expiry, 'Nhập hạn dùng như trên bao bì');
+      expect(issues.lots.first.qtyBad, isTrue);
+      expect(issues.priceBad, isTrue);
+      expect(lineInvalidReason(tylEmpty, knownLots: const []), isNotNull);
+
+      final valid = ReceiptLineDraft(
+        key: 'k2',
+        product: dummyProductLot,
+        unit: dummyUnit,
+        lots: const [ReceiptLotEntry(key: 'l1', code: 'L1', expiryText: '31/10/2028', manufactureText: '', quantity: 10)],
+        unitPriceVnd: 70000,
+      );
+      final validIssues = lineFieldIssues(valid, knownLots: const []);
+      expect(validIssues.hasAny, isFalse);
+      expect(lineInvalidReason(valid, knownLots: const []), isNull);
+    });
+
+    test('attention_rebate_info_text', () {
       final line1 = ReceiptLineDraft(
         key: 'k1',
         product: dummyProductNone,
         unit: dummyUnit,
         lots: const [ReceiptLotEntry(key: 'l1', code: '', expiryText: '', manufactureText: '', quantity: 10)],
         unitPriceVnd: 100000,
-        programId: 'p1',
-        hintAtEntry: const ProgramHint(programId: 'p1', programName: 'Cũ', kind: ProgramKind.tierDiscount),
-        hint: const ProgramHint(programId: 'p2', programName: 'Mới', kind: ProgramKind.tierDiscount),
+        programId: 'p4',
+        hintAtEntry: null,
+        hint: const ProgramHint(
+          programId: 'p4',
+          programName: 'Chiết khấu đạt mốc · An Việt 2026',
+          kind: ProgramKind.volumeRebate,
+          rebate: (progress: 0, target: 100, wouldReach: true),
+        ),
       );
 
       final line2 = ReceiptLineDraft(
@@ -339,6 +359,12 @@ void main() {
         unitPriceVnd: 100000,
         tierPercent: 10.0,
         tierEdited: true,
+        hintAtEntry: const ProgramHint(
+          programId: 'p3',
+          programName: 'Bậc',
+          kind: ProgramKind.tierDiscount,
+          tier: (minQty: 10, percent: 5.0, discountVnd: 50000),
+        ),
         hint: const ProgramHint(
           programId: 'p3',
           programName: 'Bậc',
@@ -347,28 +373,13 @@ void main() {
         ),
       );
 
-      final line3 = ReceiptLineDraft(
-        key: 'k3',
-        product: dummyProductNone,
-        unit: dummyUnit,
-        lots: const [ReceiptLotEntry(key: 'l1', code: '', expiryText: '', manufactureText: '', quantity: 10)],
-        unitPriceVnd: 100000,
-        hint: const ProgramHint(
-          programId: 'p4',
-          programName: 'Tích lũy',
-          kind: ProgramKind.volumeRebate,
-          rebate: (progress: 0, target: 100, wouldReach: true),
-        ),
-      );
-
-      final attentions = reviewAttention([line1, line2, line3]);
-      expect(attentions.length, 3);
-      expect(attentions[0].tone, VComponentTone.warning);
+      final attentions = reviewAttention([line1, line2]);
+      expect(attentions.length, 1);
       expect(attentions[0].title, 'Ưu đãi đã cập nhật');
-      expect(attentions[1].tone, VComponentTone.warning);
-      expect(attentions[1].title, 'Đã sửa mức giảm');
-      expect(attentions[2].tone, VComponentTone.info);
-      expect(attentions[2].title, 'Đạt mốc khi ghi phiếu');
+      expect(
+        attentions[0].message,
+        '${dummyProductNone.name} giờ được tính vào "Chiết khấu đạt mốc · An Việt 2026" (không đổi giá mua).',
+      );
     });
 
     test('apply_hint_non_tier_clears_tier', () {

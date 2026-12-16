@@ -197,7 +197,8 @@ void main() {
     await tester.pump();
     expect(find.byType(AssistantWaitingBubble), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Mở toàn màn hình'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(AskAssistantPage), findsOneWidget);
     expect(find.byType(AssistantWaitingBubble), findsOneWidget);
     answer.complete(_reply);

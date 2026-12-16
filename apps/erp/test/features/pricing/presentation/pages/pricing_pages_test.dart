@@ -2,7 +2,9 @@ import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/pricing/data/customer_price_rule_repository.dart';
 import 'package:erp/features/pricing/data/models.dart';
 import 'package:erp/features/pricing/data/pricing_errors.dart';
+import 'package:erp/features/pricing/logic/price_rule_filter_preview_cubit.dart';
 import 'package:erp/features/pricing/presentation.dart';
+import 'package:erp/features/pricing/presentation/widgets/filter/price_rule_filter_sheet.dart';
 import 'package:erp/features/pricing/presentation/pages/pricing_detail_page.dart';
 import 'package:erp/features/pricing/presentation/pages/pricing_form_page.dart';
 import 'package:erp/features/pricing/presentation/pages/pricing_history_page.dart';
@@ -111,18 +113,26 @@ void main() {
     );
 
     testWidgets('h2_filter_sheet_chips — sheet co dung cac chip theo quy tac', (tester) async {
-      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
+      final repo = FakeCustomerPriceRuleRepository();
       await tester.pumpWidget(
         createTestWidget(
           Builder(
             builder: (context) => ElevatedButton(
-              onPressed: () => PriceRuleFilterBottomSheet.show(
+              onPressed: () => PriceRuleFilterSheet.show(
                 context,
-                initial: PriceRuleAdvancedFilter.empty,
+                createPreview: () => PriceRuleFilterPreviewCubit(
+                  repository: repo,
+                  base: const PriceRuleFilterBase(
+                    quick: CustomerPriceRuleQuickFilter.all,
+                    applied: PriceRuleAdvancedFilter.empty,
+                    appliedCount: 24,
+                  ),
+                ),
               ),
               child: const Text('Open'),
             ),
@@ -132,18 +142,17 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Bộ lọc giá riêng'), findsOneWidget);
+      expect(find.text('Bộ lọc'), findsOneWidget);
       expect(find.text('Trùng rule'), findsNothing);
       expect(find.text('Dữ liệu lỗi'), findsNothing);
       expect(find.text('Từ đơn hàng'), findsNothing);
       expect(find.text('Migration'), findsNothing);
-      expect(find.text('Tùy chọn'), findsNothing);
+      expect(find.text('Nhập Excel'), findsNothing);
 
-      expect(find.text('Nhập Excel'), findsOneWidget);
+      expect(find.text('Chưa hiệu lực'), findsOneWidget);
+      expect(find.text('Mọi lúc'), findsOneWidget);
       expect(find.text('Dưới giá sàn'), findsOneWidget);
       expect(find.text('Tạo thủ công'), findsOneWidget);
-      expect(find.text('7 ngày gần đây'), findsOneWidget);
-      expect(find.text('30 ngày gần đây'), findsOneWidget);
     });
 
     testWidgets('h8_list_title — header shows title and total count', (tester) async {
@@ -170,7 +179,8 @@ void main() {
 
   // ── S3 / US-03 ──
   group('wgt_e02_u03 — PricingDetailPage (S3)', () {
-    testWidgets('wgt_e02_u03_fr01_01 — chi tiết + CTA Thao tác primary', (tester) async {
+    // T4-F5 Q8: bỏ nút "Thao tác", nút "Sửa" hiện trên thanh; giá dùng MoneyFormatter (không khoảng trắng).
+    testWidgets('wgt_e02_u03_fr01_01 — chi tiết + nút Sửa trên thanh', (tester) async {
       GetIt.instance.registerSingleton<CustomerPriceRuleRepository>(
         FakeCustomerPriceRuleRepository(
           detailScenario: FakePricingScenario.ruleDetailActive,
@@ -183,12 +193,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('wgt_e02_u03_fr01_01')), findsOneWidget);
-      final buttonFinder = find.byType(VButton);
-      expect(buttonFinder, findsOneWidget);
-      final vButton = tester.widget<VButton>(buttonFinder);
-      expect(vButton.label, 'Thao tác');
-      expect(vButton.variant, VButtonVariant.primary);
-      expect(find.text('90.000 đ'), findsOneWidget);
+      expect(find.byKey(const Key('btn_price_rule_detail_edit')), findsOneWidget);
+      expect(find.text('90.000đ'), findsOneWidget);
     });
   });
 
@@ -206,25 +212,29 @@ void main() {
 
       expect(find.byKey(const Key('wgt_e02_u04_fr01_01')), findsOneWidget);
       expect(find.text('Tạo giá riêng'), findsOneWidget);
-      expect(find.text('Thông tin áp dụng'), findsOneWidget);
-      expect(find.text('Thời gian hiệu lực'), findsOneWidget);
-      expect(find.byType(VMoneyField), findsOneWidget);
+      // T4-F3 Q9 / Q12: bản iPhone dùng PriceRuleFormNarrow + ô giá dấu chấm Key('input_price_rule_price').
+      expect(find.byKey(const Key('price_rule_form_narrow')), findsOneWidget);
+      expect(find.byKey(const Key('input_price_rule_price')), findsOneWidget);
       expect(find.byKey(const Key('input_price_rule_note')), findsOneWidget);
-      expect(find.byType(VTextArea), findsOneWidget);
       expect(find.text('Hủy'), findsOneWidget);
       expect(find.text('Lưu'), findsOneWidget);
 
-      final moneyField = tester.widget<VMoneyField>(find.byType(VMoneyField));
-      moneyField.onChanged?.call(100000);
+      await tester.enterText(
+        find.byKey(const Key('input_price_rule_price')),
+        '100000',
+      );
       await tester.pump();
 
-      final formContext = tester.element(find.byType(PriceRuleFormBody));
+      // T4-F3 Q12: tìm theo Key('price_rule_form_narrow').
+      final formContext = tester.element(
+        find.byKey(const Key('price_rule_form_narrow')),
+      );
       final cubit = formContext.read<PriceRuleFormCubit>();
       final state = cubit.state as PriceRuleFormEditing;
       expect(state.rulePriceMinor, 100000);
     });
 
-    testWidgets('SC-06 — dirty Hủy mở leave confirmation (VConfirmDialog)', (tester) async {
+    testWidgets('SC-06 — dirty Hủy mở leave confirmation', (tester) async {
       GetIt.instance.registerSingleton<CustomerPriceRuleRepository>(
         FakeCustomerPriceRuleRepository(
           createScenario: FakePricingScenario.createRuleOk,
@@ -243,7 +253,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final formContext = tester.element(find.byType(PriceRuleFormBody));
+      // T4-F3 Q12: tìm theo Key('price_rule_form_narrow').
+      final formContext = tester.element(
+        find.byKey(const Key('price_rule_form_narrow')),
+      );
       formContext.read<PriceRuleFormCubit>().updatePrice(100000);
       await tester.pump();
 
@@ -251,7 +264,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Rời khỏi màn hình?'), findsOneWidget);
-      expect(find.byType(VConfirmDialog), findsOneWidget);
+      expect(find.text('Những thay đổi chưa lưu sẽ bị mất.'), findsOneWidget);
+      expect(find.widgetWithText(VButton, 'Ở lại chỉnh sửa'), findsOneWidget);
+      expect(find.widgetWithText(VButton, 'Rời khỏi'), findsOneWidget);
       expect(find.byKey(const Key('wgt_e02_u04_fr01_01')), findsOneWidget);
     });
 
@@ -274,7 +289,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final formContext = tester.element(find.byType(PriceRuleFormBody));
+      // T4-F3 Q12: tìm theo Key('price_rule_form_narrow').
+      final formContext = tester.element(
+        find.byKey(const Key('price_rule_form_narrow')),
+      );
       formContext.read<PriceRuleFormCubit>().updatePrice(100000);
       await tester.pump();
 
@@ -282,7 +300,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Rời khỏi màn hình?'), findsOneWidget);
-      expect(find.byType(VConfirmDialog), findsOneWidget);
+      expect(find.text('Những thay đổi chưa lưu sẽ bị mất.'), findsOneWidget);
+      expect(find.widgetWithText(VButton, 'Ở lại chỉnh sửa'), findsOneWidget);
+      expect(find.widgetWithText(VButton, 'Rời khỏi'), findsOneWidget);
     });
 
     testWidgets('SC-06 — dirty system back (maybePop) mở leave confirmation', (tester) async {
@@ -314,10 +334,16 @@ void main() {
       await tester.tap(find.text('Open form'));
       await tester.pumpAndSettle();
 
-      tester.element(find.byType(PriceRuleFormBody)).read<PriceRuleFormCubit>().updatePrice(100000);
+      tester
+          .element(find.byKey(const Key('price_rule_form_narrow')))
+          .read<PriceRuleFormCubit>()
+          .updatePrice(100000);
       await tester.pumpAndSettle();
 
-      final formContext = tester.element(find.byType(PriceRuleFormBody));
+      // T4-F3 Q12: tìm theo Key('price_rule_form_narrow').
+      final formContext = tester.element(
+        find.byKey(const Key('price_rule_form_narrow')),
+      );
       expect(
         (formContext.read<PriceRuleFormCubit>().state as PriceRuleFormEditing).isDirty,
         isTrue,
@@ -332,7 +358,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Rời khỏi màn hình?'), findsOneWidget);
-      expect(find.byType(VConfirmDialog), findsOneWidget);
+      expect(find.text('Những thay đổi chưa lưu sẽ bị mất.'), findsOneWidget);
+      expect(find.widgetWithText(VButton, 'Ở lại chỉnh sửa'), findsOneWidget);
+      expect(find.widgetWithText(VButton, 'Rời khỏi'), findsOneWidget);
       expect(find.byKey(const Key('wgt_e02_u04_fr01_01')), findsOneWidget);
     });
 
@@ -393,9 +421,11 @@ void main() {
 
       expect(find.byKey(const Key('wgt_e02_u06_fr01_01')), findsOneWidget);
       expect(find.text('Sửa giá riêng'), findsOneWidget);
-      expect(find.byType(VMoneyField), findsOneWidget);
-      final moneyField = tester.widget<VMoneyField>(find.byType(VMoneyField));
-      expect(moneyField.controller?.text, '90,000');
+      // T4-F3 Q9: ô giá dấu chấm Key('input_price_rule_price').
+      final priceField = tester.widget<TextField>(
+        find.byKey(const Key('input_price_rule_price')),
+      );
+      expect(priceField.controller?.text, '90.000');
     });
 
     testWidgets('SC-06 — dirty Hủy trên form sửa mở leave confirmation', (tester) async {
@@ -418,7 +448,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final formContext = tester.element(find.byType(PriceRuleFormBody));
+      // T4-F3 Q12: tìm theo Key('price_rule_form_narrow').
+      final formContext = tester.element(
+        find.byKey(const Key('price_rule_form_narrow')),
+      );
       formContext.read<PriceRuleFormCubit>().updatePrice(rule.price.amountMinor + 5000);
       await tester.pump();
 
@@ -426,13 +459,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Rời khỏi màn hình?'), findsOneWidget);
-      expect(find.byType(VConfirmDialog), findsOneWidget);
+      expect(find.text('Những thay đổi chưa lưu sẽ bị mất.'), findsOneWidget);
+      expect(find.widgetWithText(VButton, 'Ở lại chỉnh sửa'), findsOneWidget);
+      expect(find.widgetWithText(VButton, 'Rời khỏi'), findsOneWidget);
       expect(find.byKey(const Key('wgt_e02_u06_fr01_01')), findsOneWidget);
     });
   });
 
   // ── S6 / US-07 ──
-  group('wgt_e02_u07 — PriceRuleDisableSheet (S6)', () {
+  // T4-F5 Q16: PriceRuleDisableSheet thay bằng PriceRuleDisablePrompt(dialog: false).
+  group('wgt_e02_u07 — PriceRuleDisablePrompt (S6)', () {
     testWidgets('wgt_e02_u07_fr01_01 — sheet tắt giá riêng', (tester) async {
       final repo = FakeCustomerPriceRuleRepository(
         disableScenario: FakePricingScenario.disableRuleOk,
@@ -443,10 +479,11 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          PriceRuleDisableSheet(
+          PriceRuleDisablePrompt(
             key: const Key('wgt_e02_u07_fr01_01'),
             rule: rule,
             cubit: cubit,
+            dialog: false,
           ),
         ),
       );
@@ -460,7 +497,8 @@ void main() {
   });
 
   // ── S7 / US-08 ──
-  group('wgt_e02_u08 — PriceRuleReenableSheet (S7)', () {
+  // T4-F5 Q17: PriceRuleReenableSheet thay bằng PriceRuleReenablePrompt(dialog: false).
+  group('wgt_e02_u08 — PriceRuleReenablePrompt (S7)', () {
     testWidgets('wgt_e02_u08_fr01_01 — sheet bật lại giá riêng', (tester) async {
       final repo = FakeCustomerPriceRuleRepository(
         reenableScenario: FakePricingScenario.reenableOk,
@@ -473,10 +511,11 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          PriceRuleReenableSheet(
+          PriceRuleReenablePrompt(
             key: const Key('wgt_e02_u08_fr01_01'),
             rule: rule,
             cubit: cubit,
+            dialog: false,
           ),
         ),
       );
@@ -500,10 +539,11 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          PriceRuleReenableSheet(
+          PriceRuleReenablePrompt(
             key: const Key('wgt_e02_u08_fr01_01'),
             rule: rule,
             cubit: cubit,
+            dialog: false,
           ),
         ),
       );
@@ -530,10 +570,11 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          PriceRuleReenableSheet(
+          PriceRuleReenablePrompt(
             key: const Key('wgt_e02_u08_fr01_01'),
             rule: rule,
             cubit: cubit,
+            dialog: false,
           ),
         ),
       );
@@ -554,7 +595,8 @@ void main() {
     });
   });
 
-  group('wgt_e02_u03 — PriceRuleActionSheet available actions', () {
+  // T4-F5 Q10: bỏ PriceRuleActionSheet, nút hiện sẵn theo availableActions.
+  group('wgt_e02_u03 — PriceRuleDetailWide available actions', () {
     testWidgets('t93_action_sheet_available_actions', (tester) async {
       final rule = buildPricingDetailDto(
         availableActions: const [
@@ -565,7 +607,15 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          PriceRuleActionSheet(rule: rule),
+          PriceRuleDetailWide(
+            state: PriceRuleDetailLoaded(rule: rule),
+            onBack: () {},
+            onRetry: () {},
+            onEdit: () {},
+            onHistory: () {},
+            onDisable: () {},
+            onReenable: () {},
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -592,9 +642,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('wgt_e02_u10_fr01_01')), findsOneWidget);
-      expect(find.text('Lịch sử giá riêng'), findsOneWidget);
-      expect(find.byType(PriceRuleHistoryView), findsOneWidget);
-      expect(find.byType(VSearchBar), findsOneWidget);
+      // T4-F6 Q8: không có PricingSubrouteScope -> PriceRuleHistoryNarrow, tiêu đề 'Lịch sử', nút tìm.
+      expect(find.text('Lịch sử'), findsOneWidget);
+      expect(find.byKey(const Key('price_rule_history_narrow')), findsOneWidget);
+      expect(find.byKey(const Key('btn_price_rule_history_search')), findsOneWidget);
     });
 
     testWidgets('wgt_e02_u10_fr01_02 — no permission state', (tester) async {

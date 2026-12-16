@@ -19,31 +19,21 @@ abstract final class ProviderConnectionCopy {
   static const disconnectLabel = 'Ngắt kết nối';
   static const statusLabel = 'Trạng thái';
   static const accountInfoLabel = 'Tài khoản';
+  static const currentAccountLabel = 'Tài khoản đang dùng';
   static const statusConnected = 'Đã kết nối';
   static const statusPending = 'Chờ kết nối';
   static const statusError = 'Lỗi kết nối';
   static const pendingBannerTitle = 'Đang chờ kết nối';
   static const pendingBannerDescription =
       'Hệ thống đang tự động hoàn tất kết nối với MISA meInvoice.';
-  static const refreshStatusLabel = 'Tải lại trạng thái';
-  static const pendingSubmitTitle = 'Đang kiểm tra kết nối';
-  static const pendingSubmitMessage =
-      'Thông tin đã được lưu an toàn. Hãy đợi worker xử lý rồi tải lại trạng thái.';
   static const errorBannerTitle = 'Không thể kết nối với MISA meInvoice';
   static const errorBannerDescription =
-      'Hãy kết nối lại để hệ thống thử lại bằng thông tin hiện có.';
+      'Hãy kết nối lại bằng tài khoản MISA.';
+  static const becameConnectedMessage = 'Đã kết nối MISA meInvoice.';
+  static const becameErrorMessage =
+      'MISA từ chối đăng nhập. Hãy kiểm tra tài khoản, mật khẩu.';
   static const accountRequired = 'Vui lòng nhập tài khoản MISA';
   static const passwordRequired = 'Vui lòng nhập mật khẩu MISA';
-  static const connectSuccessTitle = 'Đã kết nối MISA';
-  static const connectSuccessMessage = 'Kết nối MISA meInvoice thành công.';
-  static const reconnectSuccessTitle = 'Đã kết nối lại';
-  static const reconnectSuccessMessage = 'Tài khoản kết nối MISA đã được cập nhật.';
-  static const recheckSuccessTitle = 'Kết nối hợp lệ';
-  static const recheckSuccessMessage = 'Đã xác minh trạng thái kết nối hiện tại.';
-  static const authFailedTitle = 'Không kết nối được';
-  static const authFailedMessage = 'Tài khoản hoặc mật khẩu không đúng. Hãy kiểm tra lại.';
-  static const unavailableTitle = 'Không kiểm tra được';
-  static const unavailableMessage = 'Nhà cung cấp tạm thời không phản hồi. Hãy thử lại sau.';
   static const genericErrorTitle = 'Không thực hiện được';
   static const genericErrorMessage = 'Có lỗi xảy ra, vui lòng thử lại.';
 

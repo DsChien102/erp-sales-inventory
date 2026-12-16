@@ -19,8 +19,8 @@ changelogs when relevant.
 
 ### Fixed
 
-- `VFieldLabel`: nhãn dài xuống dòng thay vì tràn khi chữ phóng to (10-8e).
-- `VTypography`: mọi vai chữ đặt `letterSpacing` (0 nếu trước đó trống), không còn thừa hưởng 0,25 / 0,5 của Material; chữ khớp prototype (10-8e).
+- `VFieldLabel`: nhãn dài xuống dòng thay vì tràn khi chữ phóng to (T1-F2).
+- `VTypography`: mọi vai chữ đặt `letterSpacing` (0 nếu trước đó trống), không còn thừa hưởng 0,25 / 0,5 của Material; chữ khớp prototype (T1-F2).
 
 ### Internal
 
@@ -28,8 +28,8 @@ changelogs when relevant.
 
 ### Added
 
-- `VVerificationCodeLayout` (`compact` / `fill` / `split4`) và tham số `VVerificationCodeField.layout`; con trỏ đứng yên ở ô đang nhập còn trống (10-8d).
-- `VStepProgress` (`standard` / `mobile`): thanh tiến độ các bước, mỗi bước một đoạn cao 4 + nhãn "n. Tên bước" (10-8d).
+- `VVerificationCodeLayout` (`compact` / `fill` / `split4`) và tham số `VVerificationCodeField.layout`; con trỏ đứng yên ở ô đang nhập còn trống (T1-F1).
+- `VStepProgress` (`standard` / `mobile`): thanh tiến độ các bước, mỗi bước một đoạn cao 4 + nhãn "n. Tên bước" (T1-F1).
 
 ### Changed
 

@@ -7,9 +7,13 @@ void main() {
     final source = File(
       'lib/features/einvoice/presentation/widgets/order_einvoice_section.dart',
     ).readAsStringSync();
+    final flowSource = File(
+      'lib/features/einvoice/presentation/widgets/order_flow/einvoice_order_flow.dart',
+    ).readAsStringSync();
 
-    expect(source, contains("'send_invoice_sheet.dart'"));
-    expect(source, contains("'resend_invoice_sheet.dart'"));
+    expect(source, contains("'order_flow/einvoice_order_flow.dart'"));
+    expect(flowSource, contains("'../send_invoice_sheet.dart'"));
+    expect(flowSource, contains("'../resend_invoice_sheet.dart'"));
     expect(source, contains('InvoiceDeliveryHistoryPage'));
   });
 

@@ -57,6 +57,7 @@ class StocktakeCountCubit extends Cubit<StocktakeCountState> {
             status: StocktakeCountStatus.ready,
             session: session,
             navigatedStatus: session.status,
+            navigatedFinished: false,
           ),
         );
         return;
@@ -193,12 +194,10 @@ class StocktakeCountCubit extends Cubit<StocktakeCountState> {
         );
         final nextInputs = Map<String, String>.from(state.inputs)
           ..[added.lineId] = '';
-        final nextVisible = _computeVisibleIds(
-          nextLines,
-          nextInputs,
-          state.filter,
-          state.query,
-        );
+        final nextVisible = [
+          added.lineId,
+          ...state.visibleLineIds.where((id) => id != added.lineId),
+        ];
         _pendingSubmitKey = null;
         emit(
           state.copyWith(
@@ -253,6 +252,7 @@ class StocktakeCountCubit extends Cubit<StocktakeCountState> {
         state.copyWith(
           status: StocktakeCountStatus.ready,
           navigatedStatus: res.status,
+          navigatedFinished: true,
         ),
       );
     } on AppException catch (e) {
@@ -264,6 +264,7 @@ class StocktakeCountCubit extends Cubit<StocktakeCountState> {
         state.copyWith(
           status: StocktakeCountStatus.ready,
           submitError: inventoryErrorMessage(e, fallback: e.userMessage()),
+          submitErrorIsNetwork: e.code == AppErrorCode.network,
         ),
       );
     } catch (e) {
@@ -275,6 +276,7 @@ class StocktakeCountCubit extends Cubit<StocktakeCountState> {
             appError,
             fallback: appError.userMessage(),
           ),
+          submitErrorIsNetwork: appError.code == AppErrorCode.network,
         ),
       );
     }
@@ -303,6 +305,7 @@ class StocktakeCountCubit extends Cubit<StocktakeCountState> {
         state.copyWith(
           status: StocktakeCountStatus.ready,
           navigatedStatus: status,
+          navigatedFinished: true,
         ),
       );
     } on AppException catch (e) {
@@ -314,6 +317,7 @@ class StocktakeCountCubit extends Cubit<StocktakeCountState> {
         state.copyWith(
           status: StocktakeCountStatus.ready,
           submitError: inventoryErrorMessage(e, fallback: e.userMessage()),
+          submitErrorIsNetwork: e.code == AppErrorCode.network,
         ),
       );
     } catch (e) {
@@ -325,6 +329,7 @@ class StocktakeCountCubit extends Cubit<StocktakeCountState> {
             appError,
             fallback: appError.userMessage(),
           ),
+          submitErrorIsNetwork: appError.code == AppErrorCode.network,
         ),
       );
     }
@@ -365,19 +370,25 @@ class StocktakeCountCubit extends Cubit<StocktakeCountState> {
     String query,
   ) {
     final normalized = VTextNormalizer.normalizeForSearch(query.trim());
-    return lines
-        .where((line) {
-          final counted = parseStocktakeCount(inputs[line.lineId] ?? '') != null;
-          if (filter == StocktakeCountFilter.todo && counted) return false;
-          if (filter == StocktakeCountFilter.done && !counted) return false;
-          if (normalized.isEmpty) return true;
-          final hay = VTextNormalizer.normalizeForSearch(
-            '${line.productName} ${line.productCode} ${line.lotCode ?? ''}',
-          );
-          return hay.contains(normalized);
-        })
-        .map((l) => l.lineId)
-        .toList(growable: false);
+    final unexpected = <String>[];
+    final regular = <String>[];
+    for (final line in lines) {
+      final counted = parseStocktakeCount(inputs[line.lineId] ?? '') != null;
+      if (filter == StocktakeCountFilter.todo && counted) continue;
+      if (filter == StocktakeCountFilter.done && !counted) continue;
+      if (normalized.isNotEmpty) {
+        final hay = VTextNormalizer.normalizeForSearch(
+          '${line.productName} ${line.productCode} ${line.lotCode ?? ''}',
+        );
+        if (!hay.contains(normalized)) continue;
+      }
+      if (line.isUnexpected) {
+        unexpected.add(line.lineId);
+      } else {
+        regular.add(line.lineId);
+      }
+    }
+    return [...unexpected, ...regular];
   }
 }
 

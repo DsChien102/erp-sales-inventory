@@ -44,11 +44,22 @@ class SalesOrderDetailItemVm extends Equatable {
   ];
 }
 
+enum SalesTimelineKind {
+  finalized,
+  payment,
+  returnExchange,
+  refund,
+  cancelled,
+  other,
+}
+
 class SalesOrderDetailTimelineVm extends Equatable {
   const SalesOrderDetailTimelineVm({
     required this.title,
     required this.timestamp,
     required this.actorName,
+    this.eventCode = '',
+    this.kind = SalesTimelineKind.other,
     this.description,
     this.amountMinor,
   });
@@ -56,11 +67,21 @@ class SalesOrderDetailTimelineVm extends Equatable {
   final String title;
   final String timestamp;
   final String actorName;
+  final String eventCode;
+  final SalesTimelineKind kind;
   final String? description;
   final int? amountMinor;
 
   @override
-  List<Object?> get props => [title, timestamp, actorName, description, amountMinor];
+  List<Object?> get props => [
+    title,
+    timestamp,
+    actorName,
+    eventCode,
+    kind,
+    description,
+    amountMinor,
+  ];
 }
 
 class SalesReturnExchangeSlipItemVm extends Equatable {
@@ -71,6 +92,8 @@ class SalesReturnExchangeSlipItemVm extends Equatable {
     required this.dateFormatted,
     required this.statusText,
     required this.diffText,
+    this.differenceMinor = 0,
+    this.completedAt,
   });
 
   final String returnExchangeId;
@@ -79,6 +102,8 @@ class SalesReturnExchangeSlipItemVm extends Equatable {
   final String dateFormatted;
   final String statusText;
   final String diffText;
+  final int differenceMinor;
+  final DateTime? completedAt;
 
   @override
   List<Object?> get props => [
@@ -88,6 +113,8 @@ class SalesReturnExchangeSlipItemVm extends Equatable {
     dateFormatted,
     statusText,
     diffText,
+    differenceMinor,
+    completedAt,
   ];
 }
 

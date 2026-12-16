@@ -1,222 +1,223 @@
+import 'dart:async';
+
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/costing/costing_models.dart';
 import 'package:erp/features/inventory/data/costing/costing_repository.dart';
-import 'package:erp/features/inventory/data/stock/stock_models.dart';
 import 'package:erp/features/inventory/presentation/costing/cost_result_page.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_subroute_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
-import 'package:c45_design_system/design_system.dart';
 
-import '../../support/inventory_test_surface.dart';
+import '../../support/t7f8_samples.dart';
+import '../../support/t7f8_test_fonts.dart';
 
-class _FakeCostingRepository extends Fake implements CostingRepository {
-  CostRunView? runResult;
+class _FakeCostingRepo implements CostingRepository {
+  CostRunView? getResult;
+  Object? getError;
+  Completer<CostRunView>? getCompleter;
 
   @override
-  Future<CostRunView> getRun(String runId) async => runResult!;
+  Future<CostRunView> getRun(String runId) async {
+    if (getCompleter != null) return getCompleter!.future;
+    if (getError != null) throw getError!;
+    return getResult!;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-CostRunView _run({required CostRunStatus status, DateTime? periodMonth}) {
-  return CostRunView(
-    runId: 'run-1',
-    code: 'GV-2611-01',
-    kind: CostRunKind.periodClose,
-    periodMonth: periodMonth ?? DateTime(2026, 11, 1),
-    status: status,
-    method: CostMethod.periodic,
-    fromSequence: 1,
-    cutOffSequence: 20,
-    cutOffAt: DateTime(2026, 11, 12, 14, 0),
-    createdAt: DateTime(2026, 11, 12, 14, 0),
-    publishedAt: DateTime(2026, 11, 12, 14, 5),
-    blockers: const [],
-    productCount: 10,
-    changedCount: 4,
-    totals: const CostTotals(
-      closingValue: 880000,
-      cogsValue: 750000,
-      cogsAdjust: 15000,
-      valueAdjust: -20000,
-      balanceOk: true,
+Widget _wrap({
+  required bool isDialog,
+  required Size size,
+  required _FakeCostingRepo repo,
+  required Widget child,
+}) {
+  return RepositoryProvider<CostingRepository>.value(
+    value: repo,
+    child: MaterialApp(
+      theme: VTheme.lightTheme,
+      home: MediaQuery(
+        data: MediaQueryData(size: size),
+        child: Scaffold(
+          body: InventorySubrouteScope(
+            isDialog: isDialog,
+            maxWidth: 560,
+            child: child,
+          ),
+        ),
+      ),
     ),
-    alt: const CostAlt(
-      method: CostMethod.moving,
-      closingValue: 900000,
-      cogsValue: 730000,
-    ),
-    lines: const [],
   );
 }
 
 void main() {
-  late _FakeCostingRepository repository;
+  setUpAll(() async => loadT7F8Fonts());
 
-  setUp(() async {
-    await GetIt.I.reset();
-    repository = _FakeCostingRepository();
-    GetIt.I.registerSingleton<CostingRepository>(repository);
-  });
-
-  tearDown(() async {
-    await GetIt.I.reset();
-  });
-
-  Widget buildApp({
-    required Size size,
-    VoidCallback? onToList,
-    VoidCallback? onBack,
-    ValueChanged<String>? onOpenReport,
-  }) {
-    useInventoryTestSurface(size);
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: VTheme.lightTheme,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(size: size),
-        child: child!,
-      ),
-      home: CostResultPage(
-        runId: 'run-1',
-        onToList: onToList ?? () {},
-        onBack: onBack,
-        onOpenReport: onOpenReport ?? (_) {},
-        clock: () => DateTime(2026, 11, 13),
-      ),
-    );
-  }
-
-  group('CostResultPage', () {
-    for (final size in const [Size(390, 844), Size(1280, 800)]) {
-      testWidgets(
-        'result_completed_${size.width.toInt()} renders 6 facts and the three next actions',
-        (tester) async {
-          repository.runResult = _run(status: CostRunStatus.published);
-          var wentToList = false;
-
-          await tester.pumpWidget(
-            buildApp(size: size, onToList: () => wentToList = true),
-          );
-          await tester.pumpAndSettle();
-
-          expect(find.text('Đã công bố giá vốn 11/2026'), findsOneWidget);
-          expect(find.text('Kỳ ghi nhận'), findsOneWidget);
-          expect(find.text('11/2026'), findsOneWidget);
-          expect(find.text('Phương pháp'), findsOneWidget);
-          expect(find.text('Bình quân cuối kỳ'), findsOneWidget);
-          expect(find.text('Sản phẩm có giá vốn mới'), findsOneWidget);
-          expect(find.text('4'), findsOneWidget);
-          expect(find.text('Điều chỉnh giá vốn xuất'), findsOneWidget);
-          expect(find.text('+15.000 đ'), findsOneWidget);
-          expect(find.text('Điều chỉnh giá trị tồn'), findsOneWidget);
-          expect(find.text('−20.000 đ'), findsOneWidget);
-          expect(find.text('Công bố lúc'), findsOneWidget);
-          expect(find.text('12/11/2026 · 14:05'), findsOneWidget);
-
-          expect(find.text('Về giá vốn'), findsOneWidget);
-          expect(find.text('Xem báo cáo lãi gộp'), findsOneWidget);
-          expect(find.text('Xem báo cáo tồn'), findsOneWidget);
-
-          await tester.ensureVisible(find.text('Về giá vốn'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Về giá vốn'));
-          await tester.pumpAndSettle();
-          expect(wentToList, isTrue);
-        },
-      );
-    }
-
-    testWidgets('result_page_report_links', (tester) async {
-      repository.runResult = _run(
-        status: CostRunStatus.published,
-        periodMonth: DateTime(2026, 10, 1),
-      );
-      final opened = <String>[];
-      await tester.pumpWidget(
-        buildApp(size: const Size(390, 844), onOpenReport: opened.add),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(find.text('Xem báo cáo tồn'));
-      await tester.tap(find.text('Xem báo cáo tồn'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Xem báo cáo lãi gộp'));
-      await tester.tap(find.text('Xem báo cáo lãi gộp'));
-      await tester.pumpAndSettle();
-
-      expect(opened, [
-        '/warehouse/reports/stock?from=2026-10-01&to=2026-10-31',
-        '/warehouse/reports/gross-profit?from=2026-10-01&to=2026-10-31',
-      ]);
-    });
-
-    testWidgets('result_page_current_month_caps_at_today', (tester) async {
-      repository.runResult = _run(status: CostRunStatus.published);
-      final opened = <String>[];
-      await tester.pumpWidget(
-        buildApp(size: const Size(390, 844), onOpenReport: opened.add),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(find.text('Xem báo cáo tồn'));
-      await tester.tap(find.text('Xem báo cáo tồn'));
-      await tester.pumpAndSettle();
-      expect(opened.single, '/warehouse/reports/stock?from=2026-11-01&to=2026-11-13');
-    });
-
-    testWidgets(
-      'result_rejected_when_not_published renders warning K4ResultPage',
+  testWidgets('dialog_published shows 2 boxes, 4 meta rows, and report links',
       (tester) async {
-        repository.runResult = _run(status: CostRunStatus.readyForReview);
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        await tester.pumpWidget(buildApp(size: const Size(390, 844)));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Chưa công bố giá vốn'), findsOneWidget);
-        expect(
-          find.text('Không có điều chỉnh hoặc phiên bản giá vốn mới.'),
-          findsOneWidget,
-        );
-        expect(find.text('Kỳ ghi nhận'), findsOneWidget);
-        expect(find.text('Về giá vốn'), findsOneWidget);
-      },
+    String? stockPath;
+    String? grossPath;
+    final repo = _FakeCostingRepo()..getResult = t7f8PublishedRun();
+    await tester.pumpWidget(
+      _wrap(
+        isDialog: true,
+        size: const Size(1280, 900),
+        repo: repo,
+        child: CostResultPage(
+          runId: kT7F8RunReadyId,
+          published: false,
+          onStockReport: (p) => stockPath = p,
+          onGrossProfit: (p) => grossPath = p,
+        ),
+      ),
     );
+    await tester.pumpAndSettle();
 
-    testWidgets('result_page_back_button_triggers_on_back', (tester) async {
-      repository.runResult = _run(status: CostRunStatus.published);
-      var backed = false;
+    expect(find.text('Đã công bố giá vốn 11/2026'), findsOneWidget);
+    expect(find.text('Điều chỉnh giá vốn xuất'), findsOneWidget);
+    expect(find.text('Điều chỉnh giá trị tồn'), findsOneWidget);
+    expect(find.text('Kỳ ghi nhận'), findsOneWidget);
+    expect(find.text('Phương pháp'), findsOneWidget);
+    expect(find.text('Sản phẩm có giá vốn mới'), findsOneWidget);
+    expect(find.text('Công bố lúc'), findsOneWidget);
 
-      await tester.pumpWidget(
-        buildApp(
-          size: const Size(390, 844),
-          onBack: () => backed = true,
+    await tester.tap(find.text('Xem báo cáo tồn'));
+    await tester.tap(find.text('Xem báo cáo lãi gộp'));
+    expect(stockPath, '/warehouse/reports/stock?from=2026-11-01&to=2026-11-30');
+    expect(
+      grossPath,
+      '/warehouse/reports/gross-profit?from=2026-11-01&to=2026-11-30',
+    );
+  });
+
+  testWidgets('dialog_not_published and error retry', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final repo = _FakeCostingRepo()..getResult = t7f8ReadyRun();
+    await tester.pumpWidget(
+      _wrap(
+        isDialog: true,
+        size: const Size(1280, 900),
+        repo: repo,
+        child: const CostResultPage(
+          key: ValueKey('np'),
+          runId: kT7F8RunReadyId,
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa công bố giá vốn'), findsOneWidget);
+    expect(find.text('Kỳ ghi nhận'), findsOneWidget);
+    expect(find.text('Xem báo cáo tồn'), findsNothing);
 
-      final backButton = find.byIcon(Icons.arrow_back);
-      expect(backButton, findsOneWidget);
-      await tester.tap(backButton);
-      await tester.pumpAndSettle();
-      expect(backed, isTrue);
-    });
-
-    testWidgets('result_page_back_button_fallback_to_on_to_list', (tester) async {
-      repository.runResult = _run(status: CostRunStatus.published);
-      var wentToList = false;
-
-      await tester.pumpWidget(
-        buildApp(
-          size: const Size(390, 844),
-          onToList: () => wentToList = true,
+    repo.getError = Exception('network');
+    await tester.pumpWidget(
+      _wrap(
+        isDialog: true,
+        size: const Size(1280, 900),
+        repo: repo,
+        child: const CostResultPage(
+          key: ValueKey('err'),
+          runId: kT7F8RunReadyId,
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Không tải được kết quả công bố giá vốn'), findsOneWidget);
+    expect(find.text('Thử lại'), findsOneWidget);
+  });
 
-      final backButton = find.byIcon(Icons.arrow_back);
-      expect(backButton, findsOneWidget);
-      await tester.tap(backButton);
-      await tester.pumpAndSettle();
-      expect(wentToList, isTrue);
-    });
+  testWidgets('slip_published and slip_not_published_one_button',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final repo = _FakeCostingRepo()..getResult = t7f8PublishedRun();
+    await tester.pumpWidget(
+      _wrap(
+        isDialog: false,
+        size: const Size(390, 844),
+        repo: repo,
+        child: const CostResultPage(
+          key: ValueKey('sp'),
+          runId: kT7F8RunReadyId,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('3 sản phẩm có điều chỉnh'), findsOneWidget);
+    expect(find.text('Xem báo cáo lãi gộp'), findsOneWidget);
+    expect(find.text('Về giá vốn'), findsOneWidget);
+    expect(find.text('Xem báo cáo tồn'), findsOneWidget);
+
+    repo.getResult = t7f8ReadyRun();
+    await tester.pumpWidget(
+      _wrap(
+        isDialog: false,
+        size: const Size(390, 844),
+        repo: repo,
+        child: const CostResultPage(
+          key: ValueKey('snp'),
+          runId: kT7F8RunReadyId,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa công bố giá vốn'), findsOneWidget);
+    expect(find.text('Về giá vốn'), findsOneWidget);
+    expect(find.text('Xem báo cáo tồn'), findsNothing);
+  });
+
+  testWidgets('dialog_loading shows skeleton and Đóng button', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final repo = _FakeCostingRepo()..getCompleter = Completer<CostRunView>();
+    await tester.pumpWidget(
+      _wrap(
+        isDialog: true,
+        size: const Size(1280, 900),
+        repo: repo,
+        child: const CostResultPage(
+          key: ValueKey('dl'),
+          runId: kT7F8RunReadyId,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Kết quả công bố giá vốn'), findsOneWidget);
+    expect(find.text('Đóng'), findsOneWidget);
+  });
+
+  testWidgets('toast_only_when_published_flag and report_links_carry_period',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final repo = _FakeCostingRepo()..getResult = t7f8PublishedRun();
+    await tester.pumpWidget(
+      _wrap(
+        isDialog: true,
+        size: const Size(1280, 900),
+        repo: repo,
+        child: const CostResultPage(
+          key: ValueKey('toast_on'),
+          runId: kT7F8RunReadyId,
+          published: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Đã công bố giá vốn 11/2026 · giá vốn mới đã có hiệu lực'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 5));
   });
 }

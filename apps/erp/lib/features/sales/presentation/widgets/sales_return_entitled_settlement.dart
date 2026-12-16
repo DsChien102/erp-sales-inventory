@@ -22,6 +22,7 @@ class SalesReturnEntitledSettlement extends StatelessWidget {
     required this.method,
     required this.onMethodChanged,
     this.today,
+    this.showContextLine = true,
   });
 
   final String orderCode;
@@ -36,6 +37,7 @@ class SalesReturnEntitledSettlement extends StatelessWidget {
   final SalesPaymentMethod method;
   final ValueChanged<SalesPaymentMethod>? onMethodChanged;
   final DateTime? today;
+  final bool showContextLine;
 
   static const _methods = <SalesPaymentMethod>[
     SalesPaymentMethod.cash,
@@ -55,7 +57,7 @@ class SalesReturnEntitledSettlement extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (sub.isNotEmpty)
+        if (showContextLine && sub.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(
               VSpacing.space4,

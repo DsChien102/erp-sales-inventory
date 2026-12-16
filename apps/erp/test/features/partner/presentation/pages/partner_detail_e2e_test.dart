@@ -1425,7 +1425,7 @@ void main() {
     });
   });
 
-  group('Review 10-8n (R1, R5, R11)', () {
+  group('Review T3-F3 (R1, R5, R11)', () {
     void setSize(WidgetTester tester, Size size) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;

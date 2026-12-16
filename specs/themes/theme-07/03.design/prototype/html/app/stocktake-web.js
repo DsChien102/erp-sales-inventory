@@ -26,7 +26,7 @@ const group = (title, list) => (list.length ? `<tr class="t7sl-g"><td colspan="7
 /** state: loaded | filter-counting (web: tìm "Bảo") | filter-empty (tìm không ra) | empty | loading | error. */
 export function webStocktakeListPage(state, { staff = false, sessions = SESSIONS } = {}) {
   // Số trên tab theo ca (rà luồng 2026-12-06): chưa có phiên → tab Kiểm kê không số.
-  const wrap = (inner) => kho('loaded', 'control', true, inner, state === 'empty' ? { control: 0 } : {});
+  const wrap = (inner) => kho('loaded', 'control', true, inner, { control: state === 'empty' ? 0 : sessions.filter((r) => OPEN.includes(r.status)).length });
   const start = (ic, tone, title, desc, action) => wrap(`<section class="t7hw-card t7hw1-start"><span class="t7hw-ic${tone ? ` t7hw-ic--${tone}` : ''}">${icon(ic)}</span><div><h2>${esc(title)}</h2><p>${esc(desc)}</p>${action}</div></section>`);
   if (state === 'empty') return start('listCheck', '', 'Chưa có phiên kiểm kê', 'Tạo phiên để đếm toàn kho hoặc một nhóm hàng.', addBtn());
   if (state === 'error') return start('error', 'danger', 'Không tải được danh sách kiểm kê', 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.', button('Thử lại', { variant: 'secondary' }));

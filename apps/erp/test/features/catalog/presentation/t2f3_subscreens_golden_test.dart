@@ -1,4 +1,4 @@
-// T2-F3 Task 6 — ảnh SP-05…08 để đối chiếu prototype (docs/refactor/plans/T2/img/T2-F3).
+// T2-F3 Task 6 — ảnh SP-05…08 để đối chiếu prototype (apps/erp/test/goldens/T2/T2-F3).
 // Mỗi ca dựng trang con trong khung thật của ProductSubroutePage (web: nền mờ + hộp thoại giữa;
 // iPhone: toàn màn). Không vẽ khu Sản phẩm phía sau (khác prototype, ghi ở Kết quả).
 // Cập nhật: flutter test test/features/catalog/presentation/t2f3_subscreens_golden_test.dart --update-goldens
@@ -181,7 +181,7 @@ Future<void> _shoot(
   }
   await expectLater(
     find.byKey(key),
-    matchesGoldenFile('${repoRoot()}/docs/refactor/plans/T2/img/T2-F3/flutter-$name-$width.png'),
+    matchesGoldenFile('${repoRoot()}/apps/erp/test/goldens/T2/T2-F3/flutter-$name-$width.png'),
   );
 }
 

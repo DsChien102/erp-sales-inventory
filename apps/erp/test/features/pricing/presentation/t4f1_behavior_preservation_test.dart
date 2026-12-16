@@ -237,15 +237,14 @@ void main() {
     await tester.pumpWidget(buildPricingRouter());
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.byWidgetPredicate((w) => w is VIcon && w.icon == VIcons.tune),
-    );
+    await tester.tap(find.byKey(const Key('btn_price_rule_filter')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Đã tắt'));
+    await tester.pump(const Duration(milliseconds: 260));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Áp dụng'));
+    await tester.tap(find.byKey(const Key('btn_price_rule_filter_apply')));
     await tester.pumpAndSettle();
 
     final lastSearch = repo.calls.lastWhere((c) => c.method == 'search');
@@ -262,13 +261,10 @@ void main() {
     await tester.pumpWidget(buildPricingRouter());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('Cập nhật gần nhất'));
+    await tester.tap(find.byKey(const Key('btn_price_rule_sort')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Giá riêng cao → thấp'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Áp dụng'));
+    await tester.tap(find.byKey(const ValueKey('price_rule_sort_priceDesc')));
     await tester.pumpAndSettle();
 
     final lastSearch = repo.calls.lastWhere((c) => c.method == 'search');

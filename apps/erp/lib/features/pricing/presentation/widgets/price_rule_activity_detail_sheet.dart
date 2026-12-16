@@ -1,27 +1,24 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
-import 'package:erp/core/formatting/money_formatter.dart';
 import 'package:erp/features/pricing/data/models.dart';
+import 'package:erp/features/pricing/logic/price_rule_history_view.dart';
+import 'package:flutter/material.dart';
 
 import 'price_rule_history_shared.dart';
 
-/// D-05 & D-07 SG-06 — Sheet chi tiết Activity — Diff trước/sau & Mask sensitive data.
+/// D-05 & D-07 SG-06 — Sheet chi tiết Activity (T4-F6 Q11).
 class PriceRuleActivityDetailSheet extends StatelessWidget {
   const PriceRuleActivityDetailSheet({
     super.key,
     required this.activity,
-    this.hasSensitivePermission = true,
     this.onViewRuleDetail,
   });
 
   final CustomerPriceRuleActivityDto activity;
-  final bool hasSensitivePermission;
   final VoidCallback? onViewRuleDetail;
 
   static Future<void> show({
     required BuildContext context,
     required CustomerPriceRuleActivityDto activity,
-    bool hasSensitivePermission = true,
     VoidCallback? onViewRuleDetail,
   }) {
     return showVBottomSheet(
@@ -30,7 +27,6 @@ class PriceRuleActivityDetailSheet extends StatelessWidget {
       semanticLabel: 'Chi tiết hoạt động giá riêng',
       child: PriceRuleActivityDetailSheet(
         activity: activity,
-        hasSensitivePermission: hasSensitivePermission,
         onViewRuleDetail: onViewRuleDetail,
       ),
     );
@@ -42,15 +38,21 @@ class PriceRuleActivityDetailSheet extends StatelessWidget {
     final oldValue = activity.oldValue;
     final newValue = activity.newValue;
 
-    final oldPrice = (oldValue?['rule_price_minor'] as num?)?.toInt();
-    final newPrice = (newValue['rule_price_minor'] as num?)?.toInt();
-    final oldFrom = oldValue?['effective_from'] as String?;
-    final newFrom = newValue['effective_from'] as String?;
-    final oldTo = oldValue?['effective_to'] as String?;
-    final newTo = newValue['effective_to'] as String?;
+    final oldPrice = priceRuleActivityOldPrice(activity);
+    final newPrice = priceRuleActivityNewPrice(activity);
+    final hasPeriod = priceRuleActivityHasPeriod(activity);
+    final showCompare = hasPeriod || newPrice != null;
 
-    final oldFloorDiff = (oldValue?['floor_price_diff_minor'] as num?)?.toInt();
-    final newFloorDiff = (newValue['floor_price_diff_minor'] as num?)?.toInt();
+    final oldFrom = _beforeDateText(oldValue, 'effective_from');
+    final newFrom = PriceRuleHistoryShared.formatDateStr(
+      newValue['effective_from'] as String?,
+    );
+    final oldTo = _beforeDateText(oldValue, 'effective_to');
+    final newTo = PriceRuleHistoryShared.formatDateStr(
+      newValue['effective_to'] as String?,
+    );
+    final oldToRaw = oldValue?['effective_to'] as String?;
+    final newToRaw = newValue['effective_to'] as String?;
 
     return Material(
       color: Colors.transparent,
@@ -67,9 +69,8 @@ class PriceRuleActivityDetailSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // D-07: Banner ẩn dữ liệu nhạy cảm nếu không có quyền
-              if (!hasSensitivePermission) ...[
-                VBanner(
+              if (activity.sensitiveValuesHidden) ...[
+                const VBanner(
                   tone: VComponentTone.info,
                   title: 'Quyền hạn chế',
                   description: 'Bạn không có quyền xem một số dữ liệu nhạy cảm.',
@@ -83,10 +84,14 @@ class PriceRuleActivityDetailSheet extends StatelessWidget {
                 child: Row(
                   children: [
                     VIconBox(
-                      icon: _icon(activity.activityType),
+                      icon: PriceRuleHistoryShared.activityIcon(
+                        activity.activityType,
+                      ),
                       size: 44,
                       iconSize: 22,
-                      tone: _tone(activity.activityType),
+                      tone: PriceRuleHistoryShared.activityTone(
+                        activity.activityType,
+                      ),
                       isCircular: true,
                     ),
                     const VGap.horizontalMd(),
@@ -95,18 +100,20 @@ class PriceRuleActivityDetailSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           VText(
-                            _activityLabel(activity.activityType),
+                            PriceRuleHistoryShared.activityLabelDetail(
+                              activity.activityType,
+                            ),
                             variant: VTextVariant.bodyDefault,
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           const VGap.xs(),
                           VText(
-                            '${_formatDateTime(activity.createdAt)} · ${activity.actor.displayName}',
+                            '${PriceRuleHistoryShared.formatDateTime(activity.createdAt)} · ${activity.actor.displayName}',
                             variant: VTextVariant.caption,
                             color: colors.textSecondary,
                           ),
                           VText(
-                            'Nguồn: ${_formatSource(activity.sourceType)}',
+                            'Nguồn: ${PriceRuleHistoryShared.sourceLabel(activity.sourceType)}',
                             variant: VTextVariant.caption,
                             color: colors.textMuted,
                           ),
@@ -118,57 +125,54 @@ class PriceRuleActivityDetailSheet extends StatelessWidget {
               ),
               const VGap.md(),
 
-              // Card 1: So sánh trước / sau (Diff Table)
-              VCard(
-                padding: const EdgeInsets.all(VSpacing.space4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    VText(
-                      'So sánh trước / sau',
-                      variant: VTextVariant.bodyDefault,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const VGap.sm(),
-                    Divider(height: 1, color: colors.borderDefault),
-                    const VGap.sm(),
-                    _DiffHeaderRow(),
-                    const VGap.xs(),
-                    _DiffRow(
-                      label: 'Giá riêng',
-                      before: oldPrice != null ? _formatMoney(oldPrice) : '—',
-                      after: newPrice != null ? _formatMoney(newPrice) : '—',
-                      highlightAfter: true,
-                    ),
-                    const VGap.xs(),
-                    _DiffRow(
-                      label: 'Ngày bắt đầu',
-                      before: _formatDateStr(oldFrom),
-                      after: _formatDateStr(newFrom),
-                    ),
-                    const VGap.xs(),
-                    _DiffRow(
-                      label: 'Ngày kết thúc',
-                      before: _formatDateStr(oldTo),
-                      after: _formatDateStr(newTo),
-                      highlightAfter: oldTo != newTo,
-                    ),
-                    const VGap.xs(),
-                    _DiffRow(
-                      label: 'Chênh lệch giá sàn',
-                      before: hasSensitivePermission
-                          ? _formatDiffMoney(oldFloorDiff)
-                          : 'Ẩn theo quyền 🔒',
-                      after: hasSensitivePermission
-                          ? _formatDiffMoney(newFloorDiff)
-                          : 'Ẩn theo quyền 🔒',
-                      highlightAfter: hasSensitivePermission && newFloorDiff != null,
-                      isMasked: !hasSensitivePermission,
-                    ),
-                  ],
+              // Card 1: So sánh trước / sau (chỉ hiện khi có giá mới hoặc ngày hiệu lực)
+              if (showCompare) ...[
+                VCard(
+                  padding: const EdgeInsets.all(VSpacing.space4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const VText(
+                        'So sánh trước / sau',
+                        variant: VTextVariant.bodyDefault,
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const VGap.sm(),
+                      Divider(height: 1, color: colors.borderDefault),
+                      const VGap.sm(),
+                      _DiffHeaderRow(),
+                      const VGap.xs(),
+                      _DiffRow(
+                        label: 'Giá riêng',
+                        before: oldPrice != null
+                            ? PriceRuleHistoryShared.formatMoney(oldPrice)
+                            : '—',
+                        after: newPrice != null
+                            ? PriceRuleHistoryShared.formatMoney(newPrice)
+                            : '—',
+                        highlightAfter: true,
+                      ),
+                      const VGap.xs(),
+                      _DiffRow(
+                        label: 'Ngày bắt đầu',
+                        before: oldFrom,
+                        after: newFrom,
+                      ),
+                      const VGap.xs(),
+                      _DiffRow(
+                        label: 'Ngày kết thúc',
+                        before: oldTo,
+                        after: newTo,
+                        highlightAfter:
+                            oldValue != null &&
+                            oldValue.containsKey('effective_to') &&
+                            oldToRaw != newToRaw,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const VGap.md(),
+                const VGap.md(),
+              ],
 
               // Card 2: Ghi chú / lý do
               VCard(
@@ -176,10 +180,10 @@ class PriceRuleActivityDetailSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    VText(
+                    const VText(
                       'Ghi chú / lý do',
                       variant: VTextVariant.bodyDefault,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const VGap.xs(),
                     VText(
@@ -214,50 +218,12 @@ class PriceRuleActivityDetailSheet extends StatelessWidget {
     );
   }
 
-  VIcons _icon(CustomerPriceRuleActivityType type) => switch (type) {
-    CustomerPriceRuleActivityType.created => VIcons.addCircle,
-    CustomerPriceRuleActivityType.updated => VIcons.edit,
-    CustomerPriceRuleActivityType.disabled => VIcons.powerOff,
-    CustomerPriceRuleActivityType.reenabled => VIcons.power,
-    CustomerPriceRuleActivityType.deleted => VIcons.delete,
-    CustomerPriceRuleActivityType.importCreated ||
-    CustomerPriceRuleActivityType.importUpdated => VIcons.download,
-    CustomerPriceRuleActivityType.memoryCreated ||
-    CustomerPriceRuleActivityType.memoryUpdated => VIcons.receipt,
-  };
-
-  VComponentTone _tone(CustomerPriceRuleActivityType type) => switch (type) {
-    CustomerPriceRuleActivityType.disabled ||
-    CustomerPriceRuleActivityType.deleted => VComponentTone.danger,
-    CustomerPriceRuleActivityType.reenabled => VComponentTone.success,
-    CustomerPriceRuleActivityType.updated => VComponentTone.primary,
-    CustomerPriceRuleActivityType.created ||
-    CustomerPriceRuleActivityType.importCreated ||
-    CustomerPriceRuleActivityType.memoryCreated => VComponentTone.info,
-    _ => VComponentTone.neutral,
-  };
-
-  String _formatDateTime(DateTime d) => PriceRuleHistoryShared.formatDateTime(d);
-
-  String _formatDateStr(String? dateStr) =>
-      VDateTime.parseAndFormatCalendarDate(dateStr);
-
-  String _formatMoney(int amountMinor) => MoneyFormatter.formatMinor(amountMinor);
-
-  String _formatDiffMoney(int? diffMinor) {
-    if (diffMinor == null) return '-';
-    final formatted = MoneyFormatter.formatMinor(diffMinor.abs());
-    if (diffMinor > 0) return '+$formatted';
-    if (diffMinor < 0) return '-$formatted';
-    return formatted;
+  static String _beforeDateText(Map<String, Object?>? oldValue, String key) {
+    if (oldValue == null || !oldValue.containsKey(key)) {
+      return '—';
+    }
+    return PriceRuleHistoryShared.formatDateStr(oldValue[key] as String?);
   }
-
-  String _formatSource(CustomerPriceRuleSourceType src) => switch (src) {
-    CustomerPriceRuleSourceType.manual => 'Tạo thủ công',
-    CustomerPriceRuleSourceType.excelImport => 'Nhập Excel',
-    CustomerPriceRuleSourceType.salesOrder => 'Từ đơn hàng',
-    CustomerPriceRuleSourceType.migration => 'Hệ thống',
-  };
 }
 
 class _DiffHeaderRow extends StatelessWidget {
@@ -306,14 +272,12 @@ class _DiffRow extends StatelessWidget {
     required this.before,
     required this.after,
     this.highlightAfter = false,
-    this.isMasked = false,
   });
 
   final String label;
   final String before;
   final String after;
   final bool highlightAfter;
-  final bool isMasked;
 
   @override
   Widget build(BuildContext context) {
@@ -337,8 +301,8 @@ class _DiffRow extends StatelessWidget {
             child: VText(
               before,
               variant: VTextVariant.bodySmall,
-              color: isMasked ? colors.textMuted : colors.textPrimary,
-              style: isMasked ? null : const TextStyle(fontWeight: FontWeight.w600),
+              color: colors.textPrimary,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ),
@@ -348,27 +312,13 @@ class _DiffRow extends StatelessWidget {
           child: VText(
             after,
             variant: VTextVariant.bodySmall,
-            color: isMasked
-                ? colors.textMuted
-                : (highlightAfter ? colors.success : colors.textPrimary),
-            style: highlightAfter && !isMasked
+            color: highlightAfter ? colors.success : colors.textPrimary,
+            style: highlightAfter
                 ? const TextStyle(fontWeight: FontWeight.w700)
-                : (isMasked ? null : const TextStyle(fontWeight: FontWeight.w600)),
+                : const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
       ],
     );
   }
 }
-
-String _activityLabel(CustomerPriceRuleActivityType type) => switch (type) {
-  CustomerPriceRuleActivityType.created => 'Tạo giá riêng',
-  CustomerPriceRuleActivityType.updated => 'Sửa giá riêng',
-  CustomerPriceRuleActivityType.disabled => 'Tắt giá riêng',
-  CustomerPriceRuleActivityType.reenabled => 'Bật lại giá riêng',
-  CustomerPriceRuleActivityType.deleted => 'Xóa giá riêng',
-  CustomerPriceRuleActivityType.importCreated => 'Tạo từ nhập Excel',
-  CustomerPriceRuleActivityType.importUpdated => 'Cập nhật từ nhập Excel',
-  CustomerPriceRuleActivityType.memoryCreated => 'Ghi nhận nhớ giá',
-  CustomerPriceRuleActivityType.memoryUpdated => 'Cập nhật giá nhớ',
-};

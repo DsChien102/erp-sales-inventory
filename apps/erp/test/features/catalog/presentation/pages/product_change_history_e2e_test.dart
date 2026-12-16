@@ -48,7 +48,7 @@ void main() {
     
     // Verify we are on Change History page
     expect(find.text('Lịch sử thay đổi'), findsWidgets);
-    expect(find.text('Thuốc A'), findsWidgets);
+    expect(find.text('Amoxicillin 500mg'), findsWidgets);
     
     // Price-band history includes both update and creation snapshots.
     expect(find.text('Cập nhật khung giá — Hộp'), findsOneWidget);

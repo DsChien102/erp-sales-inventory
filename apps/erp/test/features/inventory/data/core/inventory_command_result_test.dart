@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:erp/features/inventory/data/core/inventory_command_result.dart';
-import 'package:erp/features/inventory/presentation/patterns/k4_result_page.dart';
 
 void main() {
   group('InventoryCommandResult', () {
@@ -80,39 +79,6 @@ void main() {
       expect(result.lines.first.amountVnd, isNull);
       expect(result.lines.first.costVersionId, isNull);
       expect(result.lines.first.isProvisional, isTrue);
-    });
-
-    test('to_k4_converts_correctly', () {
-      final result = InventoryCommandResult(
-        movementIds: const ['mov-1'],
-        lines: const [],
-        stockChanges: const [
-          InventoryStockChange(
-            productId: 'p-1',
-            productName: 'Sản phẩm A',
-            baseUom: 'Cái',
-            before: 2.5,
-            after: 5,
-          ),
-          InventoryStockChange(
-            productId: 'p-2',
-            productName: 'Sản phẩm B',
-            baseUom: '',
-            before: 0,
-            after: 10,
-          ),
-        ],
-      );
-
-      final k4 = result.toK4();
-      expect(k4.length, 2);
-      expect(k4[0].product, 'Sản phẩm A');
-      expect(k4[0].before, '2,5 Cái');
-      expect(k4[0].after, '5 Cái');
-
-      expect(k4[1].product, 'Sản phẩm B');
-      expect(k4[1].before, '0');
-      expect(k4[1].after, '10');
     });
   });
 }

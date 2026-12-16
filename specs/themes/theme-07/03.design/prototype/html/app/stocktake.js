@@ -72,7 +72,7 @@ function mobileStocktakeList(state) {
   else if (state === 'empty') content = msg(invEmpty({ title: 'Chưa có phiên kiểm kê', desc: 'Bấm + để đếm toàn kho, một sản phẩm hoặc một lô.', action: 'Tạo phiên kiểm kê', fill: false }));
   else {
     let rows = SESSIONS;
-    if (state === 'filter-counting') rows = rows.filter((r) => r.counter === 'Lê Quốc Bảo' && r.status !== 'cancelled');
+    if (state === 'filter-counting') rows = rows.filter((r) => r.counter === 'Lê Quốc Bảo');
     if (state === 'filter-empty') rows = [];
     content = !rows.length ? msg(invEmpty({ title: 'Không tìm thấy phiên kiểm kê', desc: 'Thử mã phiên, phạm vi hoặc người đếm khác.', action: 'Xoá tìm kiếm', fill: false }))
       : `<p class="t7stm-cap">${rows.length} phiên · mới nhất trước</p><ul class="t7stm-list">${rows.map((r) => {

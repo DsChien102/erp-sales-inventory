@@ -78,7 +78,6 @@ class SalesReturnExchangeDetailCubit extends Cubit<SalesReturnExchangeDetailStat
       final detailVm = SalesReturnExchangeMapper.toDetailVm(detailDto);
       final status = switch (detailDto.result.status) {
         ReturnExchangeStatus.blocked => SalesReturnExchangeDetailStatus.blocked,
-        ReturnExchangeStatus.processing => SalesReturnExchangeDetailStatus.projectionPending,
         _ => SalesReturnExchangeDetailStatus.loaded,
       };
 

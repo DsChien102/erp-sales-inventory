@@ -73,7 +73,7 @@ void main() {
     expect(cubit.state.returnableLines, hasLength(1));
   });
 
-  test('hides units already fully returned (returnable quantity 0)', () async {
+  test('keeps fully returned units with zero returnable', () async {
     final cubit = build(
       _Repos(
         returnable: ReturnableOrderLinesDto(
@@ -120,8 +120,66 @@ void main() {
 
     await cubit.load();
 
-    expect(cubit.state.returnableLines, hasLength(1));
-    expect(cubit.state.returnableLines.single.unitId, 'line-open');
+    expect(cubit.state.returnableLines, hasLength(2));
+    expect(cubit.state.returnableLines.map((e) => e.unitId), ['line-open', 'line-exhausted']);
+  });
+
+  test('setReturnQuantity on a fully returned unit stays 0', () async {
+    final cubit = build(
+      _Repos(
+        returnable: ReturnableOrderLinesDto(
+          salesOrderId: 'order-1',
+          sourceVersion: 7,
+          lines: const [
+            ReturnableOrderLineDto(
+              salesOrderLineId: 'line-exhausted',
+              product: ProductSnapshotDto(
+                productId: 'p-done',
+                sku: 'SKU-DONE',
+                displayName: 'Đã trả hết',
+              ),
+              unit: ProductUnitSnapshotDto(
+                productUnitId: 'u-done',
+                unitCode: 'BOX',
+                unitName: 'Hộp',
+              ),
+              soldQuantity: QuantityDto(quantityMicros: QuantityDto.scale),
+              returnableQuantity: QuantityDto(quantityMicros: 0),
+              originalUnitPrice: MoneyDto(amountMinor: 50000, currencyCode: 'VND'),
+            ),
+          ],
+        ),
+      ),
+    );
+    addTearDown(cubit.close);
+
+    await cubit.load();
+    cubit.setReturnQuantity('line-exhausted', QuantityDto.scale);
+
+    expect(cubit.state.returnEdits.any((e) => e.salesOrderLineId == 'line-exhausted'), isFalse);
+  });
+
+  test('invalidateSavedDraft forces update on next proceed even when lines are equal', () async {
+    final module = _Repos();
+    final cubit = build(module);
+    addTearDown(cubit.close);
+
+    await prepareReady(cubit);
+    final id1 = await cubit.saveAndGetReturnExchangeId();
+    expect(id1, 'return-1');
+    expect(module.returnExchange.startCalls, hasLength(1));
+    expect(module.returnExchange.updateCalls, isEmpty);
+
+    // Without invalidation, same lines skip update.
+    final id2 = await cubit.saveAndGetReturnExchangeId();
+    expect(id2, 'return-1');
+    expect(module.returnExchange.updateCalls, isEmpty);
+
+    // After invalidation (e.g. PRICE_CHANGED back from settle), must call update.
+    cubit.invalidateSavedDraft();
+    final id3 = await cubit.saveAndGetReturnExchangeId();
+    expect(id3, 'return-1');
+    expect(module.returnExchange.updateCalls, hasLength(1));
   });
 
   test('blocked precheck disables proceed, empty policy still opens item selection', () async {

@@ -26,7 +26,7 @@ class CostRunCubit extends Cubit<CostRunState> {
 
   Future<void> load(String runId) async {
     _pendingPublishKey = null;
-    emit(state.copyWith(phase: CostRunPhase.calculating, clearMessage: true));
+    emit(state.copyWith(phase: CostRunPhase.loading, clearMessage: true));
     try {
       final run = await _repo.getRun(runId);
       if (isClosed) return;
@@ -139,13 +139,16 @@ class CostRunCubit extends Cubit<CostRunState> {
         );
         return false;
       }
+      final msg = appEx.code == AppErrorCode.network
+          ? 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.'
+          : inventoryErrorMessage(
+              appEx,
+              fallback: 'Không công bố được giá vốn.',
+            );
       emit(
         state.copyWith(
           phase: CostRunPhase.loaded,
-          message: inventoryErrorMessage(
-            appEx,
-            fallback: 'Không công bố được giá vốn.',
-          ),
+          message: msg,
         ),
       );
       return false;

@@ -85,11 +85,46 @@ void main() {
     );
     expect(changedCommercialSnapshot.payloadHash, isNot(first.payloadHash));
   });
+
+  test('totals not in payload hash', () {
+    final ids = ['attempt-a', 'attempt-b'].iterator;
+    final factory = SalesCheckoutAttemptFactory(
+      newAttemptId: () {
+        ids.moveNext();
+        return ids.current;
+      },
+    );
+    final withoutTotals = factory.create(
+      args: _draftArgs(),
+      vm: _vm(),
+      tenantId: 'tenant-1',
+      actorId: 'actor-1',
+      storeId: 'store-1',
+      correlationId: 'corr-1',
+    );
+    final withTotals = factory.create(
+      args: _draftArgs(
+        totals: const SalesComposeTotals(
+          itemCount: 1,
+          merchandiseAmountMinor: 1000000,
+          discountMinor: 0,
+          netAmountMinor: 1000000,
+        ),
+      ),
+      vm: _vm(),
+      tenantId: 'tenant-1',
+      actorId: 'actor-1',
+      storeId: 'store-1',
+      correlationId: 'corr-1',
+    );
+    expect(withTotals.payloadHash, withoutTotals.payloadHash);
+  });
 }
 
 SalesCheckoutDraftArgs _draftArgs({
   String orderNote = ' Giao chiều ',
   SalesCommercialSnapshotInput? commercialSnapshot,
+  SalesComposeTotals? totals,
 }) => SalesCheckoutDraftArgs(
   runtimeDraftId: 'runtime-7',
   sourceDraftId: 'draft-7',
@@ -101,6 +136,7 @@ SalesCheckoutDraftArgs _draftArgs({
   expectedSourceVersion: 3,
   provisionalTotalAmountMinor: 1000000,
   commercialSnapshot: commercialSnapshot ?? _commercialSnapshot(),
+  totals: totals,
   lines: const [
     CheckoutLineInput(
       productId: 'product-1',

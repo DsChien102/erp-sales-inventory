@@ -116,6 +116,14 @@ void main() {
       MovementSource.fromJson({
         'kind': 'STOCKTAKE',
         'doc_code': 'KK-1',
+        'target': {'session_id': 's1'},
+      }).route,
+      '/warehouse/stocktakes/s1/result',
+    );
+    expect(
+      MovementSource.fromJson({
+        'kind': 'STOCKTAKE',
+        'doc_code': 'KK-1',
         'target': null,
       }).route,
       isNull,

@@ -10,9 +10,6 @@ class StockPolicyCubit extends Cubit<StockPolicyState> {
   final StockPolicyRepository _repository;
   final String Function() _newKey;
 
-  String? _lastThresholdPayload;
-  String? _lastThresholdKey;
-
   String? _lastSinglePayload;
   String? _lastSingleKey;
 
@@ -32,47 +29,28 @@ class StockPolicyCubit extends Cubit<StockPolicyState> {
     try {
       final snapshot = await _repository.load();
       final defaultDays = snapshot.nearExpiryDays?.toString() ?? '';
-      final overrides = snapshot.products
-          .where((p) => p.nearExpiryDaysOverride != null)
-          .map(
-            (p) => ExpiryOverrideDraft(
-              productId: p.productId,
-              days: p.nearExpiryDaysOverride.toString(),
-            ),
-          )
-          .toList();
 
       emit(
         state.copyWith(
           status: StockPolicyStatus.ready,
           snapshot: snapshot,
-          thresholdDrafts: const {},
-          expiryDraft: ExpiryDraft(
-            defaultDays: defaultDays,
-            overrides: overrides,
-          ),
+          expiryDraft: ExpiryDraft(defaultDays: defaultDays),
           clearSaveError: true,
         ),
       );
     } catch (e) {
       final appEx = AppException.from(e);
-      if (appEx.isNoPermission || appEx.code == InventoryErrorCode.permissionDenied) {
-        emit(state.copyWith(status: StockPolicyStatus.denied));
-      } else {
-        emit(
-          state.copyWith(
-            status: StockPolicyStatus.loadError,
-            saveError: appEx,
-          ),
-        );
-      }
+      emit(
+        state.copyWith(
+          status: StockPolicyStatus.loadError,
+          saveError: appEx,
+        ),
+      );
     }
   }
 
-  /// Tải lại, bỏ mọi nháp chưa lưu (dùng khi xung đột dữ liệu hoặc bấm "Tải lại").
+  /// Tải lại, bỏ mọi nháp chưa lưu (dùng khi "Thử lại" sau lỗi tải).
   Future<void> reload() async {
-    _lastThresholdPayload = null;
-    _lastThresholdKey = null;
     _lastSinglePayload = null;
     _lastSingleKey = null;
     _lastExpiryPayload = null;
@@ -81,127 +59,40 @@ class StockPolicyCubit extends Cubit<StockPolicyState> {
     await load();
   }
 
-  /// Lọc danh sách: Tất cả / Chưa có ngưỡng.
-  void setFilter(ThresholdFilter filter) {
-    emit(state.copyWith(filter: filter));
-  }
-
-  /// Sửa nháp ngưỡng cảnh báo / mức tồn mục tiêu của sản phẩm.
-  /// Nếu trùng với giá trị đã lưu thì xoá khỏi danh sách nháp.
-  void editThreshold(
-    String productId, {
-    String? threshold,
-    String? target,
-  }) {
-    final product = state.snapshot?.products
-        .where((p) => p.productId == productId)
-        .firstOrNull;
-    if (product == null) return;
-
-    final savedT = product.threshold?.toString() ?? '';
-    final savedG = product.target?.toString() ?? '';
-
-    final curDraft = state.thresholdDrafts[productId];
-    final curT = curDraft?.threshold ?? savedT;
-    final curG = curDraft?.target ?? savedG;
-
-    final newT = threshold ?? curT;
-    final newG = target ?? curG;
-
-    final newDrafts = Map<String, ThresholdDraft>.from(state.thresholdDrafts);
-    if (newT.trim() == savedT.trim() && newG.trim() == savedG.trim()) {
-      newDrafts.remove(productId);
-    } else {
-      newDrafts[productId] = ThresholdDraft(threshold: newT, target: newG);
-    }
-
-    emit(
-      state.copyWith(
-        thresholdDrafts: newDrafts,
-        clearSaveError: true,
-      ),
-    );
-  }
-
-  /// Huỷ mọi thay đổi nháp ở tab ngưỡng tồn.
-  void discardThresholds() {
-    emit(
-      state.copyWith(
-        thresholdDrafts: const {},
-        clearSaveError: true,
-      ),
-    );
-  }
-
-  /// Lưu toàn bộ thay đổi ở tab ngưỡng tồn.
-  Future<void> saveThresholds() async {
-    if (state.dirtyProductIds.isEmpty ||
-        state.hasThresholdError ||
-        state.saving ||
-        state.readOnly ||
-        state.snapshot == null) {
-      return;
-    }
-
-    emit(state.copyWith(saving: true, clearSaveError: true));
-
-    final changes = state.dirtyProductIds.map((id) {
-      final d = state.thresholdDrafts[id]!;
-      return ThresholdChange(
-        productId: id,
-        threshold: int.parse(d.threshold.trim()),
-        target: int.parse(d.target.trim()),
-      );
-    }).toList();
-
-    final payload = changes
-        .map((c) => '${c.productId}:${c.threshold}:${c.target}')
-        .join(';');
-
-    if (_lastThresholdPayload != payload || _lastThresholdKey == null) {
-      _lastThresholdPayload = payload;
-      _lastThresholdKey = _newKey();
-    }
-
+  /// Q10: Tải lại không phát `loading`, giữ tab / lọc / nháp ô mặc định.
+  Future<void> reloadKeepingView() async {
     try {
-      final rev = await _repository.saveThresholds(
-        idempotencyKey: _lastThresholdKey!,
-        expectedRevision: state.snapshot!.revision,
-        changes: changes,
-      );
-
-      final newSnapshot = await _repository.load();
-      // Chỉ xoá khoá khi cả lưu và tải lại đều xong: nếu tải lại lỗi, "Thử lại"
-      // phải dùng lại đúng khoá cũ để server trả kết quả đã lưu (replay).
-      _lastThresholdPayload = null;
-      _lastThresholdKey = null;
+      final snapshot = await _repository.load();
       emit(
         state.copyWith(
           status: StockPolicyStatus.ready,
-          snapshot: newSnapshot,
-          thresholdDrafts: const {},
-          savedRevision: rev,
-          saving: false,
+          snapshot: snapshot,
           clearSaveError: true,
         ),
       );
     } catch (e) {
       final appEx = AppException.from(e);
-      final isConflict = appEx.code == InventoryErrorCode.versionConflict ||
-          appEx.code == AppErrorCode.stateChanged;
-
       emit(
         state.copyWith(
-          saving: false,
+          status: StockPolicyStatus.loadError,
           saveError: appEx,
-          lastFailedSave: const FailedThresholdsSave(),
-          status: isConflict ? StockPolicyStatus.conflict : state.status,
         ),
       );
     }
   }
 
-  /// Lưu một sản phẩm (dùng trong sheet sửa iPhone hoặc trang một sản phẩm).
+  /// Lọc danh sách: Tất cả / Chưa có ngưỡng.
+  void setFilter(ThresholdFilter filter) {
+    emit(state.copyWith(filter: filter));
+  }
+
+  /// Xoá lỗi lưu (vd. khi đóng hộp web).
+  void clearSaveError() {
+    if (state.saveError == null && state.lastFailedSave == null) return;
+    emit(state.copyWith(clearSaveError: true));
+  }
+
+  /// Lưu ngưỡng một sản phẩm (hộp web, sheet iPhone, trang một SP).
   Future<bool> saveSingle(
     String productId,
     String threshold,
@@ -236,14 +127,11 @@ class StockPolicyCubit extends Cubit<StockPolicyState> {
       final newSnapshot = await _repository.load();
       _lastSinglePayload = null;
       _lastSingleKey = null;
-      final newDrafts = Map<String, ThresholdDraft>.from(state.thresholdDrafts)
-        ..remove(productId);
 
       emit(
         state.copyWith(
           status: StockPolicyStatus.ready,
           snapshot: newSnapshot,
-          thresholdDrafts: newDrafts,
           savedRevision: rev,
           saving: false,
           clearSaveError: true,
@@ -271,7 +159,7 @@ class StockPolicyCubit extends Cubit<StockPolicyState> {
     }
   }
 
-  /// Sửa số ngày cận hạn mặc định.
+  /// Sửa số ngày cận hạn mặc định (ô iPhone).
   void editDefaultDays(String days) {
     emit(
       state.copyWith(
@@ -281,77 +169,30 @@ class StockPolicyCubit extends Cubit<StockPolicyState> {
     );
   }
 
-  /// Thêm sản phẩm vào danh sách cận hạn riêng.
-  /// Mặc định lấy số ngày đang gõ ở ô mặc định (cap01.js:380).
-  void addOverride(String productId) {
-    if (state.expiryDraft.overrides.any((o) => o.productId == productId)) {
-      return;
-    }
-
-    final days = state.expiryDraft.defaultDays;
-    final newOverrides = [
-      ...state.expiryDraft.overrides,
-      ExpiryOverrideDraft(productId: productId, days: days),
-    ];
-
-    emit(
-      state.copyWith(
-        expiryDraft: state.expiryDraft.copyWith(overrides: newOverrides),
-        clearSaveError: true,
-      ),
-    );
-  }
-
-  /// Sửa số ngày cận hạn riêng của sản phẩm.
-  void editOverrideDays(String productId, String days) {
-    final newOverrides = state.expiryDraft.overrides
-        .map((o) => o.productId == productId ? o.copyWith(days: days) : o)
+  List<NearExpiryOverride> _snapshotOverrides() {
+    return (state.snapshot?.products ?? const [])
+        .where((p) => p.nearExpiryDaysOverride != null)
+        .map(
+          (p) => NearExpiryOverride(
+            productId: p.productId,
+            days: p.nearExpiryDaysOverride!,
+          ),
+        )
         .toList();
-
-    emit(
-      state.copyWith(
-        expiryDraft: state.expiryDraft.copyWith(overrides: newOverrides),
-        clearSaveError: true,
-      ),
-    );
   }
 
-  /// Xoá sản phẩm khỏi danh sách cận hạn riêng (dùng mặc định).
-  void removeOverride(String productId) {
-    final newOverrides = state.expiryDraft.overrides
-        .where((o) => o.productId != productId)
-        .toList();
+  Future<bool> _saveExpiryPayload({
+    required int? defaultDays,
+    required List<NearExpiryOverride> overrides,
+    required FailedSaveAction failedAction,
+    required bool syncDefaultDraftToSnapshot,
+  }) async {
+    if (state.saving || state.readOnly || state.snapshot == null) return false;
 
-    emit(
-      state.copyWith(
-        expiryDraft: state.expiryDraft.copyWith(overrides: newOverrides),
-        clearSaveError: true,
-      ),
-    );
-  }
-
-  /// Lưu chính sách cận hạn (mặc định + danh sách riêng).
-  Future<void> saveNearExpiry() async {
-    if (!state.expiryDirty ||
-        state.expiryHasError ||
-        state.saving ||
-        state.readOnly ||
-        state.snapshot == null) {
-      return;
-    }
+    final prevSavedDefault = state.snapshot!.nearExpiryDays?.toString() ?? '';
+    final prevDraftDefault = state.expiryDraft.defaultDays;
 
     emit(state.copyWith(saving: true, clearSaveError: true));
-
-    final defaultDays = state.expiryDraft.defaultDays.trim().isEmpty
-        ? null
-        : int.parse(state.expiryDraft.defaultDays.trim());
-
-    final overrides = state.expiryDraft.overrides.map((o) {
-      return NearExpiryOverride(
-        productId: o.productId,
-        days: int.parse(o.days.trim()),
-      );
-    }).toList();
 
     final payload =
         '$defaultDays:${overrides.map((o) => '${o.productId}:${o.days}').join(';')}';
@@ -372,30 +213,26 @@ class StockPolicyCubit extends Cubit<StockPolicyState> {
       final newSnapshot = await _repository.load();
       _lastExpiryPayload = null;
       _lastExpiryKey = null;
-      final newDefaultDays = newSnapshot.nearExpiryDays?.toString() ?? '';
-      final newOverridesDraft = newSnapshot.products
-          .where((p) => p.nearExpiryDaysOverride != null)
-          .map(
-            (p) => ExpiryOverrideDraft(
-              productId: p.productId,
-              days: p.nearExpiryDaysOverride.toString(),
-            ),
-          )
-          .toList();
+
+      final newSavedDefault = newSnapshot.nearExpiryDays?.toString() ?? '';
+      // Q9: giữ nháp ô mặc định iPhone nếu khác giá trị đã lưu cũ.
+      final draftChangedByUser =
+          prevDraftDefault.trim() != prevSavedDefault.trim();
+      final nextDraftDefault = (syncDefaultDraftToSnapshot || !draftChangedByUser)
+          ? newSavedDefault
+          : prevDraftDefault;
 
       emit(
         state.copyWith(
           status: StockPolicyStatus.ready,
           snapshot: newSnapshot,
-          expiryDraft: ExpiryDraft(
-            defaultDays: newDefaultDays,
-            overrides: newOverridesDraft,
-          ),
+          expiryDraft: ExpiryDraft(defaultDays: nextDraftDefault),
           savedRevision: rev,
           saving: false,
           clearSaveError: true,
         ),
       );
+      return true;
     } catch (e) {
       final appEx = AppException.from(e);
       final isConflict = appEx.code == InventoryErrorCode.versionConflict ||
@@ -405,24 +242,78 @@ class StockPolicyCubit extends Cubit<StockPolicyState> {
         state.copyWith(
           saving: false,
           saveError: appEx,
-          lastFailedSave: const FailedNearExpirySave(),
+          lastFailedSave: failedAction,
           status: isConflict ? StockPolicyStatus.conflict : state.status,
         ),
       );
+      return false;
     }
   }
 
-  /// Gửi lại lệnh lưu vừa bị lỗi (thresholds / single / nearExpiry).
+  /// Q9: Lưu số ngày cận hạn mặc định, giữ nguyên overrides từ snapshot.
+  Future<bool> saveExpiryDefault(int? days) {
+    return _saveExpiryPayload(
+      defaultDays: days,
+      overrides: _snapshotOverrides(),
+      failedAction: FailedExpiryDefaultSave(days),
+      syncDefaultDraftToSnapshot: true,
+    );
+  }
+
+  /// Q9: Lưu / xoá số ngày riêng của một SP, dựng payload từ snapshot.
+  Future<bool> saveExpiryOverride(String productId, int? days) {
+    final overrides = _snapshotOverrides()
+        .where((o) => o.productId != productId)
+        .toList();
+    if (days != null) {
+      overrides.add(NearExpiryOverride(productId: productId, days: days));
+    }
+    return _saveExpiryPayload(
+      defaultDays: state.snapshot?.nearExpiryDays,
+      overrides: overrides,
+      failedAction: FailedExpiryOverrideSave(
+        productId: productId,
+        days: days,
+      ),
+      syncDefaultDraftToSnapshot: false,
+    );
+  }
+
+  /// Q9: Lưu từ thanh đáy iPhone (nháp mặc định + overrides từ snapshot).
+  Future<bool> saveNearExpiry() async {
+    if (!state.expiryDirty ||
+        state.expiryHasError ||
+        state.saving ||
+        state.readOnly ||
+        state.snapshot == null) {
+      return false;
+    }
+
+    final defaultDays = state.expiryDraft.defaultDays.trim().isEmpty
+        ? null
+        : int.parse(state.expiryDraft.defaultDays.trim());
+
+    return _saveExpiryPayload(
+      defaultDays: defaultDays,
+      overrides: _snapshotOverrides(),
+      failedAction: const FailedNearExpirySave(),
+      syncDefaultDraftToSnapshot: true,
+    );
+  }
+
+  /// Gửi lại lệnh lưu vừa bị lỗi.
   Future<void> retryLastSave() async {
     final failed = state.lastFailedSave;
     if (failed == null) return;
     switch (failed) {
-      case FailedThresholdsSave():
-        await saveThresholds();
       case FailedSingleSave(:final productId, :final threshold, :final target):
         await saveSingle(productId, threshold, target);
       case FailedNearExpirySave():
         await saveNearExpiry();
+      case FailedExpiryDefaultSave(:final days):
+        await saveExpiryDefault(days);
+      case FailedExpiryOverrideSave(:final productId, :final days):
+        await saveExpiryOverride(productId, days);
     }
   }
 
@@ -431,4 +322,3 @@ class StockPolicyCubit extends Cubit<StockPolicyState> {
     emit(state.copyWith(clearSavedRevision: true));
   }
 }
-

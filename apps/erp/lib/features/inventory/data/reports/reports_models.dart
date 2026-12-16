@@ -354,6 +354,7 @@ class MovementSource extends Equatable {
     this.receiptId,
     this.orderId,
     this.returnId,
+    this.stocktakeSessionId,
   });
 
   /// `RECEIPT` · `ORDER` · `CANCELLATION` · `RETURN_EXCHANGE` · `STOCKTAKE` · `OTHER`.
@@ -362,6 +363,7 @@ class MovementSource extends Equatable {
   final String? receiptId;
   final String? orderId;
   final String? returnId;
+  final String? stocktakeSessionId;
 
   factory MovementSource.fromJson(Map<String, dynamic> json) {
     final target = _map(json['target']);
@@ -371,10 +373,11 @@ class MovementSource extends Equatable {
       receiptId: _strOrNull(target['receipt_id']),
       orderId: _strOrNull(target['order_id']),
       returnId: _strOrNull(target['return_id']),
+      stocktakeSessionId: _strOrNull(target['session_id']),
     );
   }
 
-  /// Q-7-5: chỉ nguồn có màn xem mới có đường dẫn; `STOCKTAKE` / `OTHER` ⇒ `null`.
+  /// Q-7-5 / T7-F11 D1: nguồn có màn xem ⇒ đường dẫn; `OTHER` (hoặc thiếu id) ⇒ `null`.
   String? get route {
     switch (kind) {
       case 'RECEIPT':
@@ -385,13 +388,24 @@ class MovementSource extends Equatable {
       case 'RETURN_EXCHANGE':
         if (orderId == null || returnId == null) return null;
         return '/sales/orders/$orderId/returns/$returnId/detail';
+      case 'STOCKTAKE':
+        return stocktakeSessionId == null
+            ? null
+            : '/warehouse/stocktakes/$stocktakeSessionId/result';
       default:
         return null;
     }
   }
 
   @override
-  List<Object?> get props => [kind, docCode, receiptId, orderId, returnId];
+  List<Object?> get props => [
+        kind,
+        docCode,
+        receiptId,
+        orderId,
+        returnId,
+        stocktakeSessionId,
+      ];
 }
 
 class MovementDetail extends Equatable {

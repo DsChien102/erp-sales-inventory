@@ -18,6 +18,7 @@ void main() {
         'resolve_applicable_customer_price_rule',
         'preview_sales_working_state_pricing',
         'evaluate_sales_manual_price',
+        'search_products_for_price_rule', // T4-F4 Q1
       ];
 
       for (final rpc in appPricingRpcNames) {
@@ -82,6 +83,7 @@ void main() {
         'resolve_applicable_customer_price_rule',
         'preview_sales_working_state_pricing',
         'evaluate_sales_manual_price',
+        'search_products_for_price_rule', // T4-F4 Q1
       };
 
       expect(rpcCalls, equals(expectedNames));

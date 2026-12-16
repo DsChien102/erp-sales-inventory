@@ -39,6 +39,15 @@ Future<void> _saveProfile(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Xoá ảnh đầu tiên và xác nhận trong hộp "Xóa ảnh sản phẩm?".
+Future<void> _removeFirstImage(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.close).first);
+  await tester.pumpAndSettle();
+  expect(find.text('Xóa ảnh sản phẩm?'), findsOneWidget);
+  await tester.tap(find.text('Xóa ảnh'));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _saveImages(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('btn_images_maintenance_save')));
   await tester.pumpAndSettle();
@@ -148,8 +157,7 @@ void main() {
     expect(find.text('Mặc định'), findsOneWidget);
     expect(find.byIcon(Icons.close), findsNWidgets(2));
 
-    await tester.tap(find.byIcon(Icons.close).first);
-    await tester.pump();
+    await _removeFirstImage(tester);
     await _saveImages(tester);
 
     expect(find.byKey(const Key('wgt_e07_u01_fr02_01')), findsNothing);
@@ -166,8 +174,7 @@ void main() {
     await _openProductFromDiscovery(tester, 'Amoxicillin 500mg');
     await tapEditImages(tester);
 
-    await tester.tap(find.byIcon(Icons.close));
-    await tester.pump();
+    await _removeFirstImage(tester);
     await _saveImages(tester);
 
     expect(find.textContaining('0 ảnh'), findsWidgets);
@@ -184,8 +191,7 @@ void main() {
     expect(find.text('Thiếu dữ liệu'), findsOneWidget);
     await tapEditImages(tester);
 
-    await tester.tap(find.byIcon(Icons.close));
-    await tester.pump();
+    await _removeFirstImage(tester);
     await _saveImages(tester);
 
     expect(find.text('Thiếu dữ liệu'), findsOneWidget);

@@ -1,38 +1,48 @@
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/inventory/data/costing/costing_models.dart';
 import 'package:erp/features/inventory/data/costing/costing_repository.dart';
-import 'package:erp/features/inventory/logic/costing/cost_run_cubit.dart';
-import 'package:erp/features/inventory/logic/costing/cost_run_state.dart';
-import 'package:erp/features/inventory/logic/costing/costing_rules.dart';
+import 'package:erp/features/inventory/logic/costing/cost_result_view.dart';
 import 'package:erp/features/inventory/logic/reports/report_period.dart';
-import 'package:erp/features/inventory/presentation/patterns/inventory_footer.dart';
-import 'package:erp/features/inventory/presentation/patterns/inventory_states.dart';
-import 'package:erp/features/inventory/presentation/patterns/k4_result_page.dart';
+import 'package:erp/features/inventory/presentation/costing/widgets/cost_result_dialog.dart';
+import 'package:erp/features/inventory/presentation/costing/widgets/cost_result_slip.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_subroute_page.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_top_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
 
-/// SCR-077: Kết quả công bố giá vốn.
-class CostResultPage extends StatelessWidget {
+/// SCR-077: Kết quả công bố giá vốn (web hộp 560 trên tab, iPhone biên lai) — Q1, Q10.
+class CostResultPage extends StatefulWidget {
   const CostResultPage({
     super.key,
     required this.runId,
-    this.onToList,
-    this.onBack,
-    this.onOpenReport,
-    this.clock,
+    this.published = false,
+    this.initialRun,
+    this.onClose,
+    this.onToCosting,
+    this.onGrossProfit,
+    this.onStockReport,
   });
 
   final String runId;
-  final VoidCallback? onToList;
-  final VoidCallback? onBack;
+  final bool published;
+  final CostRunView? initialRun;
+  final VoidCallback? onClose;
+  final VoidCallback? onToCosting;
+  final ValueChanged<String>? onGrossProfit;
+  final ValueChanged<String>? onStockReport;
 
-  /// Nhận đường dẫn báo cáo (tồn / lãi gộp) của kỳ vừa công bố. Mặc định `context.push`.
-  final ValueChanged<String>? onOpenReport;
-  final DateTime Function()? clock;
+  @override
+  State<CostResultPage> createState() => _CostResultPageState();
+}
 
-  CostingRepository _resolveRepo(BuildContext context) {
+class _CostResultPageState extends State<CostResultPage> {
+  bool _loading = true;
+  bool _error = false;
+  bool _toastShown = false;
+  CostRunView? _run;
+
+  CostingRepository _resolveRepo() {
     try {
       return context.read<CostingRepository>();
     } catch (_) {
@@ -40,198 +50,124 @@ class CostResultPage extends StatelessWidget {
     }
   }
 
-  void _goToList(BuildContext context) {
-    if (onToList != null) {
-      onToList!();
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialRun != null) {
+      _run = widget.initialRun;
+      _loading = false;
+      _maybeShowToast();
+    } else {
+      _load();
+    }
+  }
+
+  void _maybeShowToast() {
+    if (_toastShown || !widget.published) return;
+    final current = _run;
+    if (current == null || current.status != CostRunStatus.published) return;
+    _toastShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (InventorySubrouteScope.maybeOf(context)?.isDialog ?? false) {
+        showInventoryTopToast(context, message: publishedToast(current));
+      }
+    });
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = false;
+    });
+    try {
+      final run = await _resolveRepo().getRun(widget.runId);
+      if (!mounted) return;
+      setState(() {
+        _run = run;
+        _loading = false;
+      });
+      _maybeShowToast();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = true;
+        _loading = false;
+      });
+    }
+  }
+
+  String _periodQuery() {
+    final current = _run;
+    if (current == null) return '';
+    final from = DateTime(current.periodMonth.year, current.periodMonth.month, 1);
+    final to = DateTime(current.periodMonth.year, current.periodMonth.month + 1, 0);
+    final q = ReportPeriod(from: from, to: to).toQuery();
+    if (q.isEmpty) return '';
+    return '?${Uri(queryParameters: q).query}';
+  }
+
+  void _close() {
+    if (widget.onClose != null) {
+      widget.onClose!();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      context.go('/warehouse/costing');
+    }
+  }
+
+  void _toCosting() {
+    if (widget.onToCosting != null) {
+      widget.onToCosting!();
       return;
     }
     context.go('/warehouse/costing');
   }
 
-  void _handleBack(BuildContext context) {
-    if (onBack != null) {
-      onBack!();
+  void _grossProfit() {
+    final path = '/warehouse/reports/gross-profit${_periodQuery()}';
+    if (widget.onGrossProfit != null) {
+      widget.onGrossProfit!(path);
       return;
     }
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
+    context.go(path);
+  }
+
+  void _stockReport() {
+    final path = '/warehouse/reports/stock${_periodQuery()}';
+    if (widget.onStockReport != null) {
+      widget.onStockReport!(path);
       return;
     }
-    _goToList(context);
+    context.go(path);
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (ctx) => CostRunCubit(_resolveRepo(ctx))..load(runId),
-      child: BlocBuilder<CostRunCubit, CostRunState>(
-        builder: (context, state) {
-          if (state.phase == CostRunPhase.calculating) {
-            return VPageScaffold(
-              title: 'Kết quả công bố giá vốn',
-              showBackButton: false,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back),
-                tooltip: 'Quay lại',
-                onPressed: () => _handleBack(context),
-              ),
-              body: const Padding(
-                padding: EdgeInsets.all(VSpacing.space4),
-                child: InventoryLoading(
-                  blocks: [
-                    InventorySkeletonBlock.heading,
-                    InventorySkeletonBlock.card,
-                    InventorySkeletonBlock.row,
-                  ],
-                ),
-              ),
-            );
-          }
-
-          if (state.phase == CostRunPhase.denied) {
-            return VPageScaffold(
-              title: 'Kết quả công bố giá vốn',
-              showBackButton: false,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back),
-                tooltip: 'Quay lại',
-                onPressed: () => _handleBack(context),
-              ),
-              body: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(VSpacing.space4),
-                  child: InventoryDenied(
-                    what: 'xem kết quả công bố giá vốn',
-                    next: 'Chỉ chủ cửa hàng xem kết quả công bố giá vốn.',
-                    onExit: () => _handleBack(context),
-                  ),
-                ),
-              ),
-            );
-          }
-
-          final run = state.run;
-          if (state.phase == CostRunPhase.error || run == null) {
-            return VPageScaffold(
-              title: 'Kết quả công bố giá vốn',
-              showBackButton: false,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back),
-                tooltip: 'Quay lại',
-                onPressed: () => _handleBack(context),
-              ),
-              body: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(VSpacing.space4),
-                  child: InventoryEmpty(
-                    title: 'Không tải được kết quả công bố giá vốn',
-                    description:
-                        state.message ?? 'Kiểm tra kết nối rồi thử lại.',
-                    actionLabel: 'Thử lại',
-                    onAction: () => context.read<CostRunCubit>().load(runId),
-                  ),
-                ),
-              ),
-            );
-          }
-
-          final toList = InventoryFooterAction(
-            label: 'Về giá vốn',
-            primary: true,
-            onPressed: () => _goToList(context),
-          );
-
-          if (run.status != CostRunStatus.published) {
-            return K4ResultPage(
-              screenTitle: 'Kết quả công bố giá vốn',
-              onBack: () => _handleBack(context),
-              kind: K4Kind.warning,
-              title: 'Chưa công bố giá vốn',
-              description:
-                  'Không có điều chỉnh hoặc phiên bản giá vốn mới.',
-              facts: [
-                VKeyValueRow(
-                  label: 'Kỳ ghi nhận',
-                  value: periodLabel(run.periodMonth),
-                  mono: true,
-                ),
-              ],
-              next: [toList],
-            );
-          }
-
-          final period = ReportPeriod.ofMonth(
-            run.periodMonth,
-            (clock ?? DateTime.now)(),
-          );
-          final query = Uri(queryParameters: period.toQuery()).query;
-          void openReport(String path) {
-            final target = '$path?$query';
-            if (onOpenReport != null) {
-              onOpenReport!(target);
-              return;
-            }
-            context.push(target);
-          }
-
-          return K4ResultPage(
-            screenTitle: 'Kết quả công bố giá vốn',
-            onBack: () => _handleBack(context),
-            title: 'Đã công bố giá vốn ${periodLabel(run.periodMonth)}',
-            description:
-                'Phần chênh lệch đã được ghi và giá vốn chính thức mới đã có hiệu lực.',
-            facts: [
-              VKeyValueRow(
-                label: 'Kỳ ghi nhận',
-                value: periodLabel(run.periodMonth),
-                mono: true,
-              ),
-              VKeyValueRow(
-                label: 'Phương pháp',
-                value: methodCopy(run.method).$1,
-              ),
-              VKeyValueRow(
-                label: 'Sản phẩm có giá vốn mới',
-                value: run.changedCount.toString(),
-                mono: true,
-              ),
-              VKeyValueRow(
-                label: 'Điều chỉnh giá vốn xuất',
-                value: signedMoney(run.totals.cogsAdjust),
-                mono: true,
-              ),
-              VKeyValueRow(
-                label: 'Điều chỉnh giá trị tồn',
-                value: signedMoney(run.totals.valueAdjust),
-                mono: true,
-              ),
-              VKeyValueRow(
-                label: 'Công bố lúc',
-                value: formatDateTimeDdMmYyyyHm(
-                  run.publishedAt ?? run.createdAt,
-                ),
-                mono: true,
-              ),
-            ],
-            next: [
-              InventoryFooterAction(
-                label: toList.label,
-                onPressed: toList.onPressed,
-              ),
-              InventoryFooterAction(
-                label: 'Xem báo cáo lãi gộp',
-                onPressed: () => openReport('/warehouse/reports/gross-profit'),
-              ),
-              InventoryFooterAction(
-                label: 'Xem báo cáo tồn',
-                primary: true,
-                onPressed: () => openReport('/warehouse/reports/stock'),
-              ),
-            ],
-          );
-        },
-      ),
+    final isDialog = InventorySubrouteScope.maybeOf(context)?.isDialog ?? false;
+    if (isDialog) {
+      return CostResultDialog(
+        loading: _loading,
+        error: _error,
+        run: _run,
+        onClose: _close,
+        onRetry: _load,
+        onGrossProfit: _grossProfit,
+        onStockReport: _stockReport,
+      );
+    }
+    return CostResultSlip(
+      loading: _loading,
+      error: _error,
+      run: _run,
+      onClose: _close,
+      onRetry: _load,
+      onToCosting: _toCosting,
+      onGrossProfit: _grossProfit,
+      onStockReport: _stockReport,
     );
   }
 }
-

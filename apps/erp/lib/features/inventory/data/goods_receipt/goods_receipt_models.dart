@@ -44,6 +44,8 @@ class ReceiptSupplierOption extends Equatable {
     required this.name,
     this.code,
     this.isSystem = false,
+    this.lastReceiptDate,
+    this.programStatus,
   });
 
   factory ReceiptSupplierOption.fromJson(Map<String, dynamic> json) {
@@ -52,6 +54,8 @@ class ReceiptSupplierOption extends Equatable {
       name: json['display_name'] as String,
       code: json['code'] as String?,
       isSystem: json['is_system'] as bool? ?? false,
+      lastReceiptDate: json['last_receipt_date'] as String?,
+      programStatus: json['program_status'] as String?,
     );
   }
 
@@ -59,9 +63,18 @@ class ReceiptSupplierOption extends Equatable {
   final String name;
   final String? code;
   final bool isSystem;
+  final String? lastReceiptDate;
+  final String? programStatus;
 
   @override
-  List<Object?> get props => [id, name, code, isSystem];
+  List<Object?> get props => [
+    id,
+    name,
+    code,
+    isSystem,
+    lastReceiptDate,
+    programStatus,
+  ];
 }
 
 class ReceiptProductOption extends Equatable {
@@ -397,6 +410,10 @@ class ReceiptDetail extends Equatable {
   final ReceiptHeader header;
   final List<ReceiptDetailLine> lines;
 
+  int get lotCount => lines
+      .where((l) => l.isLotTracked)
+      .fold<int>(0, (sum, l) => sum + l.lots.length);
+
   @override
   List<Object?> get props => [header, lines];
 }
@@ -572,6 +589,11 @@ class ReceiptDetailLine extends Equatable {
   final double landedUnitCost;
   final List<ReceiptDetailLot> lots;
 
+  double get receivedQty => paidQty + freeQty;
+
+  bool get isLotTracked =>
+      lots.any((x) => x.lotCode != null && x.lotCode!.isNotEmpty);
+
   @override
   List<Object?> get props => [
         lineId,
@@ -604,6 +626,7 @@ class ReceiptDetailLot extends Equatable {
   const ReceiptDetailLot({
     this.lotCode,
     this.expiryDate,
+    this.expiryPrecision,
     this.manufactureDate,
     required this.quantity,
     this.allocatedLandedCostVnd,
@@ -613,6 +636,7 @@ class ReceiptDetailLot extends Equatable {
     return ReceiptDetailLot(
       lotCode: json['lot_code'] as String?,
       expiryDate: json['expiry_date'] as String?,
+      expiryPrecision: json['expiry_precision'] as String?,
       manufactureDate: json['manufacture_date'] as String?,
       quantity: (json['quantity'] as num).toDouble(),
       allocatedLandedCostVnd: (json['allocated_landed_cost_vnd'] as num?)?.toInt(),
@@ -621,11 +645,44 @@ class ReceiptDetailLot extends Equatable {
 
   final String? lotCode;
   final String? expiryDate;
+  final String? expiryPrecision;
   final String? manufactureDate;
   final double quantity;
   final int? allocatedLandedCostVnd;
 
+  String? get expiryLabel {
+    final expStr = expiryDate;
+    if (expStr == null || expStr.isEmpty) return null;
+    final parts = expStr.split('-');
+    if (parts.length != 3) return expStr;
+    final year = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final day = int.tryParse(parts[2]);
+    if (year == null) return expStr;
+    final prec = switch (expiryPrecision?.toUpperCase()) {
+      'MONTH' => DatePrecision.month,
+      'YEAR' => DatePrecision.year,
+      _ => DatePrecision.day,
+    };
+    return switch (prec) {
+      DatePrecision.day =>
+        day != null && month != null
+            ? LotDate(year: year, month: month, day: day).format()
+            : expStr,
+      DatePrecision.month =>
+        month != null ? LotDate(year: year, month: month).format() : expStr,
+      DatePrecision.year => LotDate(year: year).format(),
+    };
+  }
+
   @override
-  List<Object?> get props => [lotCode, expiryDate, manufactureDate, quantity, allocatedLandedCostVnd];
+  List<Object?> get props => [
+        lotCode,
+        expiryDate,
+        expiryPrecision,
+        manufactureDate,
+        quantity,
+        allocatedLandedCostVnd,
+      ];
 }
 

@@ -598,7 +598,7 @@ begin
   perform public._th02_expect_err(
     format(
       'select catalog.upsert_product_custom_field_values(%L, %L, jsonb_build_array(jsonb_build_object(''field_id'', %L, ''option_id'', %L)))',
-      v_ta, v_psku1, v_sel_fid, v_opt1
+      v_ta, v_pbu, v_sel_fid, v_opt1
     ),
     'invalid_option'
   );

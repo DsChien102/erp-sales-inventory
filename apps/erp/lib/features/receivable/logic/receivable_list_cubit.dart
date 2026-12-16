@@ -24,8 +24,8 @@ class ReceivableListCubit extends Cubit<ReceivableListState> {
   /// Tải lại từ đầu, hiện khung chờ (lần đầu / sau lỗi / bấm Thử lại).
   Future<void> load() => _fetch(showLoading: true);
 
-  /// Tải lại giữ nguyên danh sách đang hiện (sau khi thu tiền, đổi lọc / tìm).
-  Future<void> refresh() => _fetch(showLoading: false);
+  /// Tải lại sau khi thu tiền / quay về từ đơn: lỗi mạng thì giữ danh sách đang hiện.
+  Future<void> refresh() => _fetch(showLoading: false, keepOnError: state.summary != null);
 
   void toggleOverdue() {
     _debounce?.cancel();
@@ -74,7 +74,7 @@ class ReceivableListCubit extends Cubit<ReceivableListState> {
     }
   }
 
-  Future<void> _fetch({required bool showLoading}) async {
+  Future<void> _fetch({required bool showLoading, bool keepOnError = false}) async {
     final id = ++_requestId;
     _moreId++; // trang tải thêm của lọc / tìm cũ về muộn bị bỏ
     if (showLoading) {
@@ -94,6 +94,10 @@ class ReceivableListCubit extends Cubit<ReceivableListState> {
       );
     } catch (_) {
       if (id != _requestId || isClosed) return;
+      if (keepOnError) {
+        emit(state.copyWith(loadingMore: false));
+        return;
+      }
       emit(state.copyWith(status: ReceivableListStatus.error, loadingMore: false));
     }
   }

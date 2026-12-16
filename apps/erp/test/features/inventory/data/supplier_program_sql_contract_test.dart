@@ -108,6 +108,23 @@ void main() {
       expect(sql, contains('when unique_violation then'));
       expect(sql, contains("'PROGRAM_OVERLAP'"));
     });
+
+    test('row_json_has_ended_at', () {
+      final start = sql.indexOf('function inventory._program_row_json(');
+      final end = sql.indexOf('revoke all on function inventory._program_row_json');
+      final body = sql.substring(start, end);
+      expect(body, contains("'ended_at', sp.ended_at"));
+    });
+
+    test('list_orders_reached_first', () {
+      final start = sql.indexOf('function inventory.list_supplier_programs(');
+      final end = sql.indexOf('grant execute on function inventory.list_supplier_programs');
+      final body = sql.substring(start, end);
+      expect(
+        body,
+        contains("array['REACHED','ACTIVE','RECORDED','ENDED']"),
+      );
+    });
   });
 }
 

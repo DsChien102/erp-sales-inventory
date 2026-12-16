@@ -10,7 +10,7 @@ enum ReportStatus { loading, ready, denied, error }
 }) {
   final ex = AppException.from(error);
   if (ex.code == InventoryErrorCode.permissionDenied) {
-    return (status: ReportStatus.denied, message: null);
+    return (status: ReportStatus.denied, message: ex.userMessage());
   }
   return (
     status: ReportStatus.error,

@@ -177,7 +177,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  group('bố cục iPhone / web (10-8e)', () {
+  group('bố cục iPhone / web (T1-F2)', () {
     Future<SignupCubit> pumpAt(
       WidgetTester tester,
       Size size, {

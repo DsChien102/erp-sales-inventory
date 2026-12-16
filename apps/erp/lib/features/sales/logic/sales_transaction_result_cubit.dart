@@ -75,6 +75,7 @@ final class SalesTransactionResultCubit extends Cubit<SalesTransactionResultStat
         checkout: state.checkout,
         order: state.order,
         payment: state.payment,
+        lines: state.lines,
         issues: state.issues,
         receipt: receipt,
       ),
@@ -181,14 +182,20 @@ final class SalesTransactionResultCubit extends Cubit<SalesTransactionResultStat
     final paymentFuture = _capture<SalesOrderPaymentSummaryDto>(
       () => _paymentRepository.getSummary(salesOrderId: salesOrderId),
     );
+    // Q18: đọc thêm dòng hàng song song cho SG-07 web; lỗi thì bỏ qua.
+    final detailFuture = _capture<SalesOrderDetailDto>(
+      () => _orderRepository.getDetail(salesOrderId: salesOrderId),
+    );
     await Future.wait<void>([
       orderFuture.then<void>((_) {}),
       paymentFuture.then<void>((_) {}),
+      detailFuture.then<void>((_) {}),
     ]);
     if (!_isCurrent(generation)) return;
 
     final orderRead = await orderFuture;
     final paymentRead = await paymentFuture;
+    final detailRead = await detailFuture;
 
     if (orderRead.error case final Object error) {
       _fail(generation, SalesTransactionResultMapper.issueFor(error));
@@ -200,6 +207,7 @@ final class SalesTransactionResultCubit extends Cubit<SalesTransactionResultStat
       return;
     }
     final payment = paymentRead.value;
+    final lines = detailRead.value?.lines ?? const <SalesOrderLineDto>[];
     final issues = <SalesTransactionResultIssue>[
       if (paymentRead.error case final Object error) SalesTransactionResultMapper.issueFor(error),
     ];
@@ -217,6 +225,7 @@ final class SalesTransactionResultCubit extends Cubit<SalesTransactionResultStat
           checkout: checkout,
           order: order,
           payment: payment,
+          lines: lines,
         ),
       );
       return;
@@ -229,6 +238,7 @@ final class SalesTransactionResultCubit extends Cubit<SalesTransactionResultStat
         checkout: checkout,
         order: order,
         payment: payment,
+        lines: lines,
         issues: List<SalesTransactionResultIssue>.unmodifiable(issues),
       ),
     );

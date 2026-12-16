@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/logic/configuration_query_failure.dart';
+import 'package:erp/features/einvoice/logic/einvoice_settings_view.dart';
 
 sealed class EInvoiceConfigurationOverviewState extends Equatable {
   const EInvoiceConfigurationOverviewState();
@@ -44,6 +45,18 @@ final class EInvoiceConfigurationOverviewLoaded extends EInvoiceConfigurationOve
     final templateId = profile.templateId;
     return templateId == null || templateId.isEmpty;
   }
+
+  bool get templateMissing => templateMissingOf(
+        connection: connection.status,
+        templateId: profile.templateId,
+        templates: templates,
+      );
+
+  EInvoiceSettingsSection? get completeTarget => completeTargetOf(
+        connection: connection.status,
+        templateId: profile.templateId,
+        isReady: isReady,
+      );
 
   @override
   List<Object?> get props => [

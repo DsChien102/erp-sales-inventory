@@ -87,7 +87,7 @@ const STOCK = {
 export const Q = {
   revenue: 'Hôm nay bán được bao nhiêu?',
   forecast: 'Hàng nào sắp hết, nên nhập bao nhiêu?',
-  debt: 'Khách nào đang nợ?',
+  howTo: 'Làm sao tạo phiếu nhập?',
   top5: '5 mặt hàng bán chạy tháng này?',
 };
 

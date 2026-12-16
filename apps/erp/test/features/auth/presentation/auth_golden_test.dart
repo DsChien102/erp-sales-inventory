@@ -21,14 +21,14 @@ import '../support/scripted_auth.dart';
 import '../support/scripted_invitations.dart';
 
 /// Chụp một màn công khai ở 390 (iPhone, thanh trạng thái 30, thanh Home 34) hoặc 1280.
-/// Ảnh: `docs/refactor/plans/P10/img/<folder>/flutter-<name>-<width>.png`.
+/// Ảnh: `apps/erp/test/goldens/T1/<folder>/flutter-<name>-<width>.png`.
 Future<void> captureAuth(
   WidgetTester tester, {
   required int width,
   required String name,
   required Widget page,
   Future<void> Function()? act,
-  String folder = '10-8e',
+  String folder = 'T1-F2',
 }) async {
   final phone = width == 390;
   final view = tester.view;
@@ -59,7 +59,7 @@ Future<void> captureAuth(
   await expectLater(
     find.byKey(key),
     matchesGoldenFile(
-      '${repoRoot()}/docs/refactor/plans/P10/img/$folder/flutter-$name-$width.png',
+      '${repoRoot()}/apps/erp/test/goldens/T1/$folder/flutter-$name-$width.png',
     ),
   );
 }
@@ -427,7 +427,7 @@ void main() {
           tester,
           width: width,
           name: name,
-          folder: '10-8f',
+          folder: 'T1-F3',
           page: page,
           act: () async {
             await act?.call(tester);

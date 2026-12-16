@@ -8,7 +8,7 @@
 import { button, esc, icon } from './ds.js';
 import {
   ERROR_TEXT, FOOTER, GREETING, HINT, LOCKED_HINT, MAX_QUESTION, OFFLINE_TEXT, SUGGESTIONS, WAITING_SLOW_TEXT, WAITING_TEXT,
-  drawable, formatCell, isLocked, isNumeric, openLocation, remainingOf, replyTone, showRemaining,
+  canRetry, drawable, formatCell, isLocked, isNumeric, openLocation, remainingOf, replyTone, showRemaining,
 } from './ask.js';
 
 export const ASSISTANT_NAME = 'Mosaic Retail';
@@ -47,7 +47,8 @@ function message(m, { isLast }) {
       return assistantMsg(`<p class="aw-text">${esc(m.offline ? OFFLINE_TEXT : ERROR_TEXT)}</p>${isLast ? `<div class="aw-retry">${button('Thử lại', { variant: 'secondary' })}</div>` : ''}`, { tone: 'danger' });
     case 'assistant': {
       const blocks = m.reply.blocks.filter(drawable);
-      const inner = m.reply.text ? `<p class="aw-text">${esc(m.reply.text)}</p>` : '';
+      const retry = isLast && canRetry(m) ? `<div class="aw-retry">${button('Thử lại', { variant: 'secondary' })}</div>` : '';
+      const inner = `${m.reply.text ? `<p class="aw-text">${esc(m.reply.text)}</p>` : ''}${retry}`;
       return assistantMsg(inner, { tone: replyTone(m.reply.status), tables: blocks.map(resultBlock).join('') });
     }
     default: return '';

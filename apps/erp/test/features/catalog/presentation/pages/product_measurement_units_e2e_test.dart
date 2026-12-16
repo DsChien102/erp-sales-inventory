@@ -114,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('e2e_e04_u01_fr03_01: base unit search dropdown only shows on match', (
+  testWidgets('e2e_e04_u01_fr03_01: base unit search suggests on focus and filters by match', (
     tester,
   ) async {
     await setUpErpCatalogE2E(scenario: FakeCatalogScenario.unitDependenciesLocked);
@@ -129,6 +129,10 @@ void main() {
     await tester.tap(inputFinder);
     await tester.pumpAndSettle();
 
+    // Chạm vào ô: gợi ý mọi đơn vị; gõ chữ không khớp: ẩn gợi ý.
+    expect(find.byKey(const Key('dropdown_tenant_measurement_unit_matches')), findsOneWidget);
+    await tester.enterText(inputFinder, 'zzz');
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('dropdown_tenant_measurement_unit_matches')), findsNothing);
 
     await tester.enterText(inputFinder, 'Hộ');
@@ -199,7 +203,7 @@ void main() {
       expect(find.byKey(const Key('btn_add_conversion_unit')), findsOneWidget);
     });
 
-    testWidgets('e2e_e04_u02_fr01_01b: conversion unit search dropdown only shows on match', (
+    testWidgets('e2e_e04_u02_fr01_01b: conversion unit search suggests on focus and filters by match', (
       tester,
     ) async {
       await setUpErpCatalogE2E();
@@ -214,6 +218,10 @@ void main() {
       await tester.tap(inputFinder);
       await tester.pumpAndSettle();
 
+      // Chạm vào ô: gợi ý mọi đơn vị; gõ chữ không khớp: ẩn gợi ý.
+      expect(find.byKey(const Key('dropdown_conversion_unit_matches')), findsOneWidget);
+      await tester.enterText(inputFinder, 'zzz');
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('dropdown_conversion_unit_matches')), findsNothing);
 
       await tester.enterText(inputFinder, 'Lọ');

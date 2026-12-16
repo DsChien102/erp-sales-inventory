@@ -49,7 +49,7 @@ node tools/capture.mjs      # 5 ca × 2 khổ → tools/proto-final/{iphone,web}
 
 ## Đề xuất đã chốt "Bảng giá chợ" (2026-11-23) — đã có trong Flutter (10-8b, 2026-11-24)
 
-Đã chuyển về Flutter theo [plan 10-8b](../../../../docs/refactor/plans/P10/10-8b-trang-chu-flutter.md): RPC `sales.get_home_summary`, `HomeTabPage` + `widgets/home_board.dart`, khung chat `AssistantChatPanel`; ảnh so sánh `docs/refactor/plans/P10/img/10-8b/`.
+Đã chuyển về Flutter theo plan 10-8b: RPC `sales.get_home_summary`, `HomeTabPage` + `widgets/home_board.dart`, khung chat `AssistantChatPanel`; ảnh so sánh `apps/erp/test/goldens/P10/10-8b/`.
 
 Giữ màu, font Mosaic; đổi cách trình bày. Cả web (≥ 1024, trong thanh biểu tượng) và iPhone (trong thanh dưới).
 

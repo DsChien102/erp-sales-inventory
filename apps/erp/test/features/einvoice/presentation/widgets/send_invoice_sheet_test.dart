@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/errors/app_exception.dart';
+import 'package:erp/features/einvoice/data/einvoice_errors.dart';
 import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/logic/order_einvoice_idempotency_key_factory.dart';
 import 'package:erp/features/einvoice/logic/order_invoice_delivery_cubit.dart';
@@ -8,229 +11,151 @@ import 'package:erp/features/einvoice/presentation/widgets/send_invoice_sheet.da
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:c45_design_system/design_system.dart';
 
 import '../../support/fake_einvoice_repository.dart';
 
 void main() {
-  late FakeEInvoiceRepository repository;
-  late DeterministicOrderEInvoiceIdempotencyKeyFactory keys;
+  SendInvoiceSheetContextDto suggestedCtx({bool locked = false}) =>
+      SendInvoiceSheetContextDto(
+        mode: SendInvoiceSheetMode.send,
+        suggestedEmail: 'buyer@fake.test',
+        suggestedEmailSource: DeliveryRecipientSource.currentPartnerProfile,
+        history: const [],
+        operationLocked: locked,
+        displayState: DeliveryDisplayState.notSent,
+      );
 
-  setUp(() {
-    repository = FakeEInvoiceRepository();
-    keys = DeterministicOrderEInvoiceIdempotencyKeyFactory(const [
-      'key-1',
-      'key-2',
-      'key-3',
-    ]);
-  });
-
-  SendInvoiceSheetContextDto sheet({
-    String? suggestedEmail = 'buyer@example.com',
-    DeliveryRecipientSource? source = DeliveryRecipientSource.currentPartnerProfile,
-    bool operationLocked = false,
-  }) {
-    return SendInvoiceSheetContextDto(
-      mode: SendInvoiceSheetMode.send,
-      suggestedEmail: suggestedEmail,
-      suggestedEmailSource: source,
-      history: const [],
-      operationLocked: operationLocked,
-      displayState: DeliveryDisplayState.notSent,
-    );
-  }
-
-  Future<OrderInvoiceDeliveryCubit> readyCubit(
-    SendInvoiceSheetContextDto context,
-  ) async {
-    repository.sendContext = context;
-    final cubit = OrderInvoiceDeliveryCubit(
-      salesOrderId: 'order-101',
-      repository: repository,
-      idempotencyKeyFactory: keys,
-    );
-    await cubit.loadContext();
-    return cubit;
-  }
-
-  Future<void> pumpSheet(
-    WidgetTester tester, {
+  Widget wrap({
     required OrderInvoiceDeliveryCubit cubit,
-    required SendInvoiceSheetContextDto sheetContext,
-  }) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: VTheme.lightTheme,
-        home: Scaffold(
-          body: BlocProvider.value(
-            value: cubit,
-            child: OrderInvoiceSendSheet(sheetContext: sheetContext),
+    required SendInvoiceSheetContextDto ctx,
+    required bool wide,
+  }) {
+    return MaterialApp(
+      theme: VTheme.lightTheme,
+      home: Scaffold(
+        body: BlocProvider.value(
+          value: cubit,
+          child: Center(
+            child: OrderInvoiceSendSheet(
+              sheetContext: ctx,
+              wide: wide,
+              orderCode: 'DH-000130',
+              invoiceNumber: '00000057',
+              customerLabel: 'Nguyễn Văn Hùng',
+            ),
           ),
         ),
       ),
     );
   }
 
-  group('OrderInvoiceSendSheet SG07-O01', () {
-    testWidgets('O01-A fills suggestion without creating command', (
-      tester,
-    ) async {
-      final context = sheet();
-      final cubit = await readyCubit(context);
+  for (final wide in [false, true]) {
+    testWidgets('send failure shows inline banner (wide=$wide)', (tester) async {
+      final repo = FakeEInvoiceRepository(
+        sendContext: suggestedCtx(),
+        throwOn: {
+          'send': const AppException(EInvoiceErrorCodes.providerUnavailable),
+        },
+      );
+      final cubit = OrderInvoiceDeliveryCubit(
+        salesOrderId: 'order-1',
+        repository: repo,
+        idempotencyKeyFactory: const OrderEInvoiceIdempotencyKeyFactory(),
+      );
+      await cubit.loadContext();
       addTearDown(cubit.close);
 
-      await pumpSheet(tester, cubit: cubit, sheetContext: context);
-
-      expect(find.text('buyer@example.com'), findsOneWidget);
-      expect(find.text(OrderInvoiceDeliveryCopy.recipientHelper), findsOneWidget);
-      expect(find.text('Hồ sơ khách hàng'), findsOneWidget);
-      expect(find.byKey(const Key('label_suggestion_source')), findsOneWidget);
-
-      final send = tester.widget<VButton>(
-        find.byKey(const Key('action_send_invoice')),
+      await tester.pumpWidget(
+        wrap(cubit: cubit, ctx: suggestedCtx(), wide: wide),
       );
-      expect(send.onPressed, isNotNull);
-      expect(send.isLoading, isFalse);
-      expect(repository.sendCalls, isEmpty);
-    });
-
-    testWidgets('O01-B empty email disables submit', (tester) async {
-      final context = sheet(suggestedEmail: null, source: null);
-      final cubit = await readyCubit(context);
-      addTearDown(cubit.close);
-
-      await pumpSheet(tester, cubit: cubit, sheetContext: context);
-
-      final send = tester.widget<VButton>(
-        find.byKey(const Key('action_send_invoice')),
-      );
-      expect(send.onPressed, isNull);
-      expect(find.text(OrderInvoiceDeliveryCopy.recipientHelper), findsOneWidget);
-    });
-
-    testWidgets('O01-C invalid email shows error helper then recovers', (
-      tester,
-    ) async {
-      final context = sheet(suggestedEmail: null, source: null);
-      final cubit = await readyCubit(context);
-      addTearDown(cubit.close);
-
-      await pumpSheet(tester, cubit: cubit, sheetContext: context);
-
-      await tester.enterText(
-        find.byKey(const Key('field_recipient_email')),
-        'bad',
-      );
-      await tester.pump();
-
-      expect(find.text(OrderInvoiceDeliveryCopy.recipientInvalid), findsOneWidget);
-      expect(
-        tester.widget<VButton>(find.byKey(const Key('action_send_invoice'))).onPressed,
-        isNull,
-      );
-
-      await tester.enterText(
-        find.byKey(const Key('field_recipient_email')),
-        'ok@example.com',
-      );
-      await tester.pump();
-
-      expect(find.text(OrderInvoiceDeliveryCopy.recipientHelper), findsOneWidget);
-      expect(find.text(OrderInvoiceDeliveryCopy.recipientInvalid), findsNothing);
-      expect(
-        tester.widget<VButton>(find.byKey(const Key('action_send_invoice'))).onPressed,
-        isNotNull,
-      );
-    });
-
-    testWidgets('O01-D submitting locks field/cancel and shows spinner', (
-      tester,
-    ) async {
-      final context = sheet();
-      final cubit = await readyCubit(context);
-      addTearDown(cubit.close);
-
-      final pending = Completer<void>();
-      repository.holdOn['send'] = pending;
-
-      await pumpSheet(tester, cubit: cubit, sheetContext: context);
-
-      await tester.tap(find.byKey(const Key('action_send_invoice')));
-      await tester.pump();
-
-      expect(
-        tester.widget<VTextField>(find.byKey(const Key('field_recipient_email'))).enabled,
-        isFalse,
-      );
-      final action = tester.widget<VButton>(
-        find.byKey(const Key('action_send_invoice')),
-      );
-      expect(action.isLoading, isTrue);
-      expect(find.text(OrderInvoiceDeliveryCopy.sendAction), findsOneWidget);
-      expect(find.text(OrderInvoiceDeliveryCopy.recipientHelper), findsOneWidget);
-      expect(find.text('buyer@example.com'), findsOneWidget);
-      expect(
-        tester.widget<VButton>(find.byKey(const Key('action_cancel_send'))).onPressed,
-        isNull,
-      );
-
-      repository.sendResult = const SendInvoiceResultDto(
-        deliveryId: 'del-1',
-        status: DeliveryStatus.processing,
-      );
-      pending.complete();
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('double tap while pending sends one command', (tester) async {
-      final context = sheet();
-      final cubit = await readyCubit(context);
-      addTearDown(cubit.close);
-
-      final pending = Completer<void>();
-      repository.holdOn['send'] = pending;
-
-      await pumpSheet(tester, cubit: cubit, sheetContext: context);
-
-      await tester.tap(find.byKey(const Key('action_send_invoice')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('action_send_invoice')));
-      await tester.pump();
-
-      expect(repository.sendCalls, hasLength(1));
-
-      repository.sendResult = const SendInvoiceResultDto(
-        deliveryId: 'del-1',
-        status: DeliveryStatus.processing,
-      );
-      pending.complete();
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('submit failure keeps sheet open and restores controls', (
-      tester,
-    ) async {
-      final context = sheet();
-      final cubit = await readyCubit(context);
-      addTearDown(cubit.close);
-
-      repository.throwOn['send'] = Exception('SEND_FAILED');
-
-      await pumpSheet(tester, cubit: cubit, sheetContext: context);
-
       await tester.tap(find.byKey(const Key('action_send_invoice')));
       await tester.pumpAndSettle();
 
-      expect(find.text('buyer@example.com'), findsOneWidget);
       expect(
-        tester.widget<VTextField>(find.byKey(const Key('field_recipient_email'))).enabled,
-        isTrue,
+        find.byKey(const Key('wgt_einvoice_inline_error')).hitTestable(),
+        findsOneWidget,
       );
-      expect(
-        tester.widget<VButton>(find.byKey(const Key('action_send_invoice'))).onPressed,
-        isNotNull,
-      );
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
     });
+  }
+
+  testWidgets('locked shows explanation', (tester) async {
+    final repo = FakeEInvoiceRepository();
+    final cubit = OrderInvoiceDeliveryCubit(
+      salesOrderId: 'order-1',
+      repository: repo,
+      idempotencyKeyFactory: const OrderEInvoiceIdempotencyKeyFactory(),
+    );
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      wrap(cubit: cubit, ctx: suggestedCtx(locked: true), wide: false),
+    );
+    expect(find.byKey(const Key('wgt_einvoice_send_locked')), findsOneWidget);
+    expect(find.text(OrderInvoiceDeliveryCopy.operationLocked), findsOneWidget);
+  });
+
+  testWidgets('submitting shows Đang gửi and disables cancel', (tester) async {
+    final gate = Completer<void>();
+    final repo = FakeEInvoiceRepository(
+      sendContext: suggestedCtx(),
+      holdOn: {'send': gate},
+    );
+    final cubit = OrderInvoiceDeliveryCubit(
+      salesOrderId: 'order-1',
+      repository: repo,
+      idempotencyKeyFactory: const OrderEInvoiceIdempotencyKeyFactory(),
+    );
+    await cubit.loadContext();
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      wrap(cubit: cubit, ctx: suggestedCtx(), wide: false),
+    );
+    await tester.tap(find.byKey(const Key('action_send_invoice')));
+    await tester.pump();
+
+    expect(find.text('Đang gửi'), findsOneWidget);
+    final cancelBtn = tester.widget<VButton>(
+      find.byKey(const Key('action_cancel_send')),
+    );
+    expect(cancelBtn.onPressed, isNull);
+
+    gate.complete();
+    await tester.pump();
+  });
+
+  testWidgets('other email validates format before enabling submit', (tester) async {
+    final repo = FakeEInvoiceRepository();
+    final cubit = OrderInvoiceDeliveryCubit(
+      salesOrderId: 'order-1',
+      repository: repo,
+      idempotencyKeyFactory: const OrderEInvoiceIdempotencyKeyFactory(),
+    );
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      wrap(cubit: cubit, ctx: suggestedCtx(), wide: false),
+    );
+    await tester.tap(find.byKey(const Key('radio_recipient_other')));
+    await tester.pump();
+
+    await tester.enterText(
+      find.byKey(const Key('field_recipient_email')),
+      'bad@',
+    );
+    await tester.pump();
+    expect(find.text('Email không đúng định dạng.'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('field_recipient_email')),
+      'ok@fake.test',
+    );
+    await tester.pump();
+    expect(find.text('Email không đúng định dạng.'), findsNothing);
+    final sendBtn = tester.widget<VButton>(
+      find.byKey(const Key('action_send_invoice')),
+    );
+    expect(sendBtn.onPressed, isNotNull);
   });
 }

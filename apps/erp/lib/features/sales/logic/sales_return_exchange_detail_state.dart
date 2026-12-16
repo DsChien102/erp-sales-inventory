@@ -38,6 +38,10 @@ class SalesReturnExchangeDetailState extends Equatable {
     return (num != null && num.isNotEmpty) ? num : (detail?.referenceNumber ?? '');
   }
 
+  bool get isWalkIn => orderDetail != null && orderDetail!.customer == null;
+
+  String get customerLabel => isWalkIn ? 'Khách lẻ' : customerDisplayName;
+
   String get customerDisplayName {
     final name = orderDetail?.customer?.displayName;
     return (name != null && name.isNotEmpty) ? name : '';

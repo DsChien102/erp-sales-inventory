@@ -2,8 +2,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/einvoice/data/einvoice_configuration_repository.dart';
 import 'package:erp/features/einvoice/data/einvoice_errors.dart';
+import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/logic/automation_policy_state.dart';
 import 'package:erp/features/einvoice/logic/configuration_query_failure.dart';
+import 'package:erp/features/einvoice/logic/einvoice_settings_view.dart';
 
 enum AutomationPolicySaveResult {
   saved,
@@ -24,14 +26,19 @@ final class AutomationPolicyCubit extends Cubit<AutomationPolicyState> {
     emit(const AutomationPolicyLoading());
     try {
       final policy = await _repository.getAutomationPolicy();
+      final readiness = await _repository.getConfigurationReadiness();
       if (isClosed) {
         return;
       }
+      final isReady = readiness.level == ConfigurationReadinessLevel.ready ||
+          readiness.level == ConfigurationReadinessLevel.readyWithWarnings;
       emit(
         AutomationPolicyLoaded(
           policy: policy,
           autoIssueEnabled: policy.autoIssueEnabled,
           autoSendEnabled: policy.autoSendEnabled,
+          isReady: isReady,
+          completeSection: readinessTargetOf(readiness.blockers),
         ),
       );
     } catch (error) {
@@ -47,6 +54,9 @@ final class AutomationPolicyCubit extends Cubit<AutomationPolicyState> {
     if (current is! AutomationPolicyLoaded || current.isSubmitting) {
       return;
     }
+    if (value && current.issueLocked) {
+      return;
+    }
     emit(current.copyWith(autoIssueEnabled: value));
   }
 
@@ -58,9 +68,22 @@ final class AutomationPolicyCubit extends Cubit<AutomationPolicyState> {
     emit(current.copyWith(autoSendEnabled: value));
   }
 
-  Future<AutomationPolicySaveResult> save() async {
+  void revert() {
     final current = state;
     if (current is! AutomationPolicyLoaded) {
+      return;
+    }
+    emit(
+      current.copyWith(
+        autoIssueEnabled: current.policy.autoIssueEnabled,
+        autoSendEnabled: current.policy.autoSendEnabled,
+      ),
+    );
+  }
+
+  Future<AutomationPolicySaveResult> save() async {
+    final current = state;
+    if (current is! AutomationPolicyLoaded || !current.isDirty) {
       return AutomationPolicySaveResult.failed;
     }
 
@@ -84,10 +107,27 @@ final class AutomationPolicyCubit extends Cubit<AutomationPolicyState> {
       );
       return AutomationPolicySaveResult.saved;
     } on AppException catch (e) {
-      _emitIdle(current);
       if (e.code == EInvoiceErrorCodes.configNotReady) {
+        var completeSection = current.completeSection;
+        try {
+          final readiness = await _repository.getConfigurationReadiness();
+          completeSection = readinessTargetOf(readiness.blockers);
+        } catch (_) {
+          // Lỗi tải lại readiness thì giữ completeSection cũ.
+        }
+        if (!isClosed) {
+          emit(
+            current.copyWith(
+              isSubmitting: false,
+              autoIssueEnabled: false,
+              isReady: false,
+              completeSection: completeSection,
+            ),
+          );
+        }
         return AutomationPolicySaveResult.notReady;
       }
+      _emitIdle(current);
       if (e.code == EInvoiceErrorCodes.stateChanged) {
         return AutomationPolicySaveResult.stateChanged;
       }

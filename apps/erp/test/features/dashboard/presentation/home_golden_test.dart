@@ -29,7 +29,7 @@ class _MockAssistant extends Mock implements AssistantRepository {}
 
 /// Golden 10-8b: Trang chủ trong khung (như ảnh prototype) — so với `proto-APP01-*`.
 String _goldenPath(String name) =>
-    '${repoRoot()}/docs/refactor/plans/P10/img/10-8b/flutter-APP01-$name.png';
+    '${repoRoot()}/apps/erp/test/goldens/P10/10-8b/flutter-APP01-$name.png';
 
 GoRouter _router(
   FakeSessionRepository session,

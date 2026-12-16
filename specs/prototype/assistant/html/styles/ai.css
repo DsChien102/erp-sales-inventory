@@ -112,7 +112,8 @@
 .aim .aim-chip { flex: 0 0 auto; min-height: 36px; padding: 0 14px; border: 1px solid var(--c45-v2-border-brand); border-radius: 999px; background: var(--c45-v2-surface-brand); color: var(--c45-v2-text-brand); font: inherit; font-size: var(--sh-fs-sm); line-height: 18px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 
 /* ================================================ Bảng kết quả iPhone (< 600) — chốt Impeccable Live 2026-12-06, PA1 "Danh sách gọn" (ask.js cards) */
-.atb-list { display: flex; flex-direction: column; margin: 0 -12px -10px; border-top: 1px solid var(--c45-v2-border-default); }
+.atb-list { display: flex; flex-direction: column; margin: 0 -12px; border-top: 1px solid var(--c45-v2-border-default); }
+.ai-result:last-child .atb-list { margin-bottom: -10px; }
 .atb-row { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 0; background: transparent; font: inherit; text-align: left; color: var(--c45-v2-text-primary); }
 .atb-row + .atb-row { border-top: 1px solid var(--c45-v2-border-default); }
 .atb-row.is-open { cursor: pointer; }

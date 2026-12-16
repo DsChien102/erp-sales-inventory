@@ -227,6 +227,7 @@ declare
   v_settings record;
   v_revision int := 0;
   v_near_expiry_days int := null;
+  v_today date := inventory._today();
   v_products jsonb;
 begin
   v_actor := inventory._assert_actor(p_tenant_id, 'inventory.read');
@@ -255,7 +256,11 @@ begin
         'has_near_expiry', sr.has_near_expiry,
         'reorder_threshold', psp.reorder_threshold,
         'target_level', psp.target_level,
-        'near_expiry_days', psp.near_expiry_days
+        'near_expiry_days', psp.near_expiry_days,
+        'lots', case
+          when p.tracking_mode = 'lot' then coalesce(pl.lots, '[]'::jsonb)
+          else '[]'::jsonb
+        end
       ) order by p.name asc
     ),
     '[]'::jsonb
@@ -266,6 +271,60 @@ begin
   left join inventory.product_stock_policies psp
     on psp.tenant_id = p_tenant_id
    and psp.product_id = p.id
+  left join lateral (
+    select coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'lot_id', lr.lot_id,
+          'lot_code', lr.lot_code,
+          'expiry_date', lr.expiry_date,
+          'expiry_precision', lr.expiry_precision,
+          'physical', lr.physical,
+          'is_expired', lr.is_expired,
+          'is_near_expiry', lr.is_near_expiry,
+          'days_to_expiry', lr.days_to_expiry
+        ) order by lr.expiry_end asc nulls last, lr.lot_code asc
+      ),
+      '[]'::jsonb
+    ) as lots
+    from (
+      select
+        sb.lot_key as lot_id,
+        l.lot_code,
+        l.expiry_date,
+        l.expiry_precision,
+        sum(sb.physical_quantity) as physical,
+        inventory._lot_expiry_end(l.expiry_date, l.expiry_precision) as expiry_end,
+        case
+          when inventory._lot_expiry_end(l.expiry_date, l.expiry_precision) is not null
+           and inventory._lot_expiry_end(l.expiry_date, l.expiry_precision) < v_today
+            then true
+          else false
+        end as is_expired,
+        case
+          when inventory._lot_expiry_end(l.expiry_date, l.expiry_precision) is not null
+           and inventory._lot_expiry_end(l.expiry_date, l.expiry_precision) >= v_today
+           and inventory._near_expiry_days(p_tenant_id, p.id) is not null
+           and (inventory._lot_expiry_end(l.expiry_date, l.expiry_precision) - v_today) <= inventory._near_expiry_days(p_tenant_id, p.id)
+            then true
+          else false
+        end as is_near_expiry,
+        case
+          when inventory._lot_expiry_end(l.expiry_date, l.expiry_precision) is not null
+            then (inventory._lot_expiry_end(l.expiry_date, l.expiry_precision) - v_today)::int
+          else null
+        end as days_to_expiry
+      from inventory.stock_balances sb
+      join inventory.lots l
+        on l.tenant_id = sb.tenant_id
+       and l.id = sb.lot_key
+      where sb.tenant_id = p_tenant_id
+        and sb.product_id = p.id
+        and p.tracking_mode = 'lot'
+      group by sb.product_id, sb.lot_key, l.lot_code, l.expiry_date, l.expiry_precision
+      having sum(sb.physical_quantity) > 0
+    ) lr
+  ) pl on true
   where p.tenant_id = p_tenant_id
     and p.deleted_at is null
     and p.business_status = 'active';

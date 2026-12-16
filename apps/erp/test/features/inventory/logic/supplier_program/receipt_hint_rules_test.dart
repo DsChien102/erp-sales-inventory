@@ -96,7 +96,7 @@ void main() {
       );
       expect(
         hintLines(hintNotReached, 'hộp', paidQty: 200),
-        ['Tính vào chương trình "Mốc 1.000 hộp Q4": 400 + 200 / 1.000 hộp'],
+        ['Số lượng nhập lần này được tính vào tiến độ chương trình; giá mua không đổi.'],
       );
 
       const hintReached = ProgramHint(
@@ -107,9 +107,7 @@ void main() {
       );
       expect(
         hintLines(hintReached, 'hộp', paidQty: 600),
-        [
-          'Tính vào chương trình "Mốc 1.000 hộp Q4": 400 + 600 / 1.000 hộp — đạt mốc khi ghi phiếu',
-        ],
+        ['Số lượng nhập lần này được tính vào tiến độ chương trình; giá mua không đổi.'],
       );
     });
   });

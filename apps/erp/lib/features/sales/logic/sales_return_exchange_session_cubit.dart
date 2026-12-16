@@ -79,12 +79,10 @@ class SalesReturnExchangeSessionCubit extends Cubit<SalesReturnExchangeSessionSt
       final precheck = await precheckFuture;
       final returnable = await returnableFuture;
 
-      // Only surface units the customer can still return/exchange: fully
-      // returned original lines and exhausted exchange units (returnable
-      // quantity 0) drop out of the picker (ADR-9).
-      final returnableUnits = returnable.lines
-          .where((line) => line.returnableQuantity.quantityMicros > 0)
-          .toList(growable: false);
+      // Keep every unit returned by the RPC (including fully returned lines
+      // and exhausted exchange units) so the UI can show them dimmed with
+      // "Đã trả hết" and disabled controls (T5-F7 Q3, KI-24 (6)).
+      final returnableUnits = returnable.lines.toList(growable: false);
 
       // Walk-in orders carry no customer snapshot; they can still be
       // returned/exchanged (only receivable creation needs an identified
@@ -463,6 +461,11 @@ class SalesReturnExchangeSessionCubit extends Cubit<SalesReturnExchangeSessionSt
     );
     return null;
   }
+
+  /// Bỏ dấu vết lượt lưu cuối để lần "Tiếp tục" kế tiếp luôn gọi `update`
+  /// kể cả khi các dòng không đổi (vd. SG-13 báo `PRICE_CHANGED` dù số tiền
+  /// xem trước không đổi — T5-F7 Q16).
+  void invalidateSavedDraft() => _invalidateAttempt();
 
   void _invalidateAttempt() {
     _currentAttempt = null;

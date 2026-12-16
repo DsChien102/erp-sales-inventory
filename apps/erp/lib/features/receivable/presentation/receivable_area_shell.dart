@@ -18,6 +18,7 @@ class ReceivableAreaShell extends StatelessWidget {
     this.selectedId,
     this.repository,
     this.cubit,
+    this.today,
   });
 
   final Widget child;
@@ -26,6 +27,9 @@ class ReceivableAreaShell extends StatelessWidget {
 
   /// Chỉ cho test: dùng cubit có sẵn, shell không tạo và không tải.
   final ReceivableListCubit? cubit;
+
+  /// Chỉ cho test / golden; mặc định ngày hôm nay của máy.
+  final DateTime? today;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +44,7 @@ class ReceivableAreaShell extends StatelessWidget {
 
   Widget _layout(ReceivableListCubit listCubit) => VListDetailLayout(
     listWidth: 380,
-    list: ReceivableListPage(cubit: listCubit, selectedId: selectedId),
+    list: ReceivableListPage(cubit: listCubit, selectedId: selectedId, today: today),
     detail: child,
   );
 }

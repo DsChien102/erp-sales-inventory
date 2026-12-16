@@ -112,6 +112,18 @@ void main() {
     verify(() => repo.ask(tenantId: any(named: 'tenantId'), question: 'a', history: const [])).called(3);
   });
 
+  test('ban reply then retry removes ban message and excludes it from history', () async {
+    stubAsk().thenAnswer((_) async => reply('Trợ lý đang bận, thử lại sau ít phút.', status: AssistantStatus.ban));
+    await cubit.send('hỏi doanh thu');
+    expect(cubit.state.messages.length, 2);
+    stubAsk().thenAnswer((_) async => reply('Doanh thu 10 triệu'));
+    await cubit.retry();
+    expect(cubit.state.messages.length, 2);
+    expect(cubit.state.messages.first, isA<UserMessage>());
+    expect((cubit.state.messages.last as AssistantMessage).reply.status, AssistantStatus.ok);
+    verify(() => repo.ask(tenantId: any(named: 'tenantId'), question: 'hỏi doanh thu', history: const [])).called(2);
+  });
+
   test('close while waiting → no emit after close', () async {
     final completer = Completer<AssistantReply>();
     stubAsk().thenAnswer((_) => completer.future);

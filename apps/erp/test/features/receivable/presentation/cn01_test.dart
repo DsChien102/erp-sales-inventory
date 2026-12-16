@@ -5,6 +5,7 @@ import 'package:erp/features/receivable/logic/receivable_list_cubit.dart';
 import 'package:erp/features/receivable/presentation/pages/receivable_list_page.dart';
 import 'package:erp/features/receivable/presentation/receivable_area_shell.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_receivable_repository.dart';
@@ -193,4 +194,21 @@ void main() {
     expect(ids[ids.indexOf('customers') + 1], 'receivables');
     expect(kMoreEntries.firstWhere((e) => e.id == 'receivables').route, '/more/receivables');
   });
+
+  for (final size in [phone, web]) {
+    testWidgets('lọc quá hạn ${size.width.toInt()}: không cắt số đơn (D1)', (tester) async {
+      await cubit.load();
+      repo.enqueueList(_page(items: [fx.rowsBefore[0]]));
+      cubit.toggleOverdue();
+      await pumpReceivable(
+        tester,
+        size == phone
+            ? ReceivableListPage(cubit: cubit, today: fx.today)
+            : ReceivableAreaShell(cubit: cubit, today: fx.today, child: const SizedBox()),
+        size: size,
+      );
+      final sub = tester.renderObject<RenderParagraph>(find.text('0901 234 567 · 3\u00a0đơn'));
+      expect(sub.didExceedMaxLines, isFalse);
+    });
+  }
 }

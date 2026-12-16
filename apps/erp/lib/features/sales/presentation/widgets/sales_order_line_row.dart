@@ -116,8 +116,8 @@ class SalesOrderLineRow extends StatelessWidget {
             color: colors.surface,
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: VSpacing.sm,
-                vertical: VSpacing.sm,
+                horizontal: 16, // t5.css:1627
+                vertical: 10, // t5.css:1627
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -135,7 +135,7 @@ class SalesOrderLineRow extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   image ?? const SalesProductThumbnail(),
-                                  const VGap.horizontalSm(),
+                                  const SizedBox(width: 12), // t5.css:1627
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,7 +191,7 @@ class SalesOrderLineRow extends StatelessWidget {
                                                 onQuantityChanged(quantity - 1);
                                               },
                                               onIncrement: () {
-                                                if (!enabled || quantity >= maxQuantity) {
+                                                if (!enabled) {
                                                   return;
                                                 }
                                                 onQuantityChanged(quantity + 1);

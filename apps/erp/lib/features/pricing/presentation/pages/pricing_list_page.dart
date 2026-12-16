@@ -8,12 +8,13 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/config/wide_layout.dart';
 import '../../data/customer_price_rule_repository.dart';
 import '../../data/models.dart';
+import 'pricing_detail_page.dart';
+import '../../logic/price_rule_filter_preview_cubit.dart';
 import '../../logic/price_rule_list_cubit.dart';
 import '../../logic/price_rule_list_state.dart';
+import '../widgets/filter/price_rule_filter_sheet.dart';
 import '../widgets/list/price_rule_list_narrow.dart';
 import '../widgets/list/price_rule_list_wide.dart';
-import '../widgets/price_rule_filter_bottom_sheet.dart';
-import '../widgets/price_rule_sort_bottom_sheet.dart';
 
 /// PR-01 — Danh sách & kiểm soát nhanh giá riêng (US-01).
 class PricingListPage extends StatefulWidget {
@@ -79,22 +80,23 @@ class _PricingListPageState extends State<PricingListPage> {
   }
 
   Future<void> _openFilter(BuildContext context) async {
-    final result = await PriceRuleFilterBottomSheet.show(
+    final current = _cubit.state;
+    final result = await PriceRuleFilterSheet.show(
       context,
-      initial: _cubit.state.advancedFilter,
+      createPreview: () => PriceRuleFilterPreviewCubit(
+        repository: GetIt.instance<CustomerPriceRuleRepository>(),
+        base: PriceRuleFilterBase(
+          query: current.query,
+          quick: current.quickFilter,
+          applied: current.advancedFilter,
+          appliedCount: current is PriceRuleListLoaded
+              ? current.totalCount
+              : null,
+        ),
+      ),
     );
     if (result != null) {
       _cubit.applyAdvancedFilter(result);
-    }
-  }
-
-  Future<void> _openSort(BuildContext context) async {
-    final result = await PriceRuleSortBottomSheet.show(
-      context,
-      initialSort: _cubit.state.sortOption,
-    );
-    if (result != null) {
-      _cubit.applySort(result);
     }
   }
 
@@ -106,7 +108,10 @@ class _PricingListPageState extends State<PricingListPage> {
     if (!context.mounted) return;
 
     if (created != null) {
-      await context.push('/pricing/${created.id}');
+      await context.push(
+        '/pricing/${created.id}',
+        extra: PricingDetailArrival.created,
+      );
       if (!context.mounted) return;
     }
     _cubit.refresh();
@@ -134,8 +139,8 @@ class _PricingListPageState extends State<PricingListPage> {
                 scrollController: _scrollController,
                 onOpen: (id) => _openDetail(context, id),
                 onCreate: () => _openAddFlow(context),
-                onFilter: () => _openFilter(context),
-                onSort: () => _openSort(context),
+                onFilterApplied: _cubit.applyAdvancedFilter,
+                onSortSelected: _cubit.applySort,
                 onClearQuery: _onClearQuery,
                 onBack: () => _onBack(context),
                 selectedId: _openedId,
@@ -147,7 +152,7 @@ class _PricingListPageState extends State<PricingListPage> {
                 onOpen: (id) => _openDetail(context, id),
                 onCreate: () => _openAddFlow(context),
                 onFilter: () => _openFilter(context),
-                onSort: () => _openSort(context),
+                onSortSelected: _cubit.applySort,
                 onBack: () => _onBack(context),
                 onRefresh: _cubit.refresh,
                 onClearQuery: _onClearQuery,

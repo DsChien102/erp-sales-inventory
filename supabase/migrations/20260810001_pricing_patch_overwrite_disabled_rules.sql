@@ -309,7 +309,27 @@ begin
         'An active or disabled customer price rule already overlaps this period.',
         jsonb_build_object(
           'conflictingRuleId', v_conflicting_rule_id,
-          'reason', 'overwriteRequired'
+          'reason', 'overwriteRequired',
+          'conflictingRule', (
+            select jsonb_build_object(
+              'id', c.id,
+              'rulePriceMinor', c.rule_price_minor,
+              'currencyCode', c.currency_code,
+              'effectiveFrom', c.effective_from,
+              'effectiveTo', c.effective_to,
+              'derivedStatus', case
+                when c.status = 'disabled' then 'disabled'
+                when c.status = 'needs_review'
+                  or c.review_status in ('blocked', 'needs_review')
+                  or jsonb_array_length(c.blocking_codes) > 0 then 'needs_review'
+                when c.effective_to is not null and c.effective_to < current_date then 'expired'
+                when c.effective_from > current_date then 'not_yet_effective'
+                else 'applying'
+              end
+            )
+            from pricing.customer_price_rules c
+            where c.id = v_conflicting_rule_id
+          )
         )
       );
     end if;
@@ -607,7 +627,27 @@ begin
           'An active or disabled customer price rule already overlaps this period.',
           jsonb_build_object(
             'conflictingRuleId', v_conflicting_rule_id,
-            'reason', 'overwriteRequired'
+            'reason', 'overwriteRequired',
+            'conflictingRule', (
+              select jsonb_build_object(
+                'id', c.id,
+                'rulePriceMinor', c.rule_price_minor,
+                'currencyCode', c.currency_code,
+                'effectiveFrom', c.effective_from,
+                'effectiveTo', c.effective_to,
+                'derivedStatus', case
+                  when c.status = 'disabled' then 'disabled'
+                  when c.status = 'needs_review'
+                    or c.review_status in ('blocked', 'needs_review')
+                    or jsonb_array_length(c.blocking_codes) > 0 then 'needs_review'
+                  when c.effective_to is not null and c.effective_to < current_date then 'expired'
+                  when c.effective_from > current_date then 'not_yet_effective'
+                  else 'applying'
+                end
+              )
+              from pricing.customer_price_rules c
+              where c.id = v_conflicting_rule_id
+            )
           )
         );
       end if;

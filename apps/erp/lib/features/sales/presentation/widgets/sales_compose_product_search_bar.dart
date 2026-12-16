@@ -8,6 +8,8 @@ import 'package:c45_design_system/design_system.dart';
 import '../models/shared/sales_sellable_product_vm.dart';
 import '../support/sales_external_lookups.dart';
 import 'package:erp/core/formatting/money_formatter.dart';
+enum SalesComposeSearchStyle { narrow, web }
+
 /// Search SG-02 (Hình 2): gõ → menu tối đa 4 vcard (đơn vị cơ sở), nổi trên list.
 ///
 /// Dùng [MenuAnchor] (cùng pattern [VCombobox]) để scroll trong panel không làm
@@ -16,15 +18,17 @@ class SalesComposeProductSearchBar extends StatefulWidget {
   const SalesComposeProductSearchBar({
     super.key,
     required this.onSelectProduct,
-    required this.onScanTap,
     required this.searchProducts,
     required this.resolveBarcode,
+    this.style = SalesComposeSearchStyle.narrow,
+    this.onMenuOpenChanged,
   });
 
   final ValueChanged<SalesSellableProductVm> onSelectProduct;
-  final VoidCallback onScanTap;
   final SalesProductSearchFn searchProducts;
   final SalesProductBarcodeResolveFn resolveBarcode;
+  final SalesComposeSearchStyle style;
+  final ValueChanged<bool>? onMenuOpenChanged;
 
   @override
   State<SalesComposeProductSearchBar> createState() => _SalesComposeProductSearchBarState();
@@ -35,7 +39,9 @@ enum _SearchPhase { hidden, loading, results, empty, failed }
 
 class _SalesComposeProductSearchBarState extends State<SalesComposeProductSearchBar> {
   static const double _menuMaxHeight = 350;
-  static const List<BoxShadow> _menuBoxShadow = VOverlayMenuShell.menuShadow;
+  List<BoxShadow> get _menuBoxShadow => widget.style == SalesComposeSearchStyle.narrow
+      ? VShadows.e2 // t5.css:2322
+      : VOverlayMenuShell.menuShadow;
 
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode(debugLabel: 'SalesComposeProductSearch');
@@ -132,9 +138,11 @@ class _SalesComposeProductSearchBarState extends State<SalesComposeProductSearch
       _focusNode.requestFocus();
       _syncingFocusAndMenu = false;
     }
+    widget.onMenuOpenChanged?.call(true);
   }
 
   void _handleMenuClose() {
+    widget.onMenuOpenChanged?.call(false);
     final keepFocus = _keepFocusOnMenuClose;
     _keepFocusOnMenuClose = false;
 
@@ -472,7 +480,6 @@ class _SalesComposeProductSearchBarState extends State<SalesComposeProductSearch
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.vColors;
     final transparentMenuStyle = MenuStyle(
       elevation: const WidgetStatePropertyAll(0),
       backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -485,62 +492,45 @@ class _SalesComposeProductSearchBarState extends State<SalesComposeProductSearch
       builder: (context, constraints) {
         final menuWidth = constraints.maxWidth;
 
-        return Row(
-          children: [
-            Expanded(
-              child: MenuButtonTheme(
-                data: const MenuButtonThemeData(),
-                child: MenuAnchor(
-                  controller: _menuController,
-                  clipBehavior: Clip.none,
-                  style: transparentMenuStyle.copyWith(
-                    minimumSize: WidgetStatePropertyAll(Size(menuWidth, 0)),
-                    maximumSize: WidgetStatePropertyAll(
-                      Size(menuWidth, _menuMaxHeight),
-                    ),
-                  ),
-                  alignmentOffset: VOverlayMenuLayout.alignmentOffset,
-                  reservedPadding: VOverlayMenuLayout.menuReservedPadding(_menuBoxShadow),
-                  crossAxisUnconstrained: false,
-                  onOpen: _handleMenuOpen,
-                  onClose: _handleMenuClose,
-                  menuChildren: _buildMenuChildren(context, menuWidth),
-                  builder: (context, controller, child) {
-                    return VSearchBar(
-                      key: const Key('input_compose_product_search'),
-                      controller: _controller,
-                      focusNode: _focusNode,
-                      hintText: 'Tìm tên, SKU hoặc barcode',
-                      variant: VSearchBarVariant.outlined,
-                      // Chỉ chiếm slot suffix khi đang fetch để nút xóa quay lại sau đó.
-                      suffix: _phase == _SearchPhase.loading
-                          ? const VLoading(size: 18, strokeWidth: 2)
-                          : null,
-                      onChanged: (value) {
-                        setState(() {});
-                        _onQueryChanged(value);
-                      },
-                      onSubmitted: _onSubmitted,
-                      onClear: _clear,
-                    );
-                  },
-                ),
+        return MenuButtonTheme(
+          data: const MenuButtonThemeData(),
+          child: MenuAnchor(
+            controller: _menuController,
+            clipBehavior: Clip.none,
+            style: transparentMenuStyle.copyWith(
+              minimumSize: WidgetStatePropertyAll(Size(menuWidth, 0)),
+              maximumSize: WidgetStatePropertyAll(
+                Size(menuWidth, _menuMaxHeight),
               ),
             ),
-            const VGap.horizontalSm(),
-            VIconBox(
-              key: const Key('btn_compose_scan_barcode'),
-              icon: VIcons.qrCode,
-              semanticLabel: 'Quét mã vạch',
-              size: VTextField.controlHeight,
-              iconSize: 22,
-              backgroundColor: colors.surface,
-              iconColor: colors.textBrand,
-              borderColor: colors.borderDefault,
-              borderRadius: VRadius.card,
-              onTap: widget.onScanTap,
-            ),
-          ],
+            alignmentOffset: VOverlayMenuLayout.alignmentOffset,
+            reservedPadding: VOverlayMenuLayout.menuReservedPadding(_menuBoxShadow),
+            crossAxisUnconstrained: false,
+            onOpen: _handleMenuOpen,
+            onClose: _handleMenuClose,
+            menuChildren: _buildMenuChildren(context, menuWidth),
+            builder: (context, controller, child) {
+              return VSearchBar(
+                key: const Key('input_compose_product_search'),
+                controller: _controller,
+                focusNode: _focusNode,
+                hintText: 'Tìm tên, SKU hoặc barcode',
+                variant: widget.style == SalesComposeSearchStyle.narrow
+                    ? VSearchBarVariant.filled
+                    : VSearchBarVariant.outlined,
+                // Chỉ chiếm slot suffix khi đang fetch để nút xóa quay lại sau đó.
+                suffix: _phase == _SearchPhase.loading
+                    ? const VLoading(size: 18, strokeWidth: 2)
+                    : null,
+                onChanged: (value) {
+                  setState(() {});
+                  _onQueryChanged(value);
+                },
+                onSubmitted: _onSubmitted,
+                onClear: _clear,
+              );
+            },
+          ),
         );
       },
     );
@@ -551,10 +541,8 @@ class _SearchErrorState extends StatelessWidget {
   const _SearchErrorState({
     required String? failureMessage,
     required Future<void> Function()? retry,
-  }) : _failureMessage = failureMessage,
-       _retry = retry;
+  }) : _retry = retry;
 
-  final String? _failureMessage;
   final Future<void> Function()? _retry;
 
   @override
@@ -565,12 +553,12 @@ class _SearchErrorState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          VEmptyHeader(
+          const VEmptyHeader(
             children: [
-              const VEmptyMedia(icon: VIcons.warning),
-              const VEmptyTitle('Không thể tìm sản phẩm'),
+              VEmptyMedia(icon: VIcons.warning),
+              VEmptyTitle('Không thể tìm sản phẩm'),
               VEmptyDescription(
-                _failureMessage ?? 'Kiểm tra kết nối và thử lại.',
+                'Không tải được danh sách sản phẩm. Vui lòng thử lại.',
               ),
             ],
           ),

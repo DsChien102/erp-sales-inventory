@@ -392,6 +392,7 @@ Map<String, dynamic> sampleDetailJson() => <String, dynamic>{
   'official_viewer_token': 'token-123',
   'official_viewer_expires_at': DateTime.now().add(const Duration(hours: 1)).toUtc().toIso8601String(),
   'official_view_failure_code': null,
+  'invoice_series': null,
 };
 
 Map<String, dynamic> sampleDocumentsJson() => <String, dynamic>{

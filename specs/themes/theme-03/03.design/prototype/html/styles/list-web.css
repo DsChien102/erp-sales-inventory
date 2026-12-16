@@ -64,7 +64,7 @@
 .wp-table tbody tr:hover { background: var(--c45-v2-neutral-50); }
 .wp-table tbody tr:focus-visible { outline: 2px solid var(--c45-v2-focus-ring); outline-offset: -2px; }
 .wp-table tbody tr[data-off] .wp-name b { color: var(--c45-v2-text-secondary); }
-/* Cột cố định, tên giãn (10-8l Q: ở 1280 "Đang hoạt động" và ngày bị cắt "…"). */
+/* Cột cố định, tên giãn (T3-F1 Q: ở 1280 "Đang hoạt động" và ngày bị cắt "…"). */
 .wp-table :is(th, td):nth-child(2) { width: 140px; } .wp-table :is(th, td):nth-child(3) { width: 150px; }
 .wp-table :is(th, td):nth-child(4) { width: 150px; } .wp-table :is(th, td):nth-child(5) { width: 120px; } .wp-table :is(th, td):nth-child(6) { width: 160px; }
 .wp-name { display: flex; align-items: center; gap: var(--c45-v2-space-3); min-width: 0; }
@@ -148,7 +148,7 @@
 .wp-sortmi[aria-checked="true"] b { color: var(--c45-v2-text-brand); }
 .wp-sortmi[aria-checked="true"] .wd-mi__ic { color: var(--c45-v2-action-primary-default); }
 
-/* Q12, Q23 (10-8l): 840–999 tách thanh công cụ 2 hàng, ẩn cột MST */
+/* Q12, Q23 (T3-F1): 840–999 tách thanh công cụ 2 hàng, ẩn cột MST */
 @media (max-width: 1000px) {
   .wp-toolbar { flex-wrap: wrap; }
   .wp-search { flex: 1 1 200px; min-width: 200px; }

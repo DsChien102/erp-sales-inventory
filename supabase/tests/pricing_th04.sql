@@ -250,6 +250,131 @@ begin
   set local role authenticated;
 
   -- =========================================================================
+  -- Ca 2b: DUPLICATE_ACTIVE_RULE trả thêm details.conflictingRule (T4-F3 Q5)
+  -- =========================================================================
+  declare
+    v_cust_ca2b uuid := public._th04_person(v_ta, v_ua, 'Khach Hang Ca2b', '091100002b');
+    v_ca2b_a uuid := gen_random_uuid();
+    v_ca2b_c uuid := gen_random_uuid();
+    v_err jsonb;
+  begin
+    -- Tạo A: giá 100000, 2026-01-01 -> null (đang áp dụng)
+    perform pricing.create_customer_price_rule(
+      p_tenant_id => v_ta,
+      p_rule_id => v_ca2b_a,
+      p_customer_id => v_cust_ca2b,
+      p_product_id => v_p1,
+      p_product_unit_id => v_u1,
+      p_rule_price_minor => 100000,
+      p_currency_code => 'VND',
+      p_effective_from => '2026-01-01'::date,
+      p_effective_to => null,
+      p_idempotency_key => 'idem-ca2b-a'
+    );
+
+    -- Tạo B trùng không ack -> DUPLICATE_ACTIVE_RULE kèm conflictingRule (applying)
+    v_err := null;
+    begin
+      perform pricing.create_customer_price_rule(
+        p_tenant_id => v_ta,
+        p_rule_id => gen_random_uuid(),
+        p_customer_id => v_cust_ca2b,
+        p_product_id => v_p1,
+        p_product_unit_id => v_u1,
+        p_rule_price_minor => 105000,
+        p_currency_code => 'VND',
+        p_effective_from => '2026-06-01'::date,
+        p_effective_to => null,
+        p_idempotency_key => 'idem-ca2b-b1',
+        p_acknowledge_overwrite => false
+      );
+      raise exception 'FAIL: Ca 2b create expected DUPLICATE_ACTIVE_RULE';
+    exception when others then
+      v_err := sqlerrm::jsonb;
+    end;
+
+    if v_err ->> 'code' <> 'DUPLICATE_ACTIVE_RULE'
+      or v_err -> 'details' ->> 'conflictingRuleId' <> v_ca2b_a::text
+      or v_err -> 'details' -> 'conflictingRule' ->> 'id' <> v_ca2b_a::text
+      or v_err -> 'details' -> 'conflictingRule' ->> 'rulePriceMinor' <> '100000'
+      or v_err -> 'details' -> 'conflictingRule' ->> 'currencyCode' <> 'VND'
+      or v_err -> 'details' -> 'conflictingRule' ->> 'effectiveFrom' <> '2026-01-01'
+      or v_err -> 'details' -> 'conflictingRule' ->> 'effectiveTo' is not null
+      or v_err -> 'details' -> 'conflictingRule' ->> 'derivedStatus' <> 'applying' then
+      raise exception 'FAIL: Ca 2b create applying conflictingRule mismatch: %', v_err;
+    end if;
+
+    -- Tạo C không trùng (2025-01-01 -> 2025-06-30), sửa C sang khoảng của A không ack
+    perform pricing.create_customer_price_rule(
+      p_tenant_id => v_ta,
+      p_rule_id => v_ca2b_c,
+      p_customer_id => v_cust_ca2b,
+      p_product_id => v_p1,
+      p_product_unit_id => v_u1,
+      p_rule_price_minor => 112000,
+      p_currency_code => 'VND',
+      p_effective_from => '2025-01-01'::date,
+      p_effective_to => '2025-06-30'::date,
+      p_idempotency_key => 'idem-ca2b-c'
+    );
+
+    v_err := null;
+    begin
+      perform pricing.update_customer_price_rule(
+        p_tenant_id => v_ta,
+        p_rule_id => v_ca2b_c,
+        p_expected_version => 1,
+        p_rule_price_minor => 112000,
+        p_effective_from => '2026-02-01'::date,
+        p_effective_to => null,
+        p_acknowledge_overwrite => false
+      );
+      raise exception 'FAIL: Ca 2b update expected DUPLICATE_ACTIVE_RULE';
+    exception when others then
+      v_err := sqlerrm::jsonb;
+    end;
+
+    if v_err ->> 'code' <> 'DUPLICATE_ACTIVE_RULE'
+      or v_err -> 'details' -> 'conflictingRule' ->> 'id' <> v_ca2b_a::text
+      or v_err -> 'details' -> 'conflictingRule' ->> 'rulePriceMinor' <> '100000' then
+      raise exception 'FAIL: Ca 2b update conflictingRule mismatch: %', v_err;
+    end if;
+
+    -- Tắt A rồi tạo B lại -> derivedStatus = 'disabled'
+    perform pricing.disable_customer_price_rule(
+      p_tenant_id => v_ta,
+      p_rule_id => v_ca2b_a,
+      p_expected_version => 1,
+      p_reason => 'Test Ca 2b'
+    );
+
+    v_err := null;
+    begin
+      perform pricing.create_customer_price_rule(
+        p_tenant_id => v_ta,
+        p_rule_id => gen_random_uuid(),
+        p_customer_id => v_cust_ca2b,
+        p_product_id => v_p1,
+        p_product_unit_id => v_u1,
+        p_rule_price_minor => 105000,
+        p_currency_code => 'VND',
+        p_effective_from => '2026-06-01'::date,
+        p_effective_to => null,
+        p_idempotency_key => 'idem-ca2b-b2',
+        p_acknowledge_overwrite => false
+      );
+      raise exception 'FAIL: Ca 2b disabled create expected DUPLICATE_ACTIVE_RULE';
+    exception when others then
+      v_err := sqlerrm::jsonb;
+    end;
+
+    if v_err ->> 'code' <> 'DUPLICATE_ACTIVE_RULE'
+      or v_err -> 'details' -> 'conflictingRule' ->> 'derivedStatus' <> 'disabled' then
+      raise exception 'FAIL: Ca 2b disabled conflictingRule mismatch: %', v_err;
+    end if;
+  end;
+
+  -- =========================================================================
   -- Ca 3: Dưới sàn chặn khi không xác nhận, cảnh báo khi có xác nhận
   -- =========================================================================
   perform public._th04_expect_err(
@@ -958,6 +1083,190 @@ begin
     having r.version <> count(a.id)
   ) then
     raise exception 'FAIL: Invariant I-05 violated (version <> activity count)';
+  end if;
+
+  -- =========================================================================
+  -- Ca 12: chọn sản phẩm (T4-F4)
+  -- =========================================================================
+  declare
+    v_p12_accent uuid;
+    v_u12_base uuid;
+    v_u12_conv uuid;
+    v_p12_inactive uuid;
+    v_snap12 jsonb;
+    v_item12 jsonb;
+    v_unit12_0 jsonb;
+    v_unit12_1 jsonb;
+    v_no_perm_user uuid := gen_random_uuid();
+  begin
+    -- 12.1 Tạo SP có tên dấu + 2 đơn vị (base + conversion)
+    v_res := catalog.create_guided_product(
+      p_tenant_id => v_ta,
+      p_actor_id => v_ua,
+      p_name => 'Thuốc Amoxicillin 500mg',
+      p_reference_id => 'REF-P12',
+      p_new_unit_name => 'Viên'
+    );
+    v_p12_accent := (v_res ->> 'product_id')::uuid;
+    reset role;
+    select id into v_u12_base from catalog.product_units where product_id = v_p12_accent and is_base_unit = true;
+    insert into catalog.product_units (
+      tenant_id, product_id, unit_name, conversion_rate_to_base, is_base_unit, is_active
+    ) values (
+      v_ta, v_p12_accent, 'Hộp', 10, false, true
+    ) returning id into v_u12_conv;
+    set local role authenticated;
+
+    -- Khung giá cho v_u12_base (có list + floor), v_u12_conv (không có giá sàn)
+    perform catalog.set_product_unit_price_band(
+      p_tenant_id => v_ta,
+      p_product_id => v_p12_accent,
+      p_product_unit_id => v_u12_base,
+      p_source_type => 'manual',
+      p_list_price_before_vat => 12000,
+      p_list_price_after_vat => 12000,
+      p_floor_price_before_vat => 9000,
+      p_floor_price_after_vat => 9000
+    );
+    perform catalog.set_product_unit_price_band(
+      p_tenant_id => v_ta,
+      p_product_id => v_p12_accent,
+      p_product_unit_id => v_u12_conv,
+      p_source_type => 'manual',
+      p_list_price_before_vat => 115000,
+      p_list_price_after_vat => 115000,
+      p_floor_price_before_vat => null,
+      p_floor_price_after_vat => null
+    );
+
+    -- 12.2 Đối chiếu với _get_product_price_band_snapshot_for_pricing
+    reset role;
+    v_snap12 := catalog._get_product_price_band_snapshot_for_pricing(v_ta, v_p12_accent, v_u12_base);
+    set local role authenticated;
+
+    v_res := pricing.search_products_for_price_rule(
+      p_tenant_id => v_ta,
+      p_product_id => v_p12_accent
+    );
+    if jsonb_array_length(v_res -> 'items') <> 1 then
+      raise exception 'FAIL: Ca 12 p_product_id expected 1 item, got: %', v_res;
+    end if;
+    v_item12 := v_res -> 'items' -> 0;
+    if (v_item12 ->> 'currency_code') is distinct from (v_snap12 ->> 'currency_code') then
+      raise exception 'FAIL: Ca 12 currency_code mismatch: % vs %', v_item12, v_snap12;
+    end if;
+
+    -- Đơn vị cơ bản đứng đầu (is_base_unit = true)
+    v_unit12_0 := v_item12 -> 'units' -> 0;
+    v_unit12_1 := v_item12 -> 'units' -> 1;
+    if (v_unit12_0 ->> 'product_unit_id')::uuid <> v_u12_base
+      or (v_unit12_0 ->> 'is_base_unit')::boolean is distinct from true
+      or (v_unit12_0 ->> 'list_price_minor')::bigint is distinct from (v_snap12 ->> 'list_price_minor')::bigint
+      or (v_unit12_0 ->> 'floor_price_minor')::bigint is distinct from (v_snap12 ->> 'floor_price_minor')::bigint then
+      raise exception 'FAIL: Ca 12 base unit snapshot mismatch: % vs %', v_unit12_0, v_snap12;
+    end if;
+    if (v_unit12_1 ->> 'product_unit_id')::uuid <> v_u12_conv
+      or (v_unit12_1 ->> 'is_base_unit')::boolean is distinct from false then
+      raise exception 'FAIL: Ca 12 second unit mismatch: %', v_unit12_1;
+    end if;
+
+    -- 12.3 Tìm không dấu "amoxi" khớp tên có dấu
+    v_res := pricing.search_products_for_price_rule(
+      p_tenant_id => v_ta,
+      p_keyword => 'amoxi'
+    );
+    if jsonb_array_length(v_res -> 'items') <> 1
+      or (v_res -> 'items' -> 0 ->> 'product_id')::uuid <> v_p12_accent then
+      raise exception 'FAIL: Ca 12 unaccented keyword amoxi mismatch: %', v_res;
+    end if;
+
+    -- 12.4 Tắt 1 đơn vị -> không còn trong units; tắt mọi đơn vị -> SP vẫn có, units = []
+    reset role;
+    update catalog.product_units set is_active = false where id = v_u12_conv;
+    set local role authenticated;
+    v_res := pricing.search_products_for_price_rule(p_tenant_id => v_ta, p_product_id => v_p12_accent);
+    if jsonb_array_length(v_res -> 'items' -> 0 -> 'units') <> 1 then
+      raise exception 'FAIL: Ca 12 inactive unit still returned: %', v_res;
+    end if;
+
+    reset role;
+    update catalog.product_units set is_active = false where id = v_u12_base;
+    set local role authenticated;
+    v_res := pricing.search_products_for_price_rule(p_tenant_id => v_ta, p_product_id => v_p12_accent);
+    if jsonb_array_length(v_res -> 'items') <> 1
+      or (v_res -> 'items' -> 0 -> 'units') <> '[]'::jsonb then
+      raise exception 'FAIL: Ca 12 all units inactive must keep product with empty units: %', v_res;
+    end if;
+
+    -- Bật lại 2 đơn vị để kiểm tiếp
+    reset role;
+    update catalog.product_units set is_active = true where product_id = v_p12_accent;
+    set local role authenticated;
+
+    -- 12.5 SP business_status = 'inactive' -> không có trong items
+    v_res := catalog.create_guided_product(
+      p_tenant_id => v_ta,
+      p_actor_id => v_ua,
+      p_name => 'SP Ngung KD TH04',
+      p_reference_id => 'REF-P12-INACT',
+      p_new_unit_name => 'Cai'
+    );
+    v_p12_inactive := (v_res ->> 'product_id')::uuid;
+    reset role;
+    update catalog.products set business_status = 'inactive' where id = v_p12_inactive;
+    set local role authenticated;
+
+    v_res := pricing.search_products_for_price_rule(p_tenant_id => v_ta, p_product_id => v_p12_inactive);
+    if (v_res -> 'items') <> '[]'::jsonb then
+      raise exception 'FAIL: Ca 12 inactive product must be excluded: %', v_res;
+    end if;
+
+    -- 12.6 Thiếu quyền pricing.customer_price_rule.create -> NO_PERMISSION
+    perform set_config(
+      'request.jwt.claims',
+      json_build_object('sub', v_no_perm_user::text, 'role', 'authenticated')::text,
+      true
+    );
+    perform set_config('request.jwt.claim.sub', v_no_perm_user::text, true);
+    perform public._th04_expect_err(
+      format('select pricing.search_products_for_price_rule(%L::uuid)', v_ta),
+      'NO_PERMISSION'
+    );
+
+    -- Trả lại claims cho v_ua
+    perform set_config('request.jwt.claims', v_claims, true);
+    perform set_config('request.jwt.claim.sub', v_ua::text, true);
+
+    -- 12.7 Người dùng không có override_floor_price -> ẩn giá sàn nếu có, không đánh dấu ẩn nếu thiếu
+    reset role;
+    execute $fn$
+      create or replace function iam.has_permission(p_tenant_id uuid, p_permission text)
+      returns boolean
+      language sql
+      stable
+      as $body$
+        select p_permission <> 'pricing.customer_price_rule.override_floor_price';
+      $body$;
+    $fn$;
+    set local role authenticated;
+
+    v_res := pricing.search_products_for_price_rule(p_tenant_id => v_ta, p_product_id => v_p12_accent);
+    v_unit12_0 := v_res -> 'items' -> 0 -> 'units' -> 0; -- v_u12_base: có floor 9000
+    v_unit12_1 := v_res -> 'items' -> 0 -> 'units' -> 1; -- v_u12_conv: không có floor
+    if (v_unit12_0 ->> 'floor_price_hidden')::boolean is distinct from true
+      or (v_unit12_0 ->> 'floor_price_minor') is not null then
+      raise exception 'FAIL: Ca 12 expected floor_price_hidden=true and null minor: %', v_unit12_0;
+    end if;
+    if (v_unit12_1 ->> 'floor_price_hidden')::boolean is distinct from false
+      or (v_unit12_1 ->> 'floor_price_minor') is not null then
+      raise exception 'FAIL: Ca 12 missing floor expected floor_price_hidden=false: %', v_unit12_1;
+    end if;
+  end;
+
+  -- Ca 13 — ngày máy chủ (T4-F5 Q1)
+  v_detail := pricing.get_customer_price_rule_detail(v_ta, v_rule_edit, current_date);
+  if v_detail ->> 'server_today' is distinct from ((now() at time zone 'Asia/Ho_Chi_Minh')::date)::text then
+    raise exception 'FAIL: Ca 13 server_today: %', v_detail ->> 'server_today';
   end if;
 
   raise notice 'pricing_th04: OK';

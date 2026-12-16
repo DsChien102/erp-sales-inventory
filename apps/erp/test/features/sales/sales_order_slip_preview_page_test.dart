@@ -68,6 +68,8 @@ void main() {
 
       expect(find.byKey(const Key('wgt_sales_order_slip_invalid_entry')), findsOneWidget);
       expect(find.byType(PdfPreview), findsNothing);
+      expect(find.text('Không xem trước được phiếu'), findsOneWidget);
+      expect(find.text('Quay lại'), findsOneWidget);
     });
   });
 }

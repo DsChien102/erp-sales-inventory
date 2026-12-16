@@ -1,339 +1,300 @@
+import 'dart:async';
+
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
+import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft_cubit.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/receipt_line_editor_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
-import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_repository.dart';
-import 'package:erp/features/inventory/data/models/lot_date.dart';
-import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
-import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
-import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft_cubit.dart';
-import 'package:erp/features/inventory/presentation/goods_receipt/receipt_line_editor_page.dart';
 
-class _FakeReceiptRepository extends Fake implements GoodsReceiptRepository {
-  late ReceiptFormOptions options;
-  @override
-  Future<ReceiptFormOptions> formOptions() async => options;
-}
-
-class _FakeProgramRepository extends Fake implements SupplierProgramRepository {
-  @override
-  Future<List<ProgramHint?>> receiptHints({
-    required String supplierId,
-    required List<({String productId, num paidQty, int unitPrice})> lines,
-  }) async => [];
-}
+import '../../support/inventory_test_surface.dart';
+import '../../support/t7f5_samples.dart';
 
 void main() {
-  late _FakeReceiptRepository receiptRepo;
-  late _FakeProgramRepository programRepo;
-
-  const supplierA = ReceiptSupplierOption(id: 's-1', name: 'Công ty Á Châu', code: 'AC', isSystem: false);
-
-  const productLot = ReceiptProductOption(
-    id: 'p-lot',
-    name: 'Vắc xin Dại',
-    code: 'SP-LOT',
-    barcode: null,
-    baseUom: 'hộp',
-    isLotTracked: true,
-    expiryRequired: true,
-    units: [ReceiptUnitOption(id: 'u-1', name: 'hộp', rate: 1, isBase: true)],
-  );
-
-  setUp(() {
-    receiptRepo = _FakeReceiptRepository();
-    receiptRepo.options = const ReceiptFormOptions(
-      warehouseName: 'Kho chính',
-      today: '2026-11-10',
-      suppliers: [supplierA],
-      products: [productLot],
-      lots: [
-        KnownLot(
-          productId: 'p-lot',
-          code: 'DH1',
-          expiry: LotDate(year: 2026, month: 11, day: 30),
+  Widget buildApp(
+    ReceiptDraftCubit cubit, {
+    required String lineKey,
+  }) {
+    final router = GoRouter(
+      initialLocation: '/warehouse/receipts/new/lines',
+      routes: [
+        GoRoute(
+          path: '/warehouse/stock/:id/suppliers',
+          builder: (context, state) => Scaffold(
+            body: Text('COMPARE_${state.pathParameters['id']}'),
+          ),
+        ),
+        ShellRoute(
+          builder: (context, state, child) =>
+              BlocProvider.value(value: cubit, child: child),
+          routes: [
+            GoRoute(
+              path: '/warehouse/receipts/new',
+              builder: (context, state) => const Scaffold(body: Text('HEADER')),
+            ),
+            GoRoute(
+              path: '/warehouse/receipts/new/lines',
+              builder: (context, state) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => context.push(
+                      '/warehouse/receipts/new/lines/editor?key=$lineKey',
+                    ),
+                    child: const Text('OPEN_EDITOR'),
+                  ),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: '/warehouse/receipts/new/lines/editor',
+              builder: (context, state) => ReceiptLineEditorPage(
+                lineKey: state.uri.queryParameters['key'] ?? '',
+                onDone: () => context.pop(),
+              ),
+            ),
+          ],
         ),
       ],
     );
-    programRepo = _FakeProgramRepository();
-  });
-
-  Widget wrap(ReceiptDraftCubit cubit, String lineKey, {VoidCallback? onDone}) {
-    return MaterialApp(
+    return MaterialApp.router(
       theme: VTheme.lightTheme,
-      home: BlocProvider.value(
-        value: cubit,
-        child: ReceiptLineEditorPage(
-          lineKey: lineKey,
-          onDone: onDone ?? () {},
-        ),
-      ),
+      routerConfig: router,
     );
   }
 
-  group('ReceiptLineEditor', () {
-    testWidgets('known_lot_prefills_expiry_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  Future<ReceiptDraftCubit> seed(
+    String set, {
+    T7f5FakeSupplierProgramRepository? programRepo,
+  }) async {
+    final cubit = ReceiptDraftCubit(
+      repository: T7f5FakeGoodsReceiptRepository(),
+      programs: programRepo ?? T7f5FakeSupplierProgramRepository(),
+    );
+    await seedT7f5Draft(cubit, set);
+    return cubit;
+  }
 
-      final cubit = ReceiptDraftCubit(
-        repository: receiptRepo,
-        programs: programRepo,
-        hintDebounce: Duration.zero,
-      );
-      await cubit.load();
-      cubit.selectSupplier(supplierA);
-      final lineKey = cubit.addLine('p-lot', 'u-1');
-
-      await tester.pumpWidget(wrap(cubit, lineKey));
+  group('ReceiptLineEditorPage (390 & 1280 redirect)', () {
+    testWidgets('editor_narrow_lots', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final cubit = await seed('editor_lots');
+      final key = cubit.state.draft.lines.first.key;
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OPEN_EDITOR'));
       await tester.pumpAndSettle();
 
-      // Gõ mã lô "dh1"
-      final lotCodeField = find.byType(VTextField).first;
-      await tester.enterText(lotCodeField, 'dh1');
-      await tester.pumpAndSettle();
-
-      // Hạn dùng được tự điền "30/11/2026"
-      expect(find.text('30/11/2026'), findsOneWidget);
+      expect(find.text('Frontline Plus chó 10–20kg'), findsOneWidget);
+      expect(find.text('SP-000203 · tuýp'), findsOneWidget);
+      expect(find.text('So sánh giá nhà cung cấp'), findsOneWidget);
+      expect(find.text('Lô thực nhận'), findsOneWidget);
+      expect(find.text('2 lô'), findsOneWidget);
+      expect(find.text('Lô 1'), findsOneWidget);
+      expect(find.byTooltip('Xoá lô'), findsNWidgets(2));
+      expect(find.text('+ Ngày sản xuất'), findsNWidgets(2));
+      expect(find.text('+ Thêm lô khác'), findsOneWidget);
+      expect(find.text('Giá & ưu đãi'), findsOneWidget);
+      expect(find.text('Giá mua / tuýp *'), findsOneWidget);
+      expect(find.text('SL tặng'), findsOneWidget);
+      expect(find.text('Mua 10 tặng 1 Frontline · Phương Nam'), findsOneWidget);
+      expect(find.text('Tặng 2 tuýp (mua 10 tặng 1)'), findsOneWidget);
+      expect(find.text('Tổng nhận'), findsOneWidget);
+      expect(find.text('22 tuýp'), findsOneWidget);
+      expect(find.text('Thành tiền'), findsOneWidget);
+      expect(find.text('2.500.000 đ'), findsOneWidget);
+      expect(find.text('Xoá khỏi lần nhận'), findsOneWidget);
+      expect(find.widgetWithText(VButton, 'Xong'), findsOneWidget);
+      await cubit.close();
     });
 
-    testWidgets('tier_field_only_for_tier_program_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final cubit = ReceiptDraftCubit(
-        repository: receiptRepo,
-        programs: programRepo,
-        hintDebounce: Duration.zero,
-      );
-      await cubit.load();
-      cubit.selectSupplier(supplierA);
-      final lineKey = cubit.addLine('p-lot', 'u-1');
-
-      await tester.pumpWidget(wrap(cubit, lineKey));
+    testWidgets('editor_narrow_untracked_tier', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final cubit = await seed('editor_untracked');
+      final key = cubit.state.draft.lines.first.key;
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OPEN_EDITOR'));
       await tester.pumpAndSettle();
 
-      // Chưa có gợi ý tierDiscount -> không có ô "% giảm theo bậc"
-      expect(find.text('% giảm theo bậc'), findsNothing);
-
-      // Thêm hint tierDiscount
-      cubit.updateLine(lineKey, (l) => l.copyWith(
-        hint: const ProgramHint(
-          programId: 'pr-tier',
-          programName: 'Giảm bậc',
-          kind: ProgramKind.tierDiscount,
-          tier: (minQty: 10, percent: 5.0, discountVnd: 50000),
-        ),
-      ));
-      await tester.pumpAndSettle();
-
+      expect(find.text('Số lượng'), findsOneWidget);
+      expect(find.text('Số lượng nhận *'), findsOneWidget);
       expect(find.text('% giảm theo bậc'), findsOneWidget);
+      await cubit.close();
     });
 
-    Future<(ReceiptDraftCubit, String)> pumpRebateLine(
-      WidgetTester tester, {
-      num? percent,
-    }) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final cubit = ReceiptDraftCubit(
-        repository: receiptRepo,
-        programs: programRepo,
-        hintDebounce: Duration.zero,
-      );
-      await cubit.load();
-      cubit.selectSupplier(supplierA);
-      final lineKey = cubit.addLine('p-lot', 'u-1');
-      // Số lượng và giá trước (kích hoạt lấy gợi ý, fake trả rỗng), rồi mới gắn hint.
-      cubit.updateLine(
-        lineKey,
-        (l) => l.copyWith(
-          unitPriceVnd: 100000,
-          lots: [l.lots.first.copyWith(quantity: 60)],
-        ),
-      );
-      await tester.pumpWidget(wrap(cubit, lineKey));
+    testWidgets('editor_narrow_free_error', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final cubit = await seed('editor_free_error');
+      final key = cubit.state.draft.lines.first.key;
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
       await tester.pumpAndSettle();
-      cubit.updateLine(
-        lineKey,
-        (l) => l.copyWith(
-          programId: 'pr-rebate',
-          rebatePercent: percent,
-          hint: const ProgramHint(
-            programId: 'pr-rebate',
-            programName: 'A - Nobivac mốc 100',
-            kind: ProgramKind.volumeRebate,
-            rebate: (progress: 0, target: 100, wouldReach: false),
-          ),
-        ),
-      );
+      await tester.tap(find.text('OPEN_EDITOR'));
       await tester.pumpAndSettle();
-      return (cubit, lineKey);
-    }
 
-    testWidgets('banner_shows_estimate', (tester) async {
-      await pumpRebateLine(tester, percent: 5);
-
-      expect(find.textContaining('Còn thiếu 40 hộp để đạt mốc 100.'), findsOneWidget);
-      expect(find.textContaining('Nếu nhập đủ mốc với đơn giá này: giảm 5% ≈ 500.000 đ.'), findsOneWidget);
       expect(
-        find.textContaining('Giá vốn dự kiến ≈ 95.000đ/hộp. Dự kiến, chưa ghi sổ; chưa tính hàng đang tồn.'),
-        findsOneWidget,
+        find.text('SL tặng phải nhỏ hơn số lượng nhận'),
+        findsWidgets,
       );
+      final btn = tester.widget<VButton>(find.widgetWithText(VButton, 'Xong'));
+      expect(btn.onPressed, isNull);
+      await cubit.close();
     });
 
-    testWidgets('banner_without_percent', (tester) async {
-      await pumpRebateLine(tester);
-
-      expect(find.textContaining('Còn thiếu 40 hộp để đạt mốc 100.'), findsOneWidget);
-      expect(find.textContaining('Nếu nhập đủ mốc'), findsNothing);
-      expect(find.textContaining('Giá vốn dự kiến'), findsNothing);
-    });
-
-    testWidgets('free_helper_and_error_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final cubit = ReceiptDraftCubit(
-        repository: receiptRepo,
-        programs: programRepo,
-        hintDebounce: Duration.zero,
-      );
-      await cubit.load();
-      cubit.selectSupplier(supplierA);
-      final lineKey = cubit.addLine('p-lot', 'u-1');
-
-      await tester.pumpWidget(wrap(cubit, lineKey));
+    testWidgets('editor_narrow_incomplete', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final cubit = await seed('editor_incomplete');
+      final key = cubit.state.draft.lines.first.key;
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OPEN_EDITOR'));
       await tester.pumpAndSettle();
 
-      // Ô SL tặng có helper
-      expect(find.text('Gồm trong số lượng nhận ở trên.'), findsOneWidget);
-
-      // Đặt số lượng nhận là 5, SL tặng là 5 (free >= total) -> hiện lỗi
-      cubit.updateLine(lineKey, (l) => l.copyWith(
-        lots: [l.lots.first.copyWith(quantity: 5, code: 'DH1', expiryText: '30/11/2026')],
-        unitPriceVnd: 100000,
-        freeQty: 5,
-      ));
-      await tester.pumpAndSettle();
-
-      expect(find.text('SL tặng phải nhỏ hơn số lượng nhận'), findsNWidgets(2));
-    });
-
-    testWidgets('done_reason_texts_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final cubit = ReceiptDraftCubit(
-        repository: receiptRepo,
-        programs: programRepo,
-        hintDebounce: Duration.zero,
-      );
-      await cubit.load();
-      cubit.selectSupplier(supplierA);
-      final lineKey = cubit.addLine('p-lot', 'u-1');
-
-      await tester.pumpWidget(wrap(cubit, lineKey));
-      await tester.pumpAndSettle();
-
-      // Khi mới mở: chưa nhập mã lô -> chân hiện "Nhập mã lô"
       expect(find.text('Nhập mã lô'), findsOneWidget);
-
-      await tester.tap(find.text('Nhập mã lô').first);
-      await tester.pumpAndSettle();
-      // Nhập mã lô -> hiện "Nhập hạn dùng"
-      cubit.updateLine(lineKey, (l) => l.copyWith(
-        lots: [l.lots.first.copyWith(code: 'L01')],
-      ));
-      await tester.pumpAndSettle();
-      expect(find.text('Nhập hạn dùng'), findsOneWidget);
+      final btn = tester.widget<VButton>(find.widgetWithText(VButton, 'Xong'));
+      expect(btn.onPressed, isNull);
+      await cubit.close();
     });
 
-    testWidgets('receipt_line_compare_link', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('editor_narrow_offer_loading', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final completer = Completer<List<ProgramHint?>>();
+      final prog = T7f5FakeSupplierProgramRepository();
+      final cubit = await seed('editor_lots', programRepo: prog);
+      prog.hintsCompleter = completer;
+      unawaited(cubit.refreshAllHints());
+      final key = cubit.state.draft.lines.first.key;
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
+      await tester.pump();
+      await tester.tap(find.text('OPEN_EDITOR'));
+      await tester.pump();
+      await tester.pump();
 
-      final cubit = ReceiptDraftCubit(
-        repository: receiptRepo,
-        programs: programRepo,
-        hintDebounce: Duration.zero,
-      );
-      await cubit.load();
-      cubit.selectSupplier(supplierA);
-      final lineKey = cubit.addLine('p-lot', 'u-1');
-      cubit.updateLine(
-        lineKey,
-        (l) => l.copyWith(
-          lots: [l.lots.first.copyWith(code: 'DRAFT-LOT')],
-          unitPriceVnd: 95000,
-        ),
-      );
+      expect(find.byType(VSkeleton), findsOneWidget);
+      completer.complete([null]);
+      await tester.pumpAndSettle();
+      await cubit.close();
+    });
 
-      String? pushedUri;
+    testWidgets('editor_narrow_mfg_link', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final cubit = await seed('editor_lots');
+      final key = cubit.state.draft.lines.first.key;
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OPEN_EDITOR'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('+ Ngày sản xuất').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Ngày sản xuất'), findsOneWidget);
+      await cubit.close();
+    });
+
+    testWidgets('editor_narrow_add_remove_lot', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final cubit = await seed('editor_lots');
+      final key = cubit.state.draft.lines.first.key;
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OPEN_EDITOR'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('+ Thêm lô khác'));
+      await tester.tap(find.text('+ Thêm lô khác'));
+      await tester.pumpAndSettle();
+      expect(cubit.state.draft.lines.first.lots.length, 3);
+
+      await tester.tap(find.byTooltip('Xoá lô').last);
+      await tester.pumpAndSettle();
+      expect(cubit.state.draft.lines.first.lots.length, 2);
+      await cubit.close();
+    });
+
+    testWidgets('editor_narrow_delete_pops', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final cubit = await seed('editor_lots');
+      final key = cubit.state.draft.lines.first.key;
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OPEN_EDITOR'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Xoá khỏi lần nhận'));
+      await tester.tap(find.text('Xoá khỏi lần nhận'));
+      await tester.pumpAndSettle();
+
+      expect(cubit.state.draft.lines, isEmpty);
+      expect(find.text('OPEN_EDITOR'), findsOneWidget);
+      await cubit.close();
+    });
+
+    testWidgets('editor_narrow_done_pops', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final cubit = await seed('editor_lots');
+      final key = cubit.state.draft.lines.first.key;
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OPEN_EDITOR'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(VButton, 'Xong'));
+      await tester.pumpAndSettle();
+      expect(find.text('OPEN_EDITOR'), findsOneWidget);
+      await cubit.close();
+    });
+
+    testWidgets('editor_missing_key_pops', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final cubit = await seed('editor_lots');
+      await tester.pumpWidget(buildApp(cubit, lineKey: 'non_existent'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OPEN_EDITOR'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('OPEN_EDITOR'), findsOneWidget);
+      await cubit.close();
+    });
+
+    testWidgets('editor_wide_redirects_lines', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final cubit = await seed('several');
+      final tylKey = cubit.state.draft.lines[2].key;
       final router = GoRouter(
-        initialLocation: '/editor',
+        initialLocation: '/warehouse/receipts/new/lines/editor?key=$tylKey',
         routes: [
-          GoRoute(
-            path: '/editor',
-            builder: (_, _) => BlocProvider.value(
-              value: cubit,
-              child: ReceiptLineEditorPage(
-                lineKey: lineKey,
-                onDone: () {},
+          ShellRoute(
+            builder: (context, state, child) =>
+                BlocProvider.value(value: cubit, child: child),
+            routes: [
+              GoRoute(
+                path: '/warehouse/receipts/new',
+                builder: (context, state) => const Scaffold(body: Text('HEADER')),
               ),
-            ),
-          ),
-          GoRoute(
-            path: '/warehouse/stock/:productId/suppliers',
-            builder: (context, state) {
-              pushedUri = state.uri.toString();
-              return Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () => context.pop(),
-                    child: const Text('Quay lại dòng'),
-                  ),
+              GoRoute(
+                path: '/warehouse/receipts/new/lines',
+                builder: (context, state) => const Scaffold(body: Text('LINES_WIDE')),
+              ),
+              GoRoute(
+                path: '/warehouse/receipts/new/lines/editor',
+                builder: (context, state) => ReceiptLineEditorPage(
+                  lineKey: state.uri.queryParameters['key'] ?? '',
+                  onDone: () {},
                 ),
-              );
-            },
+              ),
+            ],
           ),
         ],
       );
-
       await tester.pumpWidget(
-        MaterialApp.router(
-          theme: VTheme.lightTheme,
-          routerConfig: router,
-        ),
+        MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('So sánh nhà cung cấp'), findsOneWidget);
-      await tester.tap(find.text('So sánh nhà cung cấp'));
-      await tester.pumpAndSettle();
-
-      expect(pushedUri, '/warehouse/stock/p-lot/suppliers');
-      expect(find.text('Quay lại dòng'), findsOneWidget);
-
-      await tester.tap(find.text('Quay lại dòng'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('DRAFT-LOT'), findsOneWidget);
+      expect(find.text('LINES_WIDE'), findsOneWidget);
+      expect(cubit.state.selectedLineKey, tylKey);
+      await cubit.close();
     });
   });
 }

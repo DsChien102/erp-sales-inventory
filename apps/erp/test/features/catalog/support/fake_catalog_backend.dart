@@ -52,7 +52,8 @@ class FakeProductUnit {
   }) : hasTransactionUsage = false,
        listMarkupRatio = null,
        floorMarkupRatio = null,
-       floorAfterVat = null;
+       // Máy chủ luôn trả giá sàn sau thuế khi có giá sàn.
+       floorAfterVat = floorBeforeVat;
 
   final String id;
   final String productId;
@@ -193,7 +194,7 @@ class FakeStoredProduct {
     DateTime? updatedAt,
   }) : floorMarkupRatio = null,
        listMarkupRatio = null,
-       floorAfterVat = null,
+       floorAfterVat = floorBeforeVat,
        referenceId = referenceId ?? id,
        updatedAt = updatedAt ?? DateTime.utc(2026, 1, 1);
 
@@ -595,6 +596,10 @@ class FakeCatalogBackend {
         'https://cdn.fake/image-a.webp',
         'https://cdn.fake/image-b.webp',
       ];
+    }
+    if (scenario == FakeCatalogScenario.scnContractE06U02Fr03_02) {
+      final product = _products.firstWhere((p) => p.id == 'product-1');
+      product.priceBandSourceType = PriceBandSourceType.manual;
     }
     if (scenario == FakeCatalogScenario.searchUnaccentVietnamese) {
       final product = _products.firstWhere((p) => p.id == 'product-1');
@@ -1067,12 +1072,18 @@ class FakeCatalogBackend {
         conversionRateToBase: 1,
         isBaseUnit: true,
         isActive: true,
+        listBeforeVat: hasPriceBand ? product.listBeforeVat : null,
+        floorBeforeVat: hasPriceBand ? product.floorBeforeVat : null,
+        listAfterVat: hasPriceBand ? product.listAfterVat : null,
+        priceBandSourceType: hasPriceBand ? product.priceBandSourceType : null,
       );
       _productUnits.add(baseUnit);
     }
 
     final sourceType = input.priceBandSourceType;
-    if (product.hasBaseUnit && sourceType == PriceBandSourceType.ruleBased) {
+    if (hasPriceBand) {
+      // Kịch bản đã đặt sẵn khung giá: không để lựa chọn mặc định của form ghi đè.
+    } else if (product.hasBaseUnit && sourceType == PriceBandSourceType.ruleBased) {
       product
         ..listBeforeVat = 0
         ..floorBeforeVat = 0
@@ -2265,10 +2276,25 @@ class FakeCatalogBackend {
   }) {
     switch (sourceType) {
       case PriceBandSourceType.ruleBased:
-        throw const AppException(
-          AppErrorCode.validation,
-          serverMessage: 'Vui lòng dùng lệnh áp dụng khung giá cửa hàng.',
+        // Như `set_product_unit_price_band`: nhận khung cửa hàng không kèm giá; chưa đủ
+        // giá cơ sở / khung cửa hàng thì lưu chờ với giá 0.
+        if (listBeforeVat != null || listAfterVat != null || listMarkupRatio != null) {
+          throw const AppException(
+            AppErrorCode.validation,
+            serverMessage: 'Vui lòng dùng lệnh áp dụng khung giá cửa hàng.',
+          );
+        }
+        final ruleBase = _comparableBasePriceForUnit(product, unit);
+        final rule = _storeRuleForTenant('tenant-1');
+        if (ruleBase == null || rule == null || rule.status != StorePriceRuleStatus.active) {
+          return (listPrice: 0, floorPrice: 0);
+        }
+        final suggested = StorePriceSuggestionCalculator.suggest(
+          basePrice: ruleBase,
+          listMarkupRatio: rule.listMarkupRatio,
+          floorMarkupRatio: rule.floorMarkupRatio,
         );
+        return (listPrice: suggested.listBeforeVat, floorPrice: suggested.floorBeforeVat);
       case PriceBandSourceType.customConfig:
         if (listMarkupRatio == null) {
           throw const AppException(AppErrorCode.validation, serverMessage: 'Cấu hình tỷ lệ riêng không hợp lệ.');
@@ -2339,6 +2365,9 @@ class FakeCatalogBackend {
         basePrice: scaledBase,
         currency: 'VND',
         canSuggest: false,
+        // RPC vẫn trả khung khi nó đang tắt.
+        storePriceRuleId: rule?.id,
+        storePriceRuleName: rule?.name,
         unavailableReason: rule == null
             ? 'Tenant chưa có Store Price Rule'
             : 'Store Price Rule đang không hoạt động',
@@ -2541,7 +2570,7 @@ class FakeCatalogBackend {
 
   _StorePriceRule? _storeRuleForTenant(String tenantId) {
     final rule = _storeRules[tenantId];
-    if (scenario == FakeCatalogScenario.scnContractE06U02Fr03_02 && rule != null) {
+    if (scenario == FakeCatalogScenario.scnContractE06U02Fr02_03 && rule != null) {
       rule.status = StorePriceRuleStatus.inactive;
     }
     return rule;

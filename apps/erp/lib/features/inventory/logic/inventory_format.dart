@@ -11,3 +11,13 @@ String formatQuantity(double q) {
 String formatStockQuantity(num q, String uom) =>
     '${formatQuantity(q.toDouble())} $uom';
 
+/// Định dạng mốc dữ liệu kiểu "09:41, 01/12/2026" (giờ máy).
+String formatStockContextAsOf(DateTime asOf) {
+  final l = asOf.toLocal();
+  final hh = l.hour.toString().padLeft(2, '0');
+  final mm = l.minute.toString().padLeft(2, '0');
+  final dd = l.day.toString().padLeft(2, '0');
+  final mo = l.month.toString().padLeft(2, '0');
+  return '$hh:$mm, $dd/$mo/${l.year}';
+}
+

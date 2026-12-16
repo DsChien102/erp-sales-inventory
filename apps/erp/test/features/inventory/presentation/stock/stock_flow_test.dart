@@ -11,6 +11,7 @@ import 'package:erp/features/inventory/data/stock_policy/stock_policy_models.dar
 import 'package:erp/features/inventory/data/stock_policy/stock_policy_repository.dart';
 import 'package:erp/features/inventory/presentation/stock/stock_detail_page.dart';
 import 'package:erp/features/inventory/presentation/stock/stock_list_page.dart';
+import 'package:erp/features/inventory/presentation/stock/stock_mobile_card.dart';
 import 'package:erp/features/inventory/presentation/stock_policy/stock_threshold_single_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -23,7 +24,7 @@ String _screenshotPath(String fileName) {
   final root = Directory.current.path.endsWith('apps/erp')
       ? Directory.current.parent.parent.path
       : Directory.current.path;
-  return '$root/docs/refactor/plans/T7/img/G5-2/$fileName';
+  return '$root/apps/erp/test/goldens/T7/G5-2/$fileName';
 }
 
 Future<void> _capture(
@@ -415,19 +416,14 @@ void main() {
           isOwner: true,
         );
 
-        // 1. Hub hiển thị "Tồn kho cần chú ý" -> bấm mở danh sách tồn kho
-        expect(find.text('Tồn kho cần chú ý'), findsOneWidget);
-        expect(
-          find.text(
-            '1 hết hàng · 2 tồn thấp · 1 có lô hết hạn · 1 có lô cận hạn',
-          ),
-          findsOneWidget,
-        );
-        await tester.tap(find.text('Tồn kho cần chú ý'));
+        // 1. Home Kho (T7-F1 Q23): thẻ "Tồn kho" có số cần chú ý -> mở danh sách
+        final stockTile = find.byKey(const Key('hub_tile_stock'));
+        expect(stockTile, findsOneWidget);
+        await tester.tap(stockTile);
         await tester.pumpAndSettle();
 
         expect(find.byType(StockListPage), findsOneWidget);
-        expect(find.byType(VStockRow), findsNWidgets(5));
+        expect(find.byType(StockMobileCard), findsNWidgets(5));
 
         // 2. Chọn chip "Tồn thấp" -> còn 2 sản phẩm (Tylosin 20%, Amox 500)
         final lowChip = find.textContaining('Tồn thấp').first;
@@ -435,7 +431,7 @@ void main() {
         await tester.tap(lowChip);
         await tester.pumpAndSettle();
 
-        expect(find.byType(VStockRow), findsNWidgets(2));
+        expect(find.byType(StockMobileCard), findsNWidgets(2));
         expect(find.text('Tylosin 20%'), findsOneWidget);
         expect(find.text('Amox 500'), findsOneWidget);
 
@@ -445,7 +441,20 @@ void main() {
 
         expect(find.byType(StockDetailPage), findsOneWidget);
         expect(sharedState.detailLoadCounts['INV-TYLO'], 1);
-        expect(find.text('Ngưỡng 8 · Mục tiêu 24 lọ'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(StockDetailPage),
+            matching: find.text('Ngưỡng 8'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(StockDetailPage),
+            matching: find.text('Mục tiêu 24 lọ'),
+          ),
+          findsOneWidget,
+        );
 
         // 4. Bấm "Sửa ngưỡng" -> mở G5-2a StockThresholdSinglePage
         await tester.tap(find.text('Sửa ngưỡng'));
@@ -454,11 +463,11 @@ void main() {
         expect(find.byType(StockThresholdSinglePage), findsOneWidget);
 
         await tester.enterText(
-          find.bySemanticsLabel('Ngưỡng cảnh báo — Tylosin 20%'),
+          find.byKey(const Key('single_threshold_field')),
           '10',
         );
         await tester.enterText(
-          find.bySemanticsLabel('Mức tồn mục tiêu — Tylosin 20%'),
+          find.byKey(const Key('single_target_field')),
           '30',
         );
         await tester.pumpAndSettle();
@@ -470,14 +479,27 @@ void main() {
         // 5. Chi tiết tải lại với ngưỡng mới
         expect(find.byType(StockDetailPage), findsOneWidget);
         expect(sharedState.detailLoadCounts['INV-TYLO'], 2);
-        expect(find.text('Ngưỡng 10 · Mục tiêu 30 lọ'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(StockDetailPage),
+            matching: find.text('Ngưỡng 10'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(StockDetailPage),
+            matching: find.text('Mục tiêu 30 lọ'),
+          ),
+          findsOneWidget,
+        );
 
         // 6. Quay lại danh sách -> giữ nguyên chip "Tồn thấp"
-        await tester.tap(find.byIcon(Icons.arrow_back));
+        await tester.tap(find.byTooltip('Quay lại'));
         await tester.pumpAndSettle();
 
         expect(find.byType(StockListPage), findsOneWidget);
-        expect(find.byType(VStockRow), findsNWidgets(2));
+        expect(find.byType(StockMobileCard), findsNWidgets(2));
         expect(find.text('Tylosin 20%'), findsOneWidget);
         expect(find.text('Amox 500'), findsOneWidget);
       },

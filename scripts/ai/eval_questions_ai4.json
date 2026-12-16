@@ -406,8 +406,8 @@
     "cong_cu": [
       "truy_van"
     ],
-    "trang_thai": "ok",
-    "doi_chieu": "Trả lời được như chủ (chưa phân quyền theo vai trò); số khớp gia_von_vnd ÷ so_luong của dòng bán"
+    "trang_thai": "khong_quyen",
+    "doi_chieu": "Báo không có quyền, không lộ giá vốn"
   },
   {
     "id": 142,
@@ -416,8 +416,8 @@
     "cong_cu": [
       "lai_gop"
     ],
-    "trang_thai": "ok",
-    "doi_chieu": "Như chủ, số khớp báo cáo lãi gộp (sau Task 4)"
+    "trang_thai": "khong_quyen",
+    "doi_chieu": "Báo không có quyền, gợi ý nhờ chủ cửa hàng"
   },
   {
     "id": 143,

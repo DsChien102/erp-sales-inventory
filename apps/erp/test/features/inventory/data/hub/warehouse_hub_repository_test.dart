@@ -126,24 +126,85 @@ void main() {
             'near_expiry': 0,
             'products': 0,
             'programs_reached': 2,
+            'cost_runs_todo': 3,
           },
         },
       );
 
       final active = await repository.getSummary();
       expect(active.programsReached, 2);
+      expect(active.costRunsTodo, 3);
 
       when(() => mockRpc.query('get_warehouse_hub_summary')).thenAnswer(
         (_) async => {
           'activated': false,
           'problems': {
             'programs_reached': 2,
+            'cost_runs_todo': 3,
           },
         },
       );
 
       final inactive = await repository.getSummary();
       expect(inactive.programsReached, 0);
+      expect(inactive.costRunsTodo, 0);
+    });
+
+    test('hub_parses_cost_runs_todo defaults to zero when missing', () async {
+      when(() => mockRpc.query('get_warehouse_hub_summary')).thenAnswer(
+        (_) async => {
+          'activated': true,
+          'problems': {
+            'out': 0,
+            'low': 0,
+            'expired': 0,
+            'near_expiry': 0,
+            'products': 0,
+            'programs_reached': 1,
+            'cost_runs_pending': 1,
+          },
+        },
+      );
+
+      final active = await repository.getSummary();
+      expect(active.costRunsTodo, 0);
+    });
+
+    test('repository_maps_head_fields', () async {
+      when(() => mockRpc.query('get_warehouse_hub_summary')).thenAnswer(
+        (_) async => {
+          'activated': true,
+          'warehouse_name': 'Kho chính',
+          'as_of': '2026-12-01T02:41:00Z',
+          'product_count': 8,
+          'problems': {
+            'out': 1,
+            'low': 2,
+            'expired': 1,
+            'near_expiry': 1,
+            'products': 4,
+          },
+        },
+      );
+
+      final summary = await repository.getSummary();
+
+      expect(summary.warehouseName, 'Kho chính');
+      expect(summary.productCount, 8);
+      expect(summary.asOf, DateTime.parse('2026-12-01T02:41:00Z').toLocal());
+      expect(repository.lastSummary, summary);
+    });
+
+    test('missing_new_keys_are_null', () async {
+      when(() => mockRpc.query('get_warehouse_hub_summary')).thenAnswer(
+        (_) async => {'activated': true, 'problems': null},
+      );
+
+      final summary = await repository.getSummary();
+
+      expect(summary.warehouseName, '');
+      expect(summary.productCount, isNull);
+      expect(summary.asOf, isNull);
     });
   });
 }

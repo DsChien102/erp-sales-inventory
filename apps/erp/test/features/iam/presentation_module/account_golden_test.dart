@@ -1,5 +1,5 @@
-// Golden 10-8k: Tài khoản của tôi (ID-21) & Chỉnh sửa thông tin (ID-22) ở 390 và 1280.
-// Ảnh: docs/refactor/plans/P10/img/10-8k/flutter-<ca>-<rộng>.png
+// Golden T1-F7: Tài khoản của tôi (ID-21) & Chỉnh sửa thông tin (ID-22) ở 390 và 1280.
+// Ảnh: apps/erp/test/goldens/T1/T1-F7/flutter-<ca>-<rộng>.png
 import 'dart:async';
 
 import 'package:c45_design_system/design_system.dart';
@@ -77,7 +77,7 @@ Future<void> _captureAccount(
   await expectLater(
     find.byKey(key),
     matchesGoldenFile(
-      '${repoRoot()}/docs/refactor/plans/P10/img/10-8k/flutter-$name-$width.png',
+      '${repoRoot()}/apps/erp/test/goldens/T1/T1-F7/flutter-$name-$width.png',
     ),
   );
 }

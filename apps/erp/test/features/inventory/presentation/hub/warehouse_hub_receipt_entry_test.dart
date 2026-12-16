@@ -1,80 +1,61 @@
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
+import 'package:erp/features/inventory/data/hub/warehouse_hub_summary.dart';
+import 'package:erp/features/inventory/logic/hub/warehouse_hub_cubit.dart';
+import 'package:erp/features/inventory/presentation/hub/warehouse_hub_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/core/di/injection.dart';
-import 'package:erp/features/inventory/data/core/inventory_rpc.dart';
-import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
 
-import '../../support/inventory_router_harness.dart';
-
-class _InactiveInventoryRpc extends Fake implements InventoryRpc {
-  @override
-  Future<Map<String, dynamic>> query(
-    String fn, [
-    Map<String, dynamic> params = const {},
-  ]) async =>
-      {'activated': false, 'problems': null};
-}
+class _MockHubRepo extends Mock implements WarehouseHubRepository {}
 
 void main() {
-  setUp(() async {
-    await setUpInventoryRouterTest();
-  });
+  testWidgets('receipts_tile_opens_receipts_route', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-  tearDown(() async {
-    await tearDownInventoryRouterTest();
-  });
+    final repo = _MockHubRepo();
+    when(() => repo.lastSummary).thenReturn(null);
+    when(() => repo.getSummary()).thenAnswer(
+      (_) async => const WarehouseHubSummary(
+        activated: true,
+        warehouseName: 'Kho chính',
+        productCount: 8,
+      ),
+    );
 
-  group('Warehouse Hub Receipt Entry Tests (Task 0)', () {
-    testWidgets('quick_action_receive_opens_receipts', (tester) async {
-      await pumpInventoryApp(
-        tester,
-        size: const Size(390, 844),
-        location: '/warehouse',
-      );
+    String? visited;
+    final router = GoRouter(
+      initialLocation: '/warehouse',
+      routes: [
+        GoRoute(
+          path: '/warehouse',
+          builder: (_, _) => WarehouseHubPage(
+            cubit: WarehouseHubCubit(repository: repo),
+          ),
+        ),
+        GoRoute(
+          path: '/warehouse/receipts',
+          builder: (_, _) {
+            visited = '/warehouse/receipts';
+            return const Scaffold(body: Text('receipts'));
+          },
+        ),
+      ],
+    );
 
-      final quickBtn = find.widgetWithText(VQuickActionButton, 'Nhận hàng');
-      expect(quickBtn, findsOneWidget);
-      await tester.tap(quickBtn);
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: VTheme.lightTheme,
+        routerConfig: router,
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Thông tin nhận hàng'), findsOneWidget);
-    });
+    await tester.tap(find.byKey(const Key('hub_tile_receipts')));
+    await tester.pumpAndSettle();
 
-    testWidgets('area_entry_receive_opens_receipts', (tester) async {
-      await pumpInventoryApp(
-        tester,
-        size: const Size(390, 844),
-        location: '/warehouse/area/movement',
-      );
-
-      final areaEntry = find.text('Nhận hàng');
-      expect(areaEntry, findsOneWidget);
-      await tester.tap(areaEntry);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Phiếu nhận hàng'), findsAtLeastNWidgets(1));
-    });
-
-    testWidgets('empty_hub_banner_opens_new_receipt', (tester) async {
-      getIt.unregister<WarehouseHubRepository>();
-      getIt.registerSingleton<WarehouseHubRepository>(
-        WarehouseHubRepository(rpc: _InactiveInventoryRpc()),
-      );
-
-      await pumpInventoryApp(
-        tester,
-        size: const Size(390, 844),
-        location: '/warehouse',
-      );
-
-      expect(find.text('Kho chưa có hàng'), findsOneWidget);
-      final bannerBtn = find.widgetWithText(VButton, 'Lập phiếu nhận');
-      expect(bannerBtn, findsOneWidget);
-      await tester.tap(bannerBtn);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Phiếu nhận hàng'), findsOneWidget);
-    });
+    expect(visited, '/warehouse/receipts');
   });
 }

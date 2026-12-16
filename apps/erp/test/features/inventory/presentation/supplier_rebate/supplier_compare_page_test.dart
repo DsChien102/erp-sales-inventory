@@ -1,304 +1,179 @@
+import 'dart:async';
+
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
-import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
+import 'package:erp/core/errors/app_exception.dart';
+import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
+import 'package:erp/features/inventory/data/hub/warehouse_hub_summary.dart';
+import 'package:erp/features/inventory/data/stock/stock_models.dart';
+import 'package:erp/features/inventory/data/stock/stock_repository.dart';
 import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_models.dart';
 import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_repository.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_states.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_subroute_page.dart';
+import 'package:erp/features/inventory/presentation/stock/stock_detail_page.dart';
+import 'package:erp/features/inventory/presentation/stock/stock_list_page.dart';
 import 'package:erp/features/inventory/presentation/supplier_rebate/supplier_compare_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
 
-import '../../support/inventory_test_surface.dart';
+import '../../support/t7f1_samples.dart';
 
-class _FakeSupplierRebateRepository implements SupplierRebateRepository {
-  SupplierCompare response;
-
-  _FakeSupplierRebateRepository(this.response);
+class _FakeHubRepo extends Fake implements WarehouseHubRepository {
+  @override
+  WarehouseHubSummary? get lastSummary => t7f1HubSummary();
 
   @override
-  Future<SupplierCompare> compareSuppliers(String productId) async => response;
+  Future<WarehouseHubSummary> getSummary() async => t7f1HubSummary();
+}
+
+class _FakeStockRepo extends Fake implements StockRepository {
+  @override
+  Future<StockOverview> loadOverview() async => t7f1Overview();
 
   @override
-  Future<RebatePreview> preview({required String programId, int? amountVnd}) {
-    throw UnimplementedError();
-  }
+  Future<StockDetail> loadDetail(String productId) async => t7f2Details[productId]!;
+}
+
+class _FakeRebateRepo extends Fake implements SupplierRebateRepository {
+  SupplierCompare? result;
+  Object? error;
+  Completer<SupplierCompare>? completer;
 
   @override
-  Future<RebateRecordResult> record({
-    required String idempotencyKey,
-    required String programId,
-    required String documentNo,
-    required DateTime documentDate,
-    required int amountVnd,
-    String? overrideReason,
-  }) {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<ProjectedCost> projectedCost({
-    required String programId,
-    required String productId,
-    num? extraQty,
-    num? unitPrice,
-  }) {
-    throw UnimplementedError();
+  Future<SupplierCompare> compareSuppliers(String productId) async {
+    if (completer != null) return completer!.future;
+    if (error != null) throw error!;
+    return result ?? t7f2CompareNob();
   }
 }
 
-SupplierCompare _compareRows() {
-  return SupplierCompare(
-    productId: 'P',
-    name: 'Nobivac DHPPi',
-    code: 'NBV-01',
-    uom: 'hộp',
-    financialMasked: false,
-    suppliers: [
-      SupplierCompareRow(
-        partnerId: 'A',
-        name: 'NCC A',
-        isSystem: false,
-        lastLandedUnitCost: 95000,
-        lastReceivedOn: DateTime(2026, 11, 5),
-        avgLandedUnitCost: 97200,
-        receiptCount: 2,
-        paidQty: 1000,
-        freeQty: 0,
-        program: ProgramRow(
-          id: 'prog-1',
-          supplierId: 'A',
-          supplierName: 'NCC A',
-          kind: ProgramKind.volumeRebate,
-          name: 'Mốc 1.000 hộp Q4',
-          status: ProgramStatus.reached,
-          startedOn: DateTime(2026, 11, 1),
-          productIds: const ['P'],
-          productCount: 1,
-          commonUom: 'hộp',
-          tiers: const [],
-          targetQty: 1000,
-          rebatePercent: 5,
-          progressQty: 1000,
-        ),
+Future<GoRouter> _pumpNarrowCompare(
+  WidgetTester tester, {
+  _FakeRebateRepo? repo,
+  List<String>? pushed,
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  await getIt.reset();
+  getIt
+    ..registerSingleton<WarehouseHubRepository>(_FakeHubRepo())
+    ..registerSingleton<StockRepository>(_FakeStockRepo())
+    ..registerSingleton<SupplierRebateRepository>(repo ?? _FakeRebateRepo());
+  addTearDown(() async => getIt.reset());
+
+  final router = GoRouter(
+    initialLocation: '/warehouse/stock/nob/suppliers',
+    routes: [
+      GoRoute(
+        path: '/warehouse/stock',
+        builder: (_, _) => const StockListPage(),
+        routes: [
+          GoRoute(
+            path: ':productId',
+            pageBuilder: (_, state) => InventorySubroutePage(
+              key: state.pageKey,
+              maxWidth: 900,
+              child: StockDetailPage(productId: state.pathParameters['productId']!),
+            ),
+            routes: [
+              GoRoute(
+                path: 'suppliers',
+                builder: (_, state) => SupplierComparePage(
+                  productId: state.pathParameters['productId']!,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
-      SupplierCompareRow(
-        partnerId: 'B',
-        name: 'Cty Á Châu',
-        isSystem: false,
-        lastLandedUnitCost: 100000,
-        lastReceivedOn: DateTime(2026, 11, 1),
-        avgLandedUnitCost: 100000,
-        receiptCount: 1,
-        paidQty: 10,
-        freeQty: 1,
-      ),
-      SupplierCompareRow(
-        partnerId: 'SYS',
-        name: 'Mua lẻ / khác',
-        isSystem: true,
-        lastLandedUnitCost: 110000,
-        lastReceivedOn: DateTime(2026, 11, 1),
-        avgLandedUnitCost: 110000,
-        receiptCount: 1,
-        paidQty: 5,
-        freeQty: 0,
+      GoRoute(
+        path: '/warehouse/supplier-programs/:id',
+        builder: (_, state) {
+          pushed?.add(state.uri.toString());
+          return const Scaffold(body: Text('Chi tiết chương trình'));
+        },
       ),
     ],
   );
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router),
+  );
+  if (repo?.completer != null) {
+    await tester.pump();
+  } else {
+    await tester.pumpAndSettle();
+  }
+  return router;
 }
 
 void main() {
-  late _FakeSupplierRebateRepository fakeRebates;
-
-  setUp(() async {
-    await getIt.reset();
-    fakeRebates = _FakeSupplierRebateRepository(_compareRows());
-    getIt.registerSingleton<SupplierRebateRepository>(fakeRebates);
-  });
-
-  tearDown(() async {
-    await getIt.reset();
-  });
-
-  Widget buildApp({
-    String productId = 'P',
-    Size size = const Size(390, 844),
-    void Function(String uri)? onNavigated,
-  }) {
-    useInventoryTestSurface(size);
-    final router = GoRouter(
-      initialLocation: '/warehouse/stock/$productId/suppliers',
-      routes: [
-        GoRoute(
-          path: '/warehouse/stock/:productId/suppliers',
-          builder: (_, state) => SupplierComparePage(
-            productId: state.pathParameters['productId']!,
-          ),
-        ),
-        GoRoute(
-          path: '/warehouse/supplier-programs/new',
-          builder: (_, state) {
-            onNavigated?.call(state.uri.toString());
-            return Scaffold(body: Text('NEW:${state.uri}'));
-          },
-        ),
-        GoRoute(
-          path: '/warehouse/supplier-programs/:programId',
-          builder: (_, state) {
-            onNavigated?.call(state.uri.toString());
-            return Scaffold(body: Text('P3:${state.pathParameters['programId']}'));
-          },
-        ),
-      ],
-    );
-
-    return MaterialApp.router(
-      debugShowCheckedModeBanner: false,
-      theme: VTheme.lightTheme,
-      routerConfig: router,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(size: size),
-        child: child!,
-      ),
-    );
-  }
-
-  group('SupplierComparePage', () {
-    testWidgets('compare_390', (tester) async {
-      await tester.pumpWidget(buildApp(size: const Size(390, 844)));
-      await tester.pumpAndSettle();
+  group('SupplierComparePage narrow (390x844)', () {
+    testWidgets('narrow_compare_cards', (tester) async {
+      await _pumpNarrowCompare(tester);
 
       expect(find.text('So sánh nhà cung cấp'), findsOneWidget);
-      expect(find.text('Nobivac DHPPi'), findsOneWidget);
-
-      final nccATop = tester.getTopLeft(find.text('NCC A')).dy;
-      final sysTop = tester.getTopLeft(find.text('Mua lẻ / khác')).dy;
-      expect(nccATop, lessThan(sysTop));
-
+      expect(find.text('Nobivac DHPPi · giá theo hộp'), findsOneWidget);
+      expect(
+        find.text('Bình quân giá gốc / hộp · thanh ngắn hơn là rẻ hơn'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Gần nhất 184.825 đ · 01/12'), findsOneWidget);
+      expect(find.text('3 lần nhập · 250 hộp'), findsOneWidget);
+      expect(find.text('Xem'), findsNWidgets(2));
+      await tester.scrollUntilVisible(
+        find.text('Mua lẻ / khác'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Rẻ nhất'), findsOneWidget);
-      expect(find.text('Giá gốc gần nhất'), findsWidgets);
-      expect(find.text('97.200 đ/hộp'), findsOneWidget);
-      expect(find.text('2 lần nhập · mua 1.000 · tặng 0 hộp'), findsOneWidget);
-      expect(find.text('Thêm ưu đãi'), findsOneWidget); // Chỉ ở B, không ở SYS
-    });
-
-    testWidgets('compare_1280', (tester) async {
-      await tester.pumpWidget(buildApp(size: const Size(1280, 800)));
-      await tester.pumpAndSettle();
-
-      expect(find.text('SL MUA / TẶNG'), findsOneWidget);
-      expect(find.text('NHÀ CUNG CẤP'), findsOneWidget);
-      expect(find.text('Rẻ nhất'), findsOneWidget);
-      expect(find.text('97.200 đ/hộp'), findsOneWidget);
+      expect(find.textContaining('40 + 2 tặng hộp'), findsOneWidget);
       expect(find.text('Mua lẻ / khác'), findsOneWidget);
-      expect(find.text('Thêm ưu đãi'), findsOneWidget); // Chỉ ở B
     });
 
-    testWidgets('compare_add_offer', (tester) async {
-      fakeRebates.response = SupplierCompare(
-        productId: 'P',
-        name: 'Nobivac DHPPi',
-        code: 'NBV-01',
-        uom: 'hộp',
-        financialMasked: false,
-        suppliers: [
-          SupplierCompareRow(
-            partnerId: 'B',
-            name: 'Cty Á Châu',
-            isSystem: false,
-            lastLandedUnitCost: 100000,
-            lastReceivedOn: DateTime(2026, 11, 1),
-            avgLandedUnitCost: 100000,
-            receiptCount: 1,
-            paidQty: 10,
-            freeQty: 0,
-          ),
-          SupplierCompareRow(
-            partnerId: 'C',
-            name: 'NCC Khác SP',
-            isSystem: false,
-            lastLandedUnitCost: 105000,
-            lastReceivedOn: DateTime(2026, 11, 1),
-            avgLandedUnitCost: 105000,
-            receiptCount: 1,
-            paidQty: 5,
-            freeQty: 0,
-            otherProgram: (id: 'prog-other', name: 'Ưu đãi tháng 11'),
-          ),
-        ],
-      );
-
-      String? navigated;
-      await tester.pumpWidget(buildApp(onNavigated: (u) => navigated = u));
+    testWidgets('narrow_compare_view_program', (tester) async {
+      final pushed = <String>[];
+      await _pumpNarrowCompare(tester, pushed: pushed);
+      await tester.tap(find.text('Xem').first);
       await tester.pumpAndSettle();
-
-      expect(find.text('Ưu đãi: Không có'), findsOneWidget);
-      expect(find.text('Thêm ưu đãi'), findsOneWidget);
-      expect(
-        find.text('Đang có chương trình khác: Ưu đãi tháng 11'),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.text('Thêm ưu đãi'));
-      await tester.pumpAndSettle();
-      expect(
-        navigated,
-        '/warehouse/supplier-programs/new?supplierId=B&productId=P',
-      );
+      expect(pushed, contains('/warehouse/supplier-programs/av-rebate'));
     });
 
-    testWidgets('compare_staff_masked_390', (tester) async {
-      fakeRebates.response = SupplierCompare(
-        productId: 'P',
-        name: 'Nobivac DHPPi',
-        code: 'NBV-01',
-        uom: 'hộp',
-        financialMasked: true,
-        suppliers: [
-          SupplierCompareRow(
-            partnerId: 'A',
-            name: 'NCC A',
-            isSystem: false,
-            receiptCount: 2,
-            paidQty: 1000,
-            freeQty: 0,
-          ),
-          SupplierCompareRow(
-            partnerId: 'B',
-            name: 'Cty Á Châu',
-            isSystem: false,
-            receiptCount: 1,
-            paidQty: 10,
-            freeQty: 1,
-          ),
-        ],
-      );
-
-      await tester.pumpWidget(buildApp(size: const Size(390, 844)));
+    testWidgets('narrow_compare_resized_to_wide_opens_box', (tester) async {
+      await _pumpNarrowCompare(tester);
+      tester.view.physicalSize = const Size(1280, 800);
       await tester.pumpAndSettle();
-
-      expect(find.text('Rẻ nhất'), findsNothing);
-      expect(find.text('—'), findsNWidgets(4));
+      expect(find.byKey(const Key('inventory_subroute_scrim')), findsOneWidget);
     });
 
-    testWidgets('compare_empty', (tester) async {
-      fakeRebates.response = const SupplierCompare(
-        productId: 'P',
-        name: 'Nobivac DHPPi',
-        code: 'NBV-01',
-        uom: 'hộp',
-        financialMasked: false,
-        suppliers: [],
+    testWidgets('narrow_compare_loading', (tester) async {
+      await _pumpNarrowCompare(
+        tester,
+        repo: _FakeRebateRepo()..completer = Completer<SupplierCompare>(),
       );
+      expect(find.byType(InventoryLoading), findsOneWidget);
+    });
 
-      await tester.pumpWidget(buildApp());
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Chưa nhập sản phẩm này từ nhà cung cấp nào.'),
-        findsOneWidget,
+    testWidgets('narrow_compare_empty', (tester) async {
+      await _pumpNarrowCompare(
+        tester,
+        repo: _FakeRebateRepo()..result = t7f2CompareNob(empty: true),
       );
+      expect(find.text('Chưa nhập sản phẩm này từ nhà cung cấp nào.'), findsOneWidget);
+    });
+
+    testWidgets('narrow_compare_error', (tester) async {
+      await _pumpNarrowCompare(
+        tester,
+        repo: _FakeRebateRepo()..error = const AppException('NETWORK_ERROR'),
+      );
+      expect(find.text('Không tải được so sánh'), findsOneWidget);
     });
   });
 }
-

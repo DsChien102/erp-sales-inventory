@@ -59,15 +59,18 @@ void main() {
       '/more/audit-logs/a1',
       '/more/my-account',
       '/more/my-account/edit',
+      '/more/einvoice',
+      '/more/einvoice/issuance',
       '/products/items',
       '/products/items/p1',
       '/pricing',
       '/pricing/r1',
+      '/orders',
     ]) {
       expect(shellRouteIsUnbounded(p), isTrue, reason: p);
     }
     for (final p in [
-      '/orders',
+      '/orders-x',
       '/more',
       '/more/users-and-roles',
       '/more/settings',
@@ -611,12 +614,12 @@ void main() {
       expect(find.text('WAREHOUSE_PAGE'), findsOneWidget);
     });
 
-    testWidgets('1280 on /orders: content width ≤ 1120', (tester) async {
+    testWidgets('1280 on /orders: content width unbounded (T5-F5 Q2)', (tester) async {
       final router = createTestRouter(repository: ownerRepo(), initialLocation: '/orders');
       await pumpWide(tester, router);
       expect(
         tester.getSize(find.byKey(const ValueKey('page-/orders'))).width,
-        lessThanOrEqualTo(1120),
+        greaterThan(1120),
       );
     });
 

@@ -4,12 +4,17 @@ import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/assistant/data.dart';
 import 'package:erp/features/assistant/logic.dart';
 import 'package:erp/features/assistant/presentation.dart';
+import 'package:erp/features/assistant/presentation/widgets/assistant_result_list.dart';
+import 'package:erp/features/assistant/presentation/widgets/assistant_result_table.dart';
+import 'package:erp/features/assistant/presentation/widgets/assistant_web_composer.dart';
 import 'package:flutter/material.dart' hide TableRow;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:c45_design_system/design_system.dart';
+
+import '../support/assistant_samples.dart';
 
 class _MockRepo extends Mock implements AssistantRepository {}
 
@@ -49,8 +54,8 @@ void main() {
   });
   tearDown(() => cubit.close());
 
-  Future<void> pump(WidgetTester tester, {double width = 390}) async {
-    tester.view.physicalSize = Size(width, 900);
+  Future<void> pump(WidgetTester tester, {double width = 390, double height = 900}) async {
+    tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final router = GoRouter(
@@ -66,6 +71,20 @@ void main() {
             return const Scaffold(body: Text('product'));
           },
         ),
+        GoRoute(
+          path: '/partner/:id/view',
+          builder: (_, s) {
+            pushed.add(s.uri.path);
+            return const Scaffold(body: Text('partner'));
+          },
+        ),
+        GoRoute(
+          path: '/orders/:id',
+          builder: (_, s) {
+            pushed.add(s.uri.path);
+            return const Scaffold(body: Text('order'));
+          },
+        ),
       ],
     );
     await tester.pumpWidget(MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router));
@@ -74,6 +93,7 @@ void main() {
 
   Future<void> ask(WidgetTester tester, [String q = 'hỏi']) async {
     await tester.enterText(find.byType(EditableText), q);
+    await tester.pump();
     await tester.tap(find.bySemanticsLabel('Gửi'));
     await tester.pumpAndSettle();
   }
@@ -84,9 +104,9 @@ void main() {
     expect(find.text('Chào bạn! Mình giúp bạn xem nhanh số liệu cửa hàng. Thử hỏi:'), findsOneWidget);
     expect(find.text('Hôm nay bán được bao nhiêu?'), findsOneWidget);
     expect(find.text('Khách nào đang nợ?'), findsOneWidget);
-    await tester.tap(find.text('Khách nào đang nợ?'));
+    await tester.tap(find.text('Hôm nay bán được bao nhiêu?'));
     await tester.pumpAndSettle();
-    verify(() => repo.ask(tenantId: 'T', question: 'Khách nào đang nợ?', history: const [])).called(1);
+    verify(() => repo.ask(tenantId: 'T', question: 'Hôm nay bán được bao nhiêu?', history: const [])).called(1);
   });
 
   testWidgets('mỗi trạng thái hiện reply.text', (tester) async {
@@ -140,7 +160,7 @@ void main() {
     expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text.length, 500);
   });
 
-  testWidgets('rộng 1280: VTable; hẹp 390: thẻ; bấm dòng mở sản phẩm', (tester) async {
+  testWidgets('rộng 1280: AssistantResultTable; hẹp 390: AssistantResultList; bấm dòng mở sản phẩm', (tester) async {
     final block = _block([
       const TableRow(
         cells: {'ten': 'Áo', 'ton': 12.5, 'lai': -990000},
@@ -151,7 +171,8 @@ void main() {
     stubAsk().thenAnswer((_) async => _reply(blocks: [block]));
     await pump(tester, width: 1280);
     await ask(tester);
-    expect(find.byType(VTable), findsOneWidget);
+    expect(find.byType(AssistantResultTable), findsOneWidget);
+    expect(find.byType(VTable), findsNothing);
     expect(find.text('-990.000đ'), findsOneWidget);
     expect(find.text('12,5'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
@@ -162,8 +183,9 @@ void main() {
     cubit = AskAssistantCubit(repository: repo, tenantId: () async => 'T');
     await pump(tester, width: 390);
     await ask(tester);
+    expect(find.byType(AssistantResultList), findsOneWidget);
     expect(find.byType(VTable), findsNothing);
-    expect(find.text('Tồn'), findsNWidgets(2));
+    expect(find.textContaining('Tồn'), findsNWidgets(2));
     pushed.clear();
     await tester.tap(find.text('Quần'));
     await tester.pumpAndSettle();
@@ -177,7 +199,7 @@ void main() {
     stubAsk().thenAnswer((_) async => _reply(blocks: [_block(const [])]));
     await pump(tester, width: 1280);
     await ask(tester);
-    expect(find.byType(VTable), findsNothing);
+    expect(find.byType(AssistantResultTable), findsNothing);
     expect(find.text('Hàng sắp hết'), findsNothing);
     expect(find.text('Kết quả'), findsOneWidget);
   });
@@ -212,5 +234,64 @@ void main() {
     stubAsk().thenThrow(const AppException(AppErrorCode.unknown));
     await ask(tester, 'hai');
     expect(find.text('Thử lại'), findsOneWidget);
+  });
+
+  testWidgets('B1: đang chờ, gõ "câu hai" và bấm Enter ⇒ giữ nguyên chữ, repo gọi 1 lần', (tester) async {
+    final completer = Completer<AssistantReply>();
+    stubAsk().thenAnswer((_) => completer.future);
+    await pump(tester, width: 390);
+    await tester.enterText(find.byType(EditableText), 'câu một');
+    await tester.tap(find.bySemanticsLabel('Gửi'));
+    await tester.pump();
+
+    await tester.enterText(find.byType(EditableText), 'câu hai');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+
+    expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, 'câu hai');
+    verify(
+      () => repo.ask(
+        tenantId: any(named: 'tenantId'),
+        question: any(named: 'question'),
+        history: any(named: 'history'),
+      ),
+    ).called(1);
+
+    completer.complete(_reply());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('D5: trả lời hai bảng ở 390x844 ⇒ mép trên tin trả lời nằm trong vùng nhìn', (tester) async {
+    stubAsk().thenAnswer((_) async => sampleRTwoTables);
+    await pump(tester, width: 390, height: 844);
+    await ask(tester, 'Hàng bán chạy tháng này còn đủ bán không?');
+    await tester.pump();
+
+    final listRect = tester.getRect(find.byType(ListView));
+    final replyTop = tester.getTopLeft(find.text(sampleRTwoTables.text)).dy;
+    expect(replyTop, greaterThanOrEqualTo(listRect.top));
+    expect(replyTop, lessThan(listRect.bottom));
+  });
+
+  testWidgets('màn trống: gợi ý nằm trong dải nhập dưới; gửi xong thì mất', (tester) async {
+    stubAsk().thenAnswer((_) async => _reply());
+    await pump(tester, width: 390, height: 844);
+    expect(find.byType(AssistantSuggestionChips), findsOneWidget);
+    final listRect = tester.getRect(find.byType(ListView));
+    final chipRect = tester.getRect(find.text('Hôm nay bán được bao nhiêu?'));
+    expect(chipRect.top, greaterThanOrEqualTo(listRect.bottom));
+
+    await tester.tap(find.text('Hôm nay bán được bao nhiêu?'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AssistantSuggestionChips), findsNothing);
+  });
+
+  testWidgets('web: mép phải tin hỏi thẳng với ô nhập', (tester) async {
+    stubAsk().thenAnswer((_) async => _reply());
+    await pump(tester, width: 1280);
+    await ask(tester);
+    final bubble = tester.getRect(find.byKey(const ValueKey('assistant-user-bubble')));
+    final composer = tester.getRect(find.byType(AssistantWebComposer));
+    expect(bubble.right, composer.right);
   });
 }

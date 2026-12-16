@@ -42,6 +42,7 @@ final class ElectronicInvoiceDetailDto {
     required this.electronicInvoiceId,
     required this.salesOrderId,
     this.invoiceNumber,
+    this.invoiceSeries,
     this.providerRef,
     this.issuedAt,
     this.officialViewOperationId,
@@ -55,6 +56,7 @@ final class ElectronicInvoiceDetailDto {
   final String electronicInvoiceId;
   final String salesOrderId;
   final String? invoiceNumber;
+  final String? invoiceSeries;
   final String? providerRef;
   final DateTime? issuedAt;
   final String? officialViewOperationId;

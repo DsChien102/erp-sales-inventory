@@ -1,37 +1,8 @@
+import 'package:erp/features/inventory/presentation/patterns/inventory_decimal_formatter.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:c45_design_system/design_system.dart';
-
-class _SingleDecimalTextInputFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final text = newValue.text;
-    if (text.isEmpty) return newValue;
-    final filtered = StringBuffer();
-    var hasSeparator = false;
-    for (var i = 0; i < text.length; i++) {
-      final ch = text[i];
-      if (ch.codeUnitAt(0) >= 48 && ch.codeUnitAt(0) <= 57) {
-        filtered.write(ch);
-      } else if ((ch == ',' || ch == '.') && !hasSeparator) {
-        hasSeparator = true;
-        filtered.write(ch);
-      } else if (ch == ',' || ch == '.') {
-        return oldValue;
-      }
-    }
-    final result = filtered.toString();
-    if (result == text) return newValue;
-    return TextEditingValue(
-      text: result,
-      selection: TextSelection.collapsed(offset: result.length),
-    );
-  }
-}
 
 /// Ô nhập số tại dòng theo mẫu K7 (prototype k7EditCell).
 class K7EditCell extends StatefulWidget {
@@ -155,13 +126,13 @@ class _K7EditCellState extends State<K7EditCell> {
                         : TextInputType.number,
                     textInputAction: widget.textInputAction,
                     inputFormatters: widget.allowDecimal
-                        ? [_SingleDecimalTextInputFormatter()]
+                        ? [const InventoryDecimalInputFormatter()]
                         : [FilteringTextInputFormatter.digitsOnly],
                     style: TextStyle(
                       fontSize: 14,
                       height: 20 / 14,
                       fontWeight: FontWeight.w500,
-                      fontFamily: 'JetBrainsMono',
+                      fontFamily: VTypography.monoFontFamily,
                       color: widget.enabled
                           ? context.vColors.textPrimary
                           : context.vColors.textSecondary,

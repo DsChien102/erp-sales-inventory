@@ -1,13 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/logic/einvoice_configuration_overview_cubit.dart';
+import 'package:erp/features/einvoice/presentation/pages/einvoice_configuration_overview_page.dart';
 import 'package:erp/features/einvoice/presentation/widgets/einvoice_configuration_overview_view.dart';
-import 'package:erp/features/einvoice/presentation/widgets/settings_navigation_item.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_einvoice_configuration_repository.dart';
+import '../../support/t8f1_samples.dart';
 
 class _DisconnectedOverviewRepository extends FakeEInvoiceConfigurationRepository {
   _DisconnectedOverviewRepository()
@@ -20,15 +21,6 @@ class _DisconnectedOverviewRepository extends FakeEInvoiceConfigurationRepositor
     templateQueryCount += 1;
     throw StateError('template query must not run before provider is connected');
   }
-}
-
-SettingsNavigationItem _issuanceCard(WidgetTester tester) {
-  return tester.widget<SettingsNavigationItem>(
-    find.ancestor(
-      of: find.text('Cấu hình phát hành'),
-      matching: find.byType(SettingsNavigationItem),
-    ),
-  );
 }
 
 void main() {
@@ -53,7 +45,7 @@ void main() {
   }
 
   testWidgets(
-    'wgt_e01_u04_fr09_01: D01 shows not-ready banner and incomplete nav copy',
+    'wgt_e01_u04_fr09_01: D01 shows not-ready alert with no eyebrow and real automation policy',
     (tester) async {
       await pumpOverview(
         tester,
@@ -61,7 +53,8 @@ void main() {
       );
 
       expect(find.byKey(const Key('wgt_e01_u04_fr09_01')), findsOneWidget);
-      expect(find.text('Cần hoàn tất'), findsOneWidget);
+      expect(find.byKey(const Key('btn_einvoice_complete')), findsOneWidget);
+      expect(find.text('Cần hoàn tất'), findsNothing);
       expect(find.text('Chưa sẵn sàng phát hành'), findsOneWidget);
       expect(
         find.text(
@@ -78,7 +71,7 @@ void main() {
       expect(find.text('Chưa chọn mẫu hóa đơn mặc định'), findsOneWidget);
       expect(find.text('Tự động hóa'), findsOneWidget);
       expect(
-        find.text('Phát hành hóa đơn và gửi email tự động.'),
+        find.text('Phát hành thủ công · Gửi email thủ công'),
         findsOneWidget,
       );
     },
@@ -101,10 +94,9 @@ void main() {
 
     expect(find.text('Chưa kết nối MISA meInvoice'), findsOneWidget);
     expect(repo.templateQueryCount, 0);
-    expect(_issuanceCard(tester).enabled, isFalse);
   });
 
-  testWidgets('disconnected issuance card ignores tap', (tester) async {
+  testWidgets('disconnected issuance row ignores tap', (tester) async {
     var opened = false;
     final repo = _DisconnectedOverviewRepository();
     await tester.pumpWidget(
@@ -124,14 +116,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Cấu hình phát hành'));
+    await tester.tap(find.byKey(const Key('einvoice_nav_issuance')));
     await tester.pumpAndSettle();
 
     expect(opened, isFalse);
   });
 
   testWidgets(
-    'wgt_e01_u04_fr09_02: D02 shows ready banner and configured nav copy',
+    'wgt_e01_u04_fr09_02: D02 shows ready alert without chevron and configured nav copy',
     (tester) async {
       await pumpOverview(
         tester,
@@ -139,6 +131,7 @@ void main() {
       );
 
       expect(find.byKey(const Key('wgt_e01_u04_fr09_02')), findsOneWidget);
+      expect(find.byKey(const Key('btn_einvoice_complete')), findsNothing);
       expect(find.text('Cần hoàn tất'), findsNothing);
       expect(find.text('Xem và hoàn tất'), findsNothing);
       expect(find.text('Sẵn sàng phát hành'), findsOneWidget);
@@ -149,17 +142,121 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('MISA meInvoice · Đã kết nối'), findsOneWidget);
-      expect(
-        find.text('C22TAA · Có mã của cơ quan thuế'),
-        findsOneWidget,
-      );
-      expect(_issuanceCard(tester).enabled, isTrue);
+      expect(find.text('C22TAA · Có mã của cơ quan thuế'), findsOneWidget);
       expect(
         find.text('Phát hành thủ công · Gửi email thủ công'),
         findsOneWidget,
       );
     },
   );
+
+  testWidgets('subtitle tones for check-required, reconnect-required, and template-unknown',
+      (tester) async {
+    // check-required -> warn
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: BlocProvider(
+          create: (_) => EInvoiceConfigurationOverviewCubit(
+            repository: T8F1FakeRepository(
+              connectionScreen: t8ConnectionScreen(
+                status: ProviderConnectionStatus.checkRequired,
+              ),
+              issuanceProfile: t8IssuanceProfile(
+                templateId: t8Templates[0].templateId,
+              ),
+              readiness: t8ReadinessProviderNotConnected(),
+            ),
+          )..load(),
+          child: const Scaffold(body: EInvoiceConfigurationOverviewView()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final colors = tester.element(find.byType(EInvoiceConfigurationOverviewView)).vColors;
+    final checkText = tester.widget<Text>(find.text('MISA meInvoice · Chờ kết nối'));
+    expect(checkText.style?.color, colors.warning);
+    expect(find.text('Đã chọn mẫu · Chờ kết nối để kiểm tra'), findsOneWidget);
+
+    // reconnect-required -> danger
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: BlocProvider(
+          key: UniqueKey(),
+          create: (_) => EInvoiceConfigurationOverviewCubit(
+            repository: T8F1FakeRepository(
+              connectionScreen: t8ConnectionScreen(
+                status: ProviderConnectionStatus.reconnectRequired,
+              ),
+              issuanceProfile: t8IssuanceProfile(
+                templateId: t8Templates[0].templateId,
+              ),
+              readiness: t8ReadinessProviderNotConnected(),
+            ),
+          )..load(),
+          child: const Scaffold(body: EInvoiceConfigurationOverviewView()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final errText = tester.widget<Text>(find.text('MISA meInvoice · Lỗi kết nối'));
+    expect(errText.style?.color, colors.danger);
+    expect(find.text('Đã chọn mẫu · Kết nối lại để kiểm tra'), findsOneWidget);
+
+    // template-unknown -> warn
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: BlocProvider(
+          key: UniqueKey(),
+          create: (_) => EInvoiceConfigurationOverviewCubit(
+            repository: T8F1FakeRepository(
+              connectionScreen: t8ConnectionScreen(
+                status: ProviderConnectionStatus.connected,
+              ),
+              issuanceProfile: t8IssuanceProfile(templateId: t8UnknownTemplateId),
+              readiness: t8ReadinessReady(),
+            ),
+          )..load(),
+          child: const Scaffold(body: EInvoiceConfigurationOverviewView()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final missingText =
+        tester.widget<Text>(find.text('Mẫu không còn trên MISA · Chọn lại'));
+    expect(missingText.style?.color, colors.warning);
+  });
+
+  testWidgets('returning with message toasts and refreshes', (tester) async {
+    final repo = T8F1FakeRepository(
+      issuanceProfile: t8IssuanceProfile(templateId: t8Templates[0].templateId),
+      readiness: t8ReadinessReady(),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: EInvoiceConfigurationOverviewPage(
+          repository: repo,
+          onIssuanceTap: () async {
+            repo.issuanceProfile = t8IssuanceProfile(
+              templateId: t8Templates[2].templateId,
+            );
+            return 'Mẫu hóa đơn mặc định đã được cập nhật.';
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('einvoice_nav_issuance')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1C26TVE · Có mã của cơ quan thuế'), findsOneWidget);
+    expect(find.text('Mẫu hóa đơn mặc định đã được cập nhật.'), findsOneWidget);
+  });
 
   testWidgets(
     'wgt_e01_s01_01: overview maps permission denied to S01',

@@ -145,6 +145,63 @@ void main() {
       expect(result.conflict!.code, 'KK-261111-01');
       expect(result.conflict!.scopeLabel, 'Toàn kho');
     });
+
+    test('form_options_reads_open_sessions', () {
+      final full = StocktakeFormOptions.fromJson({
+        'all_count': 10,
+        'products': const [],
+        'lots': const [],
+        'members': const [
+          {'user_id': 'u1', 'name': 'Lê Quốc Bảo', 'role_label': 'Thủ kho'},
+        ],
+        'me': 'u1',
+        'open_sessions': const [
+          {
+            'session_id': 's1',
+            'code': 'KK-261201-01',
+            'scope_label': 'Tylosin 20%',
+            'status': 'RECOUNT',
+            'scope_kind': 'PRODUCT',
+            'product_ids': ['p1', 'p2'],
+          },
+        ],
+      });
+      expect(full.members.single.roleLabel, 'Thủ kho');
+      expect(full.openSessions, hasLength(1));
+      expect(full.openSessions.single.sessionId, 's1');
+      expect(full.openSessions.single.status, StocktakeStatus.recount);
+      expect(full.openSessions.single.scopeKind, StocktakeScopeKind.product);
+      expect(full.openSessions.single.productIds, ['p1', 'p2']);
+
+      final minimal = StocktakeFormOptions.fromJson({
+        'all_count': 0,
+        'products': const [],
+        'lots': const [],
+        'members': const [
+          {'user_id': 'u1', 'name': 'An'},
+        ],
+        'me': 'u1',
+      });
+      expect(minimal.members.single.roleLabel, '');
+      expect(minimal.openSessions, isEmpty);
+    });
+
+    test('conflict_reads_status', () {
+      final withStatus = StocktakeConflict.fromJson({
+        'session_id': 's',
+        'code': 'KK-261111-01',
+        'scope_label': 'Toàn kho',
+        'status': 'RECOUNT',
+      });
+      expect(withStatus.status, StocktakeStatus.recount);
+
+      final withoutStatus = StocktakeConflict.fromJson({
+        'session_id': 's',
+        'code': 'KK-261111-01',
+        'scope_label': 'Toàn kho',
+      });
+      expect(withoutStatus.status, isNull);
+    });
   });
 
   group('StocktakeRepository', () {

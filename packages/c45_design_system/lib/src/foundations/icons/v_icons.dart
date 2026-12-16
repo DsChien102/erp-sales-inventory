@@ -31,6 +31,7 @@ enum VIcons {
   moreVert,
   moreHoriz,
   tune,
+  listFilter,
   swapVert,
   download,
   power,
@@ -135,6 +136,11 @@ enum VIcons {
 abstract final class _Lucide {
   static const arrowLeft = IconData(
     57416,
+    fontFamily: 'Lucide',
+    fontPackage: 'lucide_icons_flutter',
+  );
+  static const listFilter = IconData(
+    58464,
     fontFamily: 'Lucide',
     fontPackage: 'lucide_icons_flutter',
   );
@@ -694,6 +700,8 @@ extension VIconsExtension on VIcons {
         return _Lucide.moreHorizontal;
       case VIcons.tune:
         return _Lucide.slidersHorizontal;
+      case VIcons.listFilter:
+        return _Lucide.listFilter;
       case VIcons.swapVert:
         return _Lucide.arrowUpDown;
       case VIcons.download:

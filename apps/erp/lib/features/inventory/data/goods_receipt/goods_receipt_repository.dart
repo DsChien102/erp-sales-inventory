@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:erp/features/inventory/data/core/inventory_rpc.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
 
 class GoodsReceiptRepository {
-  const GoodsReceiptRepository({required InventoryRpc rpc}) : _rpc = rpc;
+  GoodsReceiptRepository({required InventoryRpc rpc}) : _rpc = rpc;
 
   final InventoryRpc _rpc;
+  final _recordedController = StreamController<String>.broadcast();
+
+  Stream<String> get recorded => _recordedController.stream;
 
   Future<ReceiptFormOptions> formOptions() async {
     final res = await _rpc.query('get_goods_receipt_form_options');
@@ -21,7 +26,9 @@ class GoodsReceiptRepository {
       idempotencyKey: idempotencyKey,
       params: {'p_payload': payload},
     );
-    return RecordReceiptResult.fromJson(res);
+    final result = RecordReceiptResult.fromJson(res);
+    _recordedController.add(result.receiptId);
+    return result;
   }
 
   Future<List<ReceiptListRow>> list({

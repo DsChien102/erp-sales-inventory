@@ -19,7 +19,7 @@ const _owner = SessionSnapshot(
 );
 
 String _path(String name) =>
-    '${repoRoot()}/docs/refactor/plans/P10/img/10-8c/flutter-APP02-$name.png';
+    '${repoRoot()}/apps/erp/test/goldens/P10/10-8c/flutter-APP02-$name.png';
 
 /// Dựng trang trần (không khung) như ảnh prototype; đẩy từ `/more` để ca 390 có ←.
 Future<void> capture(

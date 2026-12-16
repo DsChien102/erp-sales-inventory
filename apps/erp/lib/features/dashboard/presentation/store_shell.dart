@@ -28,8 +28,10 @@ const _unboundedPrefixes = <String>[
   '/more/audit-logs',
   '/more/my-account',
   '/more/product-settings',
+  '/more/einvoice',
   '/products/items',
   '/pricing',
+  '/orders',
 ];
 
 /// `true` khi [path] là Trang chủ (`/`) hoặc nằm dưới một route Theme 1 tự bó
@@ -202,7 +204,7 @@ class _StoreShellBody extends StatelessWidget {
         if (!isDesktop) {
           return content;
         }
-        // Trang chủ (10-8b) và route Theme 1 (10-8d) tự bó cột thân; route khác
+        // Trang chủ (10-8b) và route Theme 1 (T1-F1) tự bó cột thân; route khác
         // giữ bó 1120 đến khi theme của nó được rà. Luôn bọc VContentWidth, chỉ
         // đổi bề ngang tối đa: đổi hình dạng cây sẽ dựng lại Navigator và mất state.
         final unbounded = shellRouteIsUnbounded(GoRouterState.of(context).uri.path);

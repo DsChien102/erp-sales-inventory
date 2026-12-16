@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:erp/features/iam/presentation/organization_profile/data/vn_administrative_units_loader.dart';
-import 'package:erp/features/iam/presentation/organization_profile/widgets/vn_administrative_unit_picker_sheet.dart';
+import 'package:erp/core/widgets/address/vn_administrative_unit_picker_sheet.dart';
 
 void main() {
   const units = <VnAdministrativeUnit>[

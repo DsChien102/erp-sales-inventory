@@ -30,6 +30,7 @@ final class CustomerPriceRuleDetailDto {
     this.deletedAt,
     this.updatedByName,
     this.disabledByName,
+    this.serverToday,
   });
 
   final String id;
@@ -57,6 +58,7 @@ final class CustomerPriceRuleDetailDto {
   final DateTime? deletedAt;
   final String? updatedByName;
   final String? disabledByName;
+  final DateTime? serverToday;
 }
 
 final class CustomerPriceRuleReferenceHealthDto {
@@ -202,5 +204,34 @@ final class ResolveApplicableCustomerPriceRuleResultDto {
   const ResolveApplicableCustomerPriceRuleResultDto({this.rule});
 
   final ApplicableCustomerPriceRuleDto? rule;
+}
+
+/// Dữ liệu giá riêng đang trùng do máy chủ trả kèm lỗi `DUPLICATE_ACTIVE_RULE` (T4-F3 Q5/Q6).
+final class PriceRuleConflictDto extends Equatable {
+  const PriceRuleConflictDto({
+    required this.id,
+    required this.priceMinor,
+    required this.currencyCode,
+    required this.effectiveFrom,
+    this.effectiveTo,
+    required this.derivedStatus,
+  });
+
+  final String id;
+  final int priceMinor;
+  final String currencyCode;
+  final DateTime effectiveFrom;
+  final DateTime? effectiveTo;
+  final CustomerPriceRuleDerivedStatus derivedStatus;
+
+  @override
+  List<Object?> get props => [
+    id,
+    priceMinor,
+    currencyCode,
+    effectiveFrom,
+    effectiveTo,
+    derivedStatus,
+  ];
 }
 

@@ -1050,19 +1050,30 @@ set search_path = inventory, iam, catalog, pg_temp
 as $$
 declare
   v_actor jsonb;
+  v_warehouse_id uuid;
+  v_warehouse_name text;
   v_activated boolean;
   v_out int := 0;
   v_low int := 0;
   v_expired int := 0;
   v_near_expiry int := 0;
   v_products int := 0;
+  v_product_count int := 0;
   v_stocktakes_open int := 0;
   v_programs_reached int := 0;
   v_cost_period_to_close text := null;
   v_cost_runs_pending int := 0;
+  v_cost_runs_todo int := 0;
 begin
   -- 1. Assert actor with inventory.read permission
   v_actor := inventory._assert_actor(p_tenant_id, 'inventory.read');
+  v_warehouse_id := (v_actor->>'warehouse_id')::uuid;
+
+  select display_name
+  into v_warehouse_name
+  from inventory.warehouses
+  where id = v_warehouse_id
+    and tenant_id = p_tenant_id;
 
   -- 2. Activated = exists at least one stock_movement for tenant
   select exists (
@@ -1074,12 +1085,16 @@ begin
   if not v_activated then
     return jsonb_build_object(
       'activated', false,
-      'problems', null
+      'problems', null,
+      'warehouse_name', coalesce(v_warehouse_name, ''),
+      'as_of', now(),
+      'product_count', 0
     );
   end if;
 
   -- 3. Count stock indicators across active products using _product_stock_rows + product_stock_policies
   select
+    count(*)::int,
     count(*) filter (where sr.available = 0)::int,
     count(*) filter (
       where psp.reorder_threshold is not null
@@ -1098,7 +1113,7 @@ begin
          or sr.has_expired
          or sr.has_near_expiry
     )::int
-  into v_out, v_low, v_expired, v_near_expiry, v_products
+  into v_product_count, v_out, v_low, v_expired, v_near_expiry, v_products
   from inventory._product_stock_rows(p_tenant_id) sr
   left join inventory.product_stock_policies psp
     on psp.tenant_id = p_tenant_id
@@ -1130,10 +1145,19 @@ begin
     where cr.tenant_id = p_tenant_id
       and cr.status = 'READY_FOR_REVIEW'
       and not inventory._cost_run_is_stale(p_tenant_id, cr);
+
+    select count(*)::int
+    into v_cost_runs_todo
+    from inventory.cost_runs cr
+    where cr.tenant_id = p_tenant_id
+      and cr.status in ('READY_FOR_REVIEW', 'BLOCKED', 'STALE');
   end if;
 
   return jsonb_build_object(
     'activated', true,
+    'warehouse_name', coalesce(v_warehouse_name, ''),
+    'as_of', now(),
+    'product_count', coalesce(v_product_count, 0),
     'problems', jsonb_build_object(
       'out', coalesce(v_out, 0),
       'low', coalesce(v_low, 0),
@@ -1143,7 +1167,8 @@ begin
       'stocktakes_open', coalesce(v_stocktakes_open, 0),
       'programs_reached', coalesce(v_programs_reached, 0),
       'cost_period_to_close', v_cost_period_to_close,
-      'cost_runs_pending', coalesce(v_cost_runs_pending, 0)
+      'cost_runs_pending', coalesce(v_cost_runs_pending, 0),
+      'cost_runs_todo', coalesce(v_cost_runs_todo, 0)
     )
   );
 end;

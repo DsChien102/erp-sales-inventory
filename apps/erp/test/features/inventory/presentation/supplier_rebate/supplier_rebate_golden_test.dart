@@ -5,9 +5,7 @@ import 'package:erp/features/inventory/data/supplier_program/supplier_program_mo
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
 import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_models.dart';
 import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_repository.dart';
-import 'package:erp/features/inventory/presentation/supplier_program/program_detail_page.dart';
-import 'package:erp/features/inventory/presentation/supplier_rebate/rebate_record_page.dart';
-import 'package:erp/features/inventory/presentation/supplier_rebate/rebate_result_page.dart';
+import 'package:erp/features/inventory/presentation/stock/stock_detail_page.dart';
 import 'package:erp/features/inventory/presentation/supplier_rebate/supplier_compare_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +16,7 @@ String _goldenPath(String fileName) {
   final root = Directory.current.path.endsWith('apps/erp')
       ? Directory.current.parent.parent.path
       : Directory.current.path;
-  return '$root/docs/refactor/plans/T7/img/G5-5b/$fileName';
+  return '$root/apps/erp/test/goldens/T7/G5-5b/$fileName';
 }
 
 class _GoldenProgramRepo extends Fake implements SupplierProgramRepository {
@@ -288,6 +286,7 @@ void main() {
     WidgetTester tester, {
     required String location,
     required Type expectedPage,
+    Type? expectedPage1280,
     required String prefix,
     String? scrollToTextOn390,
   }) async {
@@ -315,7 +314,7 @@ void main() {
       location: location,
       repaintBoundaryKey: key1280,
     );
-    expect(find.byType(expectedPage), findsOneWidget);
+    expect(find.byType(expectedPage1280 ?? expectedPage), findsOneWidget);
     await expectLater(
       find.byKey(key1280),
       matchesGoldenFile(_goldenPath('$prefix-1280.png')),
@@ -323,48 +322,14 @@ void main() {
   }
 
   group('SupplierRebate Golden Screenshots (G5-5b Task 9)', () {
-    _goldenTest('capture_P4_READY_390_and_1280', (tester) async {
-      await captureBothSizes(
-        tester,
-        location: '/warehouse/supplier-programs/p-reached/rebate',
-        expectedPage: RebateRecordPage,
-        prefix: 'flutter-P4-READY',
-      );
-    });
-
-    _goldenTest('capture_P4_RESULT_390_and_1280', (tester) async {
-      await captureBothSizes(
-        tester,
-        location: '/warehouse/supplier-programs/p-recorded/rebate/result',
-        expectedPage: RebateResultPage,
-        prefix: 'flutter-P4-RESULT',
-      );
-    });
-
-    _goldenTest('capture_P3_PROJECTED_390_and_1280', (tester) async {
-      await captureBothSizes(
-        tester,
-        location: '/warehouse/supplier-programs/p-active',
-        expectedPage: ProgramDetailPage,
-        prefix: 'flutter-P3-PROJECTED',
-        scrollToTextOn390: 'Giá vốn dự kiến',
-      );
-    });
-
-    _goldenTest('capture_P3_RECORDED_390_and_1280', (tester) async {
-      await captureBothSizes(
-        tester,
-        location: '/warehouse/supplier-programs/p-recorded',
-        expectedPage: ProgramDetailPage,
-        prefix: 'flutter-P3-RECORDED',
-      );
-    });
-
     _goldenTest('capture_P5_READY_390_and_1280', (tester) async {
       await captureBothSizes(
         tester,
         location: '/warehouse/stock/prod-1/suppliers',
         expectedPage: SupplierComparePage,
+        // Khổ rộng: route `suppliers` redirect sang hộp Chi tiết tồn
+        // `?view=suppliers` (T7-F2 Q3).
+        expectedPage1280: StockDetailPage,
         prefix: 'flutter-P5-READY',
       );
     });

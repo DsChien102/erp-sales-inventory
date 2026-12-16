@@ -1,19 +1,18 @@
 import 'package:erp/core/session/session_controller.dart';
+import 'package:erp/features/sales/data/return_exchange_repository.dart';
+import 'package:erp/features/sales/data/sales_order_repository.dart';
+import 'package:erp/features/sales/logic/sales_compose_view.dart';
+import 'package:erp/features/sales/presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/sales/data/return_exchange_repository.dart';
-import 'package:erp/features/sales/data/sales_order_repository.dart';
-import 'package:erp/features/sales/presentation.dart';
 
 import '../lookups/sales_catalog_product_lookup.dart';
+import '../widgets/return_exchange/sales_return_create_narrow.dart';
+import '../widgets/return_exchange/sales_return_create_wide.dart';
 
-/// SG-11 — Khởi tạo phiếu đổi/trả (thin composition root).
-///
-/// Session orchestration nằm ở [SalesReturnExchangeSessionCubit]. Settlement
-/// arithmetic thuộc SG-12 — page này không hiển thị tóm tắt dự kiến local.
+/// SG-12 — Lập phiếu đổi/trả (thin composition root, T5-F7 Q1, Q8, Q11, Q16).
 class SalesReturnExchangeCreatePage extends StatefulWidget {
   const SalesReturnExchangeCreatePage({
     super.key,
@@ -23,7 +22,8 @@ class SalesReturnExchangeCreatePage extends StatefulWidget {
   final String orderId;
 
   @override
-  State<SalesReturnExchangeCreatePage> createState() => _SalesReturnExchangeCreatePageState();
+  State<SalesReturnExchangeCreatePage> createState() =>
+      _SalesReturnExchangeCreatePageState();
 }
 
 class _SalesReturnExchangeCreatePageState extends State<SalesReturnExchangeCreatePage> {
@@ -67,29 +67,30 @@ class _SalesReturnExchangeCreatePageState extends State<SalesReturnExchangeCreat
     if (ok && context.mounted) context.pop();
   }
 
-  Future<void> _openExchangeProductPicker() async {
+  Future<List<SalesProductSelection>> _searchExchangeProducts(String query) async {
     final search = SalesCatalogProductLookup.bindSearch();
     final resolveUnits = SalesCatalogProductLookup.bindUnits();
+    final products = await search(query);
+    final selections = <SalesProductSelection>[];
+    for (final p in products) {
+      if (p.isBlocked) continue;
+      final withUnits = await resolveUnits(p);
+      for (final u in withUnits.selectableUnits) {
+        selections.add(
+          SalesProductSelection.fromProductUnit(
+            product: withUnits,
+            unit: u,
+          ),
+        );
+      }
+    }
+    return selections;
+  }
 
+  Future<void> _openExchangeProductPicker() async {
     final selected = await showSalesExchangeProductPickerSheet(
       context,
-      searchProducts: (query) async {
-        final products = await search(query);
-        final selections = <SalesProductSelection>[];
-        for (final p in products) {
-          if (p.isBlocked) continue;
-          final withUnits = await resolveUnits(p);
-          for (final u in withUnits.selectableUnits) {
-            selections.add(
-              SalesProductSelection.fromProductUnit(
-                product: withUnits,
-                unit: u,
-              ),
-            );
-          }
-        }
-        return selections;
-      },
+      searchProducts: _searchExchangeProducts,
     );
     if (selected != null && mounted) {
       _cubit.addExchangeProduct(selected);
@@ -99,13 +100,16 @@ class _SalesReturnExchangeCreatePageState extends State<SalesReturnExchangeCreat
   Future<void> _handleProceed() async {
     final id = await _cubit.saveAndGetReturnExchangeId();
     if (!mounted || id == null) return;
-    await SalesReturnSettleRoute(
+    final needsRefreshSave = await SalesReturnSettleRoute(
       orderId: widget.orderId,
       returnExchangeId: id,
-    ).push(context);
+    ).push<bool>(context);
     if (!mounted) return;
-    // Quay về từ quyết toán (vd. PRICE_CHANGED): làm mới giá món đổi. Giá đổi thì
-    // cubit bỏ lượt lưu cũ, nên lần "Tiếp tục" sau lưu giá mới thay vì lặp lỗi.
+    // Quay về từ quyết toán do PRICE_CHANGED: xoá dấu vết lượt lưu cuối để lần
+    // "Tiếp tục" kế tiếp luôn gọi update kể cả khi số tiền xem trước không đổi.
+    if (needsRefreshSave == true) {
+      _cubit.invalidateSavedDraft();
+    }
     try {
       await _cubit.refreshExchangePrices();
     } on Object {
@@ -122,85 +126,41 @@ class _SalesReturnExchangeCreatePageState extends State<SalesReturnExchangeCreat
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.vColors;
+    final wide = composeUsesWebLayout(MediaQuery.sizeOf(context));
 
     return BlocProvider.value(
       value: _cubit,
       child: BlocBuilder<SalesReturnExchangeSessionCubit, SalesReturnExchangeSessionState>(
         builder: (context, state) {
-          final canPop =
-              !_hasWorkingEdits(state) ||
-              state.status == SalesReturnExchangeSessionStatus.discarded;
-
+          final showBar = _showProceedBar(state.status);
           return PopScope(
-            canPop: canPop,
-            onPopInvokedWithResult: (didPop, _) async {
-              if (didPop) return;
-              await _handlePop(context, state);
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) _handlePop(context, state);
             },
-            child: VPageScaffold(
-              key: const Key('wgt_sg11_return_create_page'),
-              title: 'Đổi/trả hàng',
-              showBackButton: true,
-              leading: IconButton(
-                icon: VIcon(
-                  icon: VIcons.chevronLeft,
-                  color: colors.textPrimary,
-                ),
-                onPressed: () => Navigator.maybePop(context),
-              ),
-              bottomBar: _showProceedBar(state.status)
-                  ? _ProceedBar(
-                      enabled:
-                          state.canProceed &&
-                          state.status != SalesReturnExchangeSessionStatus.saving,
-                      isSaving: state.status == SalesReturnExchangeSessionStatus.saving,
-                      onPressed: _handleProceed,
-                    )
-                  : null,
-              body: SalesReturnExchangeSessionBody(
-                state: state,
-                onRetry: _cubit.load,
-                onReturnQuantityChanged: _cubit.setReturnQuantity,
-                onExchangeQuantityChanged: _cubit.setExchangeQuantity,
-                onAddExchangePressed: _openExchangeProductPicker,
-              ),
-            ),
+            child: wide
+                ? SalesReturnCreateWide(
+                    state: state,
+                    onBack: () => Navigator.maybePop(context),
+                    onReload: _cubit.load,
+                    onReturnQuantityChanged: _cubit.setReturnQuantity,
+                    onExchangeQuantityChanged: _cubit.setExchangeQuantity,
+                    searchProducts: _searchExchangeProducts,
+                    onAddExchangeProduct: _cubit.addExchangeProduct,
+                    onProceed: _handleProceed,
+                  )
+                : SalesReturnCreateNarrow(
+                    state: state,
+                    showProceedBar: showBar,
+                    onBack: () => Navigator.maybePop(context),
+                    onReload: _cubit.load,
+                    onReturnQuantityChanged: _cubit.setReturnQuantity,
+                    onExchangeQuantityChanged: _cubit.setExchangeQuantity,
+                    onAddExchangePressed: _openExchangeProductPicker,
+                    onProceed: _handleProceed,
+                  ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _ProceedBar extends StatelessWidget {
-  const _ProceedBar({
-    required this.enabled,
-    required this.isSaving,
-    required this.onPressed,
-  });
-
-  final bool enabled;
-  final bool isSaving;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.vColors;
-    return Container(
-      padding: const EdgeInsets.all(VSpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.borderDefault)),
-      ),
-      child: VButton(
-        key: const Key('btn_sg11_proceed_settle'),
-        label: isSaving ? 'Đang lưu...' : 'Tiếp tục',
-        variant: VButtonVariant.primary,
-        tone: VComponentTone.success,
-        size: VButtonSize.large,
-        fullWidth: true,
-        onPressed: enabled ? onPressed : null,
       ),
     );
   }

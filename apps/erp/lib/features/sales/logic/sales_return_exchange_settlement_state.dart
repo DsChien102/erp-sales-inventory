@@ -35,6 +35,7 @@ class SalesReturnExchangeSettlementState extends Equatable {
     this.paymentMethod = SalesPaymentMethod.cash,
     this.selectedOffsetOrderIds = const <String>{},
     this.receivableChanged = false,
+    this.priceChanged = false,
   });
 
   final String orderId;
@@ -67,6 +68,9 @@ class SalesReturnExchangeSettlementState extends Equatable {
 
   /// Công nợ của khách đổi trong lúc quyết toán: phải tải lại, chọn lại.
   final bool receivableChanged;
+
+  /// Giá món đổi đã thay đổi: phải quay lại SG-12 cập nhật giá, khoá xác nhận.
+  final bool priceChanged;
 
   /// Cách chia tiền khi khách được hưởng; null khi chưa định giá hoặc không
   /// phải nhánh "khách được hưởng".
@@ -121,6 +125,7 @@ class SalesReturnExchangeSettlementState extends Equatable {
   bool get canConfirm =>
       effectiveSettlement != null &&
       paymentInputsValid &&
+      !priceChanged &&
       (status == SalesReturnExchangeSettlementStatus.ready ||
           status == SalesReturnExchangeSettlementStatus.retryableFailure ||
           status == SalesReturnExchangeSettlementStatus.stale);
@@ -144,6 +149,7 @@ class SalesReturnExchangeSettlementState extends Equatable {
     bool clearPaymentDueDate = false,
     Set<String>? selectedOffsetOrderIds,
     bool? receivableChanged,
+    bool? priceChanged,
   }) {
     return SalesReturnExchangeSettlementState(
       orderId: orderId,
@@ -162,6 +168,7 @@ class SalesReturnExchangeSettlementState extends Equatable {
       paymentMethod: paymentMethod ?? this.paymentMethod,
       selectedOffsetOrderIds: selectedOffsetOrderIds ?? this.selectedOffsetOrderIds,
       receivableChanged: receivableChanged ?? this.receivableChanged,
+      priceChanged: priceChanged ?? this.priceChanged,
     );
   }
 
@@ -183,5 +190,6 @@ class SalesReturnExchangeSettlementState extends Equatable {
     paymentMethod,
     selectedOffsetOrderIds,
     receivableChanged,
+    priceChanged,
   ];
 }

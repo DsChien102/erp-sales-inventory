@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/logic/provider_connection_copy.dart';
 import 'package:erp/features/einvoice/logic/provider_connection_cubit.dart';
+import 'package:erp/features/einvoice/presentation/pages/provider_connection_page.dart';
 import 'package:erp/features/einvoice/presentation/support/configuration_state_copy.dart';
 import 'package:erp/features/einvoice/presentation/support/einvoice_datetime_copy.dart';
 import 'package:erp/features/einvoice/presentation/widgets/provider_connection_view.dart';
 
+import '../../../../features/receivable/presentation/receivable_test_harness.dart'
+    show loadInterFont;
 import '../../support/fake_einvoice_configuration_repository.dart';
+import '../../support/t8f1_samples.dart';
 
 final class _SequencedConnectionRepository extends FakeEInvoiceConfigurationRepository {
   _SequencedConnectionRepository(this.screens);
@@ -57,6 +62,7 @@ ProviderConnectionScreenDto _screen(ProviderConnectionStatus status) {
 }
 
 void main() {
+  setUpAll(loadInterFont);
   Future<void> pumpConnection(
     WidgetTester tester, {
     required FakeEInvoiceConfigurationScenario scenario,
@@ -162,7 +168,7 @@ void main() {
       expect(find.text('Tải lại trạng thái'), findsNothing);
       expect(find.text('Thao tác'), findsNothing);
       expect(find.byType(VLoading), findsOneWidget);
-      expect(find.byType(VDivider), findsWidgets);
+      expect(find.byType(Divider), findsWidgets);
     },
   );
 
@@ -210,7 +216,7 @@ void main() {
       expect(find.text('Không thể kết nối với MISA meInvoice'), findsOneWidget);
       expect(
         find.text(
-          'Hãy kết nối lại để hệ thống thử lại bằng thông tin hiện có.',
+          'Hãy kết nối lại bằng tài khoản MISA.',
         ),
         findsOneWidget,
       );
@@ -450,5 +456,153 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Đã kết nối'), findsOneWidget);
+  });
+
+  testWidgets('form reconnect shows current account and cancel returns to error card',
+      (tester) async {
+    final repo = T8F1FakeRepository(
+      connectionScreen: t8ConnectionScreen(
+        status: ProviderConnectionStatus.reconnectRequired,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: ProviderConnectionPage(repository: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('provider_connection_reconnect')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tài khoản đang dùng'), findsOneWidget);
+    expect(find.text(t8MaskedAccount), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('btn_provider_connection_cancel')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('wgt_e01_u01_fr02_error')), findsOneWidget);
+    expect(find.text('Không thể kết nối với MISA meInvoice'), findsOneWidget);
+  });
+
+  testWidgets('info order updated time before banner', (tester) async {
+    final repo = T8F1FakeRepository(
+      connectionScreen: t8ConnectionScreen(
+        status: ProviderConnectionStatus.checkRequired,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: ProviderConnectionPage(repository: repo),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final updatedRect = tester.getRect(
+      find.text(EInvoiceDateTimeCopy.updatedAt(t8LastChecked)),
+    );
+    final bannerRect = tester.getRect(find.byType(VBanner));
+    expect(updatedRect.top, lessThan(bannerRect.top));
+  });
+
+  testWidgets('notice toasts once and clears notice', (tester) async {
+    final repo = _SequencedConnectionRepository([
+      _screen(ProviderConnectionStatus.checkRequired),
+      _screen(ProviderConnectionStatus.connected),
+    ]);
+    final cubit = ProviderConnectionCubit(repository: repo);
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: BlocProvider.value(
+          value: cubit,
+          child: const Scaffold(body: ProviderConnectionView()),
+        ),
+      ),
+    );
+    await cubit.load();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Đã kết nối MISA meInvoice.'), findsOneWidget);
+    expect((cubit.state as dynamic).notice, isNull);
+  });
+
+  testWidgets('disconnect from pending shows Hủy', (tester) async {
+    final repo = T8F1FakeRepository(
+      connectionScreen: t8ConnectionScreen(
+        status: ProviderConnectionStatus.checkRequired,
+      ),
+    );
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: ProviderConnectionPage(repository: repo),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byKey(const Key('provider_connection_disconnect')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Hủy'), findsOneWidget);
+    expect(find.text('Giữ kết nối'), findsNothing);
+  });
+
+  testWidgets('toast floats above bottom bar on iPhone', (tester) async {
+    final repo = T8F1FakeRepository(
+      connectionScreen: t8ConnectionScreen(
+        status: ProviderConnectionStatus.disconnected,
+        maskedAccount: null,
+      ),
+      connectError: const AppException('SYSTEM_ERROR'),
+    );
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: ProviderConnectionPage(repository: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.descendant(
+        of: find.widgetWithText(VField, 'Tài khoản MISA'),
+        matching: find.byType(VTextField),
+      ),
+      'ketoan@anphat.vn',
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.widgetWithText(VField, 'Mật khẩu MISA'),
+        matching: find.byType(VPasswordField),
+      ),
+      'secret',
+    );
+    await tester.tap(find.byKey(const Key('provider_connection_submit')));
+    await tester.pumpAndSettle();
+
+    final toastRect = tester.getRect(find.byType(VToast));
+    final barRect = tester.getRect(find.byType(ProviderConnectionBottomBar));
+    expect(toastRect.bottom, lessThanOrEqualTo(barRect.top));
   });
 }

@@ -193,14 +193,68 @@ void main() {
       await cubit.close();
     });
 
-    test('load_staff_not_owner', () async {
-      programs.nextDetail = _makeDetail(viewerIsOwner: false);
+    test('permission_denied_on_load_is_load_error', () async {
+      rebates.onPreview = (_) =>
+          throw const AppException(InventoryErrorCode.permissionDenied);
       final cubit = buildCubit();
       await cubit.load();
 
-      expect(cubit.state.status, RebateRecordStatus.notOwner);
-      expect(rebates.previewCalls, isEmpty);
+      expect(cubit.state.status, RebateRecordStatus.loadError);
+      expect(cubit.state.errorCode, InventoryErrorCode.permissionDenied);
       await cubit.close();
+    });
+
+    test('permission_denied_on_record_keeps_form_with_error_code', () async {
+      rebates.onRecord = () async {
+        throw const AppException(InventoryErrorCode.permissionDenied);
+      };
+      final cubit = buildCubit();
+      await cubit.load();
+      cubit.setDocumentNo('CK-2026-14');
+
+      await cubit.confirm();
+      expect(cubit.state.status, RebateRecordStatus.ready);
+      expect(cubit.state.errorCode, InventoryErrorCode.permissionDenied);
+      expect(cubit.state.documentNo, 'CK-2026-14');
+      await cubit.close();
+    });
+
+    test('amount_change_reprices_preview', () {
+      fakeAsync((async) {
+        final cubit = buildCubit();
+        cubit.load();
+        async.flushMicrotasks();
+        rebates.previewCalls.clear();
+
+        cubit.setAmountText('4.500.000');
+        async.elapse(const Duration(milliseconds: 450));
+        async.flushMicrotasks();
+
+        expect(rebates.previewCalls, [4500000]);
+        expect(cubit.state.preview?.amountVnd, 4500000);
+        cubit.close();
+      });
+    });
+
+    test('reason_required_only_when_diff', () {
+      fakeAsync((async) {
+        final cubit = buildCubit();
+        cubit.load();
+        async.flushMicrotasks();
+        cubit.setDocumentNo('CK-2026-14');
+
+        // Bằng đề xuất -> không cần lý do
+        expect(cubit.state.errors['reason'], isNull);
+
+        // Khác đề xuất -> bắt buộc lý do
+        cubit.setAmountText('4.000.000');
+        expect(cubit.state.errors['reason'], isNotNull);
+
+        // Quay lại bằng đề xuất -> bỏ lỗi lý do
+        cubit.setAmountText('5.000.000');
+        expect(cubit.state.errors['reason'], isNull);
+        cubit.close();
+      });
     });
 
     test('load_active_not_reached', () async {

@@ -126,7 +126,7 @@ FROZEN
 
 # Phụ lục B — Cấu trúc thư mục và Directory Contract
 
-Đây là cấu trúc Theme đích. Bộ [theme-template](theme-template/README.md) cung cấp mẫu và mapping chuyển đổi; không phải bản nghiệp vụ chính thức của một Theme.
+Đây là cấu trúc Theme đích. Bộ mẫu `theme-template` đã xoá 2026-12-16 (không mở theme mới), xem lịch sử git.
 
 ## B.1 Cây thư mục
 

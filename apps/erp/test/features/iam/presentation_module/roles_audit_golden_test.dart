@@ -1,5 +1,5 @@
-// Golden 10-8i: Vai trò (ID-19) và Lịch sử quản trị (ID-20) ở 390 và 1280.
-// Ảnh: docs/refactor/plans/P10/img/10-8i/flutter-<ca>-<rộng>.png
+// Golden T1-F6: Vai trò (ID-19) và Lịch sử quản trị (ID-20) ở 390 và 1280.
+// Ảnh: apps/erp/test/goldens/T1/T1-F6/flutter-<ca>-<rộng>.png
 import 'dart:async';
 
 import 'package:c45_design_system/design_system.dart';
@@ -337,7 +337,7 @@ Future<void> _capture(
   await expectLater(
     find.byKey(key),
     matchesGoldenFile(
-      '${repoRoot()}/docs/refactor/plans/P10/img/10-8i/flutter-$name-$width.png',
+      '${repoRoot()}/apps/erp/test/goldens/T1/T1-F6/flutter-$name-$width.png',
     ),
   );
 }

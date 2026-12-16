@@ -1,25 +1,35 @@
-import 'package:erp/core/session/session_controller.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
-import 'package:go_router/go_router.dart';
 import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/receivable/presentation/receivable_navigation.dart';
 import 'package:erp/core/formatting/money_formatter.dart';
+import 'package:erp/core/session/session_controller.dart';
 import 'package:erp/features/einvoice/data/einvoice_configuration_repository.dart';
 import 'package:erp/features/einvoice/data/einvoice_repository.dart';
 import 'package:erp/features/einvoice/data/models.dart';
+import 'package:erp/features/einvoice/presentation/widgets/order_einvoice_section.dart';
+import 'package:erp/features/receivable/presentation/receivable_navigation.dart';
 import 'package:erp/features/sales/data/return_exchange_repository.dart';
 import 'package:erp/features/sales/data/sales_cancellation_repository.dart';
 import 'package:erp/features/sales/data/sales_order_repository.dart';
 import 'package:erp/features/sales/data/sales_payment_repository.dart';
 import 'package:erp/features/sales/data/sales_receipt_repository.dart';
-import 'package:erp/features/einvoice/presentation/widgets/order_einvoice_section.dart';
+import 'package:erp/features/sales/logic/sales_order_list_view.dart';
 import 'package:erp/features/sales/presentation.dart';
 import 'package:erp/features/sales/presentation/support/order_einvoice_payable.dart';
 import 'package:erp/features/sales/presentation/support/sales_order_detail_original_receipt_actions.dart';
+import 'package:erp/features/sales/presentation/widgets/common/sales_toast.dart';
+import 'package:erp/features/sales/presentation/widgets/detail/sales_order_cancel_dialog.dart';
+import 'package:erp/features/sales/presentation/widgets/detail/sales_order_detail_narrow.dart';
+import 'package:erp/features/sales/presentation/widgets/detail/sales_order_detail_wide.dart';
+import 'package:erp/features/sales/presentation/widgets/detail/sales_order_history_view.dart';
+import 'package:erp/features/sales/presentation/widgets/detail/sales_order_payment_debt_view.dart';
+import 'package:erp/features/sales/presentation/widgets/detail/sales_order_return_list_view.dart';
+import 'package:erp/features/sales/presentation/widgets/result/sales_receipt_dialog.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
 
-/// SG-08 — Tra cứu chi tiết giao dịch gốc & Lịch sử (EP-03/US-02..07).
+/// SG-09 — Chi tiết đơn hàng (`/orders/:orderId`).
+/// Rẽ khổ theo `ordersUseWebLayout`: rộng ≥ 1024 → `SalesOrderDetailWide`, hẹp → `SalesOrderDetailNarrow`.
 class SalesOrderDetailPage extends StatefulWidget {
   const SalesOrderDetailPage({
     super.key,
@@ -49,8 +59,6 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
       cancellationRepository: GetIt.instance<SalesCancellationRepository>(),
       returnExchangeRepository: GetIt.instance<ReturnExchangeRepository>(),
       session: GetIt.instance<SessionController>(),
-      // Badge HĐĐT là phần bổ trợ: host nào chưa nối repository einvoice (widget
-      // test, harness) vẫn dựng được trang, badge lùi về `notIssued`.
       eInvoiceRepository: GetIt.instance.isRegistered<EInvoiceRepository>()
           ? GetIt.instance<EInvoiceRepository>()
           : null,
@@ -66,8 +74,9 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
   Future<void> _openActionsSheet(SalesOrderDetailVm vm) async {
     final state = _cubit.state;
     final actions = state.actions;
-    if (state.actionsStatus != SalesOrderDetailSectionStatus.loaded || actions == null) {
-      VToast.show(
+    if (state.actionsStatus != SalesOrderDetailSectionStatus.loaded ||
+        actions == null) {
+      showSalesToast(
         context,
         title: 'Không thể tải thao tác',
         message: state.actionsErrorMessage ?? 'Vui lòng thử lại sau.',
@@ -81,7 +90,9 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
       context,
       canReturnExchange: actions.canReturnExchange,
       canCancel: actions.canCancel && !hasCollectedPayment,
-      cancelDisabledReason: hasCollectedPayment ? 'Đơn đã có thanh toán, vui lòng đổi/trả' : null,
+      cancelDisabledReason: hasCollectedPayment
+          ? 'Đơn đã có thanh toán, vui lòng đổi/trả'
+          : null,
     );
     if (!mounted || action == null) return;
 
@@ -89,20 +100,50 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
       case SalesOrderSheetAction.returnExchange:
         await _navigateAfterPrecheck(_cubit.requestReturnExchange);
       case SalesOrderSheetAction.cancel:
-        final intent = await _cubit.requestCancel();
-        if (!mounted) return;
-        if (intent == null) {
-          _surfacePostSaleFeedback();
-          return;
-        }
-        final cancelled = await showSalesOrderCancelSheet(
-          context,
-          vm: vm,
-          onConfirmCancel: (_, note) => _confirmCancellationFromSheet(note),
-        );
-        if (!mounted || cancelled != true) return;
-        await _cubit.refresh();
+        await _startCancelFlow(vm);
     }
+  }
+
+  Future<void> _startCancelFlow(SalesOrderDetailVm vm) async {
+    final state = _cubit.state;
+    if (state.actionsStatus != SalesOrderDetailSectionStatus.loaded ||
+        state.actions == null) {
+      showSalesToast(
+        context,
+        title: 'Không thể tải thao tác',
+        message: state.actionsErrorMessage ?? 'Vui lòng thử lại sau.',
+        type: VToastType.warning,
+      );
+      return;
+    }
+    final intent = await _cubit.requestCancel();
+    if (!mounted) return;
+    if (intent == null) {
+      _surfacePostSaleFeedback();
+      return;
+    }
+    final cancelled = await showSalesOrderCancelDialog(
+      context,
+      vm: vm,
+      onConfirm: (note) => _cubit.confirmCancellation(note: note),
+    );
+    if (!mounted || cancelled != true) return;
+    await _cubit.refresh();
+  }
+
+  Future<void> _startReturnExchangeFlow() async {
+    final state = _cubit.state;
+    if (state.actionsStatus != SalesOrderDetailSectionStatus.loaded ||
+        state.actions == null) {
+      showSalesToast(
+        context,
+        title: 'Không thể tải thao tác',
+        message: state.actionsErrorMessage ?? 'Vui lòng thử lại sau.',
+        type: VToastType.warning,
+      );
+      return;
+    }
+    await _navigateAfterPrecheck(_cubit.requestReturnExchange);
   }
 
   Future<void> _navigateAfterPrecheck(
@@ -119,10 +160,10 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
       case SalesPostSaleNavigationIntent.cancel:
         final core = _cubit.state.core;
         if (core == null) return;
-        final cancelled = await showSalesOrderCancelSheet(
+        final cancelled = await showSalesOrderCancelDialog(
           context,
           vm: core,
-          onConfirmCancel: (_, note) => _confirmCancellationFromSheet(note),
+          onConfirm: (note) => _cubit.confirmCancellation(note: note),
         );
         if (!mounted || cancelled != true) return;
         await _cubit.refresh();
@@ -133,30 +174,10 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
     }
   }
 
-  Future<bool> _confirmCancellationFromSheet(String note) async {
-    final error = await _cubit.confirmCancellation(note: note);
-    if (error != null) {
-      _showCancellationFailure(error);
-      return false;
-    }
-    return true;
-  }
-
-  void _showCancellationFailure(String message) {
-    if (!mounted) return;
-    final normalized = message.trim();
-    VToast.show(
-      context,
-      title: 'Không thể huỷ đơn',
-      message: normalized.isEmpty ? 'Vui lòng thử lại sau.' : normalized,
-      type: VToastType.warning,
-    );
-  }
-
   void _surfacePostSaleFeedback() {
     final message = _cubit.state.postSaleFeedbackMessage;
     if (message == null || message.isEmpty) return;
-    VToast.show(
+    showSalesToast(
       context,
       title: 'Không thể tiếp tục',
       message: message,
@@ -165,11 +186,30 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
   }
 
   Future<void> _openReceipt() async {
-    final sheetAction = await showSalesResultReceiptSheet(context);
+    final isWide = ordersUseWebLayout(MediaQuery.sizeOf(context));
+    final returns = _cubit.state.history?.returns ?? const [];
+    final isOriginalTab = returns.isNotEmpty && _selectedTabIndex == 0;
+
+    if (isWide) {
+      await _openReceiptWide(isOriginalTab: isOriginalTab);
+      return;
+    }
+
+    final vm = _cubit.state.core;
+    final receiptNumber = _cubit.state.receipt.value?.document.receiptNumber;
+    final subtitle = vm == null
+        ? null
+        : (receiptNumber != null && receiptNumber.trim().isNotEmpty)
+            ? '$receiptNumber · Đơn ${vm.orderNumber}'
+            : 'Đơn ${vm.orderNumber}';
+
+    final sheetAction = await showSalesResultReceiptSheet(
+      context,
+      subtitle: subtitle,
+    );
     if (!mounted || sheetAction == null) return;
 
-    final returns = _cubit.state.history?.returns ?? const [];
-    if (returns.isNotEmpty && _selectedTabIndex == 0) {
+    if (isOriginalTab) {
       await SalesOrderDetailOriginalReceiptActions.open(
         context: context,
         cubit: _cubit,
@@ -192,47 +232,100 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
         return;
       }
       if (sheetAction == SalesResultReceiptAction.print) {
-        await _cubit.printReceipt((document) async {
-          final pdfBytes = await SalesReceiptPdfGenerator.generate(document);
-          if (!mounted) return;
-          await SalesPdfRunner.print(
-            context: context,
-            bytes: pdfBytes,
-            name: SalesReceiptPdfGenerator.sanitizeFileName(document.receiptNumber),
-          );
-        });
-        if (!mounted) return;
-        _surfaceReceiptFeedback();
+        await _printReceipt();
         return;
       }
       if (sheetAction == SalesResultReceiptAction.share) {
-        await _cubit.shareReceipt((document) async {
-          final pdfBytes = await SalesReceiptPdfGenerator.generate(document);
-          if (!mounted) return;
-          await SalesPdfRunner.share(
-            context: context,
-            bytes: pdfBytes,
-            filename: SalesReceiptPdfGenerator.sanitizeFileName(document.receiptNumber),
-          );
-        });
-        if (!mounted) return;
-        _surfaceReceiptFeedback();
+        await _shareReceipt();
       }
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
-      VToast.show(
+      showSalesToast(
         context,
         title: 'Thao tác phiếu thất bại',
-        message: '$error',
+        message: 'Không tạo được phiếu bán hàng. Vui lòng thử lại.',
         type: VToastType.danger,
       );
     }
   }
 
-  /// Fallback khi người dùng bấm vào thẻ HĐĐT nếu chưa tải được projection.
+  Future<void> _openReceiptWide({required bool isOriginalTab}) async {
+    try {
+      if (isOriginalTab) {
+        final receipt = await _cubit.viewOriginalReceipt();
+        if (!mounted) return;
+        if (_surfaceReceiptFeedback()) return;
+        await showSalesReceiptDialog(
+          context,
+          document: receipt,
+          onPrint: () => SalesOrderDetailOriginalReceiptActions.open(
+            context: context,
+            cubit: _cubit,
+            action: SalesResultReceiptAction.print,
+            issueMessage: _receiptIssueMessage,
+          ),
+          onShare: () => SalesOrderDetailOriginalReceiptActions.open(
+            context: context,
+            cubit: _cubit,
+            action: SalesResultReceiptAction.share,
+            issueMessage: _receiptIssueMessage,
+          ),
+        );
+        return;
+      }
+
+      final receipt = await _cubit.viewReceipt();
+      if (!mounted) return;
+      if (_surfaceReceiptFeedback()) return;
+      if (receipt == null) return;
+      await showSalesReceiptDialog(
+        context,
+        document: receipt.document,
+        onPrint: _printReceipt,
+        onShare: _shareReceipt,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showSalesToast(
+        context,
+        title: 'Thao tác phiếu thất bại',
+        message: 'Không tạo được phiếu bán hàng. Vui lòng thử lại.',
+        type: VToastType.danger,
+      );
+    }
+  }
+
+  Future<void> _printReceipt() async {
+    await _cubit.printReceipt((document) async {
+      final pdfBytes = await SalesReceiptPdfGenerator.generate(document);
+      if (!mounted) return;
+      await SalesPdfRunner.print(
+        context: context,
+        bytes: pdfBytes,
+        name: SalesReceiptPdfGenerator.sanitizeFileName(document.receiptNumber),
+      );
+    });
+    if (!mounted) return;
+    _surfaceReceiptFeedback();
+  }
+
+  Future<void> _shareReceipt() async {
+    await _cubit.shareReceipt((document) async {
+      final pdfBytes = await SalesReceiptPdfGenerator.generate(document);
+      if (!mounted) return;
+      await SalesPdfRunner.share(
+        context: context,
+        bytes: pdfBytes,
+        filename: SalesReceiptPdfGenerator.sanitizeFileName(document.receiptNumber),
+      );
+    });
+    if (!mounted) return;
+    _surfaceReceiptFeedback();
+  }
+
   Future<void> _openEInvoice(SalesOrderDetailVm vm) async {
     if (!GetIt.instance.isRegistered<EInvoiceRepository>()) {
-      VToast.show(
+      showSalesToast(
         context,
         title: 'Không thể mở hóa đơn điện tử',
         message: 'Chức năng hóa đơn điện tử chưa được cấu hình.',
@@ -243,12 +336,10 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
     await _cubit.refresh();
   }
 
-  /// Surfaces receipt section error/warning via VToast. Returns true when feedback
-  /// was shown for a blocking error (caller should stop navigation).
   bool _surfaceReceiptFeedback() {
     final receipt = _cubit.state.receipt;
     if (receipt.status == SalesReceiptOperationStatus.error) {
-      VToast.show(
+      showSalesToast(
         context,
         title: 'Thao tác phiếu thất bại',
         message: _receiptIssueMessage(receipt.issue),
@@ -257,7 +348,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
       return true;
     }
     if (receipt.status == SalesReceiptOperationStatus.activityWarning) {
-      VToast.show(
+      showSalesToast(
         context,
         title: 'Đã xử lý trên thiết bị',
         message: 'Cần đồng bộ hoạt động phiếu. Bạn có thể thử lại.',
@@ -270,59 +361,58 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
 
   String _receiptIssueMessage(SalesTransactionResultIssue? issue) {
     return switch (issue) {
-      SalesTransactionResultIssue.permissionDenied => 'Bạn không có quyền thao tác phiếu bán hàng.',
+      SalesTransactionResultIssue.permissionDenied =>
+        'Bạn không có quyền thao tác phiếu bán hàng.',
       SalesTransactionResultIssue.projectionPending =>
         'Dữ liệu phiếu đang đồng bộ. Vui lòng thử lại sau.',
       SalesTransactionResultIssue.staleVersion =>
         'Đơn hàng đã thay đổi. Hãy tải lại chi tiết rồi thử lại.',
       SalesTransactionResultIssue.dependencyUnavailable =>
         'Dịch vụ phiếu tạm thời không khả dụng. Vui lòng thử lại.',
-      SalesTransactionResultIssue.contextInvalid => 'Thiếu ngữ cảnh đơn hàng để tạo phiếu.',
+      SalesTransactionResultIssue.contextInvalid =>
+        'Thiếu ngữ cảnh đơn hàng để tạo phiếu.',
       _ => 'Không thể hoàn tất thao tác phiếu. Vui lòng thử lại.',
     };
   }
 
   void _openPaymentDebt(SalesOrderDetailVm vm, SalesOrderPaymentVm payment) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SalesOrderPaymentDebtPage(
-          orderNumber: vm.orderNumber,
-          customerName: vm.customerName,
-          payment: payment,
-        ),
-      ),
+    openSalesOrderPaymentDebt(
+      context,
+      orderNumber: vm.orderNumber,
+      customerName: vm.customerName,
+      payment: payment,
+      onCloseDetail: _handleBack,
     );
   }
 
   void _openHistory(SalesOrderDetailVm vm, SalesOrderHistoryVm history) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SalesOrderHistoryPage(
-          orderNumber: vm.orderNumber,
-          customerName: vm.customerName,
-          history: history,
-          fallbackActorName: vm.sellerName,
-        ),
-      ),
+    openSalesOrderHistory(
+      context,
+      orderNumber: vm.orderNumber,
+      customerName: vm.customerName,
+      history: history,
+      fallbackActorName: vm.sellerName,
+      onCloseDetail: _handleBack,
     );
   }
 
-  void _openReturnList(SalesOrderDetailVm vm, List<SalesReturnExchangeSlipItemVm> returns) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SalesOrderReturnListPage(
+  void _openReturnList(
+    SalesOrderDetailVm vm,
+    List<SalesReturnExchangeSlipItemVm> returns,
+  ) {
+    openSalesOrderReturnList(
+      context,
+      orderId: vm.orderId,
+      orderNumber: vm.orderNumber,
+      customerName: vm.customerName,
+      returns: returns,
+      onOpenReturnDetail: (returnExchangeId) {
+        SalesReturnDetailRoute(
           orderId: vm.orderId,
-          orderNumber: vm.orderNumber,
-          customerName: vm.customerName,
-          returns: returns,
-          onOpenReturnDetail: (returnExchangeId) {
-            SalesReturnDetailRoute(
-              orderId: vm.orderId,
-              returnExchangeId: returnExchangeId,
-            ).push(context);
-          },
-        ),
-      ),
+          returnExchangeId: returnExchangeId,
+        ).push(context);
+      },
+      onCloseDetail: _handleBack,
     );
   }
 
@@ -334,185 +424,164 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
     }
   }
 
-  Widget _buildLeading(BuildContext context) {
-    return IconButton(
-      key: const Key('btn_order_detail_back'),
-      icon: VIcon(
-        icon: VIcons.chevronLeft,
-        color: context.vColors.textPrimary,
-      ),
-      onPressed: _handleBack,
-    );
-  }
-
-  Widget _statusScaffold({required Widget body, Key? scaffoldKey}) {
-    return VPageScaffold(
-      key: scaffoldKey,
-      title: 'Chi tiết đơn hàng',
-      showBackButton: true,
-      leading: _buildLeading(context),
-      body: body,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final wide = ordersUseWebLayout(MediaQuery.sizeOf(context));
     return BlocProvider.value(
       value: _cubit,
       child: BlocBuilder<SalesOrderDetailCubit, SalesOrderDetailState>(
         builder: (context, state) {
-          switch (state.status) {
-            case SalesOrderDetailStatus.initial:
-            case SalesOrderDetailStatus.loading:
-              return _statusScaffold(
-                scaffoldKey: const Key('wgt_sg08_loading'),
-                body: const Center(child: CircularProgressIndicator()),
-              );
-            case SalesOrderDetailStatus.blocked:
-              return _statusScaffold(
-                body: SalesOrderDetailErrorState(
-                  kind: SalesOrderDetailErrorKind.blocked,
-                  message: state.errorMessage,
-                  onBack: _handleBack,
-                ),
-              );
-            case SalesOrderDetailStatus.notFound:
-              return _statusScaffold(
-                body: SalesOrderDetailErrorState(
-                  kind: SalesOrderDetailErrorKind.notFound,
-                  message: state.errorMessage,
-                  onBack: _handleBack,
-                ),
-              );
-            case SalesOrderDetailStatus.projectionPending:
-              return _statusScaffold(
-                body: SalesOrderDetailErrorState(
-                  kind: SalesOrderDetailErrorKind.projectionPending,
-                  message: state.errorMessage,
-                  onRetry: _cubit.load,
-                ),
-              );
-            case SalesOrderDetailStatus.error:
-              return _statusScaffold(
-                body: SalesOrderDetailErrorState(
-                  kind: SalesOrderDetailErrorKind.error,
-                  message: state.errorMessage,
-                  onRetry: _cubit.load,
-                ),
-              );
-            case SalesOrderDetailStatus.loaded:
-              final vm = state.core;
-              if (vm == null) {
-                return _statusScaffold(
-                  body: SalesOrderDetailErrorState(
-                    kind: SalesOrderDetailErrorKind.error,
-                    onRetry: _cubit.load,
+          final vm = state.core;
+          final returns = state.history?.returns ?? const [];
+          final effectiveTab = returns.isEmpty ? 0 : _selectedTabIndex;
+          final eInvoiceSection = vm != null &&
+                  GetIt.instance.isRegistered<EInvoiceRepository>() &&
+                  GetIt.instance.isRegistered<EInvoiceConfigurationRepository>()
+              ? OrderEInvoiceSection(
+                  key: const Key('btn_sg08_einvoice'),
+                  salesOrderId: vm.orderId,
+                  orderVersion: vm.orderVersion,
+                  orderCode: vm.orderNumber,
+                  orderTotalFormatted: MoneyFormatter.formatMinor(
+                    OrderEInvoicePayable.minor(
+                      originalTotalMinor: vm.totalAmountMinor,
+                      currentPayableMinor: state.payment?.orderTotalMinor,
+                      currentHoldingTotals: [
+                        for (final item in vm.currentItems) item.totalAmountMinor,
+                      ],
+                      hasReturnOrExchange: returns.isNotEmpty,
+                    ),
                   ),
-                );
-              }
-              final returns = state.history?.returns ?? const [];
-              final effectiveTabIndex = returns.isEmpty ? 0 : _selectedTabIndex;
-              return PopScope(
-                canPop: Navigator.of(context).canPop(),
-                onPopInvokedWithResult: (didPop, _) {
-                  if (!didPop) {
-                    context.go(SalesNav.ordersList);
-                  }
-                },
-                child: VPageScaffold(
-                  key: const Key('wgt_sg08_order_detail_page'),
-                  title: 'Chi tiết đơn hàng',
-                  showBackButton: true,
-                  leading: _buildLeading(context),
-                  bottomBar: vm.isCancelled
-                      ? null
-                      : SalesDetailActionBar(
-                          vm: vm,
-                          actionsReady:
-                              state.actionsStatus == SalesOrderDetailSectionStatus.loaded ||
-                              state.actionsStatus == SalesOrderDetailSectionStatus.error ||
-                              state.actionsStatus == SalesOrderDetailSectionStatus.blocked,
-                          onOpenActions: () => _openActionsSheet(vm),
+                  customerLabel: vm.customerName,
+                  initialProjection:
+                      state.eInvoiceProjection ??
+                      OrderInvoiceProjectionDto(
+                        salesOrderId: vm.orderId,
+                        issuanceDisplayState: IssuanceDisplayState.notIssued,
+                        actions: const [],
+                      ),
+                  hasLoadedInitialProjection: state.eInvoiceProjection != null,
+                  repository: GetIt.instance<EInvoiceRepository>(),
+                  configurationRepository:
+                      GetIt.instance<EInvoiceConfigurationRepository>(),
+                  buyerPartnerId: vm.customerId,
+                  rowBuilder: (ctx, view, onTap) {
+                    final colors = ctx.vColors;
+                    if (wide) {
+                      return SalesWebDocRow(
+                        icon: VIcons.fileCheck,
+                        title: view.title,
+                        subtitle: view.subtitle,
+                        subtitleColor: view.subtitleWarn ? colors.warning : null,
+                        trailing: VBadge(
+                          label: view.badgeLabel,
+                          tone: view.badgeTone,
+                          isSmall: true,
                         ),
-                  body: SalesOrderDetailBody(
-                    vm: vm,
-                    selectedTabIndex: effectiveTabIndex,
-                    onTabSelected: (index) {
-                      setState(() {
-                        _selectedTabIndex = index;
-                      });
-                    },
-                    payment: state.payment,
-                    paymentStatus: state.paymentStatus,
-                    paymentErrorMessage: state.paymentErrorMessage,
-                    historyStatus: state.historyStatus,
-                    returnSlips: returns,
-                    cancellation: state.cancellation,
-                    cancellationStatus: state.cancellationStatus,
-                    cancellationErrorMessage: state.cancellationErrorMessage,
-                    onRetryCancellation: _cubit.retryCancellationSection,
-                    onOpenPaymentDebt: () {
-                      final payment = state.payment;
-                      if (payment == null) return;
-                      _openPaymentDebt(vm, payment);
-                    },
-                    onOpenReturnList: () {
-                      final returns = state.history?.returns ?? const [];
-                      if (returns.isEmpty) return;
-                      _openReturnList(vm, returns);
-                    },
-                    onOpenHistory: () {
-                      final history = state.history;
-                      if (history == null) return;
-                      _openHistory(vm, history);
-                    },
-                    historyErrorMessage: state.historyErrorMessage,
-                    onOpenReceipt: _openReceipt,
-                    onOpenCustomerReceivable: vm.customerId == null
-                        ? null
-                        : () async {
-                            await openCustomerReceivable(context, vm.customerId!);
-                            if (mounted) await _cubit.refresh();
-                          },
-                    onOpenEInvoice: () => _openEInvoice(vm),
-                    eInvoiceSection: GetIt.instance.isRegistered<EInvoiceRepository>() &&
-                            GetIt.instance.isRegistered<EInvoiceConfigurationRepository>()
-                        ? OrderEInvoiceSection(
-                            key: const Key('btn_sg08_einvoice'),
-                            salesOrderId: vm.orderId,
-                            orderVersion: vm.orderVersion,
-                            orderCode: vm.orderNumber,
-                            orderTotalFormatted: MoneyFormatter.formatMinor(
-                              OrderEInvoicePayable.minor(
-                                originalTotalMinor: vm.totalAmountMinor,
-                                currentPayableMinor: state.payment?.orderTotalMinor,
-                                currentHoldingTotals: [
-                                  for (final item in vm.currentItems) item.totalAmountMinor,
-                                ],
-                                hasReturnOrExchange: returns.isNotEmpty,
-                              ),
-                            ),
-                            initialProjection:
-                                state.eInvoiceProjection ??
-                                OrderInvoiceProjectionDto(
-                                  salesOrderId: vm.orderId,
-                                  issuanceDisplayState: IssuanceDisplayState.notIssued,
-                                  actions: const [],
-                                ),
-                            hasLoadedInitialProjection: state.eInvoiceProjection != null,
-                            repository: GetIt.instance<EInvoiceRepository>(),
-                            configurationRepository:
-                                GetIt.instance<EInvoiceConfigurationRepository>(),
-                            buyerPartnerId: vm.customerId,
-                          )
-                        : null,
-                    onRetryPayment: _cubit.retryPaymentSection,
-                    onRetryHistory: _cubit.retryHistorySection,
-                    showHistory: widget.showHistory,
-                  ),
-                ),
-              );
-          }
+                        onTap: onTap,
+                      );
+                    }
+                    return SalesDetailDocRow(
+                      icon: VIcons.fileCheck,
+                      title: view.title,
+                      subtitle: view.subtitle,
+                      subtitleColor: view.subtitleWarn ? colors.warning : null,
+                      extra: VBadge(
+                        label: view.badgeLabel,
+                        tone: view.badgeTone,
+                      ),
+                      onTap: onTap,
+                    );
+                  },
+                )
+              : null;
+
+          final onOpenCustomerReceivable = vm == null || vm.customerId == null
+              ? null
+              : () async {
+                  await openCustomerReceivable(context, vm.customerId!);
+                  if (mounted) await _cubit.refresh();
+                };
+
+          final body = wide
+              ? SalesOrderDetailWide(
+                  state: state,
+                  selectedTab: effectiveTab,
+                  onTab: (index) => setState(() => _selectedTabIndex = index),
+                  onClose: _handleBack,
+                  onOpenActions: () {
+                    if (vm != null) _openActionsSheet(vm);
+                  },
+                  onReturnExchange: _startReturnExchangeFlow,
+                  onCancel: () {
+                    if (vm != null) _startCancelFlow(vm);
+                  },
+                  onOpenPaymentDebt: () {
+                    final payment = state.payment;
+                    if (vm == null || payment == null) return;
+                    _openPaymentDebt(vm, payment);
+                  },
+                  onOpenReturnList: () {
+                    if (vm == null || returns.isEmpty) return;
+                    _openReturnList(vm, returns);
+                  },
+                  onOpenHistory: () {
+                    final history = state.history;
+                    if (vm == null || history == null) return;
+                    _openHistory(vm, history);
+                  },
+                  onOpenReceipt: _openReceipt,
+                  onOpenCustomerReceivable: onOpenCustomerReceivable,
+                  eInvoiceSection: eInvoiceSection,
+                  onOpenEInvoice: vm == null ? null : () => _openEInvoice(vm),
+                  onRetryPayment: _cubit.retryPaymentSection,
+                  onRetryHistory: _cubit.retryHistorySection,
+                  onRetryCancellation: _cubit.retryCancellationSection,
+                  onRetryLoad: _cubit.load,
+                )
+              : SalesOrderDetailNarrow(
+                  state: state,
+                  selectedTab: effectiveTab,
+                  onTab: (index) => setState(() => _selectedTabIndex = index),
+                  onClose: _handleBack,
+                  onOpenActions: () {
+                    if (vm != null) _openActionsSheet(vm);
+                  },
+                  onReturnExchange: _startReturnExchangeFlow,
+                  onCancel: () {
+                    if (vm != null) _startCancelFlow(vm);
+                  },
+                  onOpenPaymentDebt: () {
+                    final payment = state.payment;
+                    if (vm == null || payment == null) return;
+                    _openPaymentDebt(vm, payment);
+                  },
+                  onOpenReturnList: () {
+                    if (vm == null || returns.isEmpty) return;
+                    _openReturnList(vm, returns);
+                  },
+                  onOpenHistory: () {
+                    final history = state.history;
+                    if (vm == null || history == null) return;
+                    _openHistory(vm, history);
+                  },
+                  onOpenReceipt: _openReceipt,
+                  onOpenCustomerReceivable: onOpenCustomerReceivable,
+                  eInvoiceSection: eInvoiceSection,
+                  onOpenEInvoice: vm == null ? null : () => _openEInvoice(vm),
+                  onRetryPayment: _cubit.retryPaymentSection,
+                  onRetryHistory: _cubit.retryHistorySection,
+                  onRetryCancellation: _cubit.retryCancellationSection,
+                  onRetryLoad: _cubit.load,
+                );
+
+          return PopScope(
+            canPop: Navigator.of(context).canPop(),
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) context.go(SalesNav.ordersList);
+            },
+            child: body,
+          );
         },
       ),
     );

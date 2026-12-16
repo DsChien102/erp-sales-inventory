@@ -11,21 +11,15 @@ void main() {
 
     expect(find.byKey(const Key('wgt_sg04_loading')), findsOneWidget);
     expect(find.byKey(const Key('txt_sg04_result_count')), findsNothing);
-    expect(_countBone(), findsOneWidget);
-    expect(_cardBones(), findsWidgets);
-  });
-
-  testWidgets('loading state drops the count skeleton when the count is hidden', (
-    tester,
-  ) async {
-    await _pumpBody(
-      tester,
-      const SalesCustomerPickerLoading(),
-      showResultCount: false,
+    expect(find.byKey(const Key('skeleton_sg04_count')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('skeleton_sg04_row_'),
+      ),
+      findsNWidgets(5),
     );
-
-    expect(_countBone(), findsNothing);
-    expect(_cardBones(), findsWidgets);
   });
 
   testWidgets('loaded state renders the count label and cards', (tester) async {
@@ -48,24 +42,10 @@ void main() {
   });
 }
 
-/// Bone của nhãn đếm là bone duy nhất có bề rộng cố định; bone thẻ khách hàng
-/// giãn hết chiều ngang. Tránh phụ thuộc số item của skeleton list.
-Finder _countBone() {
-  return find.byWidgetPredicate(
-    (widget) => widget is VSkeleton && widget.width != null,
-  );
-}
-
-Finder _cardBones() {
-  return find.byWidgetPredicate(
-    (widget) => widget is VSkeleton && widget.width == null,
-  );
-}
-
 Future<void> _pumpBody(
   WidgetTester tester,
   SalesCustomerPickerState state, {
-  bool showResultCount = true,
+  bool wide = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -73,7 +53,8 @@ Future<void> _pumpBody(
       home: Scaffold(
         body: SalesCustomerPickerBody(
           state: state,
-          showResultCount: showResultCount,
+          wide: wide,
+          onRetry: () {},
           onTapCustomer: (_) {},
         ),
       ),

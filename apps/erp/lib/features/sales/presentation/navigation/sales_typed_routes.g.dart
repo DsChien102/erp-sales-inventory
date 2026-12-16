@@ -10,7 +10,6 @@ List<RouteBase> get $appRoutes => [
   $salesDraftShellRoute,
   $salesCheckoutRoute,
   $salesResultRoute,
-  $salesOrderDetailRoute,
   $salesReturnNewRoute,
   $salesReturnSettleRoute,
   $salesReturnResultRoute,
@@ -92,7 +91,7 @@ mixin $SalesComposeRoute on GoRouteData {
 RouteBase get $salesCheckoutRoute => GoRouteData.$route(
   path: '/sales/checkout',
   name: 'sales.checkout',
-  hasOverriddenOnExit: false,
+  hasOverriddenOnExit: true,
   factory: $SalesCheckoutRoute._fromState,
 );
 
@@ -155,38 +154,6 @@ mixin $SalesResultRoute on GoRouteData {
   @override
   void replace(BuildContext context) =>
       context.replace(location, extra: _self.$extra);
-}
-
-RouteBase get $salesOrderDetailRoute => GoRouteData.$route(
-  path: '/sales/orders/:orderId',
-  name: 'sales.orders.detail',
-  hasOverriddenOnExit: false,
-  factory: $SalesOrderDetailRoute._fromState,
-);
-
-mixin $SalesOrderDetailRoute on GoRouteData {
-  static SalesOrderDetailRoute _fromState(GoRouterState state) =>
-      SalesOrderDetailRoute(orderId: state.pathParameters['orderId']!);
-
-  SalesOrderDetailRoute get _self => this as SalesOrderDetailRoute;
-
-  @override
-  String get location => GoRouteData.$location(
-    '/sales/orders/${Uri.encodeComponent(_self.orderId)}',
-  );
-
-  @override
-  void go(BuildContext context) => context.go(location);
-
-  @override
-  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
-
-  @override
-  void pushReplacement(BuildContext context) =>
-      context.pushReplacement(location);
-
-  @override
-  void replace(BuildContext context) => context.replace(location);
 }
 
 RouteBase get $salesReturnNewRoute => GoRouteData.$route(

@@ -32,7 +32,9 @@ class StocktakeCountState extends Equatable {
     this.stateChangeKind,
     this.stateChangeStatus,
     this.submitError,
+    this.submitErrorIsNetwork = false,
     this.navigatedStatus,
+    this.navigatedFinished = false,
   });
 
   final StocktakeCountStatus status;
@@ -44,7 +46,9 @@ class StocktakeCountState extends Equatable {
   final StocktakeStateChangeKind? stateChangeKind;
   final StocktakeStatus? stateChangeStatus;
   final String? submitError;
+  final bool submitErrorIsNetwork;
   final StocktakeStatus? navigatedStatus;
+  final bool navigatedFinished;
 
   List<StocktakeLine> get lines => session?.lines ?? const [];
 
@@ -57,10 +61,10 @@ class StocktakeCountState extends Equatable {
   int get uncountedCount => totalCount - countedCount;
 
   List<StocktakeLine> get visibleLines {
-    final visibleSet = visibleLineIds.toSet();
-    return lines
-        .where((l) => visibleSet.contains(l.lineId))
-        .toList(growable: false);
+    final byId = {for (final l in lines) l.lineId: l};
+    return [
+      for (final id in visibleLineIds) ?byId[id],
+    ];
   }
 
   StocktakeCountState copyWith({
@@ -75,7 +79,9 @@ class StocktakeCountState extends Equatable {
     StocktakeStatus? stateChangeStatus,
     String? submitError,
     bool clearSubmitError = false,
+    bool? submitErrorIsNetwork,
     StocktakeStatus? navigatedStatus,
+    bool? navigatedFinished,
   }) {
     return StocktakeCountState(
       status: status ?? this.status,
@@ -91,7 +97,11 @@ class StocktakeCountState extends Equatable {
           ? null
           : (stateChangeStatus ?? this.stateChangeStatus),
       submitError: clearSubmitError ? null : (submitError ?? this.submitError),
+      submitErrorIsNetwork: clearSubmitError
+          ? false
+          : (submitErrorIsNetwork ?? this.submitErrorIsNetwork),
       navigatedStatus: navigatedStatus ?? this.navigatedStatus,
+      navigatedFinished: navigatedFinished ?? this.navigatedFinished,
     );
   }
 
@@ -106,7 +116,8 @@ class StocktakeCountState extends Equatable {
     stateChangeKind,
     stateChangeStatus,
     submitError,
+    submitErrorIsNetwork,
     navigatedStatus,
+    navigatedFinished,
   ];
 }
-

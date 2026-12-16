@@ -1,20 +1,20 @@
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/inventory/data/costing/costing_models.dart';
 import 'package:erp/features/inventory/data/costing/costing_repository.dart';
+import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
 import 'package:erp/features/inventory/logic/costing/cost_overview_cubit.dart';
-import 'package:erp/features/inventory/logic/costing/cost_overview_state.dart';
 import 'package:erp/features/inventory/logic/costing/costing_rules.dart';
+import 'package:erp/features/inventory/logic/costing/valuation_view.dart';
+import 'package:erp/features/inventory/logic/hub/warehouse_layout.dart';
 import 'package:erp/features/inventory/presentation/costing/cost_method_sheet.dart';
-import 'package:erp/features/inventory/presentation/patterns/inventory_footer.dart';
-import 'package:erp/features/inventory/presentation/patterns/inventory_layout.dart';
-import 'package:erp/features/inventory/presentation/patterns/inventory_states.dart';
-import 'package:erp/features/inventory/presentation/patterns/k6_task_list.dart';
+import 'package:erp/features/inventory/presentation/costing/cost_overview_narrow.dart';
+import 'package:erp/features/inventory/presentation/costing/valuation_wide.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_router_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
 
-/// SCR-072: Tổng quan giá vốn và chốt kỳ.
+/// SCR-072: Tab Giá trị kho (web) / Giá trị kho (iPhone).
 class CostOverviewPage extends StatelessWidget {
   const CostOverviewPage({
     super.key,
@@ -22,12 +22,20 @@ class CostOverviewPage extends StatelessWidget {
     this.onCreateRun,
     this.onCreateRunWithPeriod,
     this.onBack,
+    this.onOpenProgramRebate,
+    this.onOpenProgram,
+    this.onCreateProgram,
+    this.onOpenAllPrograms,
   });
 
   final ValueChanged<CostRunRow>? onOpenRun;
   final ValueChanged<CostRunKind>? onCreateRun;
   final void Function(CostRunKind kind, DateTime? period)? onCreateRunWithPeriod;
   final VoidCallback? onBack;
+  final ValueChanged<String>? onOpenProgramRebate;
+  final ValueChanged<String>? onOpenProgram;
+  final VoidCallback? onCreateProgram;
+  final VoidCallback? onOpenAllPrograms;
 
   CostingRepository _resolveRepo(BuildContext context) {
     try {
@@ -37,15 +45,33 @@ class CostOverviewPage extends StatelessWidget {
     }
   }
 
+  SupplierProgramRepository? _resolveProgramsRepo(BuildContext context) {
+    try {
+      return context.read<SupplierProgramRepository>();
+    } catch (_) {
+      if (getIt.isRegistered<SupplierProgramRepository>()) {
+        return getIt<SupplierProgramRepository>();
+      }
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (ctx) => CostOverviewCubit(_resolveRepo(ctx))..load(),
+      create: (ctx) => CostOverviewCubit(
+        _resolveRepo(ctx),
+        programs: _resolveProgramsRepo(ctx),
+      )..load(),
       child: _CostOverviewView(
         onOpenRun: onOpenRun,
         onCreateRun: onCreateRun,
         onCreateRunWithPeriod: onCreateRunWithPeriod,
         onBack: onBack,
+        onOpenProgramRebate: onOpenProgramRebate,
+        onOpenProgram: onOpenProgram,
+        onCreateProgram: onCreateProgram,
+        onOpenAllPrograms: onOpenAllPrograms,
       ),
     );
   }
@@ -57,34 +83,33 @@ class _CostOverviewView extends StatefulWidget {
     this.onCreateRun,
     this.onCreateRunWithPeriod,
     this.onBack,
+    this.onOpenProgramRebate,
+    this.onOpenProgram,
+    this.onCreateProgram,
+    this.onOpenAllPrograms,
   });
 
   final ValueChanged<CostRunRow>? onOpenRun;
   final ValueChanged<CostRunKind>? onCreateRun;
   final void Function(CostRunKind kind, DateTime? period)? onCreateRunWithPeriod;
   final VoidCallback? onBack;
+  final ValueChanged<String>? onOpenProgramRebate;
+  final ValueChanged<String>? onOpenProgram;
+  final VoidCallback? onCreateProgram;
+  final VoidCallback? onOpenAllPrograms;
 
   @override
   State<_CostOverviewView> createState() => _CostOverviewViewState();
 }
 
-class _CostOverviewViewState extends State<_CostOverviewView> {
-  bool _wasCurrent = true;
-
+class _CostOverviewViewState extends State<_CostOverviewView>
+    with InventoryRouterRefresh<_CostOverviewView> {
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final isCurrent = ModalRoute.of(context)?.isCurrent ?? true;
-    if (isCurrent && !_wasCurrent) {
+  void onRouteStackChanged() {
+    final path = GoRouter.maybeOf(context)?.routerDelegate.currentConfiguration.uri.path;
+    if (path == '/warehouse/costing') {
       context.read<CostOverviewCubit>().load();
     }
-    _wasCurrent = isCurrent;
-  }
-
-  VComponentTone _toComponentTone(CostStatusTone tone) {
-    return tone == CostStatusTone.success
-        ? VComponentTone.success
-        : VComponentTone.warning;
   }
 
   void _handleBack(BuildContext context) {
@@ -100,10 +125,11 @@ class _CostOverviewViewState extends State<_CostOverviewView> {
       widget.onOpenRun!(row);
       return;
     }
-    final path = row.status == CostRunStatus.published
-        ? '/warehouse/costing/runs/${row.runId}/result'
-        : '/warehouse/costing/runs/${row.runId}';
-    context.go(path);
+    context.push('/warehouse/costing/runs/${row.runId}');
+  }
+
+  void _handleOpenRunId(BuildContext context, String runId) {
+    context.push('/warehouse/costing/runs/$runId');
   }
 
   void _handleCreateRun(
@@ -122,89 +148,78 @@ class _CostOverviewViewState extends State<_CostOverviewView> {
     final periodParam = period != null
         ? '&period=${period.year}-${period.month.toString().padLeft(2, '0')}'
         : '';
-    context.go('/warehouse/costing/new?kind=${kind.wire}$periodParam');
+    context.push('/warehouse/costing/new?kind=${kind.wire}$periodParam');
   }
 
-  List<K7Column<CostRunRow>> _columns(BuildContext context) {
-    final colors = context.vColors;
-    return [
-      K7Column<CostRunRow>(
-        label: 'Lần tính',
-        cell: (row) => Text(
-          runTitle(row.kind, row.periodMonth),
-          style: VTypography.bodyDefault.copyWith(
-            color: colors.textPrimary,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ),
-      K7Column<CostRunRow>(
-        label: 'Kỳ',
-        cell: (row) => Text(
-          periodLabel(row.periodMonth),
-          style: VTypography.monoNumeric.copyWith(color: colors.textPrimary),
-        ),
-      ),
-      K7Column<CostRunRow>(
-        label: 'Phạm vi',
-        cell: (row) => Text(
-          'Toàn bộ sản phẩm',
-          style: VTypography.bodyDefault.copyWith(color: colors.textSecondary),
-        ),
-      ),
-      K7Column<CostRunRow>(
-        label: 'Chênh lệch sẽ ghi',
-        numeric: true,
-        cell: (row) => Text(
-          row.valueAdjustVnd != null ? signedMoney(row.valueAdjustVnd!) : '—',
-          style: VTypography.monoNumeric.copyWith(color: colors.textPrimary),
-        ),
-      ),
-      K7Column<CostRunRow>(
-        label: 'Tình trạng',
-        cell: (row) {
-          final meta = runStatus(row);
-          return VBadge(
-            label: meta.label,
-            tone: _toComponentTone(meta.tone),
-          );
-        },
-      ),
-    ];
-  }
-
-  List<InventoryFooterAction> _footerActions(
+  void _handleClosePeriodAction(
     BuildContext context,
     CostOverview data,
+    CostCloseAction action,
   ) {
-    final actions = <InventoryFooterAction>[];
-    if (!data.hasPendingRun) {
-      actions.add(
-        InventoryFooterAction(
-          label: 'Cập nhật giữa kỳ',
-          primary: false,
-          onPressed: () => _handleCreateRun(
-            context,
-            CostRunKind.midPeriod,
-            data.openPeriod,
-          ),
-        ),
-      );
+    if (action.isContinue && action.runId != null) {
+      final row = data.runs.where((r) => r.runId == action.runId).firstOrNull;
+      if (row != null) {
+        _handleOpenRun(context, row);
+      } else {
+        _handleOpenRunId(context, action.runId!);
+      }
+      return;
     }
-    if (data.periodToClose != null) {
-      actions.add(
-        InventoryFooterAction(
-          label: 'Chốt kỳ ${periodLabel(data.periodToClose!)}',
-          primary: true,
-          onPressed: () => _handleCreateRun(
-            context,
-            CostRunKind.periodClose,
-            data.periodToClose,
-          ),
-        ),
-      );
+    _handleCreateRun(context, CostRunKind.periodClose, data.periodToClose);
+  }
+
+  void _handleBlockerAction(
+    BuildContext context,
+    CostOverview data,
+    CostBlockerAction action,
+    String? runId,
+  ) {
+    switch (action) {
+      case CostBlockerAction.closePeriod:
+        _handleCreateRun(context, CostRunKind.periodClose, data.periodToClose);
+      case CostBlockerAction.midPeriod:
+        _handleCreateRun(context, CostRunKind.midPeriod, data.openPeriod);
+      case CostBlockerAction.stocktakes:
+        context.push('/warehouse/stocktakes');
+      case CostBlockerAction.openPendingRun:
+        if (runId != null && runId.isNotEmpty) {
+          _handleOpenRunId(context, runId);
+        }
+      case CostBlockerAction.none:
+        break;
     }
-    return actions;
+  }
+
+  void _handleOpenRebate(BuildContext context, String programId) {
+    if (widget.onOpenProgramRebate != null) {
+      widget.onOpenProgramRebate!(programId);
+      return;
+    }
+    context.push('/warehouse/supplier-programs/$programId/rebate');
+  }
+
+  void _handleOpenProgram(BuildContext context, String programId) {
+    if (widget.onOpenProgram != null) {
+      widget.onOpenProgram!(programId);
+      return;
+    }
+    context.push('/warehouse/supplier-programs/$programId');
+  }
+
+  void _handleCreateProgram(BuildContext context) {
+    if (widget.onCreateProgram != null) {
+      widget.onCreateProgram!();
+      return;
+    }
+    context.push('/warehouse/supplier-programs/new');
+  }
+
+  void _handleOpenAllPrograms(BuildContext context) {
+    if (widget.onOpenAllPrograms != null) {
+      widget.onOpenAllPrograms!();
+      return;
+    }
+    context.push('/warehouse/supplier-programs');
   }
 
   @override
@@ -212,160 +227,69 @@ class _CostOverviewViewState extends State<_CostOverviewView> {
     final cubit = context.watch<CostOverviewCubit>();
     final state = cubit.state;
     final data = state.data;
-    final isWide = inventoryIsWide(context);
-    final isReady = state.status == CostOverviewStatus.ready && data != null;
-    final footerActions =
-        isReady ? _footerActions(context, data) : const <InventoryFooterAction>[];
+    final isWide = warehouseUsesWebLayout(MediaQuery.sizeOf(context));
 
-    return VPageScaffold(
-      title: 'Giá vốn',
-      subtitle: isReady ? 'Chính sách: ${methodCopy(data.method).$1}' : null,
-      contentMaxWidth: isWide
-          ? VPageScaffold.fullWidth
-          : VPageScaffold.defaultContentMaxWidth,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        tooltip: 'Quay về Kho',
-        onPressed: () => _handleBack(context),
-      ),
-      actions: isReady && !data.methodLocked
-          ? [
-              VButton(
-                label: 'Đổi',
-                variant: VButtonVariant.tertiary,
-                onPressed: () => showCostMethodSheet(
-                  context,
-                  initialMethod: data.method,
-                  cubit: cubit,
-                ),
-              ),
-            ]
-          : null,
-      bottomBar: footerActions.isNotEmpty
-          ? Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: VSpacing.space4,
-                vertical: VSpacing.space3,
-              ),
-              child: InventoryFooter(actions: footerActions),
-            )
-          : null,
-      body: Builder(
-        builder: (context) {
-          if (state.status == CostOverviewStatus.loading) {
-            return const Padding(
-              padding: EdgeInsets.all(VSpacing.space4),
-              child: InventoryLoading(
-                blocks: [
-                  InventorySkeletonBlock.row,
-                  InventorySkeletonBlock.row,
-                  InventorySkeletonBlock.row,
-                ],
-              ),
-            );
+    if (isWide) {
+      return ValuationWide(
+        state: state,
+        onRetryOverview: cubit.load,
+        onRetryPrograms: cubit.reloadPrograms,
+        onOpenRun: (row) => _handleOpenRun(context, row),
+        onCreateMidPeriod: () =>
+            _handleCreateRun(context, CostRunKind.midPeriod, data?.openPeriod),
+        onClosePeriodAction: (action) {
+          if (data != null) {
+            _handleClosePeriodAction(context, data, action);
           }
-
-          if (state.status == CostOverviewStatus.denied) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(VSpacing.space4),
-                child: InventoryDenied(
-                  what: 'xem giá vốn',
-                  next: 'Chỉ chủ cửa hàng xem và công bố giá vốn.',
-                  onExit: () => _handleBack(context),
-                ),
-              ),
-            );
-          }
-
-          if (state.status == CostOverviewStatus.error || data == null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(VSpacing.space4),
-                child: InventoryEmpty(
-                  title: 'Không tải được dữ liệu giá vốn',
-                  description: state.message ?? 'Kiểm tra kết nối rồi thử lại.',
-                  actionLabel: 'Thử lại',
-                  onAction: cubit.load,
-                ),
-              ),
-            );
-          }
-
-          final todoRuns = data.runs
-              .where(
-                (r) =>
-                    r.status != CostRunStatus.published &&
-                    r.status != CostRunStatus.superseded,
-              )
-              .toList(growable: false);
-          final doneRuns = data.runs
-              .where((r) => r.status == CostRunStatus.published)
-              .toList(growable: false);
-          final visibleRuns =
-              state.filter == CostRunFilter.done ? doneRuns : todoRuns;
-          final totalRuns = todoRuns.length + doneRuns.length;
-
-          return RefreshIndicator(
-            onRefresh: cubit.load,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(VSpacing.space4),
-              child: K6TaskList<CostRunRow>(
-                filters: K7FilterChips(
-                  items: [
-                    K7Filter(
-                      key: CostRunFilter.todo.name,
-                      label: 'Cần làm',
-                      count: todoRuns.length,
-                    ),
-                    K7Filter(
-                      key: CostRunFilter.done.name,
-                      label: 'Đã công bố',
-                      count: doneRuns.length,
-                    ),
-                  ],
-                  selected: state.filter.name,
-                  onSelected: (key) => cubit.selectFilter(
-                    key == CostRunFilter.done.name
-                        ? CostRunFilter.done
-                        : CostRunFilter.todo,
-                  ),
-                ),
-                columns: _columns(context),
-                rows: visibleRuns,
-                total: totalRuns,
-                title: (row) => runTitle(row.kind, row.periodMonth),
-                subtitle: (row) => runStatus(row).subtitle,
-                status: (row) {
-                  final meta = runStatus(row);
-                  return K6Status(
-                    label: meta.label,
-                    tone: _toComponentTone(meta.tone),
-                  );
-                },
-                onOpen: (row) => _handleOpenRun(context, row),
-                empty: const InventoryEmpty(
-                  title: 'Không có công việc giá vốn',
-                  description: 'Chưa có phạm vi cần cập nhật hoặc chốt kỳ.',
-                ),
-                filterEmpty: InventoryEmpty(
-                  title: state.filter == CostRunFilter.done
-                      ? 'Chưa có kỳ nào được công bố'
-                      : 'Không còn việc cần làm',
-                  description: 'Chọn mục khác để xem thêm.',
-                  actionLabel: 'Xem tất cả',
-                  onAction: () => cubit.selectFilter(
-                    state.filter == CostRunFilter.done
-                        ? CostRunFilter.todo
-                        : CostRunFilter.done,
-                  ),
-                ),
-              ),
-            ),
-          );
         },
-      ),
+        onChangeMethod: () {
+          if (data != null) {
+            showCostMethodSheet(
+              context,
+              initialMethod: data.method,
+              cubit: cubit,
+            );
+          }
+        },
+        onBlockerAction: (action, runId) {
+          if (data != null) {
+            _handleBlockerAction(context, data, action, runId);
+          }
+        },
+        onOpenRebate: (id) => _handleOpenRebate(context, id),
+        onCreateProgram: () => _handleCreateProgram(context),
+        onOpenProgram: (id) => _handleOpenProgram(context, id),
+        onOpenAllPrograms: () => _handleOpenAllPrograms(context),
+      );
+    }
+
+    return CostOverviewNarrow(
+      state: state,
+      onBack: () => _handleBack(context),
+      onSwitchTab: (index) {
+        if (index == 1) {
+          context.go('/warehouse/supplier-programs');
+        }
+      },
+      onSelectFilter: cubit.selectFilter,
+      onRetry: cubit.load,
+      onOpenRun: (row) => _handleOpenRun(context, row),
+      onCreateMidPeriod: () =>
+          _handleCreateRun(context, CostRunKind.midPeriod, data?.openPeriod),
+      onClosePeriodAction: (action) {
+        if (data != null) {
+          _handleClosePeriodAction(context, data, action);
+        }
+      },
+      onChangeMethod: () {
+        if (data != null) {
+          showCostMethodSheet(
+            context,
+            initialMethod: data.method,
+            cubit: cubit,
+          );
+        }
+      },
     );
   }
 }

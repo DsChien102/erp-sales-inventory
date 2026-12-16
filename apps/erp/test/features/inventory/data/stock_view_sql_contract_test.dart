@@ -83,6 +83,32 @@ void main() {
       expect(body, contains('jsonb_build_object(\n      \'out\''));
     });
 
+    test('overview_returns_target_and_nearest_lot', () {
+      expect(stockViewFile.existsSync(), isTrue);
+      final sql = stockViewFile.readAsStringSync();
+      final body = _functionDefinition(
+        sql,
+        'list_stock_overview',
+        schema: 'inventory',
+      );
+      expect(body, contains("'target_level'"));
+      expect(body, contains("'nearest_lot'"));
+      expect(body, contains('left join lateral'));
+      expect(body, contains('_near_expiry_days(p_tenant_id, p.id)'));
+      expect(body, contains('nulls last'));
+    });
+
+    test('detail_returns_near_expiry_days', () {
+      expect(stockViewFile.existsSync(), isTrue);
+      final sql = stockViewFile.readAsStringSync();
+      final body = _functionDefinition(
+        sql,
+        'get_stock_detail',
+        schema: 'inventory',
+      );
+      expect(body, contains("'near_expiry_days', v_near_days"));
+    });
+
     test('no_new_error_codes', () {
       expect(stockViewFile.existsSync(), isTrue);
       final sql = stockViewFile.readAsStringSync();

@@ -1,4 +1,4 @@
-// T4-F1 Task 6 — ảnh PR-01 để đối chiếu với prototype (docs/refactor/plans/T4/img/T4-F1).
+// T4-F1 Task 6 — ảnh PR-01 để đối chiếu với prototype (apps/erp/test/goldens/T4/T4-F1).
 // Cập nhật: cd apps/erp && flutter test test/features/pricing/presentation/t4f1_list_golden_test.dart --update-goldens
 import 'dart:async';
 import 'dart:convert';
@@ -325,7 +325,7 @@ Future<void> _capture(
   await expectLater(
     find.byKey(key),
     matchesGoldenFile(
-      '${repoRoot()}/docs/refactor/plans/T4/img/T4-F1/$fileName',
+      '${repoRoot()}/apps/erp/test/goldens/T4/T4-F1/$fileName',
     ),
   );
 }
@@ -582,8 +582,8 @@ void main() {
                     scrollController: ScrollController(),
                     onOpen: (_) {},
                     onCreate: () {},
-                    onFilter: () {},
-                    onSort: () {},
+                    onFilterApplied: (_) {},
+                    onSortSelected: (_) {},
                     onClearQuery: () {},
                     onBack: () {},
                     selectedId: 'r1',
@@ -627,7 +627,7 @@ void main() {
     await expectLater(
       find.byKey(key),
       matchesGoldenFile(
-        '${repoRoot()}/docs/refactor/plans/T4/img/T4-F1/flutter-dialog-frame-1280.png',
+        '${repoRoot()}/apps/erp/test/goldens/T4/T4-F1/flutter-dialog-frame-1280.png',
       ),
     );
   });

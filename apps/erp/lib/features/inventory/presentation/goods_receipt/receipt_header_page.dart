@@ -1,109 +1,107 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft_cubit.dart';
-import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft_state.dart';
-import 'package:erp/features/inventory/presentation/goods_receipt/widgets/receipt_supplier_field.dart';
-import 'package:erp/features/inventory/presentation/patterns/inventory_states.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/receipt_header_narrow.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/receipt_header_wide.dart';
+import 'package:erp/features/inventory/logic/hub/warehouse_layout.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+/// Thoát luồng lập phiếu (Q17): hỏi xác nhận nếu nháp bẩn, rồi rời về tab hoặc nơi gọi.
+Future<void> leaveReceiptFlow(
+  BuildContext context, {
+  required bool toTab,
+  VoidCallback? onBeforeLeave,
+}) async {
+  final cubit = context.read<ReceiptDraftCubit>();
+
+  void performLeave() {
+    onBeforeLeave?.call();
+    if (toTab) {
+      context.go('/warehouse/receipts');
+    } else if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/warehouse/receipts');
+    }
+  }
+
+  if (!cubit.isDirty) {
+    performLeave();
+    return;
+  }
+
+  await showVAdaptiveSheet<void>(
+    context: context,
+    title: 'Bỏ phiếu đang lập?',
+    child: Builder(
+      builder: (sheetContext) {
+        return Padding(
+          padding: const EdgeInsets.all(VSpacing.space4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Thông tin và các dòng hàng đã nhập sẽ mất.',
+                style: VTypography.bodyDefault,
+              ),
+              const SizedBox(height: VSpacing.space4),
+              VButton(
+                variant: VButtonVariant.primary,
+                tone: VComponentTone.danger,
+                label: 'Bỏ phiếu',
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  performLeave();
+                },
+              ),
+              const SizedBox(height: VSpacing.space2),
+              VButton(
+                variant: VButtonVariant.secondary,
+                label: 'Ở lại',
+                onPressed: () => Navigator.of(sheetContext).pop(),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// Bước 1 lập phiếu nhận: rẽ khổ web ≥ 1024 / iPhone < 1024 (Q6, Q7, Q16, Q17).
 class ReceiptHeaderPage extends StatefulWidget {
-  const ReceiptHeaderPage({
-    super.key,
-    required this.onContinue,
-    this.onDiscard,
-  });
+  const ReceiptHeaderPage({super.key, required this.onContinue});
 
   final VoidCallback onContinue;
-  final VoidCallback? onDiscard;
 
   @override
   State<ReceiptHeaderPage> createState() => _ReceiptHeaderPageState();
 }
 
 class _ReceiptHeaderPageState extends State<ReceiptHeaderPage> {
+  final TextEditingController _searchController = TextEditingController();
+  late final TextEditingController _docController;
+  String _query = '';
   String? _supplierError;
-  late final TextEditingController _docNoController;
   bool _isDiscarding = false;
 
   @override
   void initState() {
     super.initState();
-    final cubit = context.read<ReceiptDraftCubit>();
-    _docNoController = TextEditingController(text: cubit.state.draft.docNo);
+    final initialDoc = context.read<ReceiptDraftCubit>().state.draft.docNo;
+    _docController = TextEditingController(text: initialDoc);
   }
 
   @override
   void dispose() {
-    _docNoController.dispose();
+    _searchController.dispose();
+    _docController.dispose();
     super.dispose();
   }
 
-  void _leave(BuildContext context) {
-    if (widget.onDiscard != null) {
-      widget.onDiscard!();
-      return;
-    }
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    } else {
-      context.go('/warehouse/receipts');
-    }
-  }
-
-  void _handleBack(BuildContext context) {
-    final cubit = context.read<ReceiptDraftCubit>();
-    if (!cubit.isDirty) {
-      _leave(context);
-      return;
-    }
-
-    showVAdaptiveSheet(
-      context: context,
-      title: 'Bỏ phiếu đang lập?',
-      child: Builder(
-        builder: (sheetContext) {
-          return Padding(
-            padding: const EdgeInsets.all(VSpacing.space4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Thông tin và các dòng hàng đã nhập sẽ mất.',
-                  style: VTypography.bodyDefault,
-                ),
-                const SizedBox(height: VSpacing.space4),
-                VButton(
-                  variant: VButtonVariant.primary,
-                  tone: VComponentTone.danger,
-                  label: 'Bỏ phiếu',
-                  onPressed: () {
-                    setState(() {
-                      _isDiscarding = true;
-                    });
-                    Navigator.of(sheetContext).pop();
-                    _leave(context);
-                  },
-                ),
-                const SizedBox(height: VSpacing.space2),
-                VButton(
-                  variant: VButtonVariant.secondary,
-                  label: 'Ở lại',
-                  onPressed: () {
-                    Navigator.of(sheetContext).pop();
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  void _onPressContinue() {
+  void _onContinueNarrow() {
     final cubit = context.read<ReceiptDraftCubit>();
     if (cubit.state.draft.supplier == null) {
       setState(() {
@@ -111,12 +109,7 @@ class _ReceiptHeaderPageState extends State<ReceiptHeaderPage> {
       });
       return;
     }
-
-    setState(() {
-      _supplierError = null;
-    });
-
-    cubit.addInitialProductLine();
+    setState(() => _supplierError = null);
     widget.onContinue();
   }
 
@@ -124,92 +117,79 @@ class _ReceiptHeaderPageState extends State<ReceiptHeaderPage> {
   Widget build(BuildContext context) {
     final cubit = context.watch<ReceiptDraftCubit>();
     final state = cubit.state;
-
-    if (state.status == ReceiptDraftStatus.loading) {
-      return const Scaffold(
-        body: Center(child: InventoryLoading()),
-      );
-    }
-
-    if (state.status == ReceiptDraftStatus.loadFailed) {
-      return Scaffold(
-        body: Center(
-          child: InventoryEmpty(
-            title: 'Không thể tải dữ liệu',
-            description: 'Vui lòng kiểm tra lại kết nối và thử lại.',
-            actionLabel: 'Thử lại',
-            onAction: () => cubit.load(),
-          ),
-        ),
-      );
-    }
-
-    final suppliers = state.options?.suppliers ?? const [];
+    final wide = warehouseUsesWebLayout(MediaQuery.sizeOf(context));
 
     return PopScope(
       canPop: _isDiscarding || !cubit.isDirty,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
-          _handleBack(context);
+          leaveReceiptFlow(
+            context,
+            toTab: false,
+            onBeforeLeave: () {
+              if (mounted) setState(() => _isDiscarding = true);
+            },
+          );
         }
       },
-      child: VPageScaffold(
-        title: 'Thông tin nhận hàng',
-        leading: BackButton(
-          onPressed: () => _handleBack(context),
-        ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(VSpacing.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ReceiptSupplierField(
-                suppliers: suppliers,
-                selected: state.draft.supplier,
-                errorText: _supplierError,
-                onChanged: (s) {
-                  setState(() {
-                    _supplierError = null;
-                  });
-                  cubit.selectSupplier(s);
+      child: wide
+          ? ReceiptHeaderWide(
+              state: state,
+              searchController: _searchController,
+              docController: _docController,
+              query: _query,
+              onQueryChanged: (v) => setState(() => _query = v),
+              onClearQuery: () {
+                _searchController.clear();
+                setState(() => _query = '');
+              },
+              onSelectSupplier: (s) {
+                setState(() => _supplierError = null);
+                cubit.selectSupplier(s);
+              },
+              onDocChanged: cubit.setDocNo,
+              onRetry: cubit.load,
+              onCrumb: () => leaveReceiptFlow(
+                context,
+                toTab: true,
+                onBeforeLeave: () {
+                  if (mounted) setState(() => _isDiscarding = true);
                 },
               ),
-              const SizedBox(height: VSpacing.space4),
-              VField(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const VFieldLabel('Số chứng từ'),
-                    const SizedBox(height: VSpacing.space1),
-                    VTextField(
-                      key: const Key('receipt_doc_no'),
-                      controller: _docNoController,
-                      hintText: 'VD: HĐ 0001523',
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(60),
-                      ],
-                      onChanged: (val) {
-                        cubit.setDocNo(val);
-                      },
-                    ),
-                    const SizedBox(height: VSpacing.space1),
-                    const VFieldDescription(
-                      'Số hoá đơn hoặc phiếu giao hàng từ nhà cung cấp (nếu có).',
-                    ),
-                  ],
-                ),
+              onCancel: () => leaveReceiptFlow(
+                context,
+                toTab: false,
+                onBeforeLeave: () {
+                  if (mounted) setState(() => _isDiscarding = true);
+                },
               ),
-              const SizedBox(height: VSpacing.space6),
-              VButton(
-                variant: VButtonVariant.primary,
-                label: 'Tiếp tục',
-                fullWidth: true,
-                onPressed: _onPressContinue,
+              onContinue: () {
+                cubit.openLines();
+                widget.onContinue();
+              },
+            )
+          : ReceiptHeaderNarrow(
+              state: state,
+              searchController: _searchController,
+              docController: _docController,
+              query: _query,
+              supplierError: _supplierError,
+              onQueryChanged: (v) => setState(() => _query = v),
+              onSelectSupplier: (s) {
+                setState(() => _supplierError = null);
+                cubit.selectSupplier(s);
+              },
+              onDocChanged: cubit.setDocNo,
+              onRetry: cubit.load,
+              onClose: () => leaveReceiptFlow(
+                context,
+                toTab: false,
+                onBeforeLeave: () {
+                  if (mounted) setState(() => _isDiscarding = true);
+                },
               ),
-            ],
-          ),
-        ),
-      ),
+              onContinue: _onContinueNarrow,
+            ),
     );
   }
 }

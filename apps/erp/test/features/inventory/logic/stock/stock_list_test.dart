@@ -214,24 +214,6 @@ void main() {
       expect(cubit.state.stale, isFalse);
       expect(cubit.state.filter, StockFilter.low);
     });
-
-    test('selected_falls_back_to_first_visible', () async {
-      when(() => mockRepository.loadOverview())
-          .thenAnswer((_) async => _fixtureOverview());
-      final cubit = StockListCubit(repository: mockRepository);
-      await cubit.load();
-
-      // Default selected is first visible in ALL (INV-ENRO)
-      expect(cubit.state.selected?.productId, 'INV-ENRO');
-
-      // Select INV-AMX
-      cubit.select('INV-AMX');
-      expect(cubit.state.selected?.productId, 'INV-AMX');
-
-      // Filter by EXPIRED -> INV-AMX is hidden, falls back to first visible (INV-TYLO)
-      cubit.setFilter(StockFilter.expired);
-      expect(cubit.state.selected?.productId, 'INV-TYLO');
-    });
   });
 
   group('StockDetailCubit', () {

@@ -559,6 +559,44 @@ void main() {
       expect(body, isNot(contains("'reconciliation'")));
     });
 
+    test('hub_summary_returns_head_fields', () {
+      final repoRoot = _findRepoRoot();
+      final migration = File(
+        '${repoRoot.path}/supabase/migrations/20261110001_inventory_core.sql',
+      );
+      expect(migration.existsSync(), isTrue);
+      final sql = migration.readAsStringSync();
+      final body = _functionDefinition(
+        sql,
+        'get_warehouse_hub_summary',
+        schema: 'inventory',
+      );
+      for (final key in ["'warehouse_name'", "'as_of'", "'product_count'"]) {
+        final count = RegExp(RegExp.escape(key)).allMatches(body).length;
+        expect(
+          count,
+          greaterThanOrEqualTo(2),
+          reason: '$key must appear in both top-level jsonb_build_object branches',
+        );
+      }
+    });
+
+    test('hub_summary_counts_cost_todo', () {
+      final repoRoot = _findRepoRoot();
+      final migration = File(
+        '${repoRoot.path}/supabase/migrations/20261110001_inventory_core.sql',
+      );
+      expect(migration.existsSync(), isTrue);
+      final sql = migration.readAsStringSync();
+      final body = _functionDefinition(
+        sql,
+        'get_warehouse_hub_summary',
+        schema: 'inventory',
+      );
+      expect(body, contains("'cost_runs_todo'"));
+      expect(body, contains("status in ('READY_FOR_REVIEW', 'BLOCKED', 'STALE')"));
+    });
+
     test('no_approval_or_outcome_rpc', () {
       final repoRoot = _findRepoRoot();
       final migration = File(

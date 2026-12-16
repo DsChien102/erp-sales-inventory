@@ -1,18 +1,20 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/core/di/injection.dart';
-import 'package:erp/core/session/session_store.dart';
-import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
-import 'package:erp/features/inventory/logic/costing/costing_rules.dart';
-import 'package:erp/features/inventory/logic/hub/warehouse_hub_cubit.dart';
-import 'package:erp/features/inventory/logic/hub/warehouse_hub_state.dart';
-import 'package:erp/features/inventory/presentation/hub/warehouse_entries.dart';
-import 'package:erp/features/inventory/presentation/patterns/inventory_layout.dart';
-import 'package:erp/features/inventory/presentation/patterns/inventory_states.dart';
 
-/// SCR-090: Màn hình Home Kho.
+import '../../../../core/di/injection.dart';
+import '../../data/hub/warehouse_hub_repository.dart';
+import '../../data/hub/warehouse_hub_summary.dart';
+import '../../logic/hub/warehouse_hub_cubit.dart';
+import '../../logic/hub/warehouse_hub_state.dart';
+import '../../logic/hub/warehouse_hub_view.dart';
+import '../../logic/hub/warehouse_layout.dart';
+import '../patterns/inventory_states.dart';
+import 'warehouse_tabs.dart';
+
+/// SCR-090: Home Kho iPhone — lưới 2 cột 6 thẻ (Q4, Q9, Q23; t7.css:2725-2736).
+/// Khi kéo cửa sổ sang khổ rộng (>= 1024), tự chuyển hướng sang `/warehouse/stock`.
 class WarehouseHubPage extends StatefulWidget {
   const WarehouseHubPage({super.key, this.cubit});
 
@@ -25,6 +27,7 @@ class WarehouseHubPage extends StatefulWidget {
 class _WarehouseHubPageState extends State<WarehouseHubPage> {
   late final WarehouseHubCubit _cubit;
   late final bool _internalCubit;
+  bool _redirectScheduled = false;
 
   @override
   void initState() {
@@ -38,10 +41,7 @@ class _WarehouseHubPageState extends State<WarehouseHubPage> {
     } else {
       _cubit = WarehouseHubCubit(
         repository: getIt<WarehouseHubRepository>(),
-        isOwner: () => getIt.isRegistered<SessionStore>()
-            ? getIt<SessionStore>().isOwner
-            : true,
-      )..load();
+      )..refresh();
       _internalCubit = true;
     }
   }
@@ -56,17 +56,35 @@ class _WarehouseHubPageState extends State<WarehouseHubPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = inventoryIsWide(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = MediaQuery.sizeOf(context);
+        if (warehouseUsesWebLayout(size)) {
+          if (!_redirectScheduled) {
+            _redirectScheduled = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              context.go('/warehouse/stock');
+            });
+          }
+          return const SizedBox.shrink();
+        }
+        _redirectScheduled = false;
 
-    return BlocBuilder<WarehouseHubCubit, WarehouseHubState>(
-      bloc: _cubit,
-      builder: (context, state) {
-        return VPageScaffold(
-          title: 'Kho',
-          showBackButton: false,
-          leading: isWide
-              ? null
-              : IconButton(
+        final vColors = context.vColors;
+        return BlocBuilder<WarehouseHubCubit, WarehouseHubState>(
+          bloc: _cubit,
+          builder: (context, state) {
+            final subtitle = state is WarehouseHubLoaded
+                ? warehouseHeadSubtitle(state.summary)
+                : null;
+            return Scaffold(
+              backgroundColor: vColors.background,
+              appBar: VAppBar(
+                title: 'Kho',
+                subtitle: subtitle,
+                showBackButton: false,
+                leading: IconButton(
                   icon: const VIcon(icon: VIcons.arrowLeft),
                   tooltip: 'Quay lại',
                   onPressed: () {
@@ -77,7 +95,10 @@ class _WarehouseHubPageState extends State<WarehouseHubPage> {
                     }
                   },
                 ),
-          body: _buildBody(context, state),
+              ),
+              body: _buildBody(context, state),
+            );
+          },
         );
       },
     );
@@ -86,7 +107,7 @@ class _WarehouseHubPageState extends State<WarehouseHubPage> {
   Widget _buildBody(BuildContext context, WarehouseHubState state) {
     return switch (state) {
       WarehouseHubLoading() => const SingleChildScrollView(
-          padding: EdgeInsets.all(VSpacing.space4),
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 24), // t7.css:2725
           child: InventoryLoading(
             blocks: [
               InventorySkeletonBlock.search,
@@ -107,297 +128,229 @@ class _WarehouseHubPageState extends State<WarehouseHubPage> {
             ),
           ),
         ),
-      WarehouseHubLoaded() => _buildLoaded(context, state),
+      WarehouseHubLoaded(:final summary) => _buildLoaded(context, summary),
     };
   }
 
-  Widget _buildLoaded(BuildContext context, WarehouseHubLoaded state) {
-    final isWide = inventoryIsWide(context);
-    final summary = state.summary;
+  Widget _buildLoaded(BuildContext context, WarehouseHubSummary summary) {
+    const tabs = WarehouseTab.values;
 
-    // 1. Ô tìm kiếm
-    final searchWidget = VSearchBar(
-      hintText: 'Tìm sản phẩm, SKU hoặc quét mã',
-      onSubmitted: (q) {
-        if (q.trim().isNotEmpty) {
-          final target = warehouseStockSearchRoute;
-          context.push(
-            '$target?q=${Uri.encodeQueryComponent(q.trim())}',
-          );
-        }
-      },
-    );
-
-    final wrappedSearch = isWide
-        ? Align(
-            alignment: Alignment.centerLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: searchWidget,
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), // t7.css:2725
+      children: [
+        _HubSearchButton(
+          onTap: () => context.push('/warehouse/stock?focus=1'),
+        ),
+        if (!summary.activated) ...[
+          const SizedBox(height: 12), // t7.css:2728
+          VBanner(
+            title: 'Kho chưa có hàng',
+            tone: VComponentTone.info,
+            description:
+                'Tạo phiếu nhận đầu tiên để bắt đầu theo dõi tồn kho và biến động.',
+            footer: VButton(
+              label: 'Lập phiếu nhận',
+              variant: VButtonVariant.primary,
+              onPressed: () => context.push('/warehouse/receipts/new'),
             ),
-          )
-        : searchWidget;
-
-    // 2. Banner chưa có hàng
-    Widget? bannerWidget;
-    if (!summary.activated) {
-      final receiptEntries = warehouseAreaEntries(WarehouseArea.movement);
-      final receiptEntry = receiptEntries.firstWhere((e) => e.id == 'receipts');
-
-      bannerWidget = VBanner(
-        title: 'Kho chưa có hàng',
-        tone: VComponentTone.info,
-        description:
-            'Tạo phiếu nhận đầu tiên để bắt đầu theo dõi tồn kho và biến động.',
-        footer: receiptEntry.route != null
-            ? VButton(
-                label: 'Lập phiếu nhận',
-                variant: VButtonVariant.primary,
-                onPressed: () => context.push(receiptEntry.route!),
-              )
-            : null,
-      );
-    }
-
-    // 3. Nút nhanh (1 hàng trên mobile và web)
-    final actionButtons = warehouseQuickActions.map((action) {
-      final isEnabled = !action.requiresActivation || summary.activated;
-      return VQuickActionButton(
-        label: action.label,
-        icon: action.icon,
-        onPressed: isEnabled && action.route != null
-            ? () => context.push(action.route!)
-            : null,
-      );
-    }).toList();
-
-    Widget? quickActionsWidget;
-    if (actionButtons.isNotEmpty) {
-      if (isWide) {
-        quickActionsWidget = Row(
-          children: actionButtons
-              .map(
-                (btn) => Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: btn,
+          ),
+        ],
+        const SizedBox(height: 12), // t7.css:2729
+        for (var i = 0; i < tabs.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 8), // t7.css:2729
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _HubTile(
+                    key: Key('hub_tile_${tabs[i].name}'),
+                    tab: tabs[i],
+                    count: warehouseTabCount(tabs[i].name, summary),
+                    subtitle: warehouseHubTileSubtitle(tabs[i].name, summary),
+                    onTap: () => context.push(tabs[i].route),
                   ),
                 ),
-              )
-              .toList(),
-        );
-      } else {
-        quickActionsWidget = Row(
-          children: [
-            for (int i = 0; i < actionButtons.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(child: actionButtons[i]),
-            ],
-          ],
-        );
-      }
-    }
-
-    // 4. Section "Cần chú ý"
-    final attentionRows = <Widget>[];
-
-    if (summary.activated && summary.problems != null) {
-      attentionRows.add(
-        VListRow(
-          asCard: true,
-          leading: VIcons.shield,
-          leadingBackgroundColor: const Color(0xFFFFF7E6),
-          leadingIconColor: const Color(0xFFE37400),
-          title: 'Tồn kho cần chú ý',
-          subtitle: summary.problems!.text,
-          trailing: _buildCountBadge(summary.problems!.count),
-          onTap: () => context.push('/warehouse/stock'),
-        ),
-      );
-    }
-
-    if (summary.activated && summary.openStocktakes > 0) {
-      final n = summary.openStocktakes;
-      attentionRows.add(
-        VListRow(
-          asCard: true,
-          leading: VIcons.checkList,
-          title: 'Kiểm kê đang dở',
-          subtitle: '$n phiên chưa ghi nhận',
-          trailing: _buildCountBadge(n),
-          onTap: () => context.push('/warehouse/stocktakes'),
-        ),
-      );
-    }
-
-    if (summary.activated && state.isOwner && summary.programsReached > 0) {
-      final n = summary.programsReached;
-      attentionRows.add(
-        VListRow(
-          asCard: true,
-          leading: VIcons.coins,
-          title: 'Chương trình đạt mốc',
-          subtitle: '$n chương trình nhà cung cấp đạt mốc chờ ghi nhận chiết khấu',
-          trailing: _buildCountBadge(n),
-          onTap: () => context.push('/warehouse/supplier-programs?status=REACHED'),
-        ),
-      );
-    }
-
-    if (summary.activated &&
-        state.isOwner &&
-        summary.costPeriodToClose != null) {
-      attentionRows.add(
-        VListRow(
-          asCard: true,
-          leading: VIcons.coins,
-          title: 'Kỳ ${periodLabel(summary.costPeriodToClose!)} chưa chốt giá vốn',
-          subtitle: 'Tháng đã kết thúc, cần chốt giá vốn',
-          onTap: () => context.push('/warehouse/costing'),
-        ),
-      );
-    }
-
-    if (summary.activated && state.isOwner && summary.costRunsPending > 0) {
-      final n = summary.costRunsPending;
-      attentionRows.add(
-        VListRow(
-          asCard: true,
-          leading: VIcons.coins,
-          title: 'Lần tính giá vốn chờ công bố',
-          subtitle: '$n lần tính đã tính, chờ công bố',
-          trailing: _buildCountBadge(n),
-          onTap: () => context.push('/warehouse/costing'),
-        ),
-      );
-    }
-
-    final attentionWidget = attentionRows.isNotEmpty
-        ? VSection(
-            title: 'Cần chú ý',
-            child: Column(
-              children: [
-                for (int i = 0; i < attentionRows.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 12),
-                  attentionRows[i],
-                ],
+                const SizedBox(width: 8), // t7.css:2729
+                if (i + 1 < tabs.length)
+                  Expanded(
+                    child: _HubTile(
+                      key: Key('hub_tile_${tabs[i + 1].name}'),
+                      tab: tabs[i + 1],
+                      count: warehouseTabCount(tabs[i + 1].name, summary),
+                      subtitle: warehouseHubTileSubtitle(
+                        tabs[i + 1].name,
+                        summary,
+                      ),
+                      onTap: () => context.push(tabs[i + 1].route),
+                    ),
+                  )
+                else
+                  const Expanded(child: SizedBox.shrink()),
               ],
             ),
-          )
-        : null;
-
-    // 5. Section "Quản lý kho"
-    final managementAreas = [
-      WarehouseArea.inventory,
-      WarehouseArea.movement,
-      WarehouseArea.control,
-      if (state.isOwner) WarehouseArea.valuation,
-      WarehouseArea.history,
-      WarehouseArea.setup,
-    ];
-    final managementWidget = VSection(
-      title: 'Quản lý kho',
-      child: Column(
-        children: [
-          for (int i = 0; i < managementAreas.length; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
-            VListRow(
-              asCard: true,
-              bareLeading: true,
-              leading: managementAreas[i].icon,
-              title: managementAreas[i].title,
-              subtitle: managementAreas[i].subtitle,
-              onTap: () => context.push('/warehouse/area/${managementAreas[i].id}'),
-            ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
+  }
+}
 
-    if (isWide) {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(VSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            wrappedSearch,
-            const SizedBox(height: VSpacing.space4),
-            if (quickActionsWidget != null) ...[
-              quickActionsWidget,
-              const SizedBox(height: VSpacing.space4),
-            ],
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+class _HubSearchButton extends StatelessWidget {
+  const _HubSearchButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final vColors = context.vColors;
+    return Semantics(
+      button: true,
+      label: 'Tên, mã sản phẩm hoặc mã vạch',
+      child: Material(
+        color: VColors.neutral200, // t7.css:2726
+        borderRadius: BorderRadius.circular(10), // t7.css:2726
+        child: InkWell(
+          key: const Key('hub_search'),
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Container(
+            height: 40, // t7.css:2726
+            padding: const EdgeInsets.symmetric(horizontal: 12), // t7.css:2726
+            child: Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (bannerWidget != null) ...[
-                        bannerWidget,
-                        const SizedBox(height: VSpacing.space4),
-                      ],
-                      ?attentionWidget,
-                    ],
-                  ),
+                VIcon(
+                  icon: VIcons.search,
+                  size: 18, // t7.css:2727
+                  color: vColors.textMuted,
                 ),
-                const SizedBox(width: VSpacing.space4),
+                const SizedBox(width: 8), // t7.css:2726
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      managementWidget,
-                    ],
+                  child: Text(
+                    'Tên, mã sản phẩm hoặc mã vạch',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: VTypography.bodyDefault.copyWith(
+                      fontSize: 14, // t7.css:2726 --sh-fs-md
+                      height: 20 / 14,
+                      fontWeight: FontWeight.w400, // t7.css:2726
+                      color: vColors.textMuted,
+                    ),
                   ),
                 ),
               ],
             ),
-          ],
+          ),
         ),
-      );
-    }
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(VSpacing.space4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          wrappedSearch,
-          const SizedBox(height: VSpacing.space4),
-          if (bannerWidget != null) ...[
-            bannerWidget,
-            const SizedBox(height: VSpacing.space4),
-          ],
-          if (quickActionsWidget != null) ...[
-            quickActionsWidget,
-            const SizedBox(height: VSpacing.space4),
-          ],
-          if (attentionWidget != null) ...[
-            attentionWidget,
-            const SizedBox(height: VSpacing.space4),
-          ],
-          managementWidget,
-        ],
       ),
     );
   }
+}
 
-  Widget _buildCountBadge(int count) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 24),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+class _HubTile extends StatelessWidget {
+  const _HubTile({
+    super.key,
+    required this.tab,
+    required this.count,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final WarehouseTab tab;
+  final int count;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final vColors = context.vColors;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F3F4),
-        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: vColors.borderDefault), // t7.css:2730
+        borderRadius: BorderRadius.circular(12), // t7.css:2730
       ),
-      child: Text(
-        '$count',
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Color(0xFF202124),
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          fontFeatures: [FontFeature.tabularFigures()],
+      child: Material(
+        color: vColors.surface, // t7.css:2730
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 120), // t7.css:2730
+            child: Padding(
+              // t7.css:2730 đệm 12 + viền 1 (viền vẽ foreground, không chiếm chỗ)
+              padding: const EdgeInsets.all(13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12), // t7.css:2731 margin 8 + gap 4 (t7.css:2730)
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          width: 32, // t7.css:2733
+                          height: 32, // t7.css:2733
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F6EC), // t7.css:2733 primary-100 CSS
+                            borderRadius: BorderRadius.circular(8), // t7.css:2733
+                          ),
+                          child: VIcon(
+                            icon: tab.icon,
+                            size: 18, // t7.css:2734
+                            color: vColors.textBrand, // t7.css:2733
+                          ),
+                        ),
+                        if (count > 0)
+                          Container(
+                            constraints: const BoxConstraints(minWidth: 24), // t7.css:2732
+                            padding: const EdgeInsets.symmetric(horizontal: 8), // t7.css:2732
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF4D6), // t7.css:2732
+                              borderRadius: BorderRadius.circular(12), // t7.css:2732
+                            ),
+                            child: Text(
+                              '$count',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontFamily: VTypography.monoFontFamily,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                                fontSize: 13, // t7.css:2732
+                                height: 22 / 13, // t7.css:2732
+                                fontWeight: FontWeight.w700, // t7.css:2732
+                                color: Color(0xFF8A5A00), // t7.css:2732
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    tab.label,
+                    style: VTypography.bodyDefault.copyWith(
+                      fontSize: 15, // t7.css:2735
+                      height: 20 / 15, // t7.css:2735
+                      fontWeight: FontWeight.w700, // t7.css:2735
+                      color: vColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4), // t7.css:2730
+                  Text(
+                    subtitle,
+                    style: VTypography.caption.copyWith(
+                      fontSize: 12, // t7.css:2736
+                      height: 16 / 12, // t7.css:2736
+                      fontWeight: FontWeight.w400, // t7.css:2736
+                      color: vColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

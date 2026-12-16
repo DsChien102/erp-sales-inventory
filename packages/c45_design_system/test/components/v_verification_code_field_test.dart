@@ -93,7 +93,7 @@ void main() {
       expect(find.text(' *'), findsOneWidget);
     });
 
-    group('layouts (10-8d)', () {
+    group('layouts (T1-F1)', () {
       Future<void> setView(WidgetTester tester, double w) async {
         tester.view.physicalSize = Size(w, 900);
         tester.view.devicePixelRatio = 1;

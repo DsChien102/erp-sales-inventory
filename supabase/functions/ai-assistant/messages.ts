@@ -12,7 +12,7 @@ export const MESSAGES: Record<
   string
 > = {
   ngoai_pham_vi:
-    'Mình chỉ giúp xem số liệu cửa hàng thôi. Bạn có thể hỏi như: "Hôm nay bán được bao nhiêu?", "Hàng nào sắp hết?"',
+    'Mình chỉ trả lời được câu hỏi về số liệu cửa hàng như doanh thu, tồn kho, đơn hàng. Bạn thử hỏi "Hôm nay bán được bao nhiêu?" hoặc "Hàng nào sắp hết?" nhé.',
   chua_ho_tro: 'Mình chưa hỗ trợ câu này.',
   tu_choi: 'Mình chỉ xem được, không sửa hay xoá.',
   khong_quyen: 'Bạn không có quyền xem số liệu này. Hãy nhờ chủ cửa hàng.',

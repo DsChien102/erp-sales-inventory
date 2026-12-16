@@ -60,15 +60,20 @@ enum FakePricingScenario {
   historyMalformedCursor,
   historyDenied,
   historySystemError,
+  historyLong,
 }
 
 const _reenableToken =
     'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
 final class FakePricingBackend {
-  const FakePricingBackend({this.scenario = FakePricingScenario.createRuleOk});
+  const FakePricingBackend({
+    this.scenario = FakePricingScenario.createRuleOk,
+    this.historyLongCount = 230,
+  });
 
   final FakePricingScenario scenario;
+  final int historyLongCount;
 
   CustomerPriceRuleSearchResultDto search({
     required DateTime businessDate,
@@ -231,11 +236,71 @@ final class FakePricingBackend {
           hasMore: false,
         );
       case FakePricingScenario.historyMixedSources:
-        final items = _historyMixedItems();
+        if (cursor == null) {
+          final items = _historyMixedItems();
+          return CursorPageDto<CustomerPriceRuleActivityDto>(
+            items: List.unmodifiable(items),
+            nextCursor: 'page-1-cursor',
+            hasMore: true,
+          );
+        }
+        if (cursor == 'page-1-cursor') {
+          return CursorPageDto<CustomerPriceRuleActivityDto>(
+            items: List.unmodifiable([_historyOlderItem()]),
+            hasMore: false,
+          );
+        }
+        return const CursorPageDto<CustomerPriceRuleActivityDto>(
+          items: [],
+          hasMore: false,
+        );
+      case FakePricingScenario.historyLong:
+        final offset = cursor == null ? 0 : int.tryParse(cursor) ?? 0;
+        final end = (offset + limit).clamp(0, historyLongCount);
+        final items = <CustomerPriceRuleActivityDto>[
+          for (var i = offset; i < end; i++)
+            CustomerPriceRuleActivityDto(
+              id: 'long-$i',
+              activityType: i % 3 == 0
+                  ? CustomerPriceRuleActivityType.updated
+                  : i % 3 == 1
+                      ? CustomerPriceRuleActivityType.disabled
+                      : CustomerPriceRuleActivityType.reenabled,
+              actor: CustomerPriceRuleActivityActorDto(
+                actorId: 'actor-${i % 2}',
+                displayName: i.isEven ? 'Nguyễn Thị Lan' : 'Trần Minh Đức',
+                isSystemActor: false,
+              ),
+              sourceType: CustomerPriceRuleSourceType.manual,
+              oldValue: i % 3 == 0
+                  ? const {
+                      'version': 1,
+                      'rule_price_minor': 110000,
+                      'effective_from': '2026-07-01',
+                      'effective_to': null,
+                    }
+                  : const {'status': 'active', 'version': 1},
+              newValue: i % 3 == 0
+                  ? const {
+                      'version': 2,
+                      'rule_price_minor': 105000,
+                      'effective_from': '2026-07-01',
+                      'effective_to': null,
+                    }
+                  : const {'status': 'disabled', 'version': 2},
+              reason: i % 3 == 0 ? 'Điều chỉnh $i' : null,
+              sourceTrace: const CustomerPriceRuleActivitySourceTraceDto(),
+              sensitiveValuesHidden: false,
+              createdAt: DateTime.utc(2026, 11, 22, 2).subtract(
+                Duration(hours: i),
+              ),
+            ),
+        ];
+        final next = end < historyLongCount ? '$end' : null;
         return CursorPageDto<CustomerPriceRuleActivityDto>(
           items: List.unmodifiable(items),
-          nextCursor: 'page-1-cursor',
-          hasMore: true,
+          nextCursor: next,
+          hasMore: next != null,
         );
       case FakePricingScenario.ruleDetailActive:
       case FakePricingScenario.ruleDetailDisabled:
@@ -269,7 +334,21 @@ final class FakePricingBackend {
   }) {
     switch (scenario) {
       case FakePricingScenario.createRuleDuplicate:
-        throw const AppException(PricingErrorCodes.duplicateActiveRule);
+        throw const AppException(
+          PricingErrorCodes.duplicateActiveRule,
+          details: {
+            'conflictingRuleId': '00000000-0000-4000-8000-000000000099',
+            'reason': 'overwriteRequired',
+            'conflictingRule': {
+              'id': '00000000-0000-4000-8000-000000000099',
+              'rulePriceMinor': 105000,
+              'currencyCode': 'VND',
+              'effectiveFrom': '2026-07-01',
+              'effectiveTo': null,
+              'derivedStatus': 'applying',
+            },
+          },
+        );
       case FakePricingScenario.createRuleFloorBlocked:
         throw const AppException(
           PricingErrorCodes.belowFloorBlocked,

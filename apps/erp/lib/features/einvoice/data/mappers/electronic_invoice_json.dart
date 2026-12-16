@@ -44,6 +44,7 @@ abstract final class EInvoiceDocumentJson {
       electronicInvoiceId: row['electronic_invoice_id'] as String,
       salesOrderId: row['sales_order_id'] as String,
       invoiceNumber: row['invoice_number'] as String?,
+      invoiceSeries: row['invoice_series'] as String?,
       providerRef: row['provider_ref'] as String?,
       issuedAt: _parseDateTime(row['issued_at']),
       officialViewOperationId: row['official_view_operation_id'] as String?,

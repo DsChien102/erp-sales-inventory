@@ -264,5 +264,47 @@ void main() {
         }
       }
     });
+
+    test('cost_preview_matches_server_rule', () {
+      final res = computeReceiptCost(
+        const [
+          ReceiptCostLineInput(
+            paidQty: 60,
+            freeQty: 0,
+            rate: 1,
+            unitPriceVnd: 180000,
+            lotQuantities: [40, 20],
+          ),
+          ReceiptCostLineInput(
+            paidQty: 24,
+            freeQty: 0,
+            rate: 1,
+            unitPriceVnd: 92000,
+            lotQuantities: [24],
+          ),
+          ReceiptCostLineInput(
+            paidQty: 12,
+            freeQty: 0,
+            rate: 1,
+            unitPriceVnd: 70000,
+            lotQuantities: [12],
+          ),
+        ],
+        freightVnd: 300000,
+        discountVnd: 150000,
+      );
+
+      expect(res.purchaseTotal, 13848000);
+      expect(res.landedTotal, 13998000);
+      expect(res.lines[0].freight, 233970);
+      expect(res.lines[0].discount, 116986);
+      expect(res.lines[0].landed, 10916984);
+      expect(res.lines[1].freight, 47833);
+      expect(res.lines[1].discount, 23916);
+      expect(res.lines[1].landed, 2231917);
+      expect(res.lines[2].freight, 18197);
+      expect(res.lines[2].discount, 9098);
+      expect(res.lines[2].landed, 849099);
+    });
   });
 }

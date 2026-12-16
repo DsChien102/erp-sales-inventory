@@ -93,7 +93,6 @@ void main() {
     expect(find.byKey(const Key('wgt_sg02_compose_page')), findsOneWidget);
     expect(find.byKey(const Key('card_compose_customer')), findsOneWidget);
     expect(find.byKey(const Key('input_compose_product_search')), findsOneWidget);
-    expect(find.byKey(const Key('btn_compose_scan_barcode')), findsOneWidget);
     expect(find.byKey(const Key('btn_compose_checkout')), findsOneWidget);
   });
 
@@ -171,8 +170,10 @@ void main() {
     (
       tester,
     ) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         _composeApp(),
@@ -408,10 +409,12 @@ void main() {
 
     expect(find.byKey(const Key('card_sales_draft_draft-cancel-ok')), findsOneWidget);
 
-    final card = tester.widget<SalesDraftListCard>(
+    await tester.drag(
       find.byKey(const Key('card_sales_draft_draft-cancel-ok')),
+      const Offset(-120, 0),
     );
-    card.onDiscard();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xóa'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('btn_delete_draft_confirm')));
     await tester.pumpAndSettle();
@@ -445,22 +448,22 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final card = tester.widget<SalesDraftListCard>(
+    await tester.drag(
       find.byKey(const Key('card_sales_draft_draft-cancel-fail')),
+      const Offset(-120, 0),
     );
-    card.onDiscard();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xóa'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('btn_delete_draft_confirm')));
     await tester.pumpAndSettle();
 
     expect(draftRepo.cancelCalls, hasLength(1));
     expect(find.byKey(const Key('card_sales_draft_draft-cancel-fail')), findsOneWidget);
-    final listCubit = tester
-        .element(find.byKey(const Key('wgt_e01_u01_page')))
-        .read<SalesDraftListCubit>();
+    // T5-F1 Q11: lỗi STALE hiện toast rồi tự tải lại (nên actionMessage bị xoá sau reload).
     expect(
-      listCubit.state.actionMessage,
-      'Đơn nháp đã thay đổi. Vui lòng tải lại danh sách.',
+      find.text('Đơn nháp đã thay đổi. Vui lòng tải lại danh sách.'),
+      findsOneWidget,
     );
   });
 
@@ -706,10 +709,10 @@ void main() {
     expect(find.text('Hỏng'), findsNothing); // policies appear after qty>0
 
     // Verify 'Chọn hàng đổi' and 'Tiếp tục' are disabled when return quantity is 0
-    final btnExchange = tester.widget<VButton>(
+    final btnExchange = tester.widget<InkWell>(
       find.byKey(const Key('btn_add_exchange_product')),
     );
-    expect(btnExchange.onPressed, isNull);
+    expect(btnExchange.onTap, isNull);
 
     final btnProceed = tester.widget<VButton>(
       find.byKey(const Key('btn_sg11_proceed_settle')),
@@ -728,7 +731,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<VButton>(find.byKey(const Key('btn_add_exchange_product'))).onPressed,
+      tester.widget<InkWell>(find.byKey(const Key('btn_add_exchange_product'))).onTap,
       isNotNull,
     );
 
@@ -828,7 +831,7 @@ void main() {
   testWidgets('SG-12 Return Exchange Settlement Page renders breakdown', (tester) async {
     const plan = ReturnExchangeSettlementPlanDto(
       currencyCode: 'VND',
-      netDifferenceMinor: 400000,
+      netDifferenceMinor: -400000, // âm = khách được hưởng (TH-06)
       collectAmountMinor: 0,
       refundAmountMinor: 400000,
       receivableCreateAmountMinor: 0,
@@ -845,7 +848,7 @@ void main() {
     const valuation = ReturnExchangeValuationDto(
       returnValue: MoneyDto(amountMinor: 500000, currencyCode: 'VND'),
       exchangeValue: MoneyDto(amountMinor: 100000, currencyCode: 'VND'),
-      settlementDifference: MoneyDto(amountMinor: 400000, currencyCode: 'VND'),
+      settlementDifference: MoneyDto(amountMinor: -400000, currencyCode: 'VND'),
       settlementPlan: plan,
       sourceOrderVersion: 7,
     );
@@ -880,11 +883,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('wgt_sg12_return_settlement_page')), findsOneWidget);
-    // Summary is collapsed by default; expand it to reveal the breakdown.
-    await tester.ensureVisible(find.byKey(const Key('btn_sg12_plan_toggle')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('btn_sg12_plan_toggle')));
-    await tester.pumpAndSettle();
+    // T5-F7 Q12: tóm tắt luôn mở (bỏ nút gập btn_sg12_plan_toggle).
+    expect(find.byKey(const Key('btn_sg12_plan_toggle')), findsNothing);
     expect(find.byKey(const Key('wgt_sg12_plan_refund')), findsOneWidget);
     expect(find.byKey(const Key('wgt_sg12_plan_breakdown')), findsOneWidget);
     expect(find.byKey(const Key('btn_sg12_confirm_settlement')), findsOneWidget);
@@ -1048,7 +1048,8 @@ void main() {
 
       expect(find.byKey(const Key('wgt_sg13_return_result_page')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('btn_return_result_back')));
+      expect(find.byKey(const Key('btn_return_result_back')), findsNothing);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
       expect(find.text('Order List Page Content'), findsOneWidget);

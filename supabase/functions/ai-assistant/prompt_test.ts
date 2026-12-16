@@ -24,9 +24,14 @@ Deno.test('chủ cửa hàng', () => {
   assert(p.includes('05/01/2026'))
 })
 
-Deno.test('AI-3: có dự báo nhập hàng, chưa có công nợ; còn dòng chua_ho_tro', () => {
+Deno.test('AI-3: có dự báo nhập hàng và công nợ khách; còn dòng chua_ho_tro', () => {
   const p = buildSystemPrompt({ today: '2026-11-16', isOwner: true, tenantName: 'X' })
-  assert(!p.includes('công nợ khách'))
+  assert(p.includes('công nợ khách'))
+  assert(p.includes('cong_no_phai_thu'))
+  assert(p.includes('khách nào nợ, tổng nợ, nợ quá hạn'))
+  assert(p.includes('số nợ TẠI LÚC HỎI'))
+  assert(p.includes('có ghi_chu thì nói lại ý đó'))
+  assert(p.includes('hỏi nợ ở một ngày đã qua thì gọi bao_khong_ho_tro (chua_ho_tro)'))
   assert(p.includes('dự báo nhập hàng'))
   assert(p.includes('KHÔNG trả lời nội dung'))
   assert(p.includes('chua_ho_tro'))

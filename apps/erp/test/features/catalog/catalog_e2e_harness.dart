@@ -130,6 +130,14 @@ Widget buildCatalogPostCreateRouter() {
           );
         },
       ),
+      // SKU trùng → "Mở sản phẩm …" đi tới route xem độc lập.
+      GoRoute(
+        path: '/products/items/:productId/view',
+        builder: (context, state) => ProductControlCenterPage(
+          productId: state.pathParameters['productId']!,
+          initialProduct: state.extra as ProductListItemModel?,
+        ),
+      ),
       GoRoute(
         path: '/products/items/:productId/checklist',
         builder: (context, state) {
@@ -393,7 +401,13 @@ Future<void> tapEditCustomFieldGroup(WidgetTester tester, String groupName) asyn
 
 Future<void> openPriceBandEditor(WidgetTester tester) async {
   await tapEditPriceBand(tester);
-  await tester.tap(find.text('Sửa'));
+  // Nút "Thiết lập khung giá" / "Sửa khung giá" của đơn vị đầu tiên (T2-F4).
+  final edit = find.byWidgetPredicate(
+    (w) => w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('btn_price_band_edit_'),
+  );
+  await tester.ensureVisible(edit.first);
+  await tester.tap(edit.first);
   await tester.pumpAndSettle();
 }
 

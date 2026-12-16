@@ -16,7 +16,10 @@ abstract final class AutomationPolicyCopy {
       'Cần hoàn tất thiết lập hóa đơn điện tử trước khi bật phát hành tự động.';
   static const stateChangedTitle = 'Thiết lập đã thay đổi';
   static const stateChangedMessage =
-      'Chính sách tự động đã được cập nhật ở nơi khác. Hãy tải lại rồi lưu lại.';
+      'Chính sách tự động đã được cập nhật ở nơi khác.';
+  static const notReadyNote = 'Cần kết nối MISA và chọn mẫu hóa đơn trước.';
+  static const completeLink = 'Hoàn tất ›';
+  static const reloadLabel = 'Tải lại';
   static const saveErrorTitle = 'Không lưu được';
   static const saveErrorMessage = 'Có lỗi xảy ra, vui lòng thử lại.';
 }

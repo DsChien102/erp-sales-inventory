@@ -50,7 +50,7 @@ function body(v) {
     return `<div class="mp-error" role="alert"><span class="mp-error__media" aria-hidden="true">${icon('cloudOff')}</span><h2>Không tải được danh sách</h2><p>Vui lòng kiểm tra kết nối internet<br>hoặc thử lại sau.</p><button type="button" class="mp-error__btn">${icon('rotate')}<span>Thử lại</span></button></div>`;
   }
   if (kind === 'empty' || kind === 'no-result') {
-    // Sửa lỗi 5 (10-8l): rỗng do bộ lọc (không từ khoá) → "Không tìm thấy kết quả" + "Xóa lọc", không mời thêm đối tác.
+    // Sửa lỗi 5 (T3-F1): rỗng do bộ lọc (không từ khoá) → "Không tìm thấy kết quả" + "Xóa lọc", không mời thêm đối tác.
     const ek = kind === 'empty' ? (!f.query && filterCount(f) ? 'filtered' : emptyKind(f)) : 'no-result';
     const h = ek === 'filtered'
       ? [emptyMedia('searchOff'), emptyTitle('Không tìm thấy kết quả'), gap(8), emptyDesc('Không có KH & NCC khớp bộ lọc đang chọn.')]
@@ -85,7 +85,7 @@ export const noPermissionPageMobile = () => `<div class="t3-page mp-page mp-page
 /**
  * PT-02 Bộ lọc khổ iPhone (chọn qua /impeccable live 2026-11-27): đầu sheet "Bộ lọc KH & NCC" (18/700) + "Đặt lại" (tertiary) bên phải;
  * 4 nhóm cách bằng đường kẻ mảnh; mỗi nhóm có chip "Tất cả" (lệch đặc tả, giống web); chip chọn có ✓; chip thời gian tự xuống dòng
- * (không cắt chữ), bỏ chip "Tùy chọn" (10-8l); chân sheet một nút "Áp dụng". sel: {role, type, status, updated}.
+ * (không cắt chữ), bỏ chip "Tùy chọn" (T3-F1); chân sheet một nút "Áp dụng". sel: {role, type, status, updated}.
  */
 export function filterSheetMobile(sel) {
   const chip = (on, label) => `<button type="button" role="radio" aria-checked="${on}">${on ? icon('check') : ''}<span>${esc(label)}</span></button>`;

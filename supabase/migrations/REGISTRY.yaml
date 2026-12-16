@@ -1,9 +1,9 @@
 # RPC ownership registry — last migration defining each function.
 # Update when promoting Kind: patch|surgical migrations.
-# Regenerate owners: melos run migrate:seed-registry -- --write
+# Cập nhật tay khi thêm migration.
 
 ai:
-  _begin_query: 20261122002_ai_run_query.sql
+  _begin_query: 20261216001_inventory_gross_profit_owner_only.sql
   _daily_limit: 20261120002_ai_assistant_log.sql
   _raise: 20261120002_ai_assistant_log.sql
   _store: 20261122001_ai_read_views.sql
@@ -76,6 +76,7 @@ catalog:
   _refresh_product_readiness: 20260709010_catalog_product_profile_maintenance.sql
   _refresh_product_search_document: 20260714005_catalog_patch_product_typeahead_search.sql
   _resolve_base_product_unit_id: 20260709008_catalog_store_price_rule.sql
+  _search_product_options_for_pricing: 20261210001_pricing_search_products_for_price_rule.sql
   _tenant_measurement_units_normalize_name: 20260710002_catalog_patch_inline_normalize_schema.sql
   _trg_custom_field_options_refresh_search_document: 20260714005_catalog_patch_product_typeahead_search.sql
   _trg_custom_fields_refresh_operational_facts: 20260714006_catalog_patch_product_readiness_facts_schema.sql
@@ -215,7 +216,7 @@ einvoice:
   record_issuance_command_integrity_failure: 20261031007_einvoice_issuance_schema_and_publish_rpcs.sql
   record_issuance_failure: 20261031007_einvoice_issuance_schema_and_publish_rpcs.sql
   record_issuance_success: 20261031007_einvoice_issuance_schema_and_publish_rpcs.sql
-  record_issuance_undetermined: 20261031009_einvoice_issuance_reconciliation_rpcs.sql
+  record_issuance_undetermined: 20261216002_einvoice_fix_undetermined_return_type.sql
   record_official_invoice_view_result: 20261031010_einvoice_official_view_rpcs.sql
   record_provider_observation: 20261031012_einvoice_provider_observations_rpcs.sql
   record_publish_command_dead_letter: 20261031007_einvoice_issuance_schema_and_publish_rpcs.sql
@@ -334,7 +335,7 @@ inventory:
   _has_open_stocktake: 20261116001_inventory_stocktake.sql
   _issue_for_sale: 20261121002_inventory_issue_for_sale_alloc_key.sql
   _lot_expiry_end: 20261111001_inventory_stock_policy.sql
-  _movement_source: 20261119001_inventory_reports.sql
+  _movement_source: 20261215001_inventory_movement_source_stocktake.sql
   _near_expiry_days: 20261111001_inventory_stock_policy.sql
   _next_ledger_sequence: 20261110001_inventory_core.sql
   _post_movements: 20261110001_inventory_core.sql
@@ -365,7 +366,7 @@ inventory:
   get_default_store_warehouse_pair: 20261104001_inventory_default_pair.sql
   get_goods_receipt: 20261114001_inventory_goods_receipts.sql
   get_goods_receipt_form_options: 20261114001_inventory_goods_receipts.sql
-  get_gross_profit_report: 20261122003_inventory_gross_profit_all_members.sql
+  get_gross_profit_report: 20261216001_inventory_gross_profit_owner_only.sql
   get_movement_detail: 20261119001_inventory_reports.sql
   get_projected_cost: 20261117001_inventory_supplier_rebates.sql
   get_purchase_forecast: 20261121001_inventory_purchase_forecast.sql
@@ -454,6 +455,7 @@ pricing:
   resolve_applicable_customer_price_rule: 20260725014_pricing_customer_price_rule_lifecycle_eligibility.sql
   save_remembered_price_from_order: 20260725011_pricing_remembered_price_from_order_s9.sql
   search_customer_price_rules: 20260805001_pricing_patch_customer_phone_snapshot.sql
+  search_products_for_price_rule: 20261210001_pricing_search_products_for_price_rule.sql
   update_customer_price_rule: 20260810001_pricing_patch_overwrite_disabled_rules.sql
 
 receivable:
@@ -731,7 +733,8 @@ bootstrap_grandfathered:
   - 20261124002_receivable_return_offsets.sql
   - 20261127001_sales_home_summary.sql
   - 20261128001_iam_list_members_last_activity.sql
-
-# Phase 2 pilot: split _drafts/catalog_product_sku_barcode_inline_normalize.sql
-#   into 001_catalog_patch_sku_barcode_schema.sql + 002_catalog_patch_sku_barcode_rpcs.sql
-#   then promote with: melos run migrate:promote-drafts -- --write --bundle-intent
+  - 20261210001_pricing_search_products_for_price_rule.sql
+  - 20261215001_inventory_movement_source_stocktake.sql
+  - 20261216001_inventory_gross_profit_owner_only.sql
+  - 20261216002_einvoice_fix_undetermined_return_type.sql
+  - 20261216003_catalog_drop_stale_create_product_overload.sql

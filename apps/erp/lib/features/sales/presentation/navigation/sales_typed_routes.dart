@@ -1,3 +1,4 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:erp/features/sales/data/models.dart';
@@ -9,7 +10,6 @@ import '../pages/sales_checkout_invalid_entry_page.dart';
 import '../pages/sales_checkout_page.dart';
 import '../pages/sales_draft_list_page.dart';
 import '../pages/sales_order_compose_page.dart';
-import '../pages/sales_order_detail_page.dart';
 import '../pages/sales_order_slip_preview_page.dart';
 import '../pages/sales_result_invalid_entry_page.dart';
 import '../pages/sales_return_exchange_create_page.dart';
@@ -18,6 +18,8 @@ import '../pages/sales_return_exchange_result_page.dart';
 import '../pages/sales_return_exchange_settlement_page.dart';
 import '../pages/sales_return_exchange_slip_preview_page.dart';
 import '../pages/sales_transaction_result_page.dart';
+import '../routing/sales_subroute_page.dart';
+import '../support/sales_checkout_exit_guard.dart';
 
 part 'sales_typed_routes.g.dart';
 
@@ -31,6 +33,33 @@ abstract final class SalesNav {
     final name = route.settings.name;
     return name == 'sales.orders.detail' ||
         name == SalesOrderDetailRoute(orderId: orderId).location;
+  }
+
+  /// Checks whether GoRouter's active configuration contains the order detail
+  /// route for [orderId] (including nested imperative matches).
+  static bool hasOrderDetailInStack(BuildContext context, String orderId) {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return false;
+    final targetLocation = SalesOrderDetailRoute(orderId: orderId).location;
+    bool containsMatch(RouteMatchBase match) {
+      final route = match.route;
+      if (route is GoRoute) {
+        if (route.name == 'sales.orders.detail' &&
+            match.matchedLocation == targetLocation) {
+          return true;
+        }
+        if (match.matchedLocation == targetLocation) return true;
+      }
+      if (match is ShellRouteMatch) {
+        return match.matches.any(containsMatch);
+      }
+      if (match is ImperativeRouteMatch) {
+        return match.matches.matches.any(containsMatch);
+      }
+      return false;
+    }
+
+    return router.routerDelegate.currentConfiguration.matches.any(containsMatch);
   }
 }
 
@@ -95,6 +124,11 @@ class SalesCheckoutRoute extends GoRouteData with $SalesCheckoutRoute {
   final SalesCheckoutDraftArgs? $extra;
 
   @override
+  Future<bool> onExit(BuildContext context, GoRouterState state) async {
+    return !SalesCheckoutExitGuard.locked;
+  }
+
+  @override
   Widget build(BuildContext context, GoRouterState state) {
     final args = $extra;
     if (args == null) {
@@ -124,19 +158,22 @@ class SalesResultRoute extends GoRouteData with $SalesResultRoute {
   }
 }
 
-@TypedGoRoute<SalesOrderDetailRoute>(
-  path: '/sales/orders/:orderId',
-  name: 'sales.orders.detail',
-)
-class SalesOrderDetailRoute extends GoRouteData with $SalesOrderDetailRoute {
+/// Route helper cho `/orders/:orderId` (đã lồng trong `app_router.dart`, T5-F6 Q1).
+class SalesOrderDetailRoute {
   const SalesOrderDetailRoute({required this.orderId});
 
   final String orderId;
 
-  @override
-  Widget build(BuildContext context, GoRouterState state) {
-    return SalesOrderDetailPage(orderId: orderId);
-  }
+  String get location => '/orders/${Uri.encodeComponent(orderId)}';
+
+  void go(BuildContext context) => context.go(location);
+
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  void replace(BuildContext context) => context.replace(location);
 }
 
 @TypedGoRoute<SalesReturnNewRoute>(
@@ -210,6 +247,36 @@ class SalesReturnDetailRoute extends GoRouteData with $SalesReturnDetailRoute {
 
   final String orderId;
   final String returnExchangeId;
+
+  @override
+  Page<void> buildPage(BuildContext context, GoRouterState state) {
+    return SalesSubroutePage<void>(
+      key: state.pageKey,
+      name: 'sales.orders.returns.detail',
+      maxWidth: 640, // t5.css:1540
+      maxHeightFactor: 0.9, // t5.css:1540
+      radius: VRadius.sheet, // t5.css:1540
+      shadow: const [
+        BoxShadow(
+          offset: Offset(0, 16),
+          blurRadius: 32,
+          color: Color(0x330E1116), // t5.css:1540 rgba(14,17,22,.2)
+        ),
+      ],
+      onDismiss: () {
+        final nav = Navigator.of(context);
+        if (nav.canPop()) {
+          nav.maybePop();
+        } else {
+          SalesOrderDetailRoute(orderId: orderId).go(context);
+        }
+      },
+      child: SalesReturnExchangeDetailPage(
+        orderId: orderId,
+        returnExchangeId: returnExchangeId,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, GoRouterState state) {

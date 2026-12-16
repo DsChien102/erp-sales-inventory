@@ -75,7 +75,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Existing Product'), findsWidgets);
-    expect(find.text('Thiếu dữ liệu'), findsOneWidget);
+    // Fake không có sản phẩm này → báo lỗi + "Thử lại", không gắn nhãn trạng thái (T2-F2 Q6).
+    expect(find.text('Thử lại'), findsOneWidget);
+    expect(find.text('Thiếu dữ liệu'), findsNothing);
   });
 
   testWidgets('e2e_e02_u02_fr01_01: guided create with base unit, base cost and store price band', (

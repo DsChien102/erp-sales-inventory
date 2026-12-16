@@ -1,24 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
-
 import 'package:erp/features/receivable/logic/receivable_format.dart';
 import 'package:erp/features/sales/logic/return_settlement_preview.dart';
+import 'package:erp/features/sales/logic/sales_compose_view.dart';
+import 'package:erp/features/sales/logic/sales_return_exchange_view.dart';
+import 'package:flutter/material.dart';
 
-import '../models/return_exchange_order/sales_return_exchange_settlement_vm.dart';
-import 'package:erp/core/formatting/money_formatter.dart';
-
-/// SG-12 — VBottomSheet Xác nhận Quyết toán đổi/trả (read-only plan).
-Future<bool?> showSalesReturnConfirmSettlementSheet(
-  BuildContext context, {
-  required SalesReturnExchangeSettlementVm vm,
-  List<String> settlementLines = const [],
-}) {
-  return showVBottomSheet<bool>(
-    context: context,
-    semanticLabel: 'Xác nhận đổi/trả',
-    child: SalesReturnConfirmSettlementSheet(vm: vm, settlementLines: settlementLines),
-  );
-}
+import 'web/sales_confirm_dialog_frame.dart';
 
 /// Các dòng tóm tắt cách chia tiền khi khách được hưởng (SG-13).
 List<String> buildEntitledSettlementLines(ReturnSettlementPreview preview) => [
@@ -29,58 +16,37 @@ List<String> buildEntitledSettlementLines(ReturnSettlementPreview preview) => [
   if (preview.refundMinor > 0) 'Hoàn ${formatVnd(preview.refundMinor)} cho khách',
 ];
 
-/// Builds confirmation message from authoritative settlement plan amounts.
-String buildReturnConfirmationMessage(SalesReturnExchangeSettlementVm vm) {
-  final refund = vm.storeRefundMinor;
-  final collect = vm.customerCollectMinor;
-  final receivableCreate = vm.receivableCreateMinor;
-  final receivableReverse = vm.receivableReverseMinor;
-
-  if (refund <= 0 && collect <= 0 && receivableCreate <= 0 && receivableReverse <= 0) {
-    return 'Xác nhận đổi/trả hàng không phát sinh chênh lệch.';
-  }
-
-  final parts = <String>[];
-  if (collect > 0) {
-    parts.add('Thu thêm ${MoneyFormatter.formatMinor(collect)} từ khách');
-  }
-  if (refund > 0) {
-    parts.add('Hoàn ${MoneyFormatter.formatMinor(refund)} cho khách');
-  }
-  if (receivableCreate > 0) {
-    parts.add(
-      'ghi nhận công nợ ${MoneyFormatter.formatMinor(receivableCreate)}',
+/// SG-13 — Mở hộp/sheet "Xác nhận đổi/trả?" rẽ khổ (T5-F7 Q21).
+/// Hẹp → bottom sheet; rộng (≥ 1024) → hộp 460 có lưới ô tóm tắt (`.t5cf`).
+Future<bool?> showSalesReturnConfirmSettlement(
+  BuildContext context, {
+  required SalesReturnConfirmCopy copy,
+}) {
+  if (composeUsesWebLayout(MediaQuery.sizeOf(context))) {
+    return showSalesConfirmDialog<bool>(
+      context,
+      semanticLabel: 'Xác nhận đổi/trả',
+      builder: (dialogContext) => SalesReturnConfirmSettlementDialog(copy: copy),
     );
   }
-  if (receivableReverse > 0) {
-    parts.add(
-      'ghi giảm công nợ ${MoneyFormatter.formatMinor(receivableReverse)}',
-    );
-  }
-
-  if (parts.length == 1) {
-    return '${parts.single}.';
-  }
-  final head = parts.sublist(0, parts.length - 1).join(', ');
-  return '$head và ${parts.last}.';
+  return showVBottomSheet<bool>(
+    context: context,
+    semanticLabel: 'Xác nhận đổi/trả',
+    child: SalesReturnConfirmSettlementSheet(copy: copy),
+  );
 }
 
 class SalesReturnConfirmSettlementSheet extends StatelessWidget {
   const SalesReturnConfirmSettlementSheet({
     super.key,
-    required this.vm,
-    this.settlementLines = const [],
+    required this.copy,
   });
 
-  final SalesReturnExchangeSettlementVm vm;
-
-  /// Có dòng thì hiện danh sách gạch đầu dòng thay cho phần tóm tắt cũ.
-  final List<String> settlementLines;
+  final SalesReturnConfirmCopy copy;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
-    final message = buildReturnConfirmationMessage(vm);
 
     return VPagePadding(
       child: Column(
@@ -94,18 +60,12 @@ class SalesReturnConfirmSettlementSheet extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           const VGap.xs(),
-          if (settlementLines.isEmpty)
-            VText(
-              message,
-              variant: VTextVariant.bodyDefault,
-              color: colors.textSecondary,
-            )
-          else
+          if (copy.bullets.isNotEmpty)
             Column(
               key: const Key('wgt_confirm_settlement_lines'),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final line in settlementLines)
+                for (final line in copy.bullets)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -113,18 +73,42 @@ class SalesReturnConfirmSettlementSheet extends StatelessWidget {
                       Expanded(
                         child: Text(
                           line,
-                          style: VTypography.bodyDefault.copyWith(color: colors.textPrimary),
+                          style: VTypography.bodyDefault.copyWith(
+                            color: colors.textPrimary,
+                          ),
                         ),
                       ),
                     ],
                   ),
               ],
+            )
+          else if (copy.message != null)
+            VText(
+              copy.message!,
+              variant: VTextVariant.bodyDefault,
+              color: colors.textSecondary,
             ),
+          if (copy.recapLine != null) ...[
+            const SizedBox(height: 8), // t5.css:2350
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: colors.background,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                copy.recapLine!,
+                style: VTypography.bodySmall.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
+          ],
           const VGap.lg(),
           VButton(
             key: const Key('btn_confirm_settlement_submit'),
             label: 'Xác nhận đổi/trả',
-            variant: VButtonVariant.primary,
             size: VButtonSize.large,
             fullWidth: true,
             onPressed: () => Navigator.of(context).pop(true),
@@ -138,6 +122,161 @@ class SalesReturnConfirmSettlementSheet extends StatelessWidget {
             fullWidth: true,
             onPressed: () => Navigator.of(context).pop(false),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class SalesReturnConfirmSettlementDialog extends StatelessWidget {
+  const SalesReturnConfirmSettlementDialog({
+    super.key,
+    required this.copy,
+  });
+
+  final SalesReturnConfirmCopy copy;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.vColors;
+
+    return SalesConfirmDialogFrame(
+      width: 460, // t5.css:1511
+      title: 'Xác nhận đổi/trả?',
+      onClose: () => Navigator.of(context).pop(false),
+      closeKey: const Key('btn_confirm_settlement_close'),
+      bodyPadding: const EdgeInsets.fromLTRB(24, 6, 24, 20), // t5.css:1515
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (copy.bullets.isNotEmpty)
+            Column(
+              key: const Key('wgt_confirm_settlement_lines'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final line in copy.bullets)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('•  ', style: TextStyle(color: colors.textSecondary)),
+                        Expanded(
+                          child: Text(
+                            line,
+                            style: VTypography.bodySmall.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            )
+          else if (copy.message != null)
+            Text(
+              copy.message!,
+              style: VTypography.bodySmall.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          if (copy.cells.isNotEmpty) ...[
+            const SizedBox(height: 16), // t5.css:1517
+            _RecapGrid(cells: copy.cells),
+          ],
+        ],
+      ),
+      actions: [
+        SizedBox(
+          height: 40, // t5.css:1523
+          child: VButton(
+            key: const Key('btn_confirm_settlement_back'),
+            label: 'Quay lại',
+            variant: VButtonVariant.secondary,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ),
+        SizedBox(
+          height: 40, // t5.css:1523
+          child: VButton(
+            key: const Key('btn_confirm_settlement_submit'),
+            label: 'Xác nhận đổi/trả',
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RecapGrid extends StatelessWidget {
+  const _RecapGrid({required this.cells});
+
+  final List<(String, String)> cells;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.vColors;
+    final rows = <List<(String, String)>>[];
+    for (var i = 0; i < cells.length; i += 3) {
+      rows.add(cells.sublist(i, (i + 3).clamp(0, cells.length)));
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(VRadius.card),
+        border: Border.all(color: colors.borderDefault),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var r = 0; r < rows.length; r++) ...[
+            if (r > 0) Divider(height: 1, color: colors.borderDefault),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var c = 0; c < 3; c++) ...[
+                    if (c > 0) VerticalDivider(width: 1, color: colors.borderDefault),
+                    Expanded(
+                      child: c < rows[r].length
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ), // t5.css:1518
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    rows[r][c].$1,
+                                    style: VTypography.caption.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    rows[r][c].$2,
+                                    style: VTypography.bodySmallMono.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: colors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

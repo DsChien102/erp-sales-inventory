@@ -58,6 +58,7 @@ final class SalesCustomerListItemVm extends Equatable {
     this.isBlocked = false,
     this.isOrganization = false,
     this.taxCode,
+    this.matchedByTaxCode = false,
     this.buyerType,
     this.invoiceLegalName,
     this.invoiceAddress,
@@ -71,6 +72,7 @@ final class SalesCustomerListItemVm extends Equatable {
   final bool isBlocked;
   final bool isOrganization;
   final String? taxCode;
+  final bool matchedByTaxCode;
   final String? buyerType;
   final String? invoiceLegalName;
   final String? invoiceAddress;
@@ -98,6 +100,7 @@ final class SalesCustomerListItemVm extends Equatable {
     isBlocked,
     isOrganization,
     taxCode,
+    matchedByTaxCode,
     buyerType,
     invoiceLegalName,
     invoiceAddress,

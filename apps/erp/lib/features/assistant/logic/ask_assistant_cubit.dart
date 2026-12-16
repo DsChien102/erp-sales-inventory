@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'ask_assistant_state.dart';
+import 'assistant_view.dart';
 
 class AskAssistantCubit extends Cubit<AskAssistantState> {
   AskAssistantCubit({
@@ -33,7 +34,7 @@ class AskAssistantCubit extends Cubit<AskAssistantState> {
     final text = _lastQuestion;
     if (text == null || state.waiting || state.locked) return;
     final messages = [...state.messages];
-    if (messages.isNotEmpty && messages.last is ErrorMessage) messages.removeLast();
+    if (messages.isNotEmpty && canRetryMessage(messages.last)) messages.removeLast();
     final history = _history(messages.isNotEmpty ? messages.sublist(0, messages.length - 1) : messages);
     emit(state.copyWith(messages: messages, waiting: true));
     await _ask(text, history);

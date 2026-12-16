@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:erp/features/inventory/data/costing/costing_models.dart';
 
 enum CostRunPhase {
+  loading,
   draft,
   calculating,
   loaded,

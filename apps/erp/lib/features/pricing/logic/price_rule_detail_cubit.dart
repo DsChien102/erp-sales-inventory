@@ -1,5 +1,5 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../data/customer_price_rule_repository.dart';
@@ -18,16 +18,23 @@ final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> {
        super(const PriceRuleDetailInitial());
 
   final CustomerPriceRuleRepository _repository;
+  String? _ruleId;
+  String? _actionErrorMessage;
+
+  /// Lỗi từ lần gọi [disableRule] / [precheckReenable] / [reenableRule] gần nhất.
+  String? get actionErrorMessage => _actionErrorMessage;
 
   Future<void> loadDetail({
     required String ruleId,
   }) async {
+    _ruleId = ruleId;
     emit(const PriceRuleDetailLoading());
     try {
       final result = await _fetchDetail(ruleId: ruleId);
       emit(PriceRuleDetailLoaded(
         rule: result.rule,
         recentActivities: result.recentActivities,
+        recentFailed: result.recentFailed,
       ));
     } on AppException catch (e) {
       if (e.code == PricingErrorCodes.noPermission) {
@@ -37,48 +44,44 @@ final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> {
       } else {
         emit(PriceRuleDetailError(message: _messageForBlocked(e)));
       }
-    } catch (error) {
+    } catch (_) {
       emit(const PriceRuleDetailError(
         message: 'Không thể tải chi tiết. Vui lòng thử lại.',
       ));
     }
   }
 
-  /// Refresh detail trước khi mở sheet Thao tác — lấy `availableActions` mới nhất.
-  ///
-  /// Không emit [PriceRuleDetailLoading] để tránh flash skeleton toàn trang.
-  Future<CustomerPriceRuleDetailDto?> refreshDetailForActions({
-    required String ruleId,
-  }) async {
-    _actionErrorMessage = null;
+  /// Tải lại chi tiết âm thầm (không phát [PriceRuleDetailLoading]).
+  Future<void> refresh() async {
+    final ruleId = _ruleId;
+    if (ruleId == null) return;
     try {
       final result = await _fetchDetail(ruleId: ruleId);
       emit(PriceRuleDetailLoaded(
         rule: result.rule,
         recentActivities: result.recentActivities,
+        recentFailed: result.recentFailed,
       ));
-      return result.rule;
     } on AppException catch (e) {
-      _actionErrorMessage = _messageForActionBlocked(e);
       if (e.code == PricingErrorCodes.notFound) {
         emit(const PriceRuleDetailNotFound());
       } else if (e.code == PricingErrorCodes.noPermission) {
         emit(const PriceRuleDetailNoPermission());
       }
-      return null;
+      // Lỗi khác → giữ trạng thái đang có.
     } catch (_) {
-      _actionErrorMessage = 'Không thể tải thao tác. Vui lòng thử lại.';
-      return null;
+      // Lỗi khác → giữ trạng thái đang có.
     }
   }
 
-  /// Lỗi từ lần gọi [refreshDetailForActions] / [disableRule] / [reenableRule] gần nhất.
-  String? get actionErrorMessage => _actionErrorMessage;
-
-  String? _actionErrorMessage;
-
-  Future<({CustomerPriceRuleDetailDto rule, List<CustomerPriceRuleActivityDto> recentActivities})>
-      _fetchDetail({
+  Future<
+    ({
+      CustomerPriceRuleDetailDto rule,
+      List<CustomerPriceRuleActivityDto> recentActivities,
+      bool recentFailed,
+    })
+  >
+  _fetchDetail({
     required String ruleId,
   }) async {
     final result = await _repository.getDetail(
@@ -86,7 +89,18 @@ final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> {
       businessDate: VDateTime.currentBusinessDate(),
     );
 
-    List<CustomerPriceRuleActivityDto> recentActivities = const [];
+    if (!result.availableActions.contains(
+      CustomerPriceRuleAvailableActions.history,
+    )) {
+      return (
+        rule: result,
+        recentActivities: const <CustomerPriceRuleActivityDto>[],
+        recentFailed: false,
+      );
+    }
+
+    var recentActivities = const <CustomerPriceRuleActivityDto>[];
+    var recentFailed = false;
     try {
       final history = await _repository.getHistory(
         ruleId: ruleId,
@@ -94,10 +108,14 @@ final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> {
       );
       recentActivities = history.items;
     } catch (_) {
-      // History load failed — still show detail.
+      recentFailed = true;
     }
 
-    return (rule: result, recentActivities: recentActivities);
+    return (
+      rule: result,
+      recentActivities: recentActivities,
+      recentFailed: recentFailed,
+    );
   }
 
   /// S6 — Tắt giá riêng.
@@ -118,12 +136,16 @@ final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> {
         rule: result,
         recentActivities: _currentRecentActivities,
       ));
-      await _refreshRecentHistory(ruleId: ruleId, rule: result);
+      await refresh();
       return result;
     } on AppException catch (e) {
       _actionErrorMessage = _messageForActionBlocked(e);
       if (previous != null) {
         emit(previous);
+      }
+      if (e.code == PricingErrorCodes.stateChanged ||
+          e.code == PricingErrorCodes.notFound) {
+        await refresh();
       }
       return null;
     } catch (_) {
@@ -149,6 +171,10 @@ final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> {
       );
     } on AppException catch (e) {
       _actionErrorMessage = _messageForActionBlocked(e);
+      if (e.code == PricingErrorCodes.stateChanged ||
+          e.code == PricingErrorCodes.notFound) {
+        await refresh();
+      }
       return null;
     } catch (_) {
       _actionErrorMessage = 'Không thể kiểm tra điều kiện bật lại. Vui lòng thử lại.';
@@ -182,12 +208,16 @@ final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> {
         rule: result,
         recentActivities: _currentRecentActivities,
       ));
-      await _refreshRecentHistory(ruleId: ruleId, rule: result);
+      await refresh();
       return result;
     } on AppException catch (e) {
       _actionErrorMessage = _messageForActionBlocked(e);
       if (previous != null) {
         emit(previous);
+      }
+      if (e.code == PricingErrorCodes.stateChanged ||
+          e.code == PricingErrorCodes.notFound) {
+        await refresh();
       }
       return null;
     } catch (_) {
@@ -203,8 +233,6 @@ final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> {
     final current = state;
     return switch (current) {
       PriceRuleDetailLoaded() => current,
-      PriceRuleDetailActionSuccess(:final rule, :final recentActivities) =>
-        PriceRuleDetailLoaded(rule: rule, recentActivities: recentActivities),
       _ => null,
     };
   }
@@ -213,27 +241,8 @@ final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> {
     final current = state;
     return switch (current) {
       PriceRuleDetailLoaded(:final recentActivities) => recentActivities,
-      PriceRuleDetailActionSuccess(:final recentActivities) => recentActivities,
       _ => const [],
     };
-  }
-
-  Future<void> _refreshRecentHistory({
-    required String ruleId,
-    required CustomerPriceRuleDetailDto rule,
-  }) async {
-    try {
-      final history = await _repository.getHistory(
-        ruleId: ruleId,
-        limit: 3,
-      );
-      emit(PriceRuleDetailLoaded(
-        rule: rule,
-        recentActivities: history.items,
-      ));
-    } catch (_) {
-      emit(PriceRuleDetailLoaded(rule: rule, recentActivities: const []));
-    }
   }
 
   String _messageForBlocked(AppException e) => pricingErrorMessage(

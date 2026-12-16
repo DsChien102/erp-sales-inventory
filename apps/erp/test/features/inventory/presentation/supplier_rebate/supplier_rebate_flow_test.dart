@@ -9,7 +9,10 @@ import 'package:erp/features/inventory/data/supplier_program/supplier_program_re
 import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_models.dart';
 import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_repository.dart';
 import 'package:erp/features/inventory/presentation/hub/warehouse_hub_page.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_dialog_frame.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_slip.dart';
 import 'package:erp/features/inventory/presentation/stock/stock_routes.dart';
+import 'package:erp/features/inventory/presentation/supplier_program/program_detail_page.dart';
 import 'package:erp/features/inventory/presentation/supplier_program/supplier_program_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -313,8 +316,10 @@ void main() {
     await getIt.reset();
   });
 
-  Widget buildRouterApp({required String initialLocation}) {
-    const size = Size(390, 844);
+  Widget buildRouterApp({
+    required String initialLocation,
+    Size size = const Size(390, 844),
+  }) {
     useInventoryTestSurface(size);
     final router = GoRouter(
       initialLocation: initialLocation,
@@ -338,45 +343,206 @@ void main() {
     );
   }
 
-  testWidgets('supplier_rebate_flow_test', (tester) async {
-    await tester.pumpWidget(buildRouterApp(initialLocation: '/warehouse'));
-    await tester.pumpAndSettle();
-
-    // 1. Hub "Chương trình đạt mốc" -> P1 Đạt mốc
-    expect(find.text('Chương trình đạt mốc'), findsOneWidget);
-    await tester.tap(find.text('Chương trình đạt mốc'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Mốc 1.000 hộp Q4'), findsOneWidget);
-
-    // 2. Chạm chương trình -> P3 -> "Ghi nhận chiết khấu" -> P4
-    await tester.tap(find.text('Mốc 1.000 hộp Q4'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Ghi nhận chiết khấu'));
-    await tester.pumpAndSettle();
-
-    // 3. P4 nhập số chứng từ -> "Ghi nhận" -> sheet "Ghi nhận" -> K4
-    final docField = find.byType(TextField).first;
-    await tester.ensureVisible(docField);
-    await tester.enterText(docField, 'CK-2026-01');
+  testWidgets('record_from_list_lands_on_detail_dialog', (tester) async {
+    await tester.pumpWidget(
+      buildRouterApp(
+        initialLocation: '/warehouse/supplier-programs',
+        size: const Size(1280, 800),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Ghi nhận'));
     await tester.pumpAndSettle();
 
-    // Nút Ghi nhận trong bottom sheet (cái cuối cùng trong cây)
-    await tester.tap(find.text('Ghi nhận').last);
+    await tester.enterText(
+      find.byKey(const Key('rebate_doc_no_field')),
+      'CK-2026-01',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Ghi nhận 5.000.000 đ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ghi nhận'));
     await tester.pumpAndSettle();
 
+    // Hộp kết quả 600 + toast + P3 bên dưới có badge "Đã ghi nhận"
+    expect(find.byType(InventoryDialogFrame), findsOneWidget);
+    expect(find.byType(ProgramDetailPage, skipOffstage: false), findsOneWidget);
+    expect(find.text('Đã ghi nhận'), findsWidgets);
+    expect(
+      find.text(
+        'Đã ghi nhận chiết khấu 5.000.000 đ · bình quân 1 sản phẩm đã giảm',
+      ),
+      findsOneWidget,
+    );
+
+    // Đóng hộp -> còn P3 đã ghi nhận
+    await tester.tap(find.text('Đóng').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(InventoryDialogFrame), findsNothing);
+    expect(find.text('Chiết khấu đã ghi nhận'), findsOneWidget);
+  });
+
+  testWidgets('record_from_detail_refreshes_underlay', (tester) async {
+    await tester.pumpWidget(
+      buildRouterApp(
+        initialLocation: '/warehouse/supplier-programs/prog-1',
+        size: const Size(1280, 800),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ghi nhận chiết khấu'), findsOneWidget);
+    await tester.tap(find.text('Ghi nhận chiết khấu'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('rebate_doc_no_field')),
+      'CK-2026-02',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Ghi nhận 5.000.000 đ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ghi nhận'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InventoryDialogFrame), findsOneWidget);
+    // P3 bên dưới hộp phải cập nhật thành "Đã ghi nhận"
+    expect(
+      find.descendant(
+        of: find.byType(ProgramDetailPage),
+        matching: find.text('Đã ghi nhận'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(ProgramDetailPage),
+        matching: find.text('Chiết khấu đã ghi nhận'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('direct_result_no_toast', (tester) async {
+    programRepo.markRecorded(
+      RecordedRebate(
+        rebateId: 'reb-1',
+        documentNo: 'CK-2026-03',
+        documentDate: DateTime(2026, 12, 1),
+        baseAmountVnd: 100000000,
+        proposedAmountVnd: 5000000,
+        rebateAmountVnd: 5000000,
+        inventoryPartVnd: 1500000,
+        cogsPartVnd: 3500000,
+        recordedAt: DateTime(2026, 12, 1, 9, 41),
+        recordedByName: 'Chủ cửa hàng',
+        allocations: const [
+          RebateAllocation(
+            productId: 'P',
+            name: 'Nobivac DHPPi',
+            uom: 'hộp',
+            paidQty: 1000,
+            onHandQty: 300,
+            rebatePartVnd: 5000000,
+            inventoryPartVnd: 1500000,
+            cogsPartVnd: 3500000,
+            avgCostBefore: 100000,
+            avgCostAfter: 95000,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      buildRouterApp(
+        initialLocation: '/warehouse/supplier-programs/prog-1/rebate/result',
+        size: const Size(1280, 800),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InventoryDialogFrame), findsOneWidget);
+    expect(find.textContaining('bình quân 1 sản phẩm đã giảm'), findsNothing);
+  });
+
+  testWidgets('narrow_record_to_slip_and_view_program', (tester) async {
+    await tester.pumpWidget(
+      buildRouterApp(initialLocation: '/warehouse/supplier-programs/prog-1'),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ghi nhận chiết khấu'));
+    await tester.pumpAndSettle();
+
+    final docField = find.byKey(const Key('rebate_doc_no_field'));
+    await tester.ensureVisible(docField);
+    await tester.enterText(docField, 'CK-2026-01');
+    await tester.pump();
+
+    await tester.tap(find.text('Ghi nhận 5.000.000 đ'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ghi nhận'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InventorySlip), findsOneWidget);
     expect(find.text('Đã ghi nhận chiết khấu'), findsOneWidget);
 
-    // 4. K4 "Xem chương trình" -> P3 có "Chiết khấu đã ghi nhận", ẩn nút ghi nhận
     await tester.tap(find.text('Xem chương trình'));
     await tester.pumpAndSettle();
 
     expect(find.text('Chiết khấu đã ghi nhận'), findsOneWidget);
     expect(find.text('Ghi nhận chiết khấu'), findsNothing);
+  });
+
+  testWidgets('result_ve_kho', (tester) async {
+    programRepo.markRecorded(
+      RecordedRebate(
+        rebateId: 'reb-1',
+        documentNo: 'CK-2026-03',
+        documentDate: DateTime(2026, 12, 1),
+        baseAmountVnd: 100000000,
+        proposedAmountVnd: 5000000,
+        rebateAmountVnd: 5000000,
+        inventoryPartVnd: 1500000,
+        cogsPartVnd: 3500000,
+        recordedAt: DateTime(2026, 12, 1, 9, 41),
+        recordedByName: 'Chủ cửa hàng',
+        allocations: const [],
+      ),
+    );
+    const size = Size(1280, 800);
+    useInventoryTestSurface(size);
+    final visited = <String>[];
+    final router = GoRouter(
+      initialLocation: '/warehouse/supplier-programs/prog-1/rebate/result',
+      routes: [
+        GoRoute(
+          path: '/warehouse',
+          builder: (_, _) {
+            visited.add('/warehouse');
+            return const Scaffold(body: Text('WAREHOUSE'));
+          },
+        ),
+        ...supplierProgramRoutes(),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        theme: VTheme.lightTheme,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(size: size),
+          child: child!,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Về Kho'));
+    await tester.pumpAndSettle();
+    expect(visited, contains('/warehouse'));
   });
 
   testWidgets('compare_flow', (tester) async {

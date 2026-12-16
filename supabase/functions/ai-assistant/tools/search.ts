@@ -1,3 +1,4 @@
+import { vnDate } from '../period.ts'
 import type { TableBlock } from '../types.ts'
 import { redactPersonal } from './redact.ts'
 import { asArray, clampInt, isRecord, pickEnum, type Tool } from './tool.ts'
@@ -121,7 +122,7 @@ export const searchTool: Tool = {
         ma: o.orderNumber,
         khach: customer.displayName ?? null,
         tong_tien: num(total.amountMinor),
-        ngay: typeof o.committedAt === 'string' ? o.committedAt.slice(0, 10) : null,
+        ngay: vnDate(o.committedAt),
       }
     })
     const block: TableBlock = {

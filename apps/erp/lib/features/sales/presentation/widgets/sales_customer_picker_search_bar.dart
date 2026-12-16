@@ -8,10 +8,12 @@ class SalesCustomerPickerSearchBar extends StatefulWidget {
     super.key,
     required this.onSearch,
     this.initialQuery,
+    this.filled = false,
   });
 
   final ValueChanged<String> onSearch;
   final String? initialQuery;
+  final bool filled;
 
   @override
   State<SalesCustomerPickerSearchBar> createState() => _SalesCustomerPickerSearchBarState();
@@ -50,20 +52,25 @@ class _SalesCustomerPickerSearchBarState extends State<SalesCustomerPickerSearch
 
   @override
   Widget build(BuildContext context) {
-    return VSearchBar(
-      key: const Key('input_sg04_customer_search'),
-      controller: _controller,
-      hintText: 'Tìm tên, SĐT hoặc mã KH',
-      variant: VSearchBarVariant.outlined,
-      onChanged: (value) {
-        setState(() {});
-        _onChanged(value);
-      },
-      onSubmitted: (value) {
-        _debounce?.cancel();
-        widget.onSearch(value);
-      },
-      onClear: _clear,
+    return SizedBox(
+      height: 40, // t5.css:1036 / 1675
+      child: VSearchBar(
+        key: const Key('input_sg04_customer_search'),
+        controller: _controller,
+        hintText: 'Tìm tên, SĐT hoặc mã KH',
+        variant: widget.filled
+            ? VSearchBarVariant.filled
+            : VSearchBarVariant.outlined,
+        onChanged: (value) {
+          setState(() {});
+          _onChanged(value);
+        },
+        onSubmitted: (value) {
+          _debounce?.cancel();
+          widget.onSearch(value);
+        },
+        onClear: _clear,
+      ),
     );
   }
 }

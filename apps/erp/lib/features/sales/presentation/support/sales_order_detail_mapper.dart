@@ -92,6 +92,7 @@ final class SalesOrderDetailMapper {
             (slip) => SalesOrderPaymentReturnSlipBreakdownVm(
               slipNumber: slip.slipNumber,
               customerPaysExtraMinor: slip.customerPaysExtra.amountMinor,
+              netDifferenceMinor: slip.netDifference?.amountMinor,
               paidCashExtraMinor: slip.paidCashExtra?.amountMinor ?? 0,
               paidBankExtraMinor: slip.paidBankExtra?.amountMinor ?? 0,
             ),
@@ -194,11 +195,14 @@ final class SalesOrderDetailMapper {
     final rawTitle = (entry.description != null && entry.description!.trim().isNotEmpty)
         ? entry.description!.trim()
         : entry.eventType;
+    final eventCode = normalizeTimelineCode(entry.eventType);
     final title = _timelineTitle(rawTitle);
     return SalesOrderDetailTimelineVm(
       title: title,
       timestamp: formatCommittedAt(entry.occurredAt),
       actorName: entry.actor?.displayName ?? 'Không rõ',
+      eventCode: eventCode,
+      kind: timelineKindForCode(eventCode),
       description: entry.description,
       amountMinor: entry.amount?.amountMinor,
     );
@@ -212,6 +216,8 @@ final class SalesOrderDetailMapper {
       dateFormatted: formatCommittedAt(dto.completedAt),
       statusText: _returnStatus(dto.status),
       diffText: _diffText(dto.settlementDifference),
+      differenceMinor: dto.settlementDifference.amountMinor,
+      completedAt: dto.completedAt,
     );
   }
 
@@ -253,13 +259,45 @@ final class SalesOrderDetailMapper {
     return 'Không chênh lệch';
   }
 
-  static String _timelineTitle(String value) {
-    final normalized = value
+  static String normalizeTimelineCode(String value) {
+    return value
         .trim()
         .toUpperCase()
         .replaceAll(RegExp(r'[^A-Z0-9]+'), '_')
         .replaceFirst(RegExp(r'_V[0-9]+$'), '')
         .replaceAll(RegExp(r'^_+|_+$'), '');
+  }
+
+  static SalesTimelineKind timelineKindForCode(String code) {
+    final normalized = normalizeTimelineCode(code);
+    return switch (normalized) {
+      'ORDER_COMPLETED' ||
+      'SALES_ORDER_COMPLETED' ||
+      'SALES_ORDER_FINALIZED' => SalesTimelineKind.finalized,
+      'PAYMENT_CASH_RECORDED' ||
+      'CASH_PAYMENT_RECORDED' ||
+      'SALES_PAYMENT_CASH_RECORDED' ||
+      'PAYMENT_BANK_RECORDED' ||
+      'BANK_PAYMENT_RECORDED' ||
+      'SALES_PAYMENT_BANK_RECORDED' ||
+      'PAYMENT_RECORDED' ||
+      'SALES_PAYMENT_RECORDED' => SalesTimelineKind.payment,
+      'REFUND_RECORDED' || 'SALES_REFUND_RECORDED' => SalesTimelineKind.refund,
+      'RETURN_EXCHANGE_COMPLETED' ||
+      'RETURN_EXCHANGE_CONFIRMED' ||
+      'RETURN_COMPLETED' ||
+      'RETURN_CONFIRMED' => SalesTimelineKind.returnExchange,
+      'ORDER_CANCELLED' ||
+      'SALES_ORDER_CANCELLED' ||
+      'SALES_ORDER_CANCELLATION_CONFIRMED' => SalesTimelineKind.cancelled,
+      _ => SalesTimelineKind.other,
+    };
+  }
+
+  static String localizeTimelineCode(String value) => _timelineTitle(value);
+
+  static String _timelineTitle(String value) {
+    final normalized = normalizeTimelineCode(value);
     return switch (normalized) {
       'ORDER_COMPLETED' ||
       'SALES_ORDER_COMPLETED' ||

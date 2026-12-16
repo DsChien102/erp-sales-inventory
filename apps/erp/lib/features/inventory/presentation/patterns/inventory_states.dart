@@ -30,7 +30,7 @@ class InventoryLoading extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < blocks.length; i++) ...[
-            _buildBlock(blocks[i]),
+            _buildBlock(context, blocks[i]),
             if (i < blocks.length - 1) const SizedBox(height: VSpacing.space3),
           ],
         ],
@@ -38,32 +38,25 @@ class InventoryLoading extends StatelessWidget {
     );
   }
 
-  Widget _buildBlock(InventorySkeletonBlock block) {
-    final double height;
-    final double radius;
-
-    switch (block) {
-      case InventorySkeletonBlock.heading:
-        height = 24;
-        radius = VRadius.r4;
-      case InventorySkeletonBlock.card:
-        height = 96;
-        radius = VRadius.r12;
-      case InventorySkeletonBlock.row:
-        height = 64;
-        radius = VRadius.r12;
-      case InventorySkeletonBlock.search:
-        height = 44;
-        radius = VRadius.r12;
-      case InventorySkeletonBlock.text:
-        height = 13;
-        radius = VRadius.r4;
-    }
-
-    return VSkeleton(
-      width: double.infinity,
+  // Khung xương prototype Theme 7 (`ds.js:164, 467-468`, `t7.css:165`):
+  // `.t7-skel` rộng 100 %, nền `--c45-v2-border-default`; cao / bo:
+  // heading 24 / 4, card 96 / 12, row 64 / 12, search 44 / 12, text 13 / 4.
+  // Không dùng `VSkeleton` (nền `surfaceAlt` + độ mờ 0.4–0.8 gần như không
+  // thấy trên nền canvas — R10 T7-F8).
+  Widget _buildBlock(BuildContext context, InventorySkeletonBlock block) {
+    final (double height, double radius) = switch (block) {
+      InventorySkeletonBlock.heading => (24, VRadius.r4),
+      InventorySkeletonBlock.card => (96, VRadius.r12),
+      InventorySkeletonBlock.row => (64, VRadius.r12),
+      InventorySkeletonBlock.search => (44, VRadius.r12),
+      InventorySkeletonBlock.text => (13, VRadius.r4),
+    };
+    return Container(
       height: height,
-      borderRadius: radius,
+      decoration: BoxDecoration(
+        color: context.vColors.borderDefault, // --c45-v2-border-default
+        borderRadius: BorderRadius.circular(radius),
+      ),
     );
   }
 }

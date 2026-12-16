@@ -4,6 +4,7 @@ import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_models.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_repository.dart';
 import 'package:erp/features/inventory/logic/stocktake/stocktake_create_state.dart';
+import 'package:erp/features/inventory/logic/stocktake/stocktake_create_view.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
@@ -35,6 +36,7 @@ class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
       var scopeKind = StocktakeScopeKind.all;
       String? productId;
       String? lotId;
+      var fromDetail = false;
 
       if (initialLotId != null) {
         final matchedLot = opts.lots
@@ -44,6 +46,7 @@ class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
           scopeKind = StocktakeScopeKind.lot;
           lotId = matchedLot.id;
           productId = matchedLot.productId;
+          fromDetail = true;
         }
       } else if (initialProductId != null) {
         final matchedProduct = opts.products
@@ -52,6 +55,7 @@ class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
         if (matchedProduct != null) {
           scopeKind = StocktakeScopeKind.product;
           productId = matchedProduct.id;
+          fromDetail = true;
         }
       }
 
@@ -62,6 +66,7 @@ class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
           scopeKind: scopeKind,
           selectedProductId: productId,
           selectedLotId: lotId,
+          fromStockDetail: fromDetail,
           counterUserId: defaultCounter,
         ),
       );
@@ -78,6 +83,21 @@ class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
         scopeKind: kind,
         clearSelectedProduct: true,
         clearSelectedLot: true,
+        fromStockDetail: false,
+        clearConflict: true,
+        clearSubmitError: true,
+        isScopeEmptyError: false,
+      ),
+    );
+  }
+
+  void clearScopeTarget() {
+    _pendingOpenKey = null;
+    emit(
+      state.copyWith(
+        clearSelectedProduct: true,
+        clearSelectedLot: true,
+        fromStockDetail: false,
         clearConflict: true,
         clearSubmitError: true,
         isScopeEmptyError: false,
@@ -92,6 +112,7 @@ class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
         scopeKind: StocktakeScopeKind.product,
         selectedProductId: productId,
         clearSelectedLot: true,
+        fromStockDetail: false,
         clearConflict: true,
         clearSubmitError: true,
         isScopeEmptyError: false,
@@ -107,6 +128,7 @@ class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
         scopeKind: StocktakeScopeKind.lot,
         selectedLotId: lotId,
         selectedProductId: lot?.productId,
+        fromStockDetail: false,
         clearConflict: true,
         clearSubmitError: true,
         isScopeEmptyError: false,
@@ -142,7 +164,9 @@ class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
   }
 
   Future<void> submitOpen() async {
-    if (state.blocker != null || state.status == StocktakeCreateStatus.submitting) {
+    if (webCreateBlocker(state) != null ||
+        state.activeConflict != null ||
+        state.status == StocktakeCreateStatus.submitting) {
       return;
     }
     final key = _pendingOpenKey ??= _newKey();
@@ -174,7 +198,7 @@ class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
         emit(
           state.copyWith(
             status: StocktakeCreateStatus.ready,
-            conflict: result.conflict,
+            serverConflict: result.conflict,
           ),
         );
         return;
@@ -197,10 +221,10 @@ class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
             appError,
             fallback: appError.userMessage(),
           ),
+          submitErrorIsNetwork: appError.code == AppErrorCode.network,
           isScopeEmptyError: scopeEmpty,
         ),
       );
     }
   }
 }
-

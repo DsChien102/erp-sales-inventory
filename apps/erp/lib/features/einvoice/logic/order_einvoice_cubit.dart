@@ -161,10 +161,20 @@ class OrderEInvoiceCubit extends Cubit<OrderEInvoiceState> {
       } catch (_) {}
     }
 
+    ElectronicInvoiceDetailDto? detail;
+    if (projection.issuanceDisplayState == IssuanceDisplayState.issued &&
+        (state.issuedInvoiceNumber == null ||
+            state.issuedInvoiceNumber!.trim().isEmpty)) {
+      try {
+        detail = await _repository.getDetail(state.salesOrderId);
+      } catch (_) {}
+    }
+
     return OrderEInvoiceRefreshSnapshot(
       projection: projection,
       readiness: readiness,
       attemptStatus: attemptStatus,
+      detail: detail,
     );
   }
 
@@ -180,6 +190,7 @@ class OrderEInvoiceCubit extends Cubit<OrderEInvoiceState> {
                 blocker.code == 'BUYER_SOURCE_UNAVAILABLE',
           );
     final failure = snapshot.attemptStatus;
+    final detail = snapshot.detail;
     emit(
       state.copyWith(
         status: state.status == OrderEInvoiceStatus.submitting ? OrderEInvoiceStatus.idle : null,
@@ -189,6 +200,9 @@ class OrderEInvoiceCubit extends Cubit<OrderEInvoiceState> {
         hasLoadedProjection: true,
         failureCode: failure?.failureCode,
         lastFailureMessage: failure?.lastErrorMessage,
+        issuedInvoiceNumber: state.issuedInvoiceNumber ?? detail?.invoiceNumber,
+        issuedInvoiceSeries: state.issuedInvoiceSeries ?? detail?.invoiceSeries,
+        issuedAt: state.issuedAt ?? detail?.issuedAt,
         clearError: true,
         clearFailure: failure == null,
       ),
@@ -449,6 +463,20 @@ class OrderEInvoiceCubit extends Cubit<OrderEInvoiceState> {
           try {
             final detail = await _repository.getDetail(state.salesOrderId);
             if (isClosed) return false;
+
+            if ((state.issuedInvoiceNumber == null && detail.invoiceNumber != null) ||
+                (state.issuedInvoiceSeries == null && detail.invoiceSeries != null) ||
+                (state.issuedAt == null && detail.issuedAt != null)) {
+              emit(
+                state.copyWith(
+                  issuedInvoiceNumber:
+                      state.issuedInvoiceNumber ?? detail.invoiceNumber,
+                  issuedInvoiceSeries:
+                      state.issuedInvoiceSeries ?? detail.invoiceSeries,
+                  issuedAt: state.issuedAt ?? detail.issuedAt,
+                ),
+              );
+            }
 
             if (detail.officialViewOperationId != operationId) {
               // Stale generation — keep polling without adopting URL/status.

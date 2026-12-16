@@ -1,4 +1,4 @@
-// T2-F4 Task 6 — ảnh SP-09, 11, 12, 13 để đối chiếu prototype (docs/refactor/plans/T2/img/T2-F4).
+// T2-F4 Task 6 — ảnh SP-09, 11, 12, 13 để đối chiếu prototype (apps/erp/test/goldens/T2/T2-F4).
 // Mọi ca dựng **cả khu Sản phẩm** (StoreShell + ProductAreaShell + PCC p1, như golden T2-F2) rồi mở màn
 // con bằng `ProductSubroutePage` thật: web (≥ 840) = hộp thoại trên khu, iPhone = toàn màn.
 // Dữ liệu chép từ `app/sub.js` (`unitsState`, `basePriceState`, `priceBandsState`, `editBandState`).
@@ -427,7 +427,7 @@ Future<void> _capture(
   }
   await expectLater(
     find.byKey(key),
-    matchesGoldenFile('${repoRoot()}/docs/refactor/plans/T2/img/T2-F4/flutter-$name-$width.png'),
+    matchesGoldenFile('${repoRoot()}/apps/erp/test/goldens/T2/T2-F4/flutter-$name-$width.png'),
   );
   // Toast tự tắt bằng Timer: cho chạy hết trước khi gỡ cây.
   await tester.pump(const Duration(seconds: 10));

@@ -1,25 +1,36 @@
+import 'dart:typed_data';
+
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/session/session_controller.dart';
-import '../iam/support/iam_test_session.dart';
+import 'package:erp/features/sales/data/models.dart';
 import 'package:erp/features/sales/data/return_exchange_repository.dart';
 import 'package:erp/features/sales/data/sales_order_repository.dart';
+import 'package:erp/features/sales/logic/sales_return_exchange_detail_state.dart';
+import 'package:erp/features/sales/presentation/navigation/sales_typed_routes.dart';
+import 'package:erp/features/sales/presentation/pages/sales_return_exchange_detail_page.dart';
+import 'package:erp/features/sales/presentation/routing/sales_subroute_page.dart';
+import 'package:erp/features/sales/presentation/support/sales_return_slip_pdf_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:erp/features/sales/data/models.dart';
 
+import '../iam/support/iam_test_session.dart';
 import 'support/fake_return_exchange_repository.dart';
 import 'support/fake_sales_order_repository.dart';
-import 'package:erp/features/sales/presentation/pages/sales_return_exchange_detail_page.dart';
+import 'support/t5f8_sample_slips.dart';
 
 void main() {
+  late FakeReturnExchangeRepository returnExchange;
+  late FakeSalesOrderRepository orders;
+
   setUp(() async {
     await GetIt.instance.reset();
-    final returnExchange = FakeReturnExchangeRepository()..detailResult = _detail();
-    final orders = FakeSalesOrderRepository()
-      ..detailResult = _orderDetail()
+    returnExchange = FakeReturnExchangeRepository()..detailResult = t5f8CollectSlip();
+    orders = FakeSalesOrderRepository()
+      ..detailResult = t5f8SampleOrderDetail()
       ..returnSummaryResult = SalesOrderReturnSummaryDto(
-        salesOrderId: 'order-1',
+        salesOrderId: 'o1',
         returns: const [],
       );
     GetIt.instance.registerSingleton<ReturnExchangeRepository>(returnExchange);
@@ -33,56 +44,142 @@ void main() {
     await GetIt.instance.reset();
   });
 
-  testWidgets('renders slip detail sections from authoritative detail', (
-    tester,
-  ) async {
+  Future<void> pumpDetail(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    SalesReturnSlipPdfController? controller,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: SalesReturnExchangeDetailPage(
-          orderId: 'order-1',
-          returnExchangeId: 'return-1',
+          key: UniqueKey(),
+          orderId: 'o1',
+          returnExchangeId: 'r2',
+          pdfController: controller,
+          slipPreview: (_) => const Text('fake-preview'),
         ),
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('renders slip detail sections from authoritative detail', (tester) async {
+    await pumpDetail(tester);
 
     expect(find.byKey(const Key('wgt_sg13_return_detail_page')), findsOneWidget);
     expect(find.text('Chi tiết phiếu đổi/trả'), findsOneWidget);
     expect(find.byKey(const Key('wgt_sg13_detail_reference')), findsOneWidget);
-    expect(find.textContaining('RE-1'), findsWidgets);
+    expect(find.textContaining('DT-000014'), findsOneWidget);
     expect(find.text('Hoàn tất'), findsOneWidget);
-    expect(find.text('Khách A'), findsOneWidget);
+    expect(find.text('Nguyễn Văn Hùng'), findsOneWidget);
     expect(find.text('Khách trả thêm'), findsOneWidget);
-    expect(find.textContaining('Đơn hàng nguồn SO-1'), findsOneWidget);
+    expect(find.text('Đơn hàng nguồn DH-000130'), findsOneWidget);
     expect(find.text('Đã trả một phần'), findsOneWidget);
-    expect(find.text('Hàng trả'), findsOneWidget);
-    expect(find.text('AD3EC 5L'), findsOneWidget);
-    expect(find.text('Hàng đổi'), findsOneWidget);
-    expect(find.text('204 ND_IBD 300ml'), findsOneWidget);
-    expect(find.text('Tóm tắt đổi/trả'), findsOneWidget);
-    expect(find.text('Giá trị hàng trả'), findsOneWidget);
-    expect(find.text('Giá trị hàng đổi'), findsOneWidget);
-    expect(find.text('Chênh lệch'), findsOneWidget);
-    expect(find.byKey(const Key('btn_return_detail_actions')), findsOneWidget);
-    expect(find.text('DT-00018'), findsNothing);
-    expect(find.text('0903 456 789'), findsNothing);
+    expect(find.text('Amoxicillin 500mg'), findsOneWidget);
+    expect(find.text('Frontline Plus cho chó 10–20kg'), findsOneWidget);
+    expect(find.byKey(const Key('btn_return_detail_actions')), findsNothing);
+    expect(find.byKey(const Key('btn_return_action_view')), findsOneWidget);
+    expect(find.byKey(const Key('btn_return_action_share')), findsOneWidget);
   });
 
-  testWidgets('opens actions sheet when tapping Thao tác', (tester) async {
+  testWidgets('share button generates once and shares', (tester) async {
+    var genCalls = 0;
+    var shareCalls = 0;
+    final controller = SalesReturnSlipPdfController(
+      state: const SalesReturnExchangeDetailState(
+        orderId: 'o1',
+        returnExchangeId: 'r2',
+      ),
+      generate: (_) async {
+        genCalls++;
+        return Uint8List.fromList([1, 2, 3]);
+      },
+      printPdf: ({required context, required bytes, required name}) async {},
+      sharePdf: ({required context, required bytes, required filename}) async {
+        shareCalls++;
+      },
+    );
+    addTearDown(controller.dispose);
+
+    await pumpDetail(tester, controller: controller);
+
+    await tester.tap(find.byKey(const Key('btn_return_action_share')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_return_action_share')));
+    await tester.pumpAndSettle();
+
+    expect(genCalls, 1);
+    expect(shareCalls, 2);
+  });
+
+  testWidgets('narrow hero collect warns amount', (tester) async {
+    await pumpDetail(tester);
+
+    expect(find.text('Khách trả thêm'), findsOneWidget);
+    final amountText = tester.widget<Text>(find.text('23.000đ'));
+    expect(amountText.style?.color, VColorScheme.light.warning);
+    expect(find.text('125.000đ'), findsWidgets);
+    expect(find.text('148.000đ'), findsWidgets);
+  });
+
+  testWidgets('narrow refund amount is brand', (tester) async {
+    returnExchange.detailResult = t5f8RefundSlip();
+    await pumpDetail(tester);
+
+    expect(find.text('Hoàn trả khách'), findsOneWidget);
+    final amountText = tester.widget<Text>(find.text('95.000đ').first);
+    expect(amountText.style?.color, VColorScheme.light.textBrand);
+  });
+
+  testWidgets('entitled when offset only', (tester) async {
+    returnExchange.detailResult = t5f8OffsetSlip();
+    await pumpDetail(tester, size: const Size(390, 844));
+    expect(find.text('Khách được hưởng'), findsOneWidget);
+
+    await pumpDetail(tester, size: const Size(1280, 800));
+    expect(find.text('Khách được hưởng'), findsOneWidget);
+  });
+
+  testWidgets('wide dialog is 640 over previous page', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     final router = GoRouter(
-      initialLocation: '/sales/orders/order-1/returns/return-1/detail',
+      initialLocation: '/prev',
       routes: [
         GoRoute(
-          path: '/sales/orders/:orderId/returns/:returnExchangeId/detail',
-          builder: (context, state) => SalesReturnExchangeDetailPage(
-            orderId: state.pathParameters['orderId']!,
-            returnExchangeId: state.pathParameters['returnExchangeId']!,
+          path: '/prev',
+          builder: (_, _) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const Key('open_detail'),
+                onPressed: () => const SalesReturnDetailRoute(
+                  orderId: 'o1',
+                  returnExchangeId: 'r2',
+                ).push(tester.element(find.byKey(const Key('open_detail')))),
+                child: const Text('prev-screen'),
+              ),
+            ),
           ),
         ),
         GoRoute(
-          path: '/sales/orders/:orderId/returns/:returnExchangeId/preview',
-          builder: (context, state) => const Scaffold(
-            body: Text('preview-route'),
+          name: 'sales.orders.returns.detail',
+          path: '/sales/orders/:orderId/returns/:returnExchangeId/detail',
+          pageBuilder: (context, state) => SalesSubroutePage<void>(
+            key: state.pageKey,
+            name: 'sales.orders.returns.detail',
+            maxWidth: 640,
+            maxHeightFactor: 0.9,
+            radius: VRadius.sheet,
+            child: SalesReturnExchangeDetailPage(
+              orderId: state.pathParameters['orderId']!,
+              returnExchangeId: state.pathParameters['returnExchangeId']!,
+            ),
           ),
         ),
       ],
@@ -92,123 +189,320 @@ void main() {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('btn_return_detail_actions')));
+    await tester.tap(find.byKey(const Key('open_detail')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Phiếu đổi/trả'), findsOneWidget);
-    expect(find.text('Xem trước phiếu'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('btn_return_action_view')));
-    await tester.pumpAndSettle();
-    expect(find.text('preview-route'), findsOneWidget);
+    expect(find.text('prev-screen'), findsOneWidget);
+    final boxSize = tester.getSize(find.byKey(const Key('wgt_sg13_return_detail_page')));
+    expect(boxSize.width, lessThanOrEqualTo(640));
   });
-}
 
-SalesOrderDetailDto _orderDetail() {
-  return SalesOrderDetailDto(
-    order: const SalesOrderDto(
-      salesOrderId: 'order-1',
-      orderNumber: 'SO-1',
-      version: 7,
-      lifecycleStatus: SalesOrderLifecycleStatus.completed,
-      lockStatus: SalesOrderLockStatus.unlocked,
-      total: MoneyDto(amountMinor: 1000000, currencyCode: 'VND'),
-    ),
-    committedAt: DateTime.utc(2026, 8, 12),
-    store: const StoreSnapshotDto(
-      storeId: 'store-1',
-      storeCode: 'HCM-01',
-      displayName: 'Chi nhánh 1',
-    ),
-    seller: const ActorSnapshotDto(
-      actorId: 'actor-1',
-      displayName: 'Minh',
-    ),
-    customer: const CustomerSnapshotDto(
-      customerId: 'customer-1',
-      displayName: 'Khách A',
-    ),
-    lines: const [],
-  );
-}
+  testWidgets('wide back returns to slips dialog', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
 
-ReturnExchangeDetailDto _detail() {
-  const plan = ReturnExchangeSettlementPlanDto(
-    currencyCode: 'VND',
-    netDifferenceMinor: 25476200,
-    collectAmountMinor: 25476200,
-    refundAmountMinor: 0,
-    receivableCreateAmountMinor: 0,
-    receivableReverseAmountMinor: 0,
-    processedCollectMinor: 0,
-    processedRefundMinor: 0,
-    pendingReceivableCreateMinor: 0,
-    pendingReceivableReverseMinor: 0,
-    remainderCollectMinor: 25476200,
-    remainderRefundMinor: 0,
-    sourceOrderVersion: 7,
-    sourceSettlementVersion: 3,
-  );
-  const valuation = ReturnExchangeValuationDto(
-    returnValue: MoneyDto(amountMinor: 235000000, currencyCode: 'VND'),
-    exchangeValue: MoneyDto(amountMinor: 260476200, currencyCode: 'VND'),
-    settlementDifference: MoneyDto(amountMinor: -25476200, currencyCode: 'VND'),
-    settlementPlan: plan,
-    sourceOrderVersion: 7,
-  );
-  return ReturnExchangeDetailDto(
-    result: const ReturnExchangeResultDto(
-      returnExchangeId: 'return-1',
-      salesOrderId: 'order-1',
-      version: 2,
-      status: ReturnExchangeStatus.completed,
-    ),
-    referenceNumber: 'RE-1',
-    entrySource: ReturnExchangeEntrySource.standard,
-    createdAt: DateTime.utc(2026, 8, 13),
-    confirmedByActorId: 'actor-1',
-    confirmedAt: DateTime.utc(2026, 8, 13, 10),
-    completedAt: DateTime.utc(2026, 8, 13, 11),
-    lines: const [
-      ReturnExchangeDetailLineDto(
-        lineId: 'line-r1',
-        kind: ReturnExchangeLineKind.returnLine,
-        product: ProductSnapshotDto(
-          productId: 'p1',
-          sku: 'SKU-1',
-          displayName: 'AD3EC 5L',
+    final router = GoRouter(
+      initialLocation: '/sales/orders/o1',
+      routes: [
+        GoRoute(
+          name: 'sales.orders.detail',
+          path: '/sales/orders/:orderId',
+          builder: (context, _) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const Key('open_slips_dialog'),
+                onPressed: () {
+                  showDialog<void>(
+                    context: context,
+                    useRootNavigator: false,
+                    builder: (dialogCtx) => AlertDialog(
+                      title: const Text('slips-dialog-600'),
+                      actions: [
+                        TextButton(
+                          key: const Key('open_return_640'),
+                          onPressed: () =>
+                              context.push('/sales/orders/o1/returns/r2/detail'),
+                          child: const Text('open'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                child: const Text('order-detail-900'),
+              ),
+            ),
+          ),
         ),
-        unit: ProductUnitSnapshotDto(
-          productUnitId: 'u1',
-          unitCode: 'CAN',
-          unitName: 'Can',
+        GoRoute(
+          name: 'sales.orders.returns.detail',
+          path: '/sales/orders/:orderId/returns/:returnExchangeId/detail',
+          pageBuilder: (context, state) => SalesSubroutePage<void>(
+            key: state.pageKey,
+            name: 'sales.orders.returns.detail',
+            maxWidth: 640,
+            maxHeightFactor: 0.9,
+            radius: VRadius.sheet,
+            child: SalesReturnExchangeDetailPage(
+              orderId: state.pathParameters['orderId']!,
+              returnExchangeId: state.pathParameters['returnExchangeId']!,
+            ),
+          ),
         ),
-        quantity: QuantityDto(quantityMicros: QuantityDto.scale),
-        unitPrice: MoneyDto(amountMinor: 235000000, currencyCode: 'VND'),
-        lineTotal: MoneyDto(amountMinor: 235000000, currencyCode: 'VND'),
-        originalSalesOrderLineId: 'sol-1',
-        reasonCode: 'DAMAGED',
-        conditionCode: 'OPENED',
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open_slips_dialog')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_return_640')));
+    await tester.pumpAndSettle();
+
+    // Ensure SG-15 back button is hittable (not buried underneath dialog).
+    expect(find.byKey(const Key('btn_return_detail_back')).hitTestable(), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('btn_return_detail_back')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('slips-dialog-600'), findsOneWidget);
+    expect(find.byKey(const Key('wgt_sg13_return_detail_page')), findsNothing);
+  });
+
+  testWidgets('wide close returns to order detail', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final router = GoRouter(
+      initialLocation: '/sales/orders/o1',
+      routes: [
+        GoRoute(
+          name: 'sales.orders.detail',
+          path: '/sales/orders/:orderId',
+          builder: (context, _) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const Key('open_return_640'),
+                onPressed: () =>
+                    context.push('/sales/orders/o1/returns/r2/detail'),
+                child: const Text('order-detail-900'),
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          name: 'sales.orders.returns.detail',
+          path: '/sales/orders/:orderId/returns/:returnExchangeId/detail',
+          pageBuilder: (context, state) => SalesSubroutePage<void>(
+            key: state.pageKey,
+            name: 'sales.orders.returns.detail',
+            maxWidth: 640,
+            child: SalesReturnExchangeDetailPage(
+              orderId: state.pathParameters['orderId']!,
+              returnExchangeId: state.pathParameters['returnExchangeId']!,
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open_return_640')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_return_detail_close')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('order-detail-900'), findsOneWidget);
+  });
+
+  testWidgets('wide close from result pops to result', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final router = GoRouter(
+      initialLocation: '/result',
+      routes: [
+        GoRoute(
+          path: '/result',
+          builder: (context, _) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const Key('open_return_640'),
+                onPressed: () =>
+                    context.push('/sales/orders/o1/returns/r2/detail'),
+                child: const Text('result-screen'),
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          name: 'sales.orders.returns.detail',
+          path: '/sales/orders/:orderId/returns/:returnExchangeId/detail',
+          pageBuilder: (context, state) => SalesSubroutePage<void>(
+            key: state.pageKey,
+            name: 'sales.orders.returns.detail',
+            maxWidth: 640,
+            child: SalesReturnExchangeDetailPage(
+              orderId: state.pathParameters['orderId']!,
+              returnExchangeId: state.pathParameters['returnExchangeId']!,
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open_return_640')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_return_detail_close')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('result-screen'), findsOneWidget);
+  });
+
+  testWidgets('deep link back and scrim tap go to order detail', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final router = GoRouter(
+      initialLocation: '/sales/orders/o1/returns/r2/detail',
+      routes: [
+        GoRoute(
+          name: 'sales.orders.detail',
+          path: '/orders/:orderId',
+          builder: (_, _) => const Scaffold(body: Text('order-detail-target')),
+        ),
+        GoRoute(
+          name: 'sales.orders.returns.detail',
+          path: '/sales/orders/:orderId/returns/:returnExchangeId/detail',
+          pageBuilder: (context, state) => SalesSubroutePage<void>(
+            key: state.pageKey,
+            name: 'sales.orders.returns.detail',
+            maxWidth: 640,
+            onDismiss: () => const SalesOrderDetailRoute(orderId: 'o1').go(context),
+            child: SalesReturnExchangeDetailPage(
+              orderId: state.pathParameters['orderId']!,
+              returnExchangeId: state.pathParameters['returnExchangeId']!,
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('sales_subroute_scrim')), warnIfMissed: false);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(find.text('order-detail-target'), findsOneWidget);
+  });
+
+  testWidgets('narrow back returns to previous page', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final router = GoRouter(
+      initialLocation: '/prev',
+      routes: [
+        GoRoute(
+          path: '/prev',
+          builder: (context, _) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const Key('open_detail'),
+                onPressed: () =>
+                    context.push('/sales/orders/o1/returns/r2/detail'),
+                child: const Text('prev-screen'),
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/sales/orders/:orderId/returns/:returnExchangeId/detail',
+          builder: (_, state) => SalesReturnExchangeDetailPage(
+            orderId: state.pathParameters['orderId']!,
+            returnExchangeId: state.pathParameters['returnExchangeId']!,
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open_detail')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_return_detail_back')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('prev-screen'), findsOneWidget);
+  });
+
+  testWidgets('customer row walk-in is not tappable', (tester) async {
+    orders.detailResult = t5f8SampleOrderDetail(walkIn: true);
+    await pumpDetail(tester);
+
+    expect(find.text('Khách lẻ'), findsOneWidget);
+    expect(find.byKey(const Key('btn_return_detail_customer')), findsNothing);
+  });
+
+  testWidgets('source order sub text partial / full / hidden', (tester) async {
+    orders.detailResult = t5f8SampleOrderDetail(
+      returnStatus: SalesOrderReturnProjectionStatus.partiallyReturned,
+    );
+    await pumpDetail(tester);
+    expect(find.text('Đã trả một phần'), findsOneWidget);
+
+    orders.detailResult = t5f8SampleOrderDetail(
+      returnStatus: SalesOrderReturnProjectionStatus.fullyReturned,
+    );
+    await pumpDetail(tester);
+    expect(find.text('Đã trả hết'), findsOneWidget);
+
+    orders.detailResult = t5f8SampleOrderDetail(
+      returnStatus: SalesOrderReturnProjectionStatus.none,
+    );
+    await pumpDetail(tester);
+    expect(find.text('Đã trả một phần'), findsNothing);
+    expect(find.text('Đã trả hết'), findsNothing);
+  });
+
+  testWidgets('toast on pdf failure hides raw error', (tester) async {
+    final controller = SalesReturnSlipPdfController(
+      state: const SalesReturnExchangeDetailState(
+        orderId: 'o1',
+        returnExchangeId: 'r2',
       ),
-      ReturnExchangeDetailLineDto(
-        lineId: 'line-e1',
-        kind: ReturnExchangeLineKind.exchangeLine,
-        product: ProductSnapshotDto(
-          productId: 'p2',
-          sku: 'SKU-2',
-          displayName: '204 ND_IBD 300ml',
-        ),
-        unit: ProductUnitSnapshotDto(
-          productUnitId: 'u2',
-          unitCode: 'BOTTLE',
-          unitName: 'Chai',
-        ),
-        quantity: QuantityDto(quantityMicros: QuantityDto.scale),
-        unitPrice: MoneyDto(amountMinor: 260476200, currencyCode: 'VND'),
-        lineTotal: MoneyDto(amountMinor: 260476200, currencyCode: 'VND'),
-      ),
-    ],
-    valuation: valuation,
-    settlementPlan: plan,
-    completionReady: false,
-  );
+      generate: (_) async => throw Exception('raw-boom'),
+      printPdf: ({required context, required bytes, required name}) async {},
+      sharePdf: ({required context, required bytes, required filename}) async {},
+    );
+    addTearDown(controller.dispose);
+
+    await pumpDetail(tester, size: const Size(390, 844), controller: controller);
+    await tester.tap(find.byKey(const Key('btn_return_action_share')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Không tạo được file PDF. Vui lòng thử lại.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('raw-boom'), findsNothing);
+  });
 }

@@ -1679,6 +1679,10 @@ begin
           'amountMinor', greatest(coalesce(val.net_difference_minor, 0), 0),
           'currencyCode', v_settlement.currency_code
         ),
+        'netDifference', jsonb_build_object(
+          'amountMinor', coalesce(val.net_difference_minor, 0),
+          'currencyCode', v_settlement.currency_code
+        ),
         'paidCashExtra', jsonb_build_object(
           'amountMinor', coalesce(pay.cash_minor, 0),
           'currencyCode', v_settlement.currency_code

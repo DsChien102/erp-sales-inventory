@@ -1,4 +1,4 @@
-// T2-F1 Task 5 — ảnh SP-01 để đối chiếu với prototype (docs/refactor/plans/T2/img/T2-F1).
+// T2-F1 Task 5 — ảnh SP-01 để đối chiếu với prototype (apps/erp/test/goldens/T2/T2-F1).
 // Cập nhật: flutter test test/features/catalog/presentation/t2f1_list_golden_test.dart --update-goldens
 import 'dart:async';
 import 'dart:convert';
@@ -259,7 +259,7 @@ Future<void> _capture(
   await expectLater(
     find.byKey(key),
     matchesGoldenFile(
-      '${repoRoot()}/docs/refactor/plans/T2/img/T2-F1/flutter-$name-$width.png',
+      '${repoRoot()}/apps/erp/test/goldens/T2/T2-F1/flutter-$name-$width.png',
     ),
   );
 }

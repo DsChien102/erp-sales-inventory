@@ -305,7 +305,7 @@ Future<void> _capture(
   await expectLater(
     find.byKey(key),
     matchesGoldenFile(
-      '${repoRoot()}/docs/refactor/plans/P10/img/10-8l/flutter-$name-$width.png',
+      '${repoRoot()}/apps/erp/test/goldens/T3/T3-F1/flutter-$name-$width.png',
     ),
   );
 }

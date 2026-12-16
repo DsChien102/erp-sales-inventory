@@ -11,12 +11,7 @@ cd packages/c45_design_system/example
 flutter run
 ```
 
-Từ repo root:
-
-```bash
-melos run design-system:example
-melos run design-system:example:web
-```
+Thêm `-d chrome` để chạy trên web.
 
 VS Code: **Run and Debug** → `Design system · example`.
 

@@ -85,11 +85,19 @@ String reportPeriodRange(ReportPeriod p) {
 }
 
 /// `Tháng MM/yyyy` khi `from` là mùng 1 và cùng tháng với `to`; khác ⇒ khoảng ngày.
-String reportPeriodLabel(ReportPeriod p) {
-  if (p.from.day == 1 &&
+/// "Tháng MM/yyyy" khi kỳ là trọn một tháng (01 → ngày cuối tháng) hoặc
+/// "Tháng này" (01 → hôm nay); khác ⇒ khoảng ngày (`01/11 – 15/11/2026`).
+/// `today` mặc định giờ máy.
+String reportPeriodLabel(ReportPeriod p, {DateTime? today}) {
+  final sameMonth = p.from.day == 1 &&
       p.from.year == p.to.year &&
-      p.from.month == p.to.month) {
-    return 'Tháng ${_pad2(p.from.month)}/${p.from.year}';
+      p.from.month == p.to.month;
+  if (sameMonth) {
+    final lastDay = DateTime(p.to.year, p.to.month + 1, 0).day;
+    final t = _dateOnly(today ?? DateTime.now());
+    if (p.to.day == lastDay || p.to == t) {
+      return 'Tháng ${_pad2(p.from.month)}/${p.from.year}';
+    }
   }
   return reportPeriodRange(p);
 }

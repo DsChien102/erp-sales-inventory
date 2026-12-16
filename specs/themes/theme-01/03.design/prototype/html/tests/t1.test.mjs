@@ -173,7 +173,7 @@ test('codeField invalid: class is-invalid trên thẻ ngoài', () => {
   assert.doesNotMatch(codeField({ length: 6, columnWidth: 358, fill: true }), /is-invalid/);
 });
 
-test('verify resend-failed: toast đỏ, ô mã không đỏ (10-8e, lỗi 2)', () => {
+test('verify resend-failed: toast đỏ, ô mã không đỏ (T1-F2, lỗi 2)', () => {
   for (const d of ['iphone', 'web']) {
     const html = render('verify', 'resend-failed', d);
     assert.doesNotMatch(html, /is-invalid/, d);
@@ -182,19 +182,19 @@ test('verify resend-failed: toast đỏ, ô mã không đỏ (10-8e, lỗi 2)', 
   }
 });
 
-test('10-8h: bộ lọc lời mời — "Thu hồi" thuộc Trạng thái, không thuộc Kết quả gửi (Q3)', () => {
+test('T1-F5: bộ lọc lời mời — "Thu hồi" thuộc Trạng thái, không thuộc Kết quả gửi (Q3)', () => {
   const html = filterSheet('invitations');
   const [status, send] = html.split('Kết quả gửi');
   assert.match(status, /Thu hồi/);
   assert.doesNotMatch(send.split('Thời gian')[0], /Thu hồi/);
 });
 
-test('10-8h: lời mời kết thúc không ghi hạn; mã gửi lạ → — (Q20)', () => {
+test('T1-F5: lời mời kết thúc không ghi hạn; mã gửi lạ → — (Q20)', () => {
   assert.equal(statusDetail({ role: 'Kế toán', expiry: '', delivery: 'sent' }), 'Kế toán · Đã gửi email');
   assert.equal(statusDetail({ role: 'Kế toán', expiry: 'Hết hạn sau 2 ngày', delivery: 'unknown' }), 'Kế toán · Hết hạn sau 2 ngày · —');
 });
 
-test('10-8h: chữ mới ở Người dùng (Q4, Q5, Q6, Q18, Q21)', () => {
+test('T1-F5: chữ mới ở Người dùng (Q4, Q5, Q6, Q18, Q21)', () => {
   for (const d of ['iphone', 'web']) {
     const invite = render('invite', 'empty-submit', d);
     assert.equal(invite.match(/Vui lòng nhập email và chọn vai trò\./g).length, 2, d);
@@ -211,7 +211,7 @@ test('10-8h: chữ mới ở Người dùng (Q4, Q5, Q6, Q18, Q21)', () => {
   assert.match(render('invitation-detail', 'revoke', 'iphone'), /Lý do thu hồi[\s\S]{0,200}\*/);
 });
 
-test('10-8i: Vai trò đang tải, bộ lọc hai nhóm, nhãn chi tiết, toast, Bị chặn (Q1–Q4, Q13–Q15)', () => {
+test('T1-F6: Vai trò đang tải, bộ lọc hai nhóm, nhãn chi tiết, toast, Bị chặn (Q1–Q4, Q13–Q15)', () => {
   for (const d of ['iphone', 'web']) {
     const loading = render('roles', 'loading', d);
     assert.match(loading, /Đang tải vai trò/, d);

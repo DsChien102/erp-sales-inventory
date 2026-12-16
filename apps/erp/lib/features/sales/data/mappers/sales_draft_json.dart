@@ -69,6 +69,14 @@ abstract final class SalesDraftJson {
     if (totalCount is! int) {
       throw const FormatException('Expected required integer field total_count.');
     }
+    final mineCount = json['mine_count'];
+    if (mineCount != null && mineCount is! int) {
+      throw const FormatException('Expected optional integer field mine_count.');
+    }
+    final filteredCount = json['filtered_count'];
+    if (filteredCount != null && filteredCount is! int) {
+      throw const FormatException('Expected optional integer field filtered_count.');
+    }
     final list = <SalesDraftListEntry>[];
     if (items is List) {
       for (final item in items) {
@@ -89,6 +97,8 @@ abstract final class SalesDraftJson {
       hasMore: hasMore,
       totalCount: totalCount,
       nextCursor: json['next_cursor'] as String?,
+      mineCount: mineCount as int?,
+      filteredCount: filteredCount as int?,
     );
   }
 

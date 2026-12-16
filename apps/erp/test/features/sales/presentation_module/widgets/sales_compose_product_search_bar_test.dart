@@ -84,7 +84,11 @@ void main() {
 
     expect(find.byKey(const Key('wgt_compose_product_suggestions')), findsNothing);
     expect(find.byKey(const Key('wgt_compose_product_error')), findsOneWidget);
-    expect(find.textContaining('catalog down'), findsOneWidget);
+    expect(find.textContaining('catalog down'), findsNothing);
+    expect(
+      find.text('Không tải được danh sách sản phẩm. Vui lòng thử lại.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('no match renders the empty state inside the overlay', (tester) async {
@@ -237,6 +241,58 @@ void main() {
     expect(barcode, '8930001');
     expect(selected, _product);
   });
+
+  testWidgets('search bar has no scan button', (tester) async {
+    for (final style in SalesComposeSearchStyle.values) {
+      await _pumpSearch(
+        tester,
+        style: style,
+        searchProducts: (query, {limit = 4}) async => const [],
+      );
+      expect(find.byKey(const Key('btn_compose_scan_barcode')), findsNothing);
+    }
+  });
+
+  testWidgets('search error shows friendly copy', (tester) async {
+    await _pumpSearch(
+      tester,
+      searchProducts: (query, {limit = 4}) async {
+        throw const SalesExternalOperationException('boom');
+      },
+    );
+    await tester.enterText(
+      find.byKey(const Key('input_compose_product_search')),
+      'pate',
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Không tải được danh sách sản phẩm. Vui lòng thử lại.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('boom'), findsNothing);
+  });
+
+  testWidgets('search reports menu open', (tester) async {
+    final events = <bool>[];
+    await _pumpSearch(
+      tester,
+      onMenuOpenChanged: events.add,
+      searchProducts: (query, {limit = 4}) async => const [_product],
+    );
+    await tester.enterText(
+      find.byKey(const Key('input_compose_product_search')),
+      'thuoc',
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(events, contains(true));
+
+    await tester.tap(find.byKey(const Key('card_compose_suggest_product-1')));
+    await tester.pumpAndSettle();
+    expect(events.last, isFalse);
+  });
 }
 
 Future<void> _pumpSearch(
@@ -244,6 +300,8 @@ Future<void> _pumpSearch(
   required SalesProductSearchFn searchProducts,
   SalesProductBarcodeResolveFn? resolveBarcode,
   ValueChanged<SalesSellableProductVm>? onSelectProduct,
+  SalesComposeSearchStyle style = SalesComposeSearchStyle.narrow,
+  ValueChanged<bool>? onMenuOpenChanged,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -253,7 +311,8 @@ Future<void> _pumpSearch(
           searchProducts: searchProducts,
           resolveBarcode: resolveBarcode ?? (_) async => const [],
           onSelectProduct: onSelectProduct ?? (_) {},
-          onScanTap: () {},
+          style: style,
+          onMenuOpenChanged: onMenuOpenChanged,
         ),
       ),
     ),

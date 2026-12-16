@@ -195,6 +195,49 @@ begin
     raise exception 'FAIL: hub_problems_counts: %', v_summary;
   end if;
 
+  -- 7b. Test case (T7-F1 Q18): overview_target_and_nearest_lot
+  insert into inventory.product_stock_policies (tenant_id, product_id, reorder_threshold, target_level, updated_by)
+  values (v_tenant_id, v_p_sort_id, 30, 80, v_owner_id);
+
+  -- 7c. Test case (T7-F2 Q24): detail_near_expiry_days
+  update inventory.product_stock_policies
+  set near_expiry_days = 60
+  where tenant_id = v_tenant_id and product_id = v_p_sort_id;
+
+  v_detail := inventory.get_stock_detail(v_tenant_id, v_p_sort_id);
+  if (v_detail->>'near_expiry_days')::int <> 60 then
+    raise exception 'FAIL: detail_near_expiry_days override 60: %', v_detail;
+  end if;
+
+  v_detail := inventory.get_stock_detail(v_tenant_id, v_p_zero_id);
+  if (v_detail->>'near_expiry_days') is not null then
+    raise exception 'FAIL: detail_near_expiry_days null for non-lot: %', v_detail;
+  end if;
+
+  v_overview := inventory.list_stock_overview(v_tenant_id);
+
+  select elem into v_item
+  from jsonb_array_elements(v_overview->'products') elem
+  where (elem->>'product_id')::uuid = v_p_tylo_id;
+  if (v_item->'nearest_lot'->>'lot_code') <> 'TY2408'
+     or (v_item->'nearest_lot'->>'is_expired')::boolean is not true then
+    raise exception 'FAIL: overview_nearest_lot_expired_first: %', v_item;
+  end if;
+
+  select elem into v_item
+  from jsonb_array_elements(v_overview->'products') elem
+  where (elem->>'product_id')::uuid = v_p_zero_id;
+  if (v_item->>'nearest_lot') is not null then
+    raise exception 'FAIL: overview_nearest_lot_null_for_non_lot: %', v_item;
+  end if;
+
+  select elem into v_item
+  from jsonb_array_elements(v_overview->'products') elem
+  where (elem->>'product_id')::uuid = v_p_sort_id;
+  if (v_item->>'target_level')::numeric <> 80 then
+    raise exception 'FAIL: overview_target_level: %', v_item;
+  end if;
+
   -- 8. Test case: inactive_product_detail_consistent (G5-8 R1 #18)
   -- Sản phẩm ngừng bán còn hàng: thẻ tồn khớp danh sách lô (không để 0 trong khi lô > 0).
   update catalog.products

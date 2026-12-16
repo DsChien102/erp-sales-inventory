@@ -1,94 +1,35 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
-import 'package:erp/features/inventory/data/core/inventory_rpc.dart';
+import 'package:erp/core/router/app_router.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_repository.dart';
-import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
-import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
-import 'package:erp/features/inventory/presentation/goods_receipt/receipt_detail_page.dart';
-import 'package:erp/features/inventory/presentation/goods_receipt/receipt_header_page.dart';
-import 'package:erp/features/inventory/presentation/goods_receipt/receipt_line_editor_page.dart';
-import 'package:erp/features/inventory/presentation/goods_receipt/receipt_lines_page.dart';
-import 'package:erp/features/inventory/presentation/goods_receipt/receipt_list_page.dart';
+import 'package:erp/features/inventory/logic/goods_receipt/receipt_cost_rules.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/receipt_list_narrow.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/receipt_list_wide.dart';
 import 'package:erp/features/inventory/presentation/goods_receipt/receipt_result_page.dart';
-import 'package:erp/features/inventory/presentation/goods_receipt/receipt_review_page.dart';
-import 'package:erp/features/inventory/presentation/goods_receipt/widgets/receipt_product_search.dart';
-import 'package:erp/features/inventory/presentation/goods_receipt/widgets/receipt_supplier_field.dart';
-import 'package:erp/features/inventory/presentation/patterns/expiry_date_field.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/widgets/receipt_mobile_blocks.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/inventory_router_harness.dart';
+import '../../support/t7f4_samples.dart';
+import '../../support/t7f5_samples.dart';
 
-class _InactiveInventoryRpc extends Fake implements InventoryRpc {
-  @override
-  Future<Map<String, dynamic>> query(
-    String fn, [
-    Map<String, dynamic> params = const {},
-  ]) async =>
-      {'activated': false, 'problems': null};
-}
+class _FlowReceiptRepo extends T7f5FakeGoodsReceiptRepository {
+  _FlowReceiptRepo() : super(options: t7f5FormOptions());
 
-class _FlowTestReceiptRepo extends Fake implements GoodsReceiptRepository {
   final List<Map<String, dynamic>> recordedPayloads = [];
-
-  final options = const ReceiptFormOptions(
-    warehouseName: 'Kho chính',
-    today: '2026-11-10',
-    suppliers: [
-      ReceiptSupplierOption(
-        id: 's-achau',
-        name: 'Công ty Á Châu',
-        code: 'AC',
-        isSystem: false,
-      ),
-    ],
-    products: [
-      ReceiptProductOption(
-        id: 'p-nobivac',
-        name: 'Nobivac DHPPi',
-        code: 'NOB-1',
-        barcode: '8938500001012',
-        baseUom: 'hộp',
-        isLotTracked: true,
-        expiryRequired: true,
-        units: [ReceiptUnitOption(id: 'u-nob-hop', name: 'hộp', rate: 1, isBase: true)],
-      ),
-      ReceiptProductOption(
-        id: 'p-giun',
-        name: 'Thuốc tẩy giun',
-        code: 'GIUN-1',
-        barcode: '8938500002022',
-        baseUom: 'gói',
-        isLotTracked: true,
-        expiryRequired: true,
-        units: [ReceiptUnitOption(id: 'u-giun-goi', name: 'gói', rate: 1, isBase: true)],
-      ),
-    ],
-    lots: [],
-  );
+  ReceiptListRow? _createdRow;
 
   @override
-  Future<List<ReceiptListRow>> list({String? supplierId, int limit = 100}) async => [
-        ReceiptListRow(
-          receiptId: 'rc-101',
-          receiptNo: 'PN-261110-01',
-          supplierId: 's-achau',
-          supplierName: 'Công ty Á Châu',
-          supplierIsSystem: false,
-          supplierDocNo: 'HĐ 01',
-          businessDate: '2026-11-10',
-          lineCount: 2,
-          lotCount: 2,
-          landedTotalVnd: 30530000,
-          createdByName: 'Kho chính',
-          createdAt: '2026-11-10T10:00:00Z',
-        ),
-      ];
-
-  @override
-  Future<ReceiptFormOptions> formOptions() async => options;
+  Future<List<ReceiptListRow>> list({
+    String? supplierId,
+    int limit = 100,
+  }) async {
+    final base = <ReceiptListRow>[];
+    if (_createdRow == null) return base;
+    return [_createdRow!, ...base];
+  }
 
   @override
   Future<RecordReceiptResult> record({
@@ -96,538 +37,376 @@ class _FlowTestReceiptRepo extends Fake implements GoodsReceiptRepository {
     required Map<String, dynamic> payload,
   }) async {
     recordedPayloads.add(payload);
-    return RecordReceiptResult(
-      receiptId: 'rc-101',
-      receiptNo: 'PN-261110-01',
-      businessDate: '2026-11-10',
-      supplierName: 'Công ty Á Châu',
-      supplierDocNo: payload['supplier_doc_no'] as String?,
-      lineCount: (payload['lines'] as List).length,
-      lotCount: 2,
-      landedTotalVnd: 30530000,
+    _createdRow = const ReceiptListRow(
+      receiptId: 'rc-flow-01',
+      receiptNo: 'PN-261201-99',
+      supplierId: kSupAv,
+      supplierName: 'Công ty TNHH Thú y An Việt',
+      supplierIsSystem: false,
+      supplierDocNo: 'HĐ 0001523',
+      businessDate: '2026-12-01',
+      lineCount: 3,
+      lotCount: 3,
+      landedTotalVnd: 13998000,
       createdByName: 'Kho chính',
-      stockChanges: const [
-        K4StockChangeData(productName: 'Nobivac DHPPi', baseUom: 'hộp', before: 0, after: 300),
-        K4StockChangeData(productName: 'Thuốc tẩy giun', baseUom: 'gói', before: 0, after: 11),
-      ],
-      reachedPrograms: const [
-        ReceiptReachedProgram(programId: 'prog-rebate', name: 'Thưởng quý Q4'),
-      ],
+      createdAt: '2026-12-01T10:00:00Z',
     );
+    emitRecorded(t7f4ResultPn02Success.receiptId);
+    return t7f4ResultPn02Success;
   }
-
-  @override
-  Future<ReceiptDetail> get(String receiptId) async => ReceiptDetail(
-        header: const ReceiptHeader(
-          receiptId: 'rc-101',
-          receiptNo: 'PN-261110-01',
-          supplierId: 's-achau',
-          supplierName: 'Công ty Á Châu',
-          supplierIsSystem: false,
-          businessDate: '2026-11-10',
-          warehouseName: 'Kho chính',
-          supplierDocNo: 'HĐ 01',
-          freightCostVnd: 50000,
-          tradeDiscountVnd: 20000,
-          purchaseTotalVnd: 30500000,
-          landedTotalVnd: 30530000,
-          lineCount: 2,
-          lotCount: 2,
-          createdByName: 'Kho chính',
-          createdAt: '2026-11-10T10:00:00Z',
-        ),
-        lines: const [
-          ReceiptDetailLine(
-            lineId: 'line-1',
-            lineNo: 1,
-            productId: 'p-nobivac',
-            productName: 'Nobivac DHPPi',
-            productCode: 'NOB-1',
-            baseUom: 'hộp',
-            unitName: 'hộp',
-            conversionRate: 1,
-            paidQty: 300,
-            freeQty: 0,
-            unitPriceVnd: 100000,
-            tierDiscountPercent: 5,
-            tierDiscountVnd: 1500000,
-            grossAmountVnd: 30000000,
-            purchaseAmountVnd: 28500000,
-            allocatedFreightVnd: 49138,
-            allocatedDiscountVnd: 19655,
-            landedAmountVnd: 28529483,
-            landedUnitCost: 95098.2767,
-            programId: 'prog-tier',
-            programName: 'Chiết khấu bậc Nobivac',
-            lots: [
-              ReceiptDetailLot(
-                lotCode: 'DH1',
-                expiryDate: '2026-11-30',
-                manufactureDate: null,
-                quantity: 300,
-                allocatedLandedCostVnd: 28529483,
-              ),
-            ],
-          ),
-          ReceiptDetailLine(
-            lineId: 'line-2',
-            lineNo: 2,
-            productId: 'p-giun',
-            productName: 'Thuốc tẩy giun',
-            productCode: 'GIUN-1',
-            baseUom: 'gói',
-            unitName: 'gói',
-            conversionRate: 1,
-            paidQty: 10,
-            freeQty: 1,
-            unitPriceVnd: 50000,
-            tierDiscountPercent: null,
-            tierDiscountVnd: 0,
-            grossAmountVnd: 500000,
-            purchaseAmountVnd: 500000,
-            allocatedFreightVnd: 862,
-            allocatedDiscountVnd: 345,
-            landedAmountVnd: 500517,
-            landedUnitCost: 45501.5455,
-            programId: 'prog-bxy',
-            programName: 'Mua 10 tặng 1',
-            lots: [
-              ReceiptDetailLot(
-                lotCode: 'TG1',
-                expiryDate: '2027-11-30',
-                manufactureDate: null,
-                quantity: 11,
-                allocatedLandedCostVnd: 500517,
-              ),
-            ],
-          ),
-        ],
-      );
 }
 
-class _FlowTestProgramRepo extends Fake implements SupplierProgramRepository {
-  @override
-  Future<List<ProgramHint?>> receiptHints({
-    required String supplierId,
-    required List<({String productId, num paidQty, int unitPrice})> lines,
-  }) async {
-    return lines.map<ProgramHint?>((l) {
-      if (l.productId == 'p-nobivac') {
-        if (l.paidQty >= 300) {
-          return const ProgramHint(
-            programId: 'prog-tier',
-            programName: 'Chiết khấu bậc Nobivac',
-            kind: ProgramKind.tierDiscount,
-            tier: (minQty: 300, percent: 5.0, discountVnd: 1500000),
-          );
-        } else if (l.paidQty >= 100) {
-          return const ProgramHint(
-            programId: 'prog-tier',
-            programName: 'Chiết khấu bậc Nobivac',
-            kind: ProgramKind.tierDiscount,
-            tier: (minQty: 100, percent: 3.0, discountVnd: 300000),
-          );
-        }
-      } else if (l.productId == 'p-giun') {
-        if (l.paidQty >= 10) {
-          return const ProgramHint(
-            programId: 'prog-bxy',
-            programName: 'Mua 10 tặng 1',
-            kind: ProgramKind.buyXGetY,
-            buyQty: 10,
-            freeQty: 1,
-            suggestedFreeQty: 1,
-          );
-        }
-      }
-      return null;
-    }).toList();
+Finder _flowFieldInput(String label, {int at = 0}) {
+  final field = find
+      .ancestor(of: find.text(label), matching: find.byType(ReceiptFlowField))
+      .at(at);
+  return find.descendant(of: field, matching: find.byType(TextField));
+}
+
+Future<void> _addWideProduct(
+  WidgetTester tester,
+  String query,
+  String productName,
+) async {
+  await tester.enterText(
+    find.byKey(const Key('add_product_search')),
+    query,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(productName).last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _addNarrowProduct(
+  WidgetTester tester,
+  String productName, {
+  String? unitName,
+}) async {
+  await tester.tap(find.text('Thêm sản phẩm: tên, mã, mã vạch'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(productName).last);
+  await tester.pumpAndSettle();
+  if (unitName != null) {
+    await tester.tap(find.text(unitName).last);
+    await tester.pumpAndSettle();
   }
+}
+
+Future<void> _completeFlowWide(WidgetTester tester) async {
+  await pumpInventoryApp(
+    tester,
+    size: const Size(1280, 800),
+    location: '/warehouse/receipts',
+  );
+  await tester.pumpAndSettle();
+
+  expect(find.byType(ReceiptListWide), findsOneWidget);
+  await tester.tap(find.text('Lập phiếu nhận'));
+  await tester.pumpAndSettle();
+
+  // Step 1: Select An Việt + enter HĐ 0001523
+  await tester.tap(find.text('Công ty TNHH Thú y An Việt'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('receipt_doc_no')), 'HĐ 0001523');
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Tiếp tục: Hàng thực nhận'));
+  await tester.pumpAndSettle();
+
+  // Step 2: Nobivac (2 lots), Amox (untracked), Tylosin (1 lot)
+  await _addWideProduct(tester, 'Nobivac', 'Nobivac DHPPi');
+  await tester.enterText(
+    find.byKey(const Key('drawer_lot_code_lot_1')),
+    'DH2602',
+  );
+  await tester.enterText(
+    find.byKey(const Key('drawer_lot_expiry_lot_1')),
+    '28/02/2028',
+  );
+  await tester.enterText(
+    find.byKey(const Key('drawer_lot_qty_lot_1')),
+    '40',
+  );
+  await tester.tap(find.text('Thêm lô khác'));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.byKey(const Key('drawer_lot_code_lot_2')),
+    'DH2603',
+  );
+  await tester.enterText(
+    find.byKey(const Key('drawer_lot_expiry_lot_2')),
+    '15/06/2028',
+  );
+  await tester.enterText(
+    find.byKey(const Key('drawer_lot_qty_lot_2')),
+    '20',
+  );
+  await tester.enterText(
+    find.byKey(const Key('drawer_price_line_1')),
+    '180000',
+  );
+  await tester.pumpAndSettle();
+
+  await _addWideProduct(tester, 'Amox', 'Amox 500');
+  await tester.enterText(
+    find.byKey(const Key('drawer_untracked_qty_line_2')),
+    '120',
+  );
+  await tester.enterText(
+    find.byKey(const Key('drawer_price_line_2')),
+    '19000',
+  );
+  await tester.pumpAndSettle();
+
+  await _addWideProduct(tester, 'Tylosin', 'Tylosin 20%');
+  await tester.enterText(
+    find.byKey(const Key('drawer_lot_code_lot_4')),
+    'TY2608',
+  );
+  await tester.enterText(
+    find.byKey(const Key('drawer_lot_expiry_lot_4')),
+    '10/08/2028',
+  );
+  await tester.enterText(
+    find.byKey(const Key('drawer_lot_qty_lot_4')),
+    '12',
+  );
+  await tester.enterText(
+    find.byKey(const Key('drawer_price_line_3')),
+    '64000',
+  );
+  await tester.pumpAndSettle();
+
+  await tester.tap(find.text('Tiếp tục: Rà soát'));
+  await tester.pumpAndSettle();
+
+  // Step 3: Freight 300.000, Discount 150.000
+  await tester.enterText(
+    find.byKey(const Key('receipt_freight_cost')),
+    '300000',
+  );
+  await tester.enterText(
+    find.byKey(const Key('receipt_trade_discount')),
+    '150000',
+  );
+  await tester.pumpAndSettle();
+
+  expect(find.text('13.998.000 đ'), findsAtLeastNWidgets(1));
+
+  await tester.tap(find.text('Ghi nhận'));
+  await tester.pumpAndSettle();
 }
 
 void main() {
-  late _FlowTestReceiptRepo receiptRepo;
-  late _FlowTestProgramRepo programRepo;
+  late _FlowReceiptRepo repo;
+  late T7f5FakeSupplierProgramRepository programs;
 
   setUp(() async {
     await setUpInventoryRouterTest();
-    receiptRepo = _FlowTestReceiptRepo();
-    programRepo = _FlowTestProgramRepo();
-
-    if (getIt.isRegistered<GoodsReceiptRepository>()) {
-      getIt.unregister<GoodsReceiptRepository>();
-    }
-    getIt.registerSingleton<GoodsReceiptRepository>(receiptRepo);
-
-    if (getIt.isRegistered<SupplierProgramRepository>()) {
-      getIt.unregister<SupplierProgramRepository>();
-    }
-    getIt.registerSingleton<SupplierProgramRepository>(programRepo);
+    repo = _FlowReceiptRepo();
+    programs = T7f5FakeSupplierProgramRepository();
+    getIt.unregister<GoodsReceiptRepository>();
+    getIt.registerSingleton<GoodsReceiptRepository>(repo);
+    getIt.unregister<SupplierProgramRepository>();
+    getIt.registerSingleton<SupplierProgramRepository>(programs);
   });
 
   tearDown(() async {
     await tearDownInventoryRouterTest();
   });
 
-  group('Goods Receipt Flow E2E Tests (Task 7)', () {
-    testWidgets('receive_flow_end_to_end_390', (tester) async {
-      // 1. Khởi đầu từ Hub kho trống: Banner "Lập phiếu nhận"
-      getIt.unregister<WarehouseHubRepository>();
-      getIt.registerSingleton<WarehouseHubRepository>(
-        WarehouseHubRepository(rpc: _InactiveInventoryRpc()),
-      );
+  group('GoodsReceiptFlow', () {
+    testWidgets('flow_end_to_end_wide', (tester) async {
+      await _completeFlowWide(tester);
 
+      expect(
+        appRouter.routeInformationProvider.value.uri.path,
+        '/warehouse/receipts/${t7f4ResultPn02Success.receiptId}/result',
+      );
+      expect(find.byType(ReceiptResultPage), findsOneWidget);
+      expect(find.byType(ReceiptListWide), findsOneWidget);
+      expect(find.text('PN-261201-99'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('Đã ghi nhận'), findsAtLeastNWidgets(1));
+    });
+
+    testWidgets('flow_end_to_end_narrow', (tester) async {
       await pumpInventoryApp(
         tester,
         size: const Size(390, 844),
-        location: '/warehouse',
+        location: '/warehouse/receipts',
       );
-
-      final bannerBtn = find.widgetWithText(VButton, 'Lập phiếu nhận');
-      expect(bannerBtn, findsOneWidget);
-      await tester.tap(bannerBtn);
       await tester.pumpAndSettle();
 
-      // Mở ReceiptListPage (màn 007)
-      expect(find.byType(ReceiptListPage), findsOneWidget);
-
-      // Bấm "Nhận hàng" để vào tạo phiếu mới
-      final newReceiptBtn = find.widgetWithText(VButton, 'Nhận hàng');
-      expect(newReceiptBtn, findsOneWidget);
-      await tester.tap(newReceiptBtn);
+      expect(find.byType(ReceiptListNarrow), findsOneWidget);
+      await tester.tap(find.byTooltip('Nhận hàng'));
       await tester.pumpAndSettle();
 
-      // Màn 008: ReceiptHeaderPage
-      expect(find.byType(ReceiptHeaderPage), findsOneWidget);
-
-      // Chọn NCC Á Châu
-      await tester.tap(find.byType(ReceiptSupplierField));
+      // Step 1
+      await tester.tap(find.text('Công ty TNHH Thú y An Việt'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Công ty Á Châu'));
-      await tester.pumpAndSettle();
-
-      // Nhập số chứng từ "HĐ 01"
-      final docField = find.byKey(const Key('receipt_doc_no'));
-      await tester.enterText(docField, 'HĐ 01');
-      await tester.pumpAndSettle();
-
-      // Bấm Tiếp tục -> sang 009 ReceiptLinesPage
-      await tester.tap(find.widgetWithText(VButton, 'Tiếp tục'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ReceiptLinesPage), findsOneWidget);
-
-      // 2. Thêm dòng 1: Nobivac DHPPi
-      await tester.tap(find.byType(ReceiptProductSearch));
-      await tester.pumpAndSettle();
-
-      // Tìm và chọn Nobivac DHPPi trong search sheet
-      await tester.tap(find.text('Nobivac DHPPi'));
-      await tester.pumpAndSettle();
-
-      // Đã mở ReceiptLineEditorPage (màn 084)
-      expect(find.byType(ReceiptLineEditorPage), findsOneWidget);
-
-      // Nhập mã lô: DH1
-      final lotCodeField = find.byKey(const Key('receipt_lot_code'));
-      await tester.enterText(lotCodeField, 'DH1');
-      await tester.pumpAndSettle();
-
-      // Nhập HSD: 30/11/2026
-      final expiryField = find.descendant(
-        of: find.byType(InventoryExpiryField),
-        matching: find.byType(VTextField),
+      await tester.enterText(
+        find.byKey(const Key('receipt_doc_no')),
+        'HĐ 0001523',
       );
-      await tester.enterText(expiryField, '30/11/2026');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tiếp tục'));
       await tester.pumpAndSettle();
 
-      // Nhập SL: 300
-      final qtyField = find.byKey(const Key('receipt_lot_qty'));
-      await tester.ensureVisible(qtyField);
-      await tester.enterText(qtyField, '300');
-      await tester.pumpAndSettle();
-
-      // Nhập Giá mua: 100000
-      final priceField = find.byKey(const Key('receipt_unit_price'));
-      await tester.ensureVisible(priceField);
-      await tester.enterText(priceField, '100000');
-      await tester.pumpAndSettle();
-
-      // Chờ debounce hint 500ms
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pumpAndSettle();
-
-      // Kiểm tra % giảm theo bậc đã tự điền 5
-      expect(find.text('% giảm theo bậc'), findsOneWidget);
-
-      // Bấm Xong -> quay lại 009
-      final doneBtn1 = find.widgetWithText(VButton, 'Xong');
-      await tester.ensureVisible(doneBtn1);
-      await tester.tap(doneBtn1);
-      await tester.pumpAndSettle();
-      expect(find.byType(ReceiptLinesPage), findsOneWidget);
-
-      // 3. Thêm dòng 2: Thuốc tẩy giun
-      await tester.tap(find.byType(ReceiptProductSearch));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Thuốc tẩy giun'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ReceiptLineEditorPage), findsOneWidget);
-
-      // Nhập mã lô: TG1
-      final lotCodeField2 = find.byKey(const Key('receipt_lot_code'));
-      await tester.enterText(lotCodeField2, 'TG1');
-      await tester.pumpAndSettle();
-
-      // Nhập HSD: 11/2027
-      final expiryField2 = find.descendant(
-        of: find.byType(InventoryExpiryField),
-        matching: find.byType(VTextField),
+      // Step 2: Nobivac (2 lots)
+      await _addNarrowProduct(tester, 'Nobivac DHPPi', unitName: 'hộp');
+      await tester.enterText(_flowFieldInput('Mã lô *', at: 0), 'DH2602');
+      await tester.enterText(
+        _flowFieldInput('Hạn dùng *', at: 0),
+        '28/02/2028',
       );
-      await tester.enterText(expiryField2, '11/2027');
+      await tester.enterText(_flowFieldInput('Số lượng nhận *', at: 0), '40');
+      await tester.ensureVisible(find.text('+ Thêm lô khác'));
+      await tester.tap(find.text('+ Thêm lô khác'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_flowFieldInput('Mã lô *', at: 1), 'DH2603');
+      await tester.enterText(
+        _flowFieldInput('Hạn dùng *', at: 1),
+        '15/06/2028',
+      );
+      await tester.enterText(_flowFieldInput('Số lượng nhận *', at: 1), '20');
+      await tester.ensureVisible(_flowFieldInput('Giá mua / hộp *'));
+      await tester.enterText(_flowFieldInput('Giá mua / hộp *'), '180000');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xong'));
       await tester.pumpAndSettle();
 
-      // Nhập SL: 11
-      final qtyField2 = find.byKey(const Key('receipt_lot_qty'));
-      await tester.ensureVisible(qtyField2);
-      await tester.enterText(qtyField2, '11');
+      // Amox (untracked)
+      await _addNarrowProduct(tester, 'Amox 500', unitName: 'hộp');
+      await tester.enterText(_flowFieldInput('Số lượng nhận *'), '120');
+      await tester.enterText(_flowFieldInput('Giá mua / hộp *'), '19000');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xong'));
       await tester.pumpAndSettle();
 
-      // Nhập Giá mua: 50000
-      final priceField2 = find.byKey(const Key('receipt_unit_price'));
-      await tester.ensureVisible(priceField2);
-      await tester.enterText(priceField2, '50000');
+      // Tylosin (1 lot)
+      await _addNarrowProduct(tester, 'Tylosin 20%');
+      await tester.enterText(_flowFieldInput('Mã lô *'), 'TY2608');
+      await tester.enterText(_flowFieldInput('Hạn dùng *'), '10/08/2028');
+      await tester.enterText(_flowFieldInput('Số lượng nhận *'), '12');
+      await tester.ensureVisible(_flowFieldInput('Giá mua / lọ *'));
+      await tester.enterText(_flowFieldInput('Giá mua / lọ *'), '64000');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xong'));
       await tester.pumpAndSettle();
 
-      // Chờ debounce hint 500ms
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Tiếp tục'));
       await tester.pumpAndSettle();
 
-      // Kiểm tra ô SL tặng đã tự điền 1
-      expect(find.text('SL tặng'), findsOneWidget);
-
-      // Bấm Xong -> quay lại 009
-      final doneBtn2 = find.widgetWithText(VButton, 'Xong');
-      await tester.ensureVisible(doneBtn2);
-      await tester.tap(doneBtn2);
-      await tester.pumpAndSettle();
-      expect(find.byType(ReceiptLinesPage), findsOneWidget);
-
-      // 4. Màn 009: 2 dòng đã xong -> Bấm "Tiếp tục" sang màn 010 Rà soát
-      final continueBtn = find.widgetWithText(VButton, 'Tiếp tục');
-      expect(continueBtn, findsOneWidget);
-      await tester.ensureVisible(continueBtn);
-      await tester.tap(continueBtn);
+      // Step 3
+      await tester.enterText(
+        find.byKey(const Key('receipt_freight_cost')),
+        '300000',
+      );
+      await tester.enterText(
+        find.byKey(const Key('receipt_trade_discount')),
+        '150000',
+      );
       await tester.pumpAndSettle();
 
-      // Màn 010: ReceiptReviewPage
-      expect(find.byType(ReceiptReviewPage), findsOneWidget);
-
-      // Nhập Chi phí thu mua: 50.000, Chiết khấu thương mại: 20.000
-      final freightField = find.byKey(const Key('receipt_freight_cost'));
-      await tester.ensureVisible(freightField);
-      await tester.enterText(freightField, '50000');
+      await tester.tap(find.text('Ghi nhận và tăng tồn'));
       await tester.pumpAndSettle();
 
-      final discountField = find.byKey(const Key('receipt_trade_discount'));
-      await tester.ensureVisible(discountField);
-      await tester.enterText(discountField, '20000');
-      await tester.pumpAndSettle();
-
-      // Bấm "Ghi nhận"
-      final submitBtn = find.widgetWithText(VButton, 'Ghi nhận');
-      await tester.ensureVisible(submitBtn);
-      await tester.tap(submitBtn);
-      await tester.pumpAndSettle();
-
-      // 5. Kiểm tra payload đã gửi
-      expect(receiptRepo.recordedPayloads, hasLength(1));
-      final payload = receiptRepo.recordedPayloads.first;
-      expect(payload['supplier_id'], 's-achau');
-      expect(payload['supplier_doc_no'], 'HĐ 01');
-      expect(payload['freight_cost_vnd'], 50000);
-      expect(payload['trade_discount_vnd'], 20000);
-
-      final lines = payload['lines'] as List;
-      expect(lines, hasLength(2));
-
-      final line1 = lines.firstWhere((l) => l['product_id'] == 'p-nobivac');
-      expect(line1['unit_price_vnd'], 100000);
-      expect(line1['tier_discount_percent'], 5.0);
-      expect(line1['program_id'], 'prog-tier');
-      expect(line1['lots'], hasLength(1));
-      expect(line1['lots'][0]['lot_code'], 'DH1');
-      expect(line1['lots'][0]['quantity'], 300);
-
-      final line2 = lines.firstWhere((l) => l['product_id'] == 'p-giun');
-      expect(line2['unit_price_vnd'], 50000);
-      expect(line2['free_qty'], 1);
-      expect(line2['program_id'], 'prog-bxy');
-      expect(line2['lots'], hasLength(1));
-      expect(line2['lots'][0]['lot_code'], 'TG1');
-      expect(line2['lots'][0]['quantity'], 11);
-
-      // 6. Màn 012: ReceiptResultPage
-      expect(find.byType(ReceiptResultPage), findsOneWidget);
-      expect(find.text('Ghi nhận hàng thành công'), findsOneWidget);
-      expect(find.text('Thưởng quý Q4'), findsOneWidget);
-
-      // Bấm "Xem phiếu PN-261110-01" -> mở màn xem lại ReceiptDetailPage
-      final seeDetailBtn = find.widgetWithText(VButton, 'Xem phiếu PN-261110-01');
-      expect(seeDetailBtn, findsOneWidget);
-      await tester.ensureVisible(seeDetailBtn);
-      await tester.tap(seeDetailBtn);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ReceiptDetailPage), findsOneWidget);
-      expect(find.text('PN-261110-01'), findsWidgets);
+      expect(find.text('Đã nhận hàng'), findsOneWidget);
+      expect(repo.recordedPayloads, hasLength(1));
     });
 
-    testWidgets('receive_flow_web_1280', (tester) async {
-      // Bắt đầu từ /warehouse/receipts trên màn desktop
+    testWidgets('flow_review_numbers_equal_recorded', (tester) async {
+      await _completeFlowWide(tester);
+
+      expect(repo.recordedPayloads, hasLength(1));
+      final payload = repo.recordedPayloads.single;
+      expect(payload['freight_cost_vnd'], 300000);
+      expect(payload['trade_discount_vnd'], 150000);
+
+      final lines = (payload['lines'] as List).cast<Map<String, dynamic>>();
+      expect(lines, hasLength(3));
+      final nobLots = (lines[0]['lots'] as List).cast<Map<String, dynamic>>();
+      expect(nobLots, hasLength(2));
+      expect(nobLots[0]['lot_code'], 'DH2602');
+      expect(nobLots[0]['expiry_precision'], 'DAY');
+      expect(nobLots[1]['lot_code'], 'DH2603');
+      expect(nobLots[1]['expiry_precision'], 'DAY');
+      final amoxLots = (lines[1]['lots'] as List).cast<Map<String, dynamic>>();
+      expect(amoxLots[0]['lot_code'], isNull);
+
+      final inputs = [
+        const ReceiptCostLineInput(
+          paidQty: 60,
+          freeQty: 0,
+          rate: 1,
+          unitPriceVnd: 180000,
+          lotQuantities: [40, 20],
+        ),
+        const ReceiptCostLineInput(
+          paidQty: 120,
+          freeQty: 0,
+          rate: 1,
+          unitPriceVnd: 19000,
+          lotQuantities: [120],
+        ),
+        const ReceiptCostLineInput(
+          paidQty: 12,
+          freeQty: 0,
+          rate: 1,
+          unitPriceVnd: 64000,
+          lotQuantities: [12],
+        ),
+      ];
+      final cost = computeReceiptCost(
+        inputs,
+        freightVnd: payload['freight_cost_vnd'] as int,
+        discountVnd: payload['trade_discount_vnd'] as int,
+      );
+      final sumLanded = cost.lines.fold<int>(0, (s, l) => s + l.landed);
+      expect(sumLanded, 13998000);
+      expect(cost.landedTotal, 13998000);
+    });
+
+    testWidgets('flow_change_supplier_refetches_hints', (tester) async {
       await pumpInventoryApp(
         tester,
         size: const Size(1280, 800),
-        location: '/warehouse/receipts',
+        location: '/warehouse/receipts/new',
       );
-
-      expect(find.byType(ReceiptListPage), findsOneWidget);
-
-      // Bấm "Nhận hàng" -> mở 008
-      final newBtn = find.widgetWithText(VButton, 'Nhận hàng');
-      expect(newBtn, findsOneWidget);
-      await tester.tap(newBtn);
       await tester.pumpAndSettle();
 
-      expect(find.byType(ReceiptHeaderPage), findsOneWidget);
-
-      // Chọn NCC Á Châu
-      await tester.tap(find.byType(ReceiptSupplierField));
+      await tester.tap(find.text('Công ty TNHH Thú y An Việt'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Công ty Á Châu'));
+      await tester.tap(find.text('Tiếp tục: Hàng thực nhận'));
       await tester.pumpAndSettle();
 
-      // Nhập số chứng từ "HĐ 01"
-      final docField = find.byKey(const Key('receipt_doc_no'));
-      await tester.enterText(docField, 'HĐ 01');
-      await tester.pumpAndSettle();
-
-      // Tiếp tục sang 009 (trên web là split editor)
-      await tester.tap(find.widgetWithText(VButton, 'Tiếp tục'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ReceiptLinesPage), findsOneWidget);
-
-      // Thêm Nobivac DHPPi
-      await tester.tap(find.byType(ReceiptProductSearch));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Nobivac DHPPi'));
-      await tester.pumpAndSettle();
-
-      // Trên Web split editor: Cột phải hiển thị editor ngay lập tức
-      expect(find.text('Chi tiết hàng thực nhận'), findsOneWidget);
-
-      // Nhập mã lô: DH1
-      final lotCodeField = find.byKey(const Key('receipt_lot_code'));
-      await tester.enterText(lotCodeField, 'DH1');
-      await tester.pumpAndSettle();
-
-      // Nhập HSD: 30/11/2026
-      final expiryField = find.descendant(
-        of: find.byType(InventoryExpiryField),
-        matching: find.byType(VTextField),
+      await _addWideProduct(tester, 'Nobivac', 'Nobivac DHPPi');
+      await tester.enterText(
+        find.byKey(const Key('drawer_lot_qty_lot_1')),
+        '40',
       );
-      await tester.enterText(expiryField, '30/11/2026');
-      await tester.pumpAndSettle();
-
-      // Nhập SL: 300, Giá: 100.000
-      final qtyField = find.byKey(const Key('receipt_lot_qty'));
-      await tester.ensureVisible(qtyField);
-      await tester.enterText(qtyField, '300');
-      await tester.pumpAndSettle();
-
-      final priceField = find.byKey(const Key('receipt_unit_price'));
-      await tester.ensureVisible(priceField);
-      await tester.enterText(priceField, '100000');
-      await tester.pumpAndSettle();
-
+      await tester.enterText(
+        find.byKey(const Key('drawer_price_line_1')),
+        '180000',
+      );
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
-
-      // Bấm Xong trên editor
-      final doneBtn1 = find.widgetWithText(VButton, 'Xong');
-      await tester.ensureVisible(doneBtn1);
-      await tester.tap(doneBtn1);
-      await tester.pumpAndSettle();
-
-      // Thêm Thuốc tẩy giun
-      await tester.tap(find.byType(ReceiptProductSearch));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Thuốc tẩy giun'));
-      await tester.pumpAndSettle();
-
-      final lotCodeField2 = find.byKey(const Key('receipt_lot_code'));
-      await tester.enterText(lotCodeField2, 'TG1');
-      await tester.pumpAndSettle();
-
-      final expiryField2 = find.descendant(
-        of: find.byType(InventoryExpiryField),
-        matching: find.byType(VTextField),
+      expect(
+        find.textContaining('Tính vào Chiết khấu đạt mốc · An Việt 2026'),
+        findsAtLeastNWidgets(1),
       );
-      await tester.enterText(expiryField2, '11/2027');
+
+      // Go back to Step 1 and switch to Minh Dũng
+      await tester.tap(find.text('Quay lại'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đại lý Thuốc thú y Minh Dũng'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tiếp tục: Hàng thực nhận'));
       await tester.pumpAndSettle();
 
-      final qtyField2 = find.byKey(const Key('receipt_lot_qty'));
-      await tester.ensureVisible(qtyField2);
-      await tester.enterText(qtyField2, '11');
-      await tester.pumpAndSettle();
-
-      final priceField2 = find.byKey(const Key('receipt_unit_price'));
-      await tester.ensureVisible(priceField2);
-      await tester.enterText(priceField2, '50000');
-      await tester.pumpAndSettle();
-
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pumpAndSettle();
-
-      final doneBtn2 = find.widgetWithText(VButton, 'Xong');
-      await tester.ensureVisible(doneBtn2);
-      await tester.tap(doneBtn2);
-      await tester.pumpAndSettle();
-
-      // Bấm "Tiếp tục" sang 010
-      final continueBtn = find.widgetWithText(VButton, 'Tiếp tục');
-      await tester.ensureVisible(continueBtn);
-      await tester.tap(continueBtn);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ReceiptReviewPage), findsOneWidget);
-
-      // Điền Chi phí & Chiết khấu
-      final freightField = find.byKey(const Key('receipt_freight_cost'));
-      await tester.ensureVisible(freightField);
-      await tester.enterText(freightField, '50000');
-      await tester.pumpAndSettle();
-
-      final discountField = find.byKey(const Key('receipt_trade_discount'));
-      await tester.ensureVisible(discountField);
-      await tester.enterText(discountField, '20000');
-      await tester.pumpAndSettle();
-
-      // Ghi nhận
-      final submitBtn = find.widgetWithText(VButton, 'Ghi nhận');
-      await tester.ensureVisible(submitBtn);
-      await tester.tap(submitBtn);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ReceiptResultPage), findsOneWidget);
-
-      // Bấm "Xem phiếu PN-261110-01"
-      final seeDetailBtn = find.widgetWithText(VButton, 'Xem phiếu PN-261110-01');
-      await tester.tap(seeDetailBtn);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ReceiptDetailPage), findsOneWidget);
+      expect(
+        find.textContaining('Tính vào Chiết khấu đạt mốc · An Việt 2026'),
+        findsNothing,
+      );
     });
   });
 }

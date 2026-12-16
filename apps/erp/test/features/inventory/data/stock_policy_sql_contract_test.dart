@@ -88,6 +88,22 @@ void main() {
         isEmpty,
       );
     });
+
+    test('policy_returns_lots', () {
+      final start = sql.indexOf('create or replace function inventory.get_stock_policy(');
+      final end = sql.indexOf('grant execute on function inventory.get_stock_policy(', start);
+      expect(start, greaterThanOrEqualTo(0));
+      expect(end, greaterThan(start));
+      final body = sql.substring(start, end);
+
+      expect(body, contains("'lots'"));
+      expect(body, contains("'days_to_expiry'"));
+      expect(body, contains("'is_near_expiry'"));
+      expect(body, contains('_lot_expiry_end('));
+      expect(body, contains('_near_expiry_days(p_tenant_id, p.id)'));
+      expect(body, contains('left join lateral'));
+      expect(body.contains('warehouse_id'), isFalse);
+    });
   });
 }
 

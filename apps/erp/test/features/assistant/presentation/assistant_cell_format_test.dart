@@ -33,8 +33,8 @@ void main() {
 
   test('assistantOpenLocation', () {
     expect(assistantOpenLocation(const OpenTarget(loai: 'san_pham', id: 'p1')), '/products/items/p1/view');
-    expect(assistantOpenLocation(const OpenTarget(loai: 'khach_hang', id: 'c1')), '/partner/c1');
-    expect(assistantOpenLocation(const OpenTarget(loai: 'don_ban', id: 'o1')), '/sales/orders/o1');
+    expect(assistantOpenLocation(const OpenTarget(loai: 'khach_hang', id: 'c1')), '/partner/c1/view');
+    expect(assistantOpenLocation(const OpenTarget(loai: 'don_ban', id: 'o1')), '/orders/o1');
     expect(assistantOpenLocation(const OpenTarget(loai: 'x', id: 'o1')), isNull);
     expect(assistantOpenLocation(const OpenTarget(loai: 'don_ban', id: '')), isNull);
   });

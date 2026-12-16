@@ -58,7 +58,6 @@ Changelog cutter: [`scripts/release/cut_changelog_unreleased.py`](../../scripts/
 
 PR checklist:
 
-- GitHub: [`.github/pull_request_template.md`](../../.github/pull_request_template.md)
 
 ## Bump scripts (per unit)
 
@@ -83,7 +82,7 @@ Common flags: `--dry-run`, `--date YYYY-MM-DD`, `--skip-changelog`, `--commit`, 
 | `--build` | `x.y.z+(N+1)` (default) | **invalid** |
 
 Every Flutter **app** bump that changes marketing version also increments **BUILD**
-(store requirement). Prefer `--build` for TestFlight-only uploads.
+(store requirement).
 
 ## Semver guide
 
@@ -98,6 +97,4 @@ Every Flutter **app** bump that changes marketing version also increments **BUIL
 2. Review generated `CHANGELOG.md` section
 3. Commit (script `--commit` or manual): `chore(<unit>): bump version to …`
 4. Tag: script `--tag` or `git tag <unit>-v<version>`
-5. Deploy (TestFlight) per existing ops docs when applicable
 
-Related: [testflight-asc-setup.md](testflight-asc-setup.md).

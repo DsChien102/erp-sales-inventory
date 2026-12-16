@@ -1,38 +1,74 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/sales/data/models.dart';
+import 'package:erp/features/sales/logic/sales_compose_view.dart';
+import 'package:erp/features/sales/logic/sales_price_adjust.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/sales_order_draft/sales_compose_line_vm.dart';
 import '../models/shared/sales_pricing_models.dart';
-import 'package:erp/core/formatting/money_formatter.dart';
-/// O-01 — Điều chỉnh giá (VBottomSheet) theo Figma SG-02.
-final class SalesComposePriceAdjustResult {
-  const SalesComposePriceAdjustResult({required this.manualPrice});
+import 'common/sales_stacked_prompt.dart';
+import 'sales_compose_price_adjust_body.dart';
+import 'web/sales_form_dialog_frame.dart';
 
-  final SalesManualPriceDraft manualPrice;
-}
-
+/// SG-05 — Điều chỉnh giá. Giữ hộp mở khi hỏi dưới sàn / ghi đè (Q15).
 abstract final class SalesComposePriceAdjustSheet {
-  static Future<SalesComposePriceAdjustResult?> show(
+  static Future<void> show(
     BuildContext context, {
     required SalesComposeLineVm line,
     required bool canSavePrivatePrice,
+    required Future<bool> Function(
+      BuildContext sheetContext,
+      SalesManualPriceDraft draft,
+    ) onSubmit,
   }) {
-    return showVBottomSheet<SalesComposePriceAdjustResult>(
+    final wide = composeUsesWebLayout(MediaQuery.sizeOf(context));
+    if (wide) {
+      return showDialog<void>(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: false,
+        barrierColor: VColors.neutral900.withValues(alpha: 0.48),
+        builder: (dialogContext) => Semantics(
+          label: 'Điều chỉnh giá',
+          scopesRoute: true,
+          explicitChildNodes: true,
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            insetPadding: const EdgeInsets.all(16),
+            child: _SalesComposePriceAdjustContent(
+              wide: true,
+              line: line,
+              canSavePrivatePrice: canSavePrivatePrice,
+              onSubmit: onSubmit,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return showVBottomSheet<void>(
       context: context,
+      enableDrag: false, // Q15: vuốt xuống không bỏ qua PopScope
+      semanticLabel: 'Điều chỉnh giá',
       child: _SalesComposePriceAdjustContent(
+        wide: false,
         line: line,
         canSavePrivatePrice: canSavePrivatePrice,
+        onSubmit: onSubmit,
       ),
     );
   }
 
   static Future<bool> confirmBelowFloor(BuildContext context) async {
-    final result = await showVBottomSheet<bool>(
-      context: context,
+    final wide = composeUsesWebLayout(MediaQuery.sizeOf(context));
+    final result = await showSalesStackedPrompt<bool>(
+      context,
+      wide: wide,
       tone: VComponentTone.warning,
       semanticLabel: 'Xác nhận giá dưới sàn',
-      child: const _PriceConfirmationContent(
+      builder: (_) => const _PriceConfirmationContent(
         title: 'Xác nhận giá dưới sàn?',
         message: 'Giá này cần quyền ghi đè và sẽ được lưu kèm cảnh báo.',
         confirmLabel: 'Xác nhận áp dụng',
@@ -42,10 +78,12 @@ abstract final class SalesComposePriceAdjustSheet {
   }
 
   static Future<bool> confirmOverwrite(BuildContext context) async {
-    final result = await showVBottomSheet<bool>(
-      context: context,
+    final wide = composeUsesWebLayout(MediaQuery.sizeOf(context));
+    final result = await showSalesStackedPrompt<bool>(
+      context,
+      wide: wide,
       semanticLabel: 'Xác nhận ghi đè giá riêng',
-      child: const _PriceConfirmationContent(
+      builder: (_) => const _PriceConfirmationContent(
         title: 'Ghi đè giá riêng hiện có?',
         message: 'Giá riêng đang áp dụng sẽ được cập nhật ngay.',
         confirmLabel: 'Ghi đè và áp dụng',
@@ -68,59 +106,72 @@ class _PriceConfirmationContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => VPagePadding(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        VText(
-          title,
-          variant: VTextVariant.headingH4,
-          style: const TextStyle(fontWeight: FontWeight.w700),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VText(
+              title,
+              variant: VTextVariant.headingH4,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const VGap.sm(),
+            VText(
+              message,
+              variant: VTextVariant.bodySmall,
+              color: context.vColors.textSecondary,
+            ),
+            const VGap.md(),
+            VButton(
+              label: confirmLabel,
+              fullWidth: true,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+            const VGap.sm(),
+            VButton(
+              label: 'Quay lại',
+              variant: VButtonVariant.secondary,
+              fullWidth: true,
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+          ],
         ),
-        const VGap.sm(),
-        VText(
-          message,
-          variant: VTextVariant.bodySmall,
-          color: context.vColors.textSecondary,
-        ),
-        const VGap.md(),
-        VButton(
-          label: confirmLabel,
-          tone: VComponentTone.success,
-          fullWidth: true,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
-        const VGap.sm(),
-        VButton(
-          label: 'Quay lại',
-          variant: VButtonVariant.secondary,
-          fullWidth: true,
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-      ],
-    ),
-  );
+      );
 }
 
 class _SalesComposePriceAdjustContent extends StatefulWidget {
   const _SalesComposePriceAdjustContent({
+    required this.wide,
     required this.line,
     required this.canSavePrivatePrice,
+    required this.onSubmit,
   });
 
+  final bool wide;
   final SalesComposeLineVm line;
   final bool canSavePrivatePrice;
+  final Future<bool> Function(
+    BuildContext sheetContext,
+    SalesManualPriceDraft draft,
+  ) onSubmit;
 
   @override
-  State<_SalesComposePriceAdjustContent> createState() => _SalesComposePriceAdjustContentState();
+  State<_SalesComposePriceAdjustContent> createState() =>
+      _SalesComposePriceAdjustContentState();
 }
 
-class _SalesComposePriceAdjustContentState extends State<_SalesComposePriceAdjustContent> {
+class _SalesComposePriceAdjustContentState
+    extends State<_SalesComposePriceAdjustContent> {
   SalesPriceAdjustMode _mode = SalesPriceAdjustMode.unitPrice;
   late final TextEditingController _controller;
   bool _saveAsPrivate = false;
+  bool _submitting = false;
+  String? _inputError;
 
   SalesComposeLineVm get _line => widget.line;
+
+  bool get _hasPrivatePrice =>
+      _line.pricing.sourceCode == 'CUSTOMER_PRIVATE_RULE'; // Q17
 
   @override
   void initState() {
@@ -128,48 +179,51 @@ class _SalesComposePriceAdjustContentState extends State<_SalesComposePriceAdjus
     _controller = TextEditingController(
       text: _formatDigits(_line.pricing.appliedUnitPrice.amountMinor),
     );
+    _controller.addListener(_onTextChanged);
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_onTextChanged);
     _controller.dispose();
     super.dispose();
   }
 
-  static String _formatDigits(int amount) => VMoneyValidator.format(amount);
+  void _onTextChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (_inputError != null) _inputError = null; // Q16
+    });
+  }
+
+  static String _formatDigits(int amount) {
+    final digits = amount.abs().toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(digits[i]);
+    }
+    return buffer.toString();
+  }
 
   int? get _parsedInput {
-    final raw = _controller.text;
-    if (raw.trim().isEmpty) return null;
-    if (_mode == SalesPriceAdjustMode.percentOff) {
-      final pct = double.tryParse(
-        raw.replaceAll(RegExp(r'[^0-9.,]'), '').replaceAll(',', '.'),
-      );
-      return pct?.round();
-    }
-    return VMoneyValidator.parse(raw);
+    final raw = _mode == SalesPriceAdjustMode.percentOff
+        ? _controller.text
+        : _controller.text.replaceAll(',', '');
+    return parsePriceAdjustInput(raw, _mode);
   }
 
   MoneyDto? get _previewApplied {
-    final input = _parsedInput;
-    if (input == null) return null;
-    switch (_mode) {
-      case SalesPriceAdjustMode.unitPrice:
-        return MoneyDto(amountMinor: input, currencyCode: 'VND');
-      case SalesPriceAdjustMode.amountOff:
-        final next = _line.identity.catalogUnitPrice.amountMinor - input;
-        return MoneyDto(
-          amountMinor: next < 0 ? 0 : next,
-          currencyCode: 'VND',
-        );
-      case SalesPriceAdjustMode.percentOff:
-        if (input < 0 || input > 100) return null;
-        final discounted = (_line.identity.catalogUnitPrice.amountMinor * (100 - input) / 100).round();
-        return MoneyDto(
-          amountMinor: discounted < 0 ? 0 : discounted,
-          currencyCode: 'VND',
-        );
-    }
+    final minor = previewManualUnitPriceMinor(
+      mode: _mode,
+      input: _parsedInput,
+      listMinor: _line.resolvedListPrice.amountMinor,
+    );
+    if (minor == null) return null;
+    return MoneyDto(
+      amountMinor: minor,
+      currencyCode: _line.resolvedListPrice.currencyCode,
+    );
   }
 
   bool get _belowFloor {
@@ -188,8 +242,10 @@ class _SalesComposePriceAdjustContentState extends State<_SalesComposePriceAdjus
     if (next == _mode) return;
     setState(() {
       _mode = next;
+      _inputError = null; // Q16
       _controller.text = switch (next) {
-        SalesPriceAdjustMode.unitPrice => _formatDigits(_line.pricing.appliedUnitPrice.amountMinor),
+        SalesPriceAdjustMode.unitPrice =>
+          _formatDigits(_line.pricing.appliedUnitPrice.amountMinor),
         SalesPriceAdjustMode.amountOff => '0',
         SalesPriceAdjustMode.percentOff => '0',
       };
@@ -197,6 +253,7 @@ class _SalesComposePriceAdjustContentState extends State<_SalesComposePriceAdjus
   }
 
   Future<void> _openKeypad() async {
+    if (_submitting) return;
     final isPercent = _mode == SalesPriceAdjustMode.percentOff;
     final raw = await showVNumericKeypadSheet(
       context: context,
@@ -212,206 +269,176 @@ class _SalesComposePriceAdjustContentState extends State<_SalesComposePriceAdjus
     );
     if (raw == null || !mounted) return;
     setState(() {
-      _controller.text = isPercent ? raw : _formatDigits(int.tryParse(raw) ?? 0);
+      _inputError = null;
+      _controller.text =
+          isPercent ? raw : _formatDigits(int.tryParse(raw) ?? 0);
     });
   }
 
-  void _apply() {
+  void _close() {
+    if (_submitting) return; // Q15
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _apply() async {
+    if (_submitting) return; // Q15
+    final parsed = _parsedInput;
     final applied = _previewApplied;
-    if (applied == null) {
-      VToast.show(
-        context,
-        title: 'Giá không hợp lệ',
-        message: 'Vui lòng nhập giá trị hợp lệ.',
-        type: VToastType.warning,
-      );
+    if (applied == null || parsed == null) {
+      setState(() => _inputError = 'Vui lòng nhập giá trị hợp lệ.'); // Q16
       return;
     }
-    Navigator.of(context).pop(
-      SalesComposePriceAdjustResult(
-        manualPrice: SalesManualPriceDraft(
-          mode: _mode,
-          acceptedUnitPrice: applied,
-          manualUnitPriceMinor: _mode == SalesPriceAdjustMode.unitPrice
-              ? applied.amountMinor
-              : null,
-          manualDiscountMinor: _mode == SalesPriceAdjustMode.amountOff ? _parsedInput : null,
-          manualDiscountBasisPoints: _mode == SalesPriceAdjustMode.percentOff
-              ? (_parsedInput! * 100)
-              : null,
-          saveAsPrivatePrice: widget.canSavePrivatePrice && _saveAsPrivate,
-        ),
-      ),
+
+    final draft = SalesManualPriceDraft(
+      mode: _mode,
+      acceptedUnitPrice: applied,
+      manualUnitPriceMinor:
+          _mode == SalesPriceAdjustMode.unitPrice ? applied.amountMinor : null,
+      manualDiscountMinor:
+          _mode == SalesPriceAdjustMode.amountOff ? parsed : null,
+      manualDiscountBasisPoints:
+          _mode == SalesPriceAdjustMode.percentOff ? parsed : null,
+      saveAsPrivatePrice: widget.canSavePrivatePrice && _saveAsPrivate,
     );
+
+    setState(() => _submitting = true);
+    try {
+      final shouldClose = await widget.onSubmit(context, draft);
+      if (!mounted) return;
+      if (shouldClose) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.vColors;
-    final list = _line.resolvedListPrice;
-    final appliedLabel =
-        '${MoneyFormatter.format(amountMinor: _line.pricing.appliedUnitPrice.amountMinor, currencyCode: _line.pricing.appliedUnitPrice.currencyCode)}/${_line.identity.unitLabel}';
-    final listLabel = '${MoneyFormatter.format(amountMinor: list.amountMinor, currencyCode: list.currencyCode)}/${_line.identity.unitLabel}';
-    final floor = _line.pricing.floorUnitPrice;
+    final body = SalesComposePriceAdjustBody(
+      wide: widget.wide,
+      line: _line,
+      mode: _mode,
+      onModeChanged: _onModeChanged,
+      controller: _controller,
+      inputError: _inputError,
+      previewApplied: _previewApplied,
+      belowFloor: _belowFloor,
+      hasPrivatePrice: _hasPrivatePrice,
+      saveAsPrivate: _saveAsPrivate,
+      canSavePrivatePrice: widget.canSavePrivatePrice,
+      onSaveAsPrivateChanged: (v) => setState(() => _saveAsPrivate = v),
+      onOpenKeypad: _openKeypad,
+      onSubmit: _apply,
+      submitting: _submitting,
+    );
 
-    return VPagePadding(
-      child: SingleChildScrollView(
-        child: Column(
-          key: const Key('wgt_sg02_price_adjust_sheet'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const VText(
-              'Điều chỉnh giá',
-              variant: VTextVariant.headingH3,
-              style: TextStyle(fontWeight: FontWeight.w700),
+    final content = widget.wide
+        ? CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.escape): _close,
+            },
+            child: _buildWideDialog(context, body),
+          )
+        : _buildNarrowSheet(context, body);
+
+    return PopScope(
+      canPop: !_submitting,
+      child: content,
+    );
+  }
+
+  Widget _buildWideDialog(BuildContext context, Widget body) {
+    return SalesFormDialogFrame(
+      key: const Key('wgt_sg02_price_adjust_sheet'),
+      width: 520, // t5.css:1088
+      title: 'Điều chỉnh giá',
+      subtitle: '${_line.identity.productName} · ${_line.identity.unitLabel}',
+      headerDivider: true,
+      onClose: _submitting ? null : _close,
+      closeKey: const Key('btn_price_adjust_close'),
+      body: body,
+      footer: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          SizedBox(
+            height: 40, // t5.css:1118
+            child: VButton(
+              key: const Key('btn_price_adjust_cancel'),
+              label: 'Hủy',
+              variant: VButtonVariant.secondary,
+              onPressed: _submitting ? null : _close,
             ),
-            const VGap.sm(),
-            VCard(
-              child: Row(
-                children: [
-                  VIconBox(
-                    icon: VIcons.inventory,
-                    size: 48,
-                    iconSize: 24,
-                    backgroundColor: colors.surfaceAlt,
-                    iconColor: colors.textMuted,
-                    borderRadius: VRadius.r8,
-                  ),
-                  const VGap.horizontalSm(),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        VText(
-                          _line.identity.productName,
-                          variant: VTextVariant.bodyDefault,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const VGap.xs(),
-                        VText(
-                          'Giá riêng áp dụng: $appliedLabel',
-                          variant: VTextVariant.bodySmall,
-                          color: colors.textSecondary,
-                        ),
-                        VText(
-                          'Giá niêm yết: $listLabel',
-                          variant: VTextVariant.bodySmall,
-                          color: colors.textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+          ),
+          const SizedBox(width: 8), // t5.css:1117
+          SizedBox(
+            height: 40, // t5.css:1118
+            child: VButton(
+              key: const Key('btn_apply_price_adjust'),
+              label: 'Áp dụng',
+              isLoading: _submitting,
+              onPressed: _submitting ? null : _apply,
             ),
-            const VGap.sm(),
-            VText(
-              'Cách điều chỉnh',
-              variant: VTextVariant.bodyDefault,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNarrowSheet(BuildContext context, Widget body) {
+    final colors = context.vColors;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), // t5.css:1715
+      child: Column(
+        key: const Key('wgt_sg02_price_adjust_sheet'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Điều chỉnh giá',
+            style: VTypography.headingH3.copyWith(
+              height: 26 / 18, // t5.css:1717
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
             ),
-            const VGap.sm(),
-            VSegmentedControl(
-              key: const Key('segment_price_adjust_mode'),
-              segments: const ['Đơn giá', 'Giảm tiền', 'Giảm %'],
-              selectedIndex: switch (_mode) {
-                SalesPriceAdjustMode.unitPrice => 0,
-                SalesPriceAdjustMode.amountOff => 1,
-                SalesPriceAdjustMode.percentOff => 2,
-              },
-              onChanged: _onModeChanged,
-              tone: VComponentTone.success,
-            ),
-            const VGap.sm(),
-            // Sheet đã bọc VPagePadding ngoài — không bọc thêm (tránh double inset).
-            // Tap → keypad; money modes dùng VMoneyField, % dùng VNumberField.
-            VField(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const VFieldLabel('Nhập điều chỉnh'),
-                  GestureDetector(
-                    key: const Key('input_price_adjust_value'),
-                    onTap: _openKeypad,
-                    behavior: HitTestBehavior.opaque,
-                    child: AbsorbPointer(
-                      child: _mode == SalesPriceAdjustMode.percentOff
-                          ? VNumberField(
-                              controller: _controller,
-                              suffixText: '%',
-                              textAlign: TextAlign.start,
-                            )
-                          : VMoneyField(
-                              controller: _controller,
-                              suffixText: 'đ',
-                              textAlign: TextAlign.start,
-                            ),
-                    ),
-                  ),
-                  VFieldDescription(
-                    'Áp dụng cho 1 ${_line.identity.unitLabel}',
-                  ),
-                ],
-              ),
-            ),
-            if (_belowFloor && floor != null) ...[
-              const VGap.md(),
-              VBanner(
-                status: VBannerStatus.warning,
-                title: 'Dưới giá sàn',
-                description:
-                    'Giá sàn hiện tại: ${MoneyFormatter.format(amountMinor: floor.amountMinor, currencyCode: floor.currencyCode)}/${_line.identity.unitLabel}',
-              ),
-            ],
-            VCheckbox(
-              key: const Key('chk_save_private_price'),
-              value: _saveAsPrivate,
-              enabled: widget.canSavePrivatePrice,
-              onChanged: (v) => setState(() => _saveAsPrivate = v ?? false),
-              label: 'Lưu làm giá riêng',
-              tone: VComponentTone.success,
-            ),
-            VText(
-              'Lưu ngay làm giá riêng cho khách hàng này.',
-              variant: VTextVariant.bodySmall,
-              color: colors.textSecondary,
-            ),
-            if (!widget.canSavePrivatePrice)
-              VText(
-                'Chọn khách hàng để lưu giá riêng.',
-                variant: VTextVariant.bodySmall,
-                color: colors.textSecondary,
-              ),
-            const VGap.md(),
-            Row(
-              children: [
-                Expanded(
+          ),
+          const SizedBox(height: 12), // t5.css:1715
+          body,
+          const SizedBox(height: 16), // 12 gap + 4 padding-top t5.css:1747
+          Row(
+            children: [
+              Expanded(
+                flex: 10, // 1 : 1.6 t5.css:1747
+                child: SizedBox(
+                  height: 48, // t5.css:1748
                   child: VButton(
                     key: const Key('btn_price_adjust_cancel'),
                     label: 'Hủy',
                     variant: VButtonVariant.secondary,
                     fullWidth: true,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _submitting ? null : _close,
                   ),
                 ),
-                const VGap.horizontalSm(),
-                Expanded(
+              ),
+              const SizedBox(width: 8), // t5.css:1747
+              Expanded(
+                flex: 16, // 1 : 1.6 t5.css:1747
+                child: SizedBox(
+                  height: 48, // t5.css:1748
                   child: VButton(
                     key: const Key('btn_apply_price_adjust'),
                     label: 'Áp dụng',
-                    tone: VComponentTone.success,
                     fullWidth: true,
-                    onPressed: _apply,
+                    isLoading: _submitting,
+                    onPressed: _submitting ? null : _apply,
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { previousPeriod, resolvePeriod, todayInVietnam } from './period.ts'
+import { previousPeriod, resolvePeriod, todayInVietnam, vnDate } from './period.ts'
 
 const ok = (r: ReturnType<typeof resolvePeriod>) => {
   if (!r.ok) throw new Error(`expected ok, got ${r.chi_tiet}`)
@@ -134,4 +134,12 @@ Deno.test('previousPeriod', () => {
       to: '2026-11-15',
     },
   )
+})
+
+Deno.test('vnDate đổi mốc giờ sang ngày Việt Nam, không đọc được thì null', () => {
+  assertEquals(vnDate('2026-11-15T18:30:00.000Z'), '2026-11-16')
+  assertEquals(vnDate('2026-11-15T18:30:00.123456+00:00'), '2026-11-16')
+  assertEquals(vnDate('2026-11-16T03:00:00.000Z'), '2026-11-16')
+  assertEquals(vnDate('abc'), null)
+  assertEquals(vnDate(null), null)
 })

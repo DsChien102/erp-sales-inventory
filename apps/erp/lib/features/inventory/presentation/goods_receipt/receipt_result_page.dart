@@ -1,115 +1,104 @@
-import 'package:flutter/material.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/core/formatting/money_formatter.dart';
+import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
-import 'package:erp/features/inventory/presentation/patterns/inventory_footer.dart';
-import 'package:erp/features/inventory/presentation/patterns/k4_result_page.dart';
+import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_repository.dart';
+import 'package:erp/features/inventory/logic/goods_receipt/receipt_detail_cubit.dart';
+import 'package:erp/features/inventory/logic/goods_receipt/receipt_detail_state.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/receipt_pdf.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/receipt_pdf_runner.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/receipt_result_dialog.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/receipt_result_narrow.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_subroute_page.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_top_toast.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-class ReceiptResultPage extends StatelessWidget {
+class ReceiptResultPage extends StatefulWidget {
   const ReceiptResultPage({
     super.key,
     required this.result,
-    required this.onViewReceipt,
-    required this.onViewStock,
-    required this.onNewReceipt,
-    this.onBack,
   });
 
   final RecordReceiptResult result;
-  final ValueChanged<String> onViewReceipt;
-  final VoidCallback onViewStock;
-  final VoidCallback onNewReceipt;
-  final VoidCallback? onBack;
+
+  @override
+  State<ReceiptResultPage> createState() => _ReceiptResultPageState();
+}
+
+class _ReceiptResultPageState extends State<ReceiptResultPage> {
+  late final ReceiptDetailCubit _cubit;
+  bool _toastShown = false;
+  InventoryTopToastHandle? _toastHandle;
+
+  GoodsReceiptRepository _resolveRepo(BuildContext context) {
+    try {
+      return context.read<GoodsReceiptRepository>();
+    } catch (_) {
+      return getIt<GoodsReceiptRepository>();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _cubit = ReceiptDetailCubit(repository: _resolveRepo(context))
+      ..load(widget.result.receiptId);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isDialog = InventorySubrouteScope.maybeOf(context)?.isDialog == true;
+    if (isDialog && !_toastShown) {
+      _toastShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _toastHandle = showInventoryTopToast(
+          context,
+          message:
+              'Đã ghi nhận phiếu ${widget.result.receiptNo} · tồn kho đã tăng',
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _toastHandle?.dismiss();
+    _cubit.close();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final facts = <VKeyValueRow>[
-      VKeyValueRow(
-        label: 'Số phiếu',
-        value: result.receiptNo,
-        mono: true,
-      ),
-      VKeyValueRow(
-        label: 'Nhà cung cấp',
-        value: result.supplierName,
-      ),
-      if (result.supplierDocNo != null && result.supplierDocNo!.isNotEmpty)
-        VKeyValueRow(
-          label: 'Số chứng từ',
-          value: result.supplierDocNo!,
-        ),
-      VKeyValueRow(
-        label: 'Người nhận',
-        value: result.createdByName,
-      ),
-      VKeyValueRow(
-        label: 'Ngày nhập',
-        value: result.businessDate,
-      ),
-      VKeyValueRow(
-        label: 'Số dòng hàng',
-        value: '${result.lineCount} dòng (${result.lotCount} lô)',
-      ),
-      VKeyValueRow(
-        label: 'Tổng giá gốc',
-        value: '${MoneyFormatter.formatMinorPlain(result.landedTotalVnd)} đ',
-        emphasized: true,
-      ),
-      if (result.reachedPrograms.isNotEmpty) ...[
-        for (final prog in result.reachedPrograms)
-          VKeyValueRow(
-            label: 'Chương trình đạt mốc',
-            value: prog.name,
-            emphasized: true,
-          ),
-      ],
-      for (final sc in result.stockChanges)
-        VKeyValueRow(
-          label: sc.productName,
-          value: '${_formatNum(sc.before)} → ${_formatNum(sc.after)} ${sc.baseUom}',
-          mono: true,
-        ),
-    ];
+    final isDialog = InventorySubrouteScope.maybeOf(context)?.isDialog == true;
 
-    return K4ResultPage(
-      screenTitle: 'Kết quả nhận hàng',
-      onBack: onBack ??
-          () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              onViewReceipt(result.receiptId);
-            }
-          },
-      kind: K4Kind.success,
-      title: 'Ghi nhận hàng thành công',
-      description: 'Phiếu nhận đã được lưu vào hệ thống và tăng tồn kho.',
-      facts: facts,
-      extra: Column(
-        children: [
-          VButton(
-            label: 'Xem phiếu ${result.receiptNo}',
-            variant: VButtonVariant.link,
-            onPressed: () => onViewReceipt(result.receiptId),
-          ),
-        ],
+    return BlocProvider.value(
+      value: _cubit,
+      child: BlocBuilder<ReceiptDetailCubit, ReceiptDetailState>(
+        builder: (context, detailState) {
+          if (isDialog) {
+            return ReceiptResultDialog(
+              result: widget.result,
+              detailState: detailState,
+              onRetry: () => _cubit.retry(),
+              onClose: () => Navigator.of(context).maybePop(),
+              onPrint: detailState.receipt != null
+                  ? () async {
+                      final detail = detailState.receipt!;
+                      final bytes = await buildReceiptPdf(detail);
+                      if (!context.mounted) return;
+                      await ReceiptPdfRunner.print(
+                        context: context,
+                        bytes: bytes,
+                        name: detail.header.receiptNo,
+                      );
+                    }
+                  : null,
+            );
+          }
+          return ReceiptResultNarrow(result: widget.result);
+        },
       ),
-      next: [
-        InventoryFooterAction(
-          label: 'Xem tồn kho',
-          onPressed: onViewStock,
-        ),
-        InventoryFooterAction(
-          label: 'Nhận tiếp',
-          primary: true,
-          onPressed: onNewReceipt,
-        ),
-      ],
     );
-  }
-
-  static String _formatNum(num n) {
-    if (n % 1 == 0) return n.toInt().toString();
-    return n.toString();
   }
 }

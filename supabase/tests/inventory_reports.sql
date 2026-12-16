@@ -479,14 +479,14 @@ begin
     raise exception 'FAIL: r4_sources return source %', v_det->'source';
   end if;
 
-  -- kiểm kê: không có màn xem
+  -- kiểm kê: mở kết quả phiên kiểm kê (D1)
   select id into v_mv from inventory.stock_movements
   where tenant_id = v_t and intent_type = 'STOCKTAKE' and intent_id = v_session;
   v_det := inventory.get_movement_detail(v_t, v_mv);
   if v_det->'source'->>'kind' <> 'STOCKTAKE'
      or v_det->'source'->>'doc_code' <> 'KK-REP-01'
-     or jsonb_typeof(v_det->'source'->'target') <> 'null' then
-    raise exception 'FAIL: r4_sources stocktake source must have null target, got %', v_det->'source';
+     or (v_det->'source'->'target'->>'session_id')::uuid <> v_session then
+    raise exception 'FAIL: r4_sources stocktake source must have session_id %, got %', v_session, v_det->'source';
   end if;
   if (v_det->>'value_amount') is null then
     raise exception 'FAIL: r4_sources owner must see value_amount of a stocktake loss';
@@ -749,20 +749,15 @@ begin
     raise exception 'FAIL: r9_supplier_purchase totals.landed';
   end if;
 
-  -- r5b_staff_gross_profit_ok (staff) + supplier purchases still owner-only
+  -- r5b_staff_denied: lãi gộp và nhập theo NCC chỉ chủ cửa hàng xem (chốt 2026-12-16)
   perform set_config('request.jwt.claim.sub', v_staff::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_staff::text, 'role', 'authenticated')::text, true);
-  -- r5b_staff_gross_profit_ok: AI-4 Task 4 mở lãi gộp cho mọi thành viên; số bằng của chủ cùng kỳ
-  v_res := inventory.get_gross_profit_report(v_t, v_month_start, v_today, 'PRODUCT');
-  perform set_config('request.jwt.claim.sub', v_owner::text, true);
-  perform set_config('request.jwt.claims', json_build_object('sub', v_owner::text, 'role', 'authenticated')::text, true);
-  if v_res->'totals' is null
-     or (v_res->'totals'->>'net_revenue')::bigint
-        is distinct from (inventory.get_gross_profit_report(v_t, v_month_start, v_today, 'PRODUCT')->'totals'->>'net_revenue')::bigint then
-    raise exception 'FAIL: r5b_staff_gross_profit_ok staff totals must equal owner totals: %', v_res->'totals';
-  end if;
-  perform set_config('request.jwt.claim.sub', v_staff::text, true);
-  perform set_config('request.jwt.claims', json_build_object('sub', v_staff::text, 'role', 'authenticated')::text, true);
+  perform pg_temp.expect_err(
+    format('select inventory.get_gross_profit_report(%L, %L::date, %L::date, %L)', v_t, v_month_start, v_today, 'PRODUCT'),
+    'PERMISSION_DENIED', 'r5b_staff_denied gross profit by product');
+  perform pg_temp.expect_err(
+    format('select inventory.get_gross_profit_report(%L, %L::date, %L::date, %L)', v_t, v_month_start, v_today, 'ORDER'),
+    'PERMISSION_DENIED', 'r5b_staff_denied gross profit by order');
   perform pg_temp.expect_err(
     format('select inventory.get_supplier_purchase_report(%L, %L::date, %L::date)', v_t, v_month_start, v_today),
     'PERMISSION_DENIED', 'r5b_staff_denied supplier purchases');

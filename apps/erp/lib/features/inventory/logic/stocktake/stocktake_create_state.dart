@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_models.dart';
+import 'package:erp/features/inventory/logic/stocktake/stocktake_create_view.dart';
 
 enum StocktakeCreateStatus { loading, loadError, ready, submitting }
 
@@ -10,11 +11,13 @@ class StocktakeCreateState extends Equatable {
     this.scopeKind = StocktakeScopeKind.all,
     this.selectedProductId,
     this.selectedLotId,
+    this.fromStockDetail = false,
     this.counterUserId = '',
     this.reason = 'Kiểm kê định kỳ',
     this.reasonTouched = false,
-    this.conflict,
+    this.serverConflict,
     this.submitError,
+    this.submitErrorIsNetwork = false,
     this.isScopeEmptyError = false,
     this.openedSessionId,
   });
@@ -24,11 +27,13 @@ class StocktakeCreateState extends Equatable {
   final StocktakeScopeKind scopeKind;
   final String? selectedProductId;
   final String? selectedLotId;
+  final bool fromStockDetail;
   final String counterUserId;
   final String reason;
   final bool reasonTouched;
-  final StocktakeConflict? conflict;
+  final StocktakeConflict? serverConflict;
   final String? submitError;
+  final bool submitErrorIsNetwork;
   final bool isScopeEmptyError;
   final String? openedSessionId;
 
@@ -82,46 +87,29 @@ class StocktakeCreateState extends Equatable {
     return null;
   }
 
-  String? get blocker {
-    if (!isScopeKnown) return 'Chọn phạm vi cụ thể';
-    if (reason.trim().isEmpty) return 'Nhập lý do kiểm kê';
-    return null;
-  }
-
-  /// Danh sách tên mặt hàng trong phạm vi để tóm tắt trên cột phụ web.
-  List<String> get previewItems {
+  StocktakeConflict? get activeConflict {
+    if (serverConflict != null) return serverConflict;
     final opts = options;
-    if (opts == null || !isScopeKnown) return const [];
-    if (scopeKind == StocktakeScopeKind.lot) {
-      final l = selectedLot!;
-      return ['${l.productName} · Lô ${l.lotCode}'];
-    }
-    if (scopeKind == StocktakeScopeKind.product) {
-      final p = selectedProduct!;
-      final lots = opts.lots
-          .where((l) => l.productId == p.id)
-          .map((l) => '${l.productName} · Lô ${l.lotCode}')
-          .toList(growable: false);
-      return lots.isNotEmpty ? lots : [p.name];
-    }
-
-    final lotsByProduct = <String, List<StocktakeLotOption>>{};
-    for (final l in opts.lots) {
-      lotsByProduct.putIfAbsent(l.productId, () => []).add(l);
-    }
-    final items = <String>[];
-    for (final p in opts.products) {
-      final pLots = lotsByProduct[p.id];
-      if (pLots != null && pLots.isNotEmpty) {
-        for (final l in pLots) {
-          items.add('${l.productName} · Lô ${l.lotCode}');
-        }
-      } else {
-        items.add(p.name);
-      }
-    }
-    return items;
+    if (opts == null) return null;
+    final pid = switch (scopeKind) {
+      StocktakeScopeKind.all => null,
+      StocktakeScopeKind.product => selectedProductId,
+      StocktakeScopeKind.lot => selectedLot?.productId,
+    };
+    final local = localStocktakeConflict(opts, scopeKind, productId: pid);
+    if (local == null) return null;
+    return StocktakeConflict(
+      sessionId: local.sessionId,
+      code: local.code,
+      scopeLabel: local.scopeLabel,
+      status: local.status,
+    );
   }
+
+  bool get canOpenWeb => webCreateBlocker(this) == null;
+
+  bool get canOpenMobile =>
+      mobileCreateBlocker(this) == null && activeConflict == null;
 
   StocktakeCreateState copyWith({
     StocktakeCreateStatus? status,
@@ -131,12 +119,14 @@ class StocktakeCreateState extends Equatable {
     bool clearSelectedProduct = false,
     String? selectedLotId,
     bool clearSelectedLot = false,
+    bool? fromStockDetail,
     String? counterUserId,
     String? reason,
     bool? reasonTouched,
-    StocktakeConflict? conflict,
+    StocktakeConflict? serverConflict,
     bool clearConflict = false,
     String? submitError,
+    bool? submitErrorIsNetwork,
     bool clearSubmitError = false,
     bool? isScopeEmptyError,
     String? openedSessionId,
@@ -151,11 +141,17 @@ class StocktakeCreateState extends Equatable {
       selectedLotId: clearSelectedLot
           ? null
           : (selectedLotId ?? this.selectedLotId),
+      fromStockDetail: fromStockDetail ?? this.fromStockDetail,
       counterUserId: counterUserId ?? this.counterUserId,
       reason: reason ?? this.reason,
       reasonTouched: reasonTouched ?? this.reasonTouched,
-      conflict: clearConflict ? null : (conflict ?? this.conflict),
+      serverConflict: clearConflict
+          ? null
+          : (serverConflict ?? this.serverConflict),
       submitError: clearSubmitError ? null : (submitError ?? this.submitError),
+      submitErrorIsNetwork: clearSubmitError
+          ? false
+          : (submitErrorIsNetwork ?? this.submitErrorIsNetwork),
       isScopeEmptyError: isScopeEmptyError ?? this.isScopeEmptyError,
       openedSessionId: openedSessionId ?? this.openedSessionId,
     );
@@ -168,13 +164,14 @@ class StocktakeCreateState extends Equatable {
     scopeKind,
     selectedProductId,
     selectedLotId,
+    fromStockDetail,
     counterUserId,
     reason,
     reasonTouched,
-    conflict,
+    serverConflict,
     submitError,
+    submitErrorIsNetwork,
     isScopeEmptyError,
     openedSessionId,
   ];
 }
-

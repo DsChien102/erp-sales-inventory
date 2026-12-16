@@ -1,3 +1,5 @@
+import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
+import 'package:erp/features/inventory/data/hub/warehouse_hub_summary.dart';
 import 'package:erp/features/inventory/data/reports/reports_models.dart';
 import 'package:erp/features/inventory/data/reports/reports_repository.dart';
 import 'package:erp/features/inventory/logic/reports/report_period.dart';
@@ -210,6 +212,22 @@ class FakeReportsRepository extends Fake implements ReportsRepository {
     _maybeThrow();
     return supplierResult!;
   }
+}
+
+class FakeWarehouseHubRepository implements WarehouseHubRepository {
+  static const summary = WarehouseHubSummary(
+    activated: true,
+    productCount: 8,
+  );
+
+  @override
+  WarehouseHubSummary? get lastSummary => summary;
+
+  @override
+  Future<WarehouseHubSummary> getSummary() async => summary;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// Dựng một màn trong `MaterialApp` có theme thật và mặt vẽ đúng cỡ.

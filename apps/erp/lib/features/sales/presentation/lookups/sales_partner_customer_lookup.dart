@@ -93,7 +93,11 @@ abstract final class SalesPartnerCustomerLookup {
     if (matches.isEmpty) return null;
 
     final detail = await repository.getDetail(matches.first.partnerId);
-    return _mapDetail(detail);
+    return _mapDetail(
+      detail,
+      matchedByTaxCode:
+          matches.first.matchedField == PartnerDuplicateMatchField.taxCode,
+    );
   }
 
   static Future<SalesCustomerSelection> _create(
@@ -148,8 +152,13 @@ abstract final class SalesPartnerCustomerLookup {
     );
   }
 
-  static SalesCustomerListItemVm _mapDetail(PartnerDetailDto detail) {
+  static SalesCustomerListItemVm _mapDetail(
+    PartnerDetailDto detail, {
+    bool matchedByTaxCode = false,
+  }) {
     final inactive = detail.status != PartnerStatus.active;
+    final isBlocked =
+        inactive || !detail.roles.contains(PartnerRoleType.customer);
     final invoice = detail.personProfile?.invoice ?? detail.organizationProfile?.invoice;
     final taxCode = detail.personProfile?.taxCode ?? detail.organizationProfile?.taxCode;
     final buyerType = detail.partnerType == PartnerType.person ? 'individual' : 'organization';
@@ -163,9 +172,10 @@ abstract final class SalesPartnerCustomerLookup {
       displayName: detail.displayName,
       phone: detail.personProfile?.phone ?? detail.organizationProfile?.phone,
       subtitle: parts.isEmpty ? null : parts.join(' · '),
-      isBlocked: inactive,
+      isBlocked: isBlocked,
       isOrganization: detail.partnerType == PartnerType.organization,
       taxCode: taxCode,
+      matchedByTaxCode: matchedByTaxCode,
       buyerType: buyerType,
       invoiceLegalName: invoice?.invoiceName,
       invoiceAddress: invoice?.invoiceAddress,

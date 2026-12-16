@@ -70,6 +70,13 @@ export function todayInVietnam(now: Date): string {
   return fromMs(now.getTime() + 7 * 3_600_000)
 }
 
+/** Mốc giờ ISO từ RPC → ngày Việt Nam 'YYYY-MM-DD'; không đọc được ⇒ null. */
+export function vnDate(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : todayInVietnam(date)
+}
+
 export function resolvePeriod(
   input: { ky?: unknown; tu_ngay?: unknown; den_ngay?: unknown },
   today: string,

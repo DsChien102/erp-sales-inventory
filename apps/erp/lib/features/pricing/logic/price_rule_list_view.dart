@@ -210,3 +210,94 @@ PriceRuleTableLayout priceRuleTableLayout(double rowWidth) {
     productWidth: safeAvail * (1.6 / totalFlex),
   );
 }
+
+typedef PriceRuleFilterOption<T> = (T value, String narrowLabel, String wideLabel);
+
+/// Một nhóm lựa chọn trong bộ lọc giá riêng (Q11).
+final class PriceRuleFilterGroup {
+  const PriceRuleFilterGroup({
+    required this.title,
+    required this.keyName,
+    required this.options,
+  });
+
+  final String title;
+  final String keyName; // status|warning|source|updatedWithin
+  final List<PriceRuleFilterOption<Object?>> options;
+}
+
+/// Nhóm và nhãn bộ lọc nâng cao dùng chung cho iPhone và web (Q11).
+const List<PriceRuleFilterGroup> priceRuleFilterGroups = [
+  PriceRuleFilterGroup(
+    title: 'Trạng thái',
+    keyName: 'status',
+    options: [
+      (null, 'Tất cả', 'Tất cả'),
+      (CustomerPriceRuleDerivedStatus.applying, 'Đang áp dụng', 'Đang áp dụng'),
+      (
+        CustomerPriceRuleDerivedStatus.notYetEffective,
+        'Chưa hiệu lực',
+        'Chưa hiệu lực',
+      ),
+      (CustomerPriceRuleDerivedStatus.disabled, 'Đã tắt', 'Đã tắt'),
+      (CustomerPriceRuleDerivedStatus.expired, 'Hết hiệu lực', 'Hết hiệu lực'),
+      (
+        CustomerPriceRuleDerivedStatus.needsReview,
+        'Cần kiểm tra',
+        'Cần kiểm tra',
+      ),
+    ],
+  ),
+  PriceRuleFilterGroup(
+    title: 'Cảnh báo',
+    keyName: 'warning',
+    options: [
+      (null, 'Tất cả', 'Tất cả'),
+      (PriceRuleWarningFilter.belowFloor, 'Dưới giá sàn', 'Dưới giá sàn'),
+    ],
+  ),
+  PriceRuleFilterGroup(
+    title: 'Nguồn tạo',
+    keyName: 'source',
+    options: [
+      (null, 'Tất cả', 'Tất cả'),
+      (CustomerPriceRuleSourceType.manual, 'Tạo thủ công', 'Tạo thủ công'),
+    ],
+  ),
+  PriceRuleFilterGroup(
+    title: 'Thời gian cập nhật',
+    keyName: 'updatedWithin',
+    options: [
+      (null, 'Mọi lúc', 'Mọi lúc'),
+      (PriceRuleUpdatedWithin.last7Days, '7 ngày', '7 ngày gần đây'),
+      (PriceRuleUpdatedWithin.last30Days, '30 ngày', '30 ngày gần đây'),
+    ],
+  ),
+];
+
+PriceRuleAdvancedFilter withGroupValue(
+  PriceRuleAdvancedFilter f,
+  String keyName,
+  Object? value,
+) => switch (keyName) {
+  'status' => f.copyWith(status: value as CustomerPriceRuleDerivedStatus?),
+  'warning' => f.copyWith(warning: value as PriceRuleWarningFilter?),
+  'source' => f.copyWith(source: value as CustomerPriceRuleSourceType?),
+  'updatedWithin' => f.copyWith(
+    updatedWithin: value as PriceRuleUpdatedWithin?,
+  ),
+  _ => throw ArgumentError.value(keyName, 'keyName', 'Unknown filter group'),
+};
+
+Object? groupValue(PriceRuleAdvancedFilter f, String keyName) =>
+    switch (keyName) {
+      'status' => f.status,
+      'warning' => f.warning,
+      'source' => f.source,
+      'updatedWithin' => f.updatedWithin,
+      _ => throw ArgumentError.value(
+        keyName,
+        'keyName',
+        'Unknown filter group',
+      ),
+    };

@@ -131,6 +131,43 @@ void main() {
     expect(cubit.state.screenError, isNull);
     expect(cubit.state.detail, isNull);
   });
+
+  test('processing loads as loaded', () async {
+    final repos = _Repos();
+    repos.returnExchange.detailResult = _detail(status: ReturnExchangeStatus.processing);
+    final cubit = build(repos);
+    addTearDown(cubit.close);
+
+    await cubit.load();
+
+    expect(cubit.state.detail?.status, ReturnExchangeStatus.processing);
+    expect(cubit.state.status, SalesReturnExchangeDetailStatus.loaded);
+  });
+
+  test('walk-in label is Khách lẻ', () async {
+    final repos = _Repos();
+    repos.orders.detailResult = _orderDetail(includeCustomer: false);
+    final cubit = build(repos);
+    addTearDown(cubit.close);
+
+    await cubit.load();
+
+    expect(cubit.state.isWalkIn, isTrue);
+    expect(cubit.state.customerLabel, 'Khách lẻ');
+  });
+
+  test('order detail failure keeps label empty', () async {
+    final repos = _Repos();
+    repos.orders.detailError = const AppException('DEPENDENCY_UNAVAILABLE');
+    final cubit = build(repos);
+    addTearDown(cubit.close);
+
+    await cubit.load();
+
+    expect(cubit.state.orderDetail, isNull);
+    expect(cubit.state.isWalkIn, isFalse);
+    expect(cubit.state.customerLabel, '');
+  });
 }
 
 ReturnExchangeDetailDto _detail({
@@ -202,7 +239,7 @@ ReturnExchangeDetailDto _detail({
   );
 }
 
-SalesOrderDetailDto _orderDetail() => SalesOrderDetailDto(
+SalesOrderDetailDto _orderDetail({bool includeCustomer = true}) => SalesOrderDetailDto(
   order: SalesOrderDto(
     salesOrderId: 'order-1',
     orderNumber: 'SO-1',
@@ -218,10 +255,12 @@ SalesOrderDetailDto _orderDetail() => SalesOrderDetailDto(
     displayName: 'Chi nhánh 1',
   ),
   seller: const ActorSnapshotDto(actorId: 'actor-1', displayName: 'Minh'),
-  customer: const CustomerSnapshotDto(
-    customerId: 'customer-1',
-    displayName: 'Khách A',
-  ),
+  customer: includeCustomer
+      ? const CustomerSnapshotDto(
+          customerId: 'customer-1',
+          displayName: 'Khách A',
+        )
+      : null,
   lines: const [],
 );
 

@@ -356,7 +356,7 @@ class SalesCheckoutCubit extends Cubit<SalesCheckoutState> {
     }
     emit(
       state.copyWith(
-        attemptStatus: SalesCheckoutAttemptStatus.failure,
+        attemptStatus: SalesCheckoutAttemptStatus.unknown,
         attemptErrorMessage:
             'Chưa xác định được kết quả. Hãy kiểm tra lại hoặc thử lại cùng yêu cầu.',
       ),

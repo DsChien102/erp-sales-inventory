@@ -33,10 +33,12 @@ class PricingSubroutePage<T> extends Page<T> {
     required LocalKey super.key,
     required this.maxWidth,
     required this.child,
+    this.maxHeightFactor = 0.85,
     this.hideWhenCovered = false,
   });
 
   final double maxWidth;
+  final double maxHeightFactor;
 
   /// Web: khi một route khác (không phải đáy) chồng lên, ẩn hộp **và nền mờ** của trang này
   /// (State còn giữ) để chỉ còn một nền mờ — lịch sử chồng lên chi tiết (F6).
@@ -52,6 +54,7 @@ class _PricingSubrouteRoute<T> extends PageRoute<T> {
 
   /// Giữ State của màn con khi khung chuyển cảnh đổi giữa hộp thoại và toàn màn.
   final _bodyKey = GlobalKey();
+  final _stackKey = GlobalKey();
 
   PricingSubroutePage<T> get _page => settings as PricingSubroutePage<T>;
 
@@ -106,6 +109,7 @@ class _PricingSubrouteRoute<T> extends PageRoute<T> {
                   child: _CoverAware(
                     hideWhenCovered: wide && _page.hideWhenCovered,
                     child: Stack(
+                      key: _stackKey,
                       fit: StackFit.expand,
                       children: [
                         GestureDetector(
@@ -118,15 +122,19 @@ class _PricingSubrouteRoute<T> extends PageRoute<T> {
                           ),
                         ),
                         Padding(
-                          padding: EdgeInsets.symmetric(horizontal: wide ? VSpacing.space4 : 0),
+                          padding: EdgeInsets.all(wide ? VSpacing.space4 : 0), // shell.css:112
                           child: Center(
                             child: ConstrainedBox(
                               constraints: wide
                                   ? BoxConstraints(
                                       minWidth: 0,
                                       maxWidth: _page.maxWidth,
+                                      // shell.css:112 — max-height % tính trên
+                                      // lớp phủ đã trừ đệm 16 hai đầu.
                                       maxHeight:
-                                          MediaQuery.sizeOf(context).height * 0.85, // 85 % cao cửa sổ (như T2-F2)
+                                          (MediaQuery.sizeOf(context).height -
+                                              2 * VSpacing.space4) *
+                                          _page.maxHeightFactor,
                                     )
                                   : BoxConstraints.tight(MediaQuery.sizeOf(context)),
                               child: PricingSubrouteScope(
@@ -163,7 +171,9 @@ class _PricingSubrouteRoute<T> extends PageRoute<T> {
   }
 }
 
-/// Ẩn thân (giữ State) khi route này không còn là route trên cùng.
+/// Ẩn thân (giữ State) khi bị một `PageRoute` khác che lên (T4-F3 Q31).
+/// `DialogRoute` / sheet (`PopupRoute`) không kích `secondaryAnimation` của `PageRoute`,
+/// nên hộp thoại con mở trên form vẫn thấy form phía sau.
 class _CoverAware extends StatelessWidget {
   const _CoverAware({required this.hideWhenCovered, required this.child});
 
@@ -173,11 +183,20 @@ class _CoverAware extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!hideWhenCovered) return child;
-    final isCurrent = ModalRoute.of(context)?.isCurrent ?? true;
-    return Visibility(
-      visible: isCurrent,
-      maintainState: true,
-      maintainAnimation: true,
+    final secondary = ModalRoute.of(context)?.secondaryAnimation;
+    if (secondary == null) return child;
+    return AnimatedBuilder(
+      animation: secondary,
+      builder: (context, child) {
+        final status = secondary.status;
+        final visible = status == AnimationStatus.dismissed || status == AnimationStatus.reverse;
+        return Visibility(
+          visible: visible,
+          maintainState: true,
+          maintainAnimation: true,
+          child: child!,
+        );
+      },
       child: child,
     );
   }

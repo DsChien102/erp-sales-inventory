@@ -1,333 +1,338 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
-import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_models.dart';
 import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_repository.dart';
-import 'package:erp/features/inventory/presentation/hub/warehouse_area_page.dart';
-import 'package:erp/features/inventory/presentation/hub/warehouse_entries.dart';
-import 'package:erp/features/inventory/presentation/supplier_program/supplier_program_routes.dart';
+import 'package:erp/features/inventory/presentation/supplier_program/program_detail_page.dart';
+import 'package:erp/features/inventory/presentation/supplier_program/program_form_page.dart';
+import 'package:erp/features/inventory/presentation/supplier_program/program_list_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../support/inventory_test_surface.dart';
+import '../../support/t7f6_samples.dart';
+import '../../support/t7f8_samples.dart';
+import '../../support/t7f9_samples.dart';
 
-class _StatefulSupplierProgramRepository implements SupplierProgramRepository {
-  final Map<String, ProgramDetail> _programs = {};
-  int _seq = 0;
+class _MockProgramRepo extends Mock implements SupplierProgramRepository {}
 
-  static const _suppliers = [
-    SupplierOption(partnerId: 'sup-1', displayName: 'NCC A'),
-  ];
+class _MockRebateRepo extends Mock implements SupplierRebateRepository {}
 
-  static const _products = [
-    ProductOption(
-      productId: 'prod-1',
-      name: 'Nobivac DHPPi',
-      code: 'NBV-01',
-      baseUnitId: 'unit-1',
-      baseUom: 'hộp',
-    ),
-  ];
-
-  @override
-  Future<List<ProgramRow>> list() async =>
-      _programs.values.map((d) => d.row).toList();
-
-  @override
-  Future<ProgramDetail> get(String id) async => _programs[id]!;
-
-  @override
-  Future<ProgramFormOptions> formOptions() async => const ProgramFormOptions(
-        suppliers: _suppliers,
-        products: _products,
-      );
-
-  @override
-  Future<({String id, int revision})> create({
-    required String idempotencyKey,
-    required ProgramPayload payload,
-  }) async {
-    _seq++;
-    final id = 'prog-$_seq';
-    final supplier = _suppliers.firstWhere(
-      (s) => s.partnerId == payload.supplierId,
-      orElse: () => _suppliers.first,
-    );
-    final selectedProducts = _products
-        .where((p) => payload.productIds.contains(p.productId))
-        .map(
-          (p) => ProgramProduct(
-            productId: p.productId,
-            name: p.name,
-            code: p.code,
-            baseUom: p.baseUom,
-          ),
-        )
-        .toList();
-    final commonUom = selectedProducts.isNotEmpty
-        ? selectedProducts.first.baseUom
-        : null;
-
-    final row = ProgramRow(
-      id: id,
-      name: payload.name,
-      supplierId: supplier.partnerId,
-      supplierName: supplier.displayName,
-      kind: payload.kind ?? ProgramKind.tierDiscount,
-      status: ProgramStatus.active,
-      startedOn: payload.startedOn,
-      productIds: payload.productIds,
-      productCount: payload.productIds.length,
-      commonUom: commonUom,
-      tiers: payload.tiers,
-      buyQty: payload.buyQty,
-      freeQty: payload.freeQty,
-      targetQty: payload.targetQty,
-      rebatePercent: payload.rebatePercent,
-      progressQty: 0,
-    );
-
-    _programs[id] = ProgramDetail(
-      row: row,
-      note: payload.note,
-      revision: 1,
-      isLocked: false,
-      products: selectedProducts,
-      receipts: const [],
-      baseAmountVnd: 0,
-    );
-    return (id: id, revision: 1);
-  }
-
-  @override
-  Future<({String id, int revision})> update({
-    required String idempotencyKey,
-    required String id,
-    required int expectedRevision,
-    required ProgramPayload payload,
-  }) async {
-    final prev = _programs[id]!;
-    final nextRev = expectedRevision + 1;
-    return (id: prev.row.id, revision: nextRev);
-  }
-
-  @override
-  Future<int> end({
-    required String idempotencyKey,
-    required String id,
-    required int expectedRevision,
-  }) async {
-    final prev = _programs[id]!;
-    final nextRev = expectedRevision + 1;
-    final cur = prev.row;
-    _programs[id] = ProgramDetail(
-      row: ProgramRow(
-        id: cur.id,
-        name: cur.name,
-        supplierId: cur.supplierId,
-        supplierName: cur.supplierName,
-        kind: cur.kind,
-        status: ProgramStatus.ended,
-        startedOn: cur.startedOn,
-        productIds: cur.productIds,
-        productCount: cur.productCount,
-        commonUom: cur.commonUom,
-        tiers: cur.tiers,
-        buyQty: cur.buyQty,
-        freeQty: cur.freeQty,
-        targetQty: cur.targetQty,
-        rebatePercent: cur.rebatePercent,
-        progressQty: cur.progressQty,
-      ),
-      note: prev.note,
-      revision: nextRev,
-      isLocked: prev.isLocked,
-      endedAt: DateTime.utc(2026, 11, 15),
-      products: prev.products,
-      receipts: prev.receipts,
-      baseAmountVnd: prev.baseAmountVnd,
-    );
-    return nextRev;
-  }
-
-  @override
-  Future<List<ProgramHint?>> receiptHints({
-    required String supplierId,
-    required List<({String productId, num paidQty, int unitPrice})> lines,
-  }) async =>
-      [];
-}
-
-class _FakeSupplierRebateRepository implements SupplierRebateRepository {
-  @override
-  Future<ProjectedCost> projectedCost({
-    required String programId,
-    required String productId,
-    num? extraQty,
-    num? unitPrice,
-  }) async =>
-      ProjectedCost(
-        productId: productId,
-        uom: 'hộp',
-        progressQty: 0,
-        targetQty: 100,
-        missingQty: 100,
-        defaultUnitPrice: 100000,
-        financialMasked: false,
-      );
-
-  @override
-  Future<RebatePreview> preview({
-    required String programId,
-    int? amountVnd,
-  }) =>
-      throw UnimplementedError();
-
-  @override
-  Future<RebateRecordResult> record({
-    required String idempotencyKey,
-    required String programId,
-    required String documentNo,
-    required DateTime documentDate,
-    required int amountVnd,
-    String? overrideReason,
-  }) =>
-      throw UnimplementedError();
-
-  @override
-  Future<SupplierCompare> compareSuppliers(String productId) =>
-      throw UnimplementedError();
-}
+class _FakePayload extends Fake implements ProgramPayload {}
 
 void main() {
-  late _StatefulSupplierProgramRepository repo;
+  late _MockProgramRepo programRepo;
+  late _MockRebateRepo rebateRepo;
 
-  setUp(() async {
-    await getIt.reset();
-    repo = _StatefulSupplierProgramRepository();
-    getIt.registerSingleton<SupplierProgramRepository>(repo);
-    getIt.registerSingleton<SupplierRebateRepository>(
-      _FakeSupplierRebateRepository(),
+  setUpAll(() {
+    registerFallbackValue(_FakePayload());
+  });
+
+  setUp(() {
+    programRepo = _MockProgramRepo();
+    rebateRepo = _MockRebateRepo();
+    if (getIt.isRegistered<SupplierProgramRepository>()) {
+      getIt.unregister<SupplierProgramRepository>();
+    }
+    if (getIt.isRegistered<SupplierRebateRepository>()) {
+      getIt.unregister<SupplierRebateRepository>();
+    }
+    getIt.registerSingleton<SupplierProgramRepository>(programRepo);
+    getIt.registerSingleton<SupplierRebateRepository>(rebateRepo);
+
+    when(() => programRepo.list()).thenAnswer((_) async => t7f9Programs());
+    when(() => programRepo.formOptions()).thenAnswer((_) async => kT7F9Options);
+    when(() => programRepo.get(any())).thenAnswer(
+      (inv) async => t7f9Detail(inv.positionalArguments.first as String),
     );
+    when(
+      () => rebateRepo.projectedCost(
+        programId: any(named: 'programId'),
+        productId: any(named: 'productId'),
+        extraQty: any(named: 'extraQty'),
+        unitPrice: any(named: 'unitPrice'),
+      ),
+    ).thenAnswer((inv) async => t7f9ProjectedRoyalCanin(extraQty: 0));
   });
 
-  tearDown(() async {
-    await getIt.reset();
+  tearDown(() {
+    if (getIt.isRegistered<SupplierProgramRepository>()) {
+      getIt.unregister<SupplierProgramRepository>();
+    }
+    if (getIt.isRegistered<SupplierRebateRepository>()) {
+      getIt.unregister<SupplierRebateRepository>();
+    }
   });
 
-  testWidgets('supplier_program_end_to_end_flow_390', (tester) async {
-    const size = Size(390, 844);
-    useInventoryTestSurface(size);
-
-    final router = GoRouter(
-      initialLocation: '/warehouse/area/valuation',
+  GoRouter buildAppRouter(String initialLocation) {
+    return GoRouter(
+      initialLocation: initialLocation,
       routes: [
         GoRoute(
-          path: '/warehouse/area/valuation',
-          builder: (_, _) => const WarehouseAreaPage(
-            area: WarehouseArea.valuation,
-            isOwner: true,
+          path: '/warehouse/costing',
+          builder: (_, _) => const Scaffold(body: Text('Costing')),
+        ),
+        GoRoute(
+          path: '/warehouse/supplier-programs',
+          builder: (_, _) => const ProgramListPage(),
+        ),
+        GoRoute(
+          path: '/warehouse/supplier-programs/new',
+          builder: (_, state) => ProgramFormPage.create(
+            supplierId: state.uri.queryParameters['supplierId'],
+            productId: state.uri.queryParameters['productId'],
           ),
         ),
-        ...supplierProgramRoutes(),
+        GoRoute(
+          path: '/warehouse/supplier-programs/:id',
+          builder: (_, state) =>
+              ProgramDetailPage(programId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: '/warehouse/supplier-programs/:id/edit',
+          builder: (_, state) =>
+              ProgramFormPage.edit(programId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: '/warehouse/supplier-programs/:id/rebate',
+          builder: (_, state) => Scaffold(
+            body: Text('RebatePage:${state.pathParameters['id']}'),
+          ),
+        ),
       ],
     );
+  }
 
-    await tester.pumpWidget(
-      MaterialApp.router(
-        theme: VTheme.lightTheme,
-        routerConfig: router,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(size: size),
-          child: child!,
+  group('supplier_program_flow (web 1280)', () {
+    testWidgets('row_action_reached_opens_rebate', (tester) async {
+      useInventoryTestSurface(const Size(1280, 900));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: VTheme.lightTheme,
+          routerConfig: buildAppRouter('/warehouse/supplier-programs'),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    // 1. Hub khu Giá trị -> P1 rỗng
-    expect(find.text('Chương trình nhà cung cấp'), findsOneWidget);
-    await tester.tap(find.text('Chương trình nhà cung cấp'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Ghi nhận'));
+      await tester.pumpAndSettle();
+      expect(find.text('RebatePage:$kT7F8ProgAvRebate'), findsOneWidget);
+    });
 
-    expect(find.text('Chưa có chương trình nhà cung cấp'), findsOneWidget);
+    testWidgets('row_tap_opens_detail_and_crumb_goes_list', (tester) async {
+      useInventoryTestSurface(const Size(1280, 900));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: VTheme.lightTheme,
+          routerConfig: buildAppRouter('/warehouse/supplier-programs'),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    // 2. Bấm "Tạo chương trình" -> P2
-    await tester.tap(find.text('Tạo chương trình').first);
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Giảm theo bậc Amox · Minh Dũng'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bậc giảm giá'), findsOneWidget);
 
-    // Chọn NCC
-    await tester.tap(find.text('Chọn nhà cung cấp'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('NCC A').last);
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Kho · Chương trình nhà cung cấp'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chương trình nhà cung cấp'), findsOneWidget);
+    });
 
-    // Chọn loại "Chiết khấu đạt mốc số lượng tích luỹ"
-    await tester.tap(find.text('Chiết khấu đạt mốc số lượng tích luỹ'));
-    await tester.pumpAndSettle();
+    testWidgets('create_lands_on_detail_with_toast', (tester) async {
+      useInventoryTestSurface(const Size(1280, 900));
+      when(
+        () => programRepo.create(
+          idempotencyKey: any(named: 'idempotencyKey'),
+          payload: any(named: 'payload'),
+        ),
+      ).thenAnswer((_) async => (id: kT7F8ProgMdTier, revision: 1));
 
-    // Nhập tên chương trình
-    final nameField = find.descendant(
-      of: find.byType(VTextField, skipOffstage: false).first,
-      matching: find.byType(EditableText, skipOffstage: false),
-    );
-    await tester.enterText(nameField, 'Mốc 1.000 hộp Q4');
-    await tester.pumpAndSettle();
+      final router = buildAppRouter('/warehouse/supplier-programs');
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: VTheme.lightTheme,
+          routerConfig: router,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    // Chọn 1 sản phẩm
-    await tester.ensureVisible(find.text('Chọn sản phẩm'));
-    await tester.tap(find.text('Chọn sản phẩm'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Nobivac DHPPi'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Xong'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Tạo chương trình'));
+      await tester.pumpAndSettle();
 
-    // Nhập mốc 1000, chiết khấu 5%
-    final numberFields = find.byType(VNumberField, skipOffstage: false);
-    final targetInput = find.descendant(
-      of: numberFields.at(0),
-      matching: find.byType(EditableText, skipOffstage: false),
-    );
-    final pctInput = find.descendant(
-      of: numberFields.at(1),
-      matching: find.byType(EditableText, skipOffstage: false),
-    );
-    await tester.enterText(targetInput, '1000');
-    await tester.pumpAndSettle();
-    await tester.enterText(pctInput, '5');
-    await tester.pumpAndSettle();
+      // Select Vemedim via supplier dropdown
+      await tester.tap(find.byKey(const Key('form_supplier_select')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Công ty CP Vemedim').last);
+      await tester.pumpAndSettle();
 
-    // Bấm "Lưu" -> P3 có "0 / 1.000 hộp"
-    await tester.tap(find.text('Lưu'));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('form_name_input')),
+        'Chương trình mới',
+      );
+      await tester.ensureVisible(find.byKey(const Key('form_product_search')));
+      await tester.tap(find.byKey(const Key('form_product_search')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nobivac DHPPi').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xong'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('0 / 1.000 hộp'), findsOneWidget);
+      final inputs = find.byType(TextField);
+      await tester.enterText(inputs.at(2), '100');
+      await tester.enterText(inputs.at(3), '3');
+      await tester.pumpAndSettle();
 
-    // Quay về P1 thấy dòng, chip "Đang chạy 1"
-    await tester.tap(find.byIcon(Icons.arrow_back));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Lưu chương trình'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Đang chạy'), findsWidgets);
-    expect(find.text(' 1'), findsOneWidget);
-    expect(find.text('Mốc 1.000 hộp Q4'), findsOneWidget);
+      expect(find.text('Đã lưu chương trình'), findsOneWidget);
+      expect(find.text('Bậc giảm giá'), findsOneWidget);
+      // pushReplacement -> popping goes back to list, not form
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Chương trình nhà cung cấp'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
 
-    // Mở P3 -> "Kết thúc chương trình" -> xác nhận
-    await tester.tap(find.text('Mốc 1.000 hộp Q4'));
-    await tester.pumpAndSettle();
+    testWidgets('compare_add_offer_prefill', (tester) async {
+      useInventoryTestSurface(const Size(1280, 900));
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: VTheme.lightTheme,
+          routerConfig: buildAppRouter(
+            '/warehouse/supplier-programs/new?supplierId=$kT7F9SupVm&productId=$kT7F6ProdNobivac',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Công ty CP Vemedim'), findsOneWidget);
+      expect(find.text('Nobivac DHPPi'), findsOneWidget);
+    });
 
-    await tester.tap(find.text('Kết thúc chương trình'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Kết thúc'));
-    await tester.pumpAndSettle();
+    testWidgets('edit_pops_to_detail_refreshed', (tester) async {
+      useInventoryTestSurface(const Size(1280, 900));
+      final original = t7f9Detail(kT7F8ProgMdTier);
+      final updated = ProgramDetail(
+        row: ProgramRow(
+          id: original.row.id,
+          name: 'Giảm theo bậc Amox · Đã sửa',
+          supplierId: original.row.supplierId,
+          supplierName: original.row.supplierName,
+          kind: original.row.kind,
+          status: original.row.status,
+          startedOn: original.row.startedOn,
+          productIds: original.row.productIds,
+          productCount: original.row.productCount,
+          commonUom: original.row.commonUom,
+          tiers: original.row.tiers,
+          progressQty: original.row.progressQty,
+        ),
+        revision: 2,
+        isLocked: false,
+        products: original.products,
+        receipts: original.receipts,
+        baseAmountVnd: original.baseAmountVnd,
+      );
+      var getCount = 0;
+      when(() => programRepo.get(kT7F8ProgMdTier)).thenAnswer((_) async {
+        getCount++;
+        return getCount <= 2 ? original : updated;
+      });
+      when(
+        () => programRepo.update(
+          idempotencyKey: any(named: 'idempotencyKey'),
+          id: kT7F8ProgMdTier,
+          expectedRevision: 1,
+          payload: any(named: 'payload'),
+        ),
+      ).thenAnswer((_) async => (id: kT7F8ProgMdTier, revision: 2));
 
-    // Quay về P1 thấy chip "Kết thúc 1"
-    await tester.tap(find.byIcon(Icons.arrow_back));
-    await tester.pumpAndSettle();
+      final router = buildAppRouter('/warehouse/supplier-programs/$kT7F8ProgMdTier');
+      await tester.pumpWidget(
+        MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Kết thúc'), findsOneWidget);
-    expect(find.text(' 1'), findsOneWidget);
+      await tester.tap(find.text('Sửa'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('form_name_input')),
+        'Giảm theo bậc Amox · Đã sửa',
+      );
+      await tester.tap(find.text('Lưu thay đổi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Giảm theo bậc Amox · Đã sửa'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('list_refreshes_after_end', (tester) async {
+      useInventoryTestSurface(const Size(1280, 900));
+      var listCalls = 0;
+      when(() => programRepo.list()).thenAnswer((_) async {
+        listCalls++;
+        return t7f9Programs();
+      });
+      when(
+        () => programRepo.end(
+          idempotencyKey: any(named: 'idempotencyKey'),
+          id: kT7F8ProgMdTier,
+          expectedRevision: 1,
+        ),
+      ).thenAnswer((_) async => 2);
+
+      final router = buildAppRouter('/warehouse/supplier-programs');
+      await tester.pumpWidget(
+        MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      expect(listCalls, 1);
+
+      await tester.tap(find.text('Giảm theo bậc Amox · Minh Dũng'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Kết thúc chương trình'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kết thúc'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Kho · Chương trình nhà cung cấp'));
+      await tester.pumpAndSettle();
+      expect(listCalls, greaterThanOrEqualTo(2));
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('valuation_see_all_opens_list', (tester) async {
+      useInventoryTestSurface(const Size(1280, 900));
+      final router = GoRouter(
+        initialLocation: '/warehouse/costing',
+        routes: [
+          GoRoute(
+            path: '/warehouse/costing',
+            builder: (context, _) => Scaffold(
+              body: TextButton(
+                onPressed: () => context.push('/warehouse/supplier-programs'),
+                child: const Text('Xem tất cả 6 chương trình'),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/warehouse/supplier-programs',
+            builder: (_, _) => const ProgramListPage(),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Xem tất cả 6 chương trình'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chương trình nhà cung cấp'), findsOneWidget);
+    });
   });
 }

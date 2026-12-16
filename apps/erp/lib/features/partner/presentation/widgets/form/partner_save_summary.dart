@@ -8,7 +8,7 @@ class PartnerSaveCheck {
   final bool ok;
 }
 
-/// Thẻ tóm tắt bên phải khổ web (`.wfm-sum`), dùng cho PT-05 và 10-8o.
+/// Thẻ tóm tắt bên phải khổ web (`.wfm-sum`), dùng cho PT-05 và T3-F4.
 class PartnerSaveSummary extends StatelessWidget {
   const PartnerSaveSummary({
     super.key,

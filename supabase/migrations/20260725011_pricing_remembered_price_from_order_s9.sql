@@ -678,7 +678,8 @@ begin
     'disabled_by', v_rule.disabled_by,
     'disabled_by_name', iam._member_display_name(v_rule.disabled_by),
     'updated_by_name', iam._member_display_name(v_rule.updated_by),
-    'disabled_reason', v_rule.disabled_reason
+    'disabled_reason', v_rule.disabled_reason,
+    'server_today', (now() at time zone 'Asia/Ho_Chi_Minh')::date
   );
 
   v_detail := jsonb_set(

@@ -81,7 +81,7 @@ function body(v) {
     }));
   }
   if (kind === 'empty' || kind === 'no-result') {
-    // Sửa lỗi 5 (10-8l): rỗng do bộ lọc (không từ khoá) → "Không tìm thấy kết quả" + "Xóa lọc", không mời thêm đối tác.
+    // Sửa lỗi 5 (T3-F1): rỗng do bộ lọc (không từ khoá) → "Không tìm thấy kết quả" + "Xóa lọc", không mời thêm đối tác.
     const ek = kind === 'empty' ? (!f.query && filterCount(f) ? 'filtered' : emptyKind(f)) : 'no-result';
     const head = ek === 'filtered'
       ? [emptyMedia('searchOff'), emptyTitle('Không tìm thấy kết quả'), gap(8), emptyDesc('Không có KH & NCC khớp bộ lọc đang chọn.')]
@@ -121,7 +121,7 @@ export function listPageWeb(v, { sortOpen = false } = {}) {
 
 // ---------------------------------------------------------------- PT-02 Bộ lọc (hộp thoại web) — chip có dấu ✓ (chọn qua /impeccable live, 2026-11-27)
 // Hộp 520 (thay 480); mỗi nhóm có "Tất cả" (FR-02; "Vai trò giao dịch" thêm "Tất cả" cho đồng bộ); chip chọn có ✓;
-// Bỏ chip "Tùy chọn" (RPC chỉ nhận số ngày — 10-8l, chốt 2026-11-27); đầu hộp "N đang chọn"; chân cố định "Đặt lại" | "Áp dụng". iPhone: filterSheetMobile (list-mobile.js).
+// Bỏ chip "Tùy chọn" (RPC chỉ nhận số ngày — T3-F1, chốt 2026-11-27); đầu hộp "N đang chọn"; chân cố định "Đặt lại" | "Áp dụng". iPhone: filterSheetMobile (list-mobile.js).
 const FILTER_GROUPS = [
   ['role', 'Vai trò giao dịch', [[null, 'Tất cả'], ['customer', 'Khách hàng'], ['supplier', 'Nhà cung cấp'], ['both', 'KH & NCC']]],
   ['type', 'Loại hồ sơ', [[null, 'Tất cả'], ['person', 'Cá nhân'], ['organization', 'Tổ chức']]],

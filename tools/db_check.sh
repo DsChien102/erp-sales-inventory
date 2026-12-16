@@ -133,7 +133,12 @@ for f in "${TESTS[@]}"; do
   name="$(basename "$f" .sql)"
   if [ -n "$FILTER" ] && [[ "$name" != *"$FILTER"* ]]; then continue; fi
   RAN=$((RAN + 1))
-  OUT="$(psql_db < "$f" 2>&1)"
+  if grep -qiE '^begin;' "$f"; then
+    OUT="$(psql_db < "$f" 2>&1)"
+  else
+    # Tệp không tự mở giao dịch: bọc lại để không để lại dữ liệu, chạy lặp được với --no-reset.
+    OUT="$({ echo 'begin;'; cat "$f"; printf '\nrollback;\n'; } | psql_db 2>&1)"
+  fi
   if [ $? -eq 0 ]; then
     last="$(printf '%s\n' "$OUT" | grep -E '^NOTICE' | tail -1 | sed 's/^NOTICE: *//')"
     ok "$name${last:+ — $last}"

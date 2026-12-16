@@ -103,6 +103,60 @@ void main() {
       await cubit.close();
     });
 
+    test('recovery exhausted is unknown', () async {
+      final module = FakeSalesCheckoutRepository(precheckResult: _readyResult())
+        ..finalizeError = const AppException(
+          'UNCERTAIN_RESULT',
+          serverMessage: 'Timeout.',
+        )
+        ..getResultError = const AppException(
+          'CHECKOUT_RESULT_NOT_FOUND',
+          serverMessage: 'Not found.',
+        );
+      final cubit = _cubit(module: module);
+
+      await cubit.finalizeCheckout();
+
+      expect(cubit.state.attemptStatus, SalesCheckoutAttemptStatus.unknown);
+      expect(
+        cubit.state.attemptErrorMessage,
+        'Chưa xác định được kết quả. Hãy kiểm tra lại hoặc thử lại cùng yêu cầu.',
+      );
+      expect(module.finalizeCalls, hasLength(1));
+
+      await cubit.finalizeCheckout();
+      expect(module.finalizeCalls, hasLength(1));
+      await cubit.close();
+    });
+
+    test('check again from unknown succeeds', () async {
+      final module = FakeSalesCheckoutRepository(precheckResult: _readyResult())
+        ..finalizeError = const AppException(
+          'UNCERTAIN_RESULT',
+          serverMessage: 'Timeout.',
+        )
+        ..getResultResults.addAll([
+          const AppException('CHECKOUT_RESULT_NOT_FOUND', serverMessage: 'Not found.'),
+          const AppException('CHECKOUT_RESULT_NOT_FOUND', serverMessage: 'Not found.'),
+          const AppException('CHECKOUT_RESULT_NOT_FOUND', serverMessage: 'Not found.'),
+          CheckoutResultDto(
+            idempotencyKey: 'attempt-1',
+            salesOrderId: 'order-99',
+            salesOrderVersion: 1,
+            status: CheckoutResultStatus.succeeded,
+          ),
+        ]);
+      final cubit = _cubit(module: module);
+
+      await cubit.finalizeCheckout();
+      expect(cubit.state.attemptStatus, SalesCheckoutAttemptStatus.unknown);
+
+      await cubit.checkAttemptAgain();
+      expect(cubit.state.attemptStatus, SalesCheckoutAttemptStatus.succeeded);
+      expect(cubit.state.checkoutResult?.salesOrderId, 'order-99');
+      await cubit.close();
+    });
+
     test('permission denied maps to failure', () async {
       final module = FakeSalesCheckoutRepository()
         ..precheckError = const AppException('NO_PERMISSION', serverMessage: 'Denied.');

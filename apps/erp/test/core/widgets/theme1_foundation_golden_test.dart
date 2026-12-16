@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../features/receivable/presentation/receivable_test_harness.dart';
 
 String _goldenPath(String name) =>
-    '${repoRoot()}/docs/refactor/plans/P10/img/10-8d/$name.png';
+    '${repoRoot()}/apps/erp/test/goldens/T1/T1-F1/$name.png';
 
 Future<void> _pumpFoundation(
   WidgetTester tester, {

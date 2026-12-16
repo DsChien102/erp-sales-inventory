@@ -117,6 +117,32 @@ void main() {
       ]);
     });
 
+    test('offset only headline is entitled', () {
+      const plan = ReturnExchangeSettlementPlanDto(
+        currencyCode: 'VND',
+        netDifferenceMinor: -95000,
+        collectAmountMinor: 0,
+        refundAmountMinor: 0,
+        receivableCreateAmountMinor: 0,
+        receivableReverseAmountMinor: 0,
+        processedCollectMinor: 0,
+        processedRefundMinor: 0,
+        pendingReceivableCreateMinor: 0,
+        pendingReceivableReverseMinor: 0,
+        remainderCollectMinor: 0,
+        remainderRefundMinor: 0,
+        sourceOrderVersion: 1,
+        sourceSettlementVersion: 1,
+        offsetAmountMinor: 95000,
+      );
+
+      expect(SalesSlipPdfGenerator.settlementRows(plan), [
+        ('Khách được hưởng', '95.000đ'),
+        ('Cấn trừ sang đơn khác', '95.000đ'),
+        ('Đã hoàn', '0đ'),
+      ]);
+    });
+
     test('collect follows the template: Phải thu thêm · Đã thu · Công nợ phát sinh', () {
       const plan = ReturnExchangeSettlementPlanDto(
         currencyCode: 'VND',

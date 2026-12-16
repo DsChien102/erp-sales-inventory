@@ -1,7 +1,10 @@
 import 'package:equatable/equatable.dart';
 import 'package:erp/features/inventory/data/costing/costing_models.dart';
+import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 
 enum CostOverviewStatus { loading, ready, denied, error }
+
+enum CostProgramsStatus { loading, ready, error }
 
 enum CostRunFilter { todo, done }
 
@@ -12,6 +15,8 @@ class CostOverviewState extends Equatable {
     this.filter = CostRunFilter.todo,
     this.message,
     this.savingMethod = false,
+    this.programs = const [],
+    this.programsStatus = CostProgramsStatus.loading,
   });
 
   final CostOverviewStatus status;
@@ -19,6 +24,8 @@ class CostOverviewState extends Equatable {
   final CostRunFilter filter;
   final String? message;
   final bool savingMethod;
+  final List<ProgramRow> programs;
+  final CostProgramsStatus programsStatus;
 
   CostOverviewState copyWith({
     CostOverviewStatus? status,
@@ -27,6 +34,8 @@ class CostOverviewState extends Equatable {
     String? message,
     bool clearMessage = false,
     bool? savingMethod,
+    List<ProgramRow>? programs,
+    CostProgramsStatus? programsStatus,
   }) {
     return CostOverviewState(
       status: status ?? this.status,
@@ -34,10 +43,19 @@ class CostOverviewState extends Equatable {
       filter: filter ?? this.filter,
       message: clearMessage ? null : (message ?? this.message),
       savingMethod: savingMethod ?? this.savingMethod,
+      programs: programs ?? this.programs,
+      programsStatus: programsStatus ?? this.programsStatus,
     );
   }
 
   @override
-  List<Object?> get props => [status, data, filter, message, savingMethod];
+  List<Object?> get props => [
+        status,
+        data,
+        filter,
+        message,
+        savingMethod,
+        programs,
+        programsStatus,
+      ];
 }
-

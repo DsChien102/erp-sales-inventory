@@ -70,6 +70,7 @@ class ProgramRow {
   final ProgramKind kind;
   final ProgramStatus status;
   final DateTime startedOn;
+  final DateTime? endedAt;
   final List<String> productIds;
   final int productCount;
   final String? commonUom;
@@ -88,6 +89,7 @@ class ProgramRow {
     required this.kind,
     required this.status,
     required this.startedOn,
+    this.endedAt,
     required this.productIds,
     required this.productCount,
     this.commonUom,
@@ -109,6 +111,9 @@ class ProgramRow {
       status: ProgramStatus.fromJson(json['status'] as String?),
       startedOn: DateTime.tryParse(json['started_on'] as String? ?? '') ??
           DateTime.now(),
+      endedAt: json['ended_at'] is String
+          ? DateTime.tryParse(json['ended_at'] as String)
+          : null,
       productIds: ((json['product_ids'] as List?) ?? const [])
           .map((e) => e.toString())
           .toList(),

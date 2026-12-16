@@ -1,91 +1,46 @@
 import 'package:equatable/equatable.dart';
+
 import '../data/models.dart';
+import 'price_rule_history_filter.dart';
 
-sealed class PriceRuleHistoryState extends Equatable {
+enum PriceRuleHistoryStatus { loading, loaded, noPermission, error }
+
+final class PriceRuleHistoryState extends Equatable {
   const PriceRuleHistoryState({
-    required this.items,
-    required this.nextCursor,
-    required this.hasReachedMax,
-    this.ruleContext,
-    this.hasPermission = true,
-    this.hasSensitivePermission = true,
+    required this.status,
+    this.rule,
+    this.items = const [],
+    this.truncated = false,
+    this.filter = const PriceRuleHistoryFilter(),
+    this.message,
   });
 
+  final PriceRuleHistoryStatus status;
+  final CustomerPriceRuleDetailDto? rule;
   final List<CustomerPriceRuleActivityDto> items;
-  final String? nextCursor;
-  final bool hasReachedMax;
-  final CustomerPriceRuleDetailDto? ruleContext;
-  final bool hasPermission;
-  final bool hasSensitivePermission;
+  final bool truncated;
+  final PriceRuleHistoryFilter filter;
+  final String? message;
+
+  PriceRuleHistoryState copyWith({
+    PriceRuleHistoryStatus? status,
+    CustomerPriceRuleDetailDto? rule,
+    List<CustomerPriceRuleActivityDto>? items,
+    bool? truncated,
+    PriceRuleHistoryFilter? filter,
+    String? message,
+    bool clearMessage = false,
+  }) {
+    return PriceRuleHistoryState(
+      status: status ?? this.status,
+      rule: rule ?? this.rule,
+      items: items ?? this.items,
+      truncated: truncated ?? this.truncated,
+      filter: filter ?? this.filter,
+      message: clearMessage ? null : (message ?? this.message),
+    );
+  }
 
   @override
-  List<Object?> get props => [
-        items,
-        nextCursor,
-        hasReachedMax,
-        ruleContext?.id,
-        hasPermission,
-        hasSensitivePermission,
-      ];
-}
-
-final class PriceRuleHistoryInitial extends PriceRuleHistoryState {
-  const PriceRuleHistoryInitial()
-      : super(items: const [], nextCursor: null, hasReachedMax: false);
-}
-
-final class PriceRuleHistoryLoading extends PriceRuleHistoryState {
-  const PriceRuleHistoryLoading({
-    required super.items,
-    required super.nextCursor,
-    required super.hasReachedMax,
-    super.ruleContext,
-    super.hasPermission,
-    super.hasSensitivePermission,
-    this.isFirstLoad = false,
-  });
-
-  final bool isFirstLoad;
-
-  @override
-  List<Object?> get props => [...super.props, isFirstLoad];
-}
-
-final class PriceRuleHistoryLoaded extends PriceRuleHistoryState {
-  const PriceRuleHistoryLoaded({
-    required super.items,
-    required super.nextCursor,
-    required super.hasReachedMax,
-    super.ruleContext,
-    super.hasPermission,
-    super.hasSensitivePermission,
-  });
-}
-
-final class PriceRuleHistoryNoPermission extends PriceRuleHistoryState {
-  const PriceRuleHistoryNoPermission({
-    super.ruleContext,
-  }) : super(
-          items: const [],
-          nextCursor: null,
-          hasReachedMax: true,
-          hasPermission: false,
-        );
-}
-
-final class PriceRuleHistoryError extends PriceRuleHistoryState {
-  const PriceRuleHistoryError({
-    required super.items,
-    required super.nextCursor,
-    required super.hasReachedMax,
-    required this.message,
-    super.ruleContext,
-    super.hasPermission,
-    super.hasSensitivePermission,
-  });
-
-  final String message;
-
-  @override
-  List<Object?> get props => [...super.props, message];
+  List<Object?> get props => [status, rule, items, truncated, filter, message];
 }

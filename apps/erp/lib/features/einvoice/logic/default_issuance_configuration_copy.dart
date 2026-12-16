@@ -1,7 +1,10 @@
 abstract final class DefaultIssuanceConfigurationCopy {
   static const pageTitle = 'Cấu hình phát hành';
   static const introText =
-      'Chọn mẫu hóa đơn và hình thức ký số mặc định khi phát hành hóa đơn điện tử.';
+      'Chọn mẫu hóa đơn mặc định khi phát hành hóa đơn điện tử. Hình thức ký số theo mẫu đã chọn.';
+  static const noTemplatesTitle = 'Chưa có mẫu hóa đơn';
+  static const noTemplatesDescription =
+      'MISA chưa có mẫu hóa đơn nào dùng được. Hãy đăng ký mẫu trên MISA meInvoice rồi quay lại.';
   static const templateLabel = 'Mẫu hóa đơn';
   static const templateHint = 'Chọn mẫu hóa đơn';
   static const templateRequired = 'Vui lòng chọn mẫu hóa đơn';

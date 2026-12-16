@@ -129,6 +129,21 @@ void main() {
       expect(mapped.code, PricingErrorCodes.systemError);
       expect(mapped.cause, same(original));
     });
+
+    test('preserves conflictingRule map inside DUPLICATE_ACTIVE_RULE details', () {
+      final ex = pricingException(
+        const PostgrestException(
+          message:
+              '{"code":"DUPLICATE_ACTIVE_RULE","message":"x","details":{"conflictingRuleId":"r1","reason":"overwriteRequired","conflictingRule":{"id":"r1","rulePriceMinor":100000,"currencyCode":"VND","effectiveFrom":"2026-07-01","effectiveTo":null,"derivedStatus":"applying"}}}',
+        ),
+      );
+      expect(ex.code, PricingErrorCodes.duplicateActiveRule);
+      expect(ex.details?['conflictingRule'], isA<Map<String, dynamic>>());
+      expect(
+        (ex.details?['conflictingRule'] as Map<String, dynamic>)['rulePriceMinor'],
+        100000,
+      );
+    });
   });
 }
 

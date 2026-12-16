@@ -1,6 +1,8 @@
 # Mosaic Retail
 
-Hệ thống ERP cho phòng khám thú y và cửa hàng bán lẻ thú y — **multi-tenant**, nhiều cửa hàng/chi nhánh. Sản phẩm được deliver theo **theme** (TH-01..TH-11); kiến trúc kỹ thuật là **modular monolith**: một app Flutter (`apps/erp`) gồm nhiều bounded context trong `modules/`.
+Hệ thống ERP cho phòng khám thú y và cửa hàng bán lẻ thú y, nhiều cửa hàng dùng chung một hệ thống (multi-tenant). Một app Flutter chạy trên iPhone và web, backend là Supabase.
+
+Chức năng chính: tổ chức và người dùng, sản phẩm và giá, đối tác, bán hàng và đổi trả, kho và giá vốn, công nợ phải thu, hoá đơn điện tử (MISA meInvoice), trợ lý AI "Hỏi Mosaic Retail".
 
 ## Tech stack
 
@@ -9,33 +11,42 @@ Hệ thống ERP cho phòng khám thú y và cửa hàng bán lẻ thú y — **
 | Client | Flutter 3.x, Dart SDK ≥ 3.11 |
 | State / routing | flutter_bloc, go_router |
 | DI | get_it |
-| Backend | Supabase (Auth, Postgres, Storage, Edge Functions) |
+| Backend | Supabase (Auth, Postgres, Storage, Edge Functions, `pg_cron`) |
+| Dịch vụ ngoài | MISA meInvoice (HĐĐT), Resend (email), Claude (trợ lý AI) |
 | Monorepo | Dart pub workspace |
 
 ## Cấu trúc repository
 
 ```text
-c45/
-├── apps/
-│   └── erp/                 # Flutter app duy nhất — UI, DI, feature, quản trị nền tảng
-├── packages/                # Shared kernel, design system, lint
-├── supabase/                # Local Supabase config + migrations
-├── docs/                    # Kiến trúc, theme, module blueprints
-└── pubspec.yaml             # Workspace root + Melos scripts
+├── apps/erp/                # App Flutter duy nhất (iPhone + web)
+│   └── lib/
+│       ├── core/            # supabase, router, session, errors, formatting
+│       └── features/        # mỗi feature: data/ · logic/ · presentation/
+├── packages/
+│   ├── c45_design_system/   # Design system
+│   └── c45_lints/           # Luật lint
+├── supabase/
+│   ├── migrations/          # Schema, RLS, RPC
+│   ├── functions/           # ai-assistant, einvoice-processor, send-email, invitation-signup
+│   └── tests/               # Test SQL
+├── docs/                    # Đặc tả nghiệp vụ, kế hoạch, vận hành
+├── specs/                   # Prototype HTML từng theme
+├── tools/                   # db_check.sh
+└── pubspec.yaml             # Dart pub workspace
 ```
 
 ## Yêu cầu
 
 - [Flutter SDK](https://docs.flutter.dev/get-started/install) (stable, khớp `sdk: ^3.11.1` trong `apps/erp/pubspec.yaml`)
 - [Dart SDK](https://dart.dev/get-dart) ≥ 3.11
-- (Tuỳ chọn) [Supabase CLI](https://supabase.com/docs/guides/cli) — dev DB local
+- (Tuỳ chọn) Docker và [Supabase CLI](https://supabase.com/docs/guides/cli) — chạy DB local
+- (Tuỳ chọn) [Deno](https://deno.com) — test Edge Function
 - (Tuỳ chọn) Xcode — build iOS
 
 ## Cài đặt nhanh
 
 ```bash
-# 1. Clone và vào thư mục gốc
-cd c45
+# 1. Clone rồi vào thư mục gốc của repo
 
 # 2. Cài dependency workspace
 dart pub get
@@ -44,7 +55,9 @@ dart pub get
 #    (Supabase local: http://127.0.0.1:54421, lấy key bằng `supabase status`)
 
 # 4. Chạy app
-cd apps/erp && flutter run --flavor development --dart-define-from-file=.env
+cd apps/erp
+flutter run --flavor development --dart-define-from-file=.env             # iPhone
+flutter run -d chrome --flavor development --dart-define-from-file=.env   # web
 ```
 
 Chi tiết: [apps/erp/README.md](apps/erp/README.md). Trong VS Code có sẵn các cấu hình chạy **ERP · development / local / staging / production**.
@@ -55,22 +68,19 @@ Chi tiết flavor, bundle ID: [docs/operations/environments.md](docs/operations/
 
 ## Supabase
 
-Schema và RPC nằm trong `supabase/`. Dev local (cần Supabase CLI):
+Schema và RPC nằm trong `supabase/`. Chạy local:
 
 ```bash
-supabase start
-# API: http://127.0.0.1:54421 — lấy anon key: supabase status
+supabase start           # API: http://127.0.0.1:54421 — lấy anon key bằng `supabase status`
+supabase db reset        # dựng lại DB LOCAL từ migration + seed (xoá dữ liệu local)
+tools/db_check.sh        # reset local + kiểm mọi hàm plpgsql + chạy supabase/tests
 ```
 
-Áp migration lên remote:
-
-```bash
-supabase db push
-```
+Các lệnh ghi lên project đang link (`supabase db push`, `supabase functions deploy <tên>`, `supabase secrets set`) tác động môi trường thật: kiểm project trước khi chạy. Cấu hình HĐĐT và email: [RUNBOOK-einvoice](docs/operations/RUNBOOK-einvoice.md), [RUNBOOK-email](docs/operations/RUNBOOK-email.md).
 
 App Flutter chỉ dùng **anon key**; mutation nghiệp vụ quan trọng đi qua **Postgres RPC** (defense in depth + RLS).
 
-Tổ chức tạo bằng **Đăng ký cửa hàng mới** trên màn đăng nhập. Không có vai trò Platform Admin và không có lệnh `c45 admin`.
+Tổ chức tạo bằng **Đăng ký cửa hàng mới** trên màn đăng nhập.
 
 ## Lệnh phát triển
 
@@ -78,8 +88,9 @@ Tổ chức tạo bằng **Đăng ký cửa hàng mới** trên màn đăng nh�
 dart pub get                                                       # Link lại packages sau khi đổi pubspec
 (cd apps/erp && dart run build_runner build --delete-conflicting-outputs)   # codegen
 dart analyze apps/erp packages/c45_design_system packages/c45_lints   # analyze
-./scripts/ci/verify_harness.sh   # Layer guards + doc link checks
-cd apps/erp && flutter test      # Unit/widget test shell app
+(cd apps/erp && flutter test)                                      # unit + widget test
+(cd apps/erp && dart run tool/check_feature_imports.dart)          # kiểm phụ thuộc giữa các feature
+(cd supabase/functions/ai-assistant && deno test --allow-env)                  # test từng Edge Function
 ```
 
 **AI agents:** đọc [AGENTS.md](AGENTS.md) trước khi implement.
@@ -87,7 +98,6 @@ cd apps/erp && flutter test      # Unit/widget test shell app
 ## Versioning & changelog (ship units)
 
 Ship units có version/changelog riêng: `erp`, `c45_design_system`.
-Các module/package khác vẫn workspace-pinned — ghi note dưới **Internal** của unit ship liên quan.
 
 ```bash
 # Ghi note vào <unit>/CHANGELOG.md → ## [Unreleased] khi làm feature
@@ -97,16 +107,11 @@ Các module/package khác vẫn workspace-pinned — ghi note dưới **Internal
 
 Chi tiết (framework flat `flutter_exec` / `dart_lib` / …): [docs/operations/app_versioning.md](docs/operations/app_versioning.md).
 
-PR template (GitHub): [`.github/pull_request_template.md`](.github/pull_request_template.md).
-
-## Build iOS & TestFlight
+## Build iOS
 
 ```bash
 ./apps/erp/scripts/build_ios.sh --env staging   # chỉ build
-./apps/erp/deploy-ios.sh --env staging          # upload TestFlight
 ```
-
-Thiết lập App Store Connect: [docs/operations/testflight-asc-setup.md](docs/operations/testflight-asc-setup.md).
 
 ## CI
 
@@ -116,20 +121,24 @@ Chưa cấu hình CI/CD. Kiểm tra local trước khi push: `dart analyze apps/
 
 | Tài liệu | Nội dung |
 | -------- | -------- |
+| [DATN.md](DATN.md) | Báo cáo đồ án đã nộp: kiến trúc (mục 3.3), cơ sở dữ liệu (3.4), luồng nghiệp vụ (3.5), kiểm thử (4.3) |
 | [AGENTS.md](AGENTS.md) | Onboarding cho AI coding agents |
-| [docs/refactor/](docs/refactor/) | Refactor sang kiến trúc đơn giản — SCOPE, PLAN, CHECKLIST |
+| [docs/PLAN.md](docs/PLAN.md) | Trạng thái dự án, việc còn lại, quyết định còn hiệu lực |
 | [docs/requirements/](docs/requirements/) | Đặc tả nghiệp vụ chuẩn TH-01…08 |
-| [docs/operations/](docs/operations/) | Môi trường, TestFlight, deploy |
+| [docs/operations/](docs/operations/) | Môi trường, đánh số phiên bản, runbook email và hoá đơn điện tử |
 | [apps/erp/README.md](apps/erp/README.md) | Ghi chú riêng cho Flutter shell |
 
 ## Kiến trúc tóm tắt
 
-- **Theme ≠ module** — một theme có thể span nhiều bounded context.
-- Module **không import** implementation nội bộ module khác; giao tiếp qua integration events và snapshot ports.
-- **Domain** thuần Dart; **Application** điều phối command/query; **Infrastructure** gọi Supabase RPC.
-- UI thuộc ship unit: `apps/erp/lib/features/`. Xem [AGENTS.md](AGENTS.md).
+```text
+Page → Cubit → Repository → supabase.schema('<schema>').rpc(...) → Postgres
+```
 
-Đọc thêm: [AGENTS.md](AGENTS.md), [docs/refactor/SCOPE.md](docs/refactor/SCOPE.md).
+- Trong một feature: `presentation → logic → data`. Feature khác chỉ dùng repository (`data/`) của nhau.
+- Nghiệp vụ và kiểm tra quyền nằm trong RPC Postgres; app chỉ hiển thị. Dữ liệu từng tổ chức được cô lập bằng RLS.
+- Dịch vụ ngoài được gọi qua Edge Function, kích hoạt bởi app hoặc `pg_cron`.
+
+Kiến trúc đầy đủ và sơ đồ: chương 3 của [DATN.md](DATN.md).
 
 ## License
 

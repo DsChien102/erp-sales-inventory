@@ -401,4 +401,25 @@ void main() {
     );
     expect(rpc.calls, isEmpty);
   });
+
+  test('detail reads invoice series when present', () async {
+    rpc.result = [
+      {
+        ...sampleDetailJson(),
+        'invoice_number': '00000057',
+        'invoice_series': '1C26TAA',
+      },
+    ];
+    final detail = await repository.getDetail(order);
+    expect(detail.invoiceNumber, '00000057');
+    expect(detail.invoiceSeries, '1C26TAA');
+  });
+
+  test('detail without invoice series is null', () async {
+    final row = Map<String, dynamic>.from(sampleDetailJson())
+      ..remove('invoice_series');
+    rpc.result = [row];
+    final detail = await repository.getDetail(order);
+    expect(detail.invoiceSeries, isNull);
+  });
 }

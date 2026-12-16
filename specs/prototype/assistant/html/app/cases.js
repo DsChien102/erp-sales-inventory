@@ -33,7 +33,7 @@ export const SCREENS = [
   {
     id: 'problem', group: 'ask', code: 'AI-01', title: 'Từ chối, giới hạn, lỗi', route: ROUTE, states: [
       ['out-of-scope', 'Ngoài phạm vi', '"Mai trời mưa không?" → ngoai_pham_vi: bong bóng nền vàng nhạt viền vàng, chữ đen. Hai câu gợi ý nằm trong chữ (không bấm được).'],
-      ['unsupported', 'Chưa hỗ trợ', '"Khách nào đang nợ?" (câu gợi ý thứ 3) khi chưa có công cụ công nợ (`cong_no_phai_thu` hoãn tới Theme 6) và model không dùng `truy_van` → "Mình chưa hỗ trợ câu này." vàng.'],
+      ['unsupported', 'Chưa hỗ trợ', '"Làm sao tạo phiếu nhập?" (hỏi cách dùng app, không phải hỏi số liệu) → chua_ho_tro: "Mình chưa hỗ trợ câu này." vàng.'],
       ['refuse', 'Từ chối sửa / xoá', '"Xoá đơn DH-000129 giúp tôi" → tu_choi, vàng.'],
       ['no-permission', 'Không có quyền', 'RPC báo PERMISSION_DENIED → khong_quyen, vàng. Cùng màu với ngoài phạm vi / chưa hỗ trợ / bận.'],
       ['busy', 'Trợ lý bận', 'Model bận → ban, vàng; **không có nút Thử lại** (chỉ lỗi mạng / HTTP mới có), phải gõ lại câu hỏi.'],

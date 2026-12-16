@@ -28,11 +28,16 @@ void main() {
       'apps/erp/lib/features/sales/presentation/models/return_exchange_order/sales_return_exchange_session_vm.dart',
       'apps/erp/lib/features/sales/presentation/models/return_exchange_order/sales_return_exchange_settlement_vm.dart',
       // Widgets
-      'apps/erp/lib/features/sales/presentation/widgets/sales_return_exchange_session_body.dart',
-      'apps/erp/lib/features/sales/presentation/widgets/sales_return_exchange_session_line_rows.dart',
-      'apps/erp/lib/features/sales/presentation/widgets/sales_return_exchange_settlement_body.dart',
-      'apps/erp/lib/features/sales/presentation/widgets/sales_return_exchange_result_body.dart',
-      'apps/erp/lib/features/sales/presentation/widgets/sales_return_exchange_detail_body.dart',
+      'apps/erp/lib/features/sales/presentation/widgets/return_exchange/sales_return_create_narrow.dart',
+      'apps/erp/lib/features/sales/presentation/widgets/return_exchange/sales_return_create_wide.dart',
+      'apps/erp/lib/features/sales/presentation/widgets/return_exchange/sales_return_settle_narrow.dart',
+      'apps/erp/lib/features/sales/presentation/widgets/return_exchange/sales_return_settle_wide.dart',
+      'apps/erp/lib/features/sales/presentation/widgets/return_exchange/sales_return_entitled_narrow.dart',
+      'apps/erp/lib/features/sales/presentation/widgets/return_exchange/sales_exchange_search_menu.dart',
+      'apps/erp/lib/features/sales/presentation/widgets/return_result/sales_return_result_narrow.dart',
+      'apps/erp/lib/features/sales/presentation/widgets/return_result/sales_return_result_wide.dart',
+      'apps/erp/lib/features/sales/presentation/widgets/return_detail/sales_return_detail_narrow.dart',
+      'apps/erp/lib/features/sales/presentation/widgets/return_detail/sales_return_detail_wide.dart',
       'apps/erp/lib/features/sales/presentation/widgets/sales_return_confirm_settlement_sheet.dart',
       'apps/erp/lib/features/sales/presentation/widgets/sales_exchange_product_picker_sheet.dart',
       'apps/erp/lib/features/sales/presentation/pages/sales_slip_preview_page.dart',
@@ -87,7 +92,19 @@ void main() {
     final typedRoutes = File(
       '${repoRoot.path}/apps/erp/lib/features/sales/presentation/navigation/sales_typed_routes.dart',
     ).readAsStringSync();
-    expect(router, contains(r'...$appRoutes'), reason: 'missing sales \$appRoutes mount');
+    // Router gắn từng route sinh sẵn (nhóm sau bán ở cấp gốc), không còn `...$appRoutes`.
+    final generated = File(
+      '${repoRoot.path}/apps/erp/lib/features/sales/presentation/navigation/sales_typed_routes.g.dart',
+    ).readAsStringSync();
+    final list = generated.substring(
+      generated.indexOf(r'get $appRoutes => ['),
+      generated.indexOf('];', generated.indexOf(r'get $appRoutes => [')),
+    );
+    final mounted = RegExp(r'\$sales\w+Route').allMatches(list).map((m) => m[0]!).toList();
+    expect(mounted, isNotEmpty);
+    for (final route in mounted) {
+      expect(router, contains(route), reason: 'sales route $route chưa gắn vào router');
+    }
     for (final symbol in const [
       'SalesReturnSettleRoute',
       'SalesReturnResultRoute',

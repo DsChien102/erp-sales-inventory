@@ -1,5 +1,10 @@
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/inventory/data/stocktake/stocktake_models.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_repository.dart';
+import 'package:erp/features/inventory/logic/stocktake/stocktake_result_view.dart';
 import 'package:erp/features/inventory/logic/stocktake/stocktake_rules.dart';
+import 'package:erp/features/inventory/presentation/hub/warehouse_tab_page.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_subroute_page.dart';
 import 'package:erp/features/inventory/presentation/stocktake/stocktake_count_page.dart';
 import 'package:erp/features/inventory/presentation/stocktake/stocktake_create_page.dart';
 import 'package:erp/features/inventory/presentation/stocktake/stocktake_list_page.dart';
@@ -29,18 +34,23 @@ List<RouteBase> stocktakeRoutes({StocktakeRepository? repository}) {
   return [
     GoRoute(
       path: '/warehouse/stocktakes',
-      builder: (context, state) => _withRepository(
-        repository,
-        StocktakeListPage(
-          onOpen: (row) => context.push(stocktakeRouteFor(row.id, row.status)),
-          onCreate: () => context.push('/warehouse/stocktakes/new'),
-          onBack: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              context.go('/warehouse');
-            }
-          },
+      name: 'warehouse.stocktakes',
+      pageBuilder: (context, state) => WarehouseTabPage<void>(
+        key: state.pageKey,
+        name: state.name,
+        child: _withRepository(
+          repository,
+          StocktakeListPage(
+            onOpen: (row) => context.push(stocktakeRouteFor(row.id, row.status)),
+            onCreate: () => context.push('/warehouse/stocktakes/new'),
+            onBack: () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              } else {
+                context.go('/warehouse');
+              }
+            },
+          ),
         ),
       ),
       routes: [
@@ -70,8 +80,17 @@ List<RouteBase> stocktakeRoutes({StocktakeRepository? repository}) {
               repository,
               StocktakeCountPage(
                 sessionId: sessionId,
-                onNavigate: (id, status) =>
-                    context.go(stocktakeRouteFor(id, status)),
+                onNavigate: (id, status, {bool finished = false}) {
+                  if (status == StocktakeStatus.completed ||
+                      status == StocktakeStatus.cancelled) {
+                    context.go(
+                      '/warehouse/stocktakes/$id/result',
+                      extra: finished ? const StocktakeFinished() : null,
+                    );
+                  } else {
+                    context.go(stocktakeRouteFor(id, status));
+                  }
+                },
                 onBackToList: () => backToList(context),
               ),
             );
@@ -85,8 +104,17 @@ List<RouteBase> stocktakeRoutes({StocktakeRepository? repository}) {
               repository,
               StocktakeRecountPage(
                 sessionId: sessionId,
-                onNavigate: (id, status) =>
-                    context.go(stocktakeRouteFor(id, status)),
+                onNavigate: (id, status, {bool finished = false}) {
+                  if (status == StocktakeStatus.completed ||
+                      status == StocktakeStatus.cancelled) {
+                    context.go(
+                      '/warehouse/stocktakes/$id/result',
+                      extra: finished ? const StocktakeFinished() : null,
+                    );
+                  } else {
+                    context.go(stocktakeRouteFor(id, status));
+                  }
+                },
                 onBackToList: () => backToList(context),
               ),
             );
@@ -94,14 +122,29 @@ List<RouteBase> stocktakeRoutes({StocktakeRepository? repository}) {
         ),
         GoRoute(
           path: ':sessionId/result',
-          builder: (context, state) {
+          pageBuilder: (context, state) {
             final sessionId = state.pathParameters['sessionId']!;
-            return _withRepository(
-              repository,
-              StocktakeResultPage(
-                sessionId: sessionId,
-                onBackToList: () => context.go('/warehouse/stocktakes'),
-                onViewStock: () => context.go('/warehouse/stock'),
+            return InventorySubroutePage<void>(
+              key: state.pageKey,
+              name: 'warehouse.stocktakes.result',
+              maxWidth: 960,
+              topInset: 72, // shared/shell.css:112 (16) + t7.css:1305 (56)
+              centerWithinBounds: true,
+              background: context.vColors.background,
+              child: _withRepository(
+                repository,
+                StocktakeResultPage(
+                  sessionId: sessionId,
+                  finished: state.extra is StocktakeFinished,
+                  onBackToList: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/warehouse/stocktakes');
+                    }
+                  },
+                  onViewStock: () => context.go('/warehouse/stock'),
+                ),
               ),
             );
           },

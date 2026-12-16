@@ -497,6 +497,8 @@ declare
   v_ids uuid[];
   v_count integer;
   v_total_count integer;
+  v_mine_count integer;
+  v_filtered_count integer;
   v_items jsonb := '[]'::jsonb;
   v_id uuid;
 begin
@@ -508,6 +510,26 @@ begin
   where tenant_id = p_tenant_id
     and store_id = p_store_id
     and status = 'active';
+
+  select count(*)::integer
+  into v_mine_count
+  from sales.sales_order_drafts
+  where tenant_id = p_tenant_id
+    and store_id = p_store_id
+    and status = 'active'
+    and created_by_user_id = p_actor_id;
+
+  select count(*)::integer
+  into v_filtered_count
+  from sales.sales_order_drafts
+  where tenant_id = p_tenant_id
+    and store_id = p_store_id
+    and status = 'active'
+    and (p_created_by is null or created_by_user_id = p_created_by)
+    and (v_search is null
+         or catalog.unaccent_immutable(coalesce(customer_snapshot ->> 'display_name', '')) ilike '%' || v_search || '%'
+         or catalog.unaccent_immutable(coalesce(customer_snapshot ->> 'phone_number', '')) ilike '%' || v_search || '%'
+         or catalog.unaccent_immutable(coalesce(note, '')) ilike '%' || v_search || '%');
 
   select array_agg(id order by created_at desc, id desc), count(*)::integer
   into v_ids, v_count
@@ -540,7 +562,9 @@ begin
       when coalesce(v_count, 0) > v_limit then (v_offset + v_limit)::text
       else null
     end,
-    'total_count', coalesce(v_total_count, 0)
+    'total_count', coalesce(v_total_count, 0),
+    'mine_count', coalesce(v_mine_count, 0),
+    'filtered_count', coalesce(v_filtered_count, 0)
   );
 end;
 $$;

@@ -1,6 +1,8 @@
 import 'package:erp/features/inventory/data/reports/reports_repository.dart';
 import 'package:erp/features/inventory/logic/reports/gross_profit_state.dart';
 import 'package:erp/features/inventory/logic/reports/report_period.dart';
+import 'package:erp/features/inventory/presentation/hub/warehouse_tab_page.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_subroute_page.dart';
 import 'package:erp/features/inventory/presentation/reports/gross_profit_page.dart';
 import 'package:erp/features/inventory/presentation/reports/movement_detail_page.dart';
 import 'package:erp/features/inventory/presentation/reports/stock_card_page.dart';
@@ -37,11 +39,16 @@ List<RouteBase> reportsRoutes({ReportsRepository? repository}) {
   return [
     GoRoute(
       path: '/warehouse/reports/stock',
-      builder: (context, state) => _withRepository(
-        repository,
-        StockReportPage(
-          initialPeriod: _periodOf(state),
-          onBack: () => _backOr(context, '/warehouse'),
+      name: 'warehouse.reports',
+      pageBuilder: (context, state) => WarehouseTabPage(
+        key: state.pageKey,
+        name: state.name,
+        child: _withRepository(
+          repository,
+          StockReportPage(
+            initialPeriod: _periodOf(state),
+            onBack: () => _backOr(context, '/warehouse'),
+          ),
         ),
       ),
       routes: [
@@ -55,6 +62,7 @@ List<RouteBase> reportsRoutes({ReportsRepository? repository}) {
                 productId: state.pathParameters['productId']!,
                 initialPeriod: _periodOf(state),
                 fromStock: fromStock,
+                initialName: state.extra is String ? state.extra as String : null,
               ),
             );
           },
@@ -63,37 +71,55 @@ List<RouteBase> reportsRoutes({ReportsRepository? repository}) {
     ),
     GoRoute(
       path: '/warehouse/movements/:movementId',
-      builder: (context, state) => _withRepository(
-        repository,
-        MovementDetailPage(
-          movementId: state.pathParameters['movementId']!,
-          onBack: () => _backOr(context, '/warehouse/reports/stock'),
+      name: 'warehouse.movements.detail',
+      pageBuilder: (context, state) => InventorySubroutePage<void>(
+        key: state.pageKey,
+        name: state.name,
+        maxWidth: 640, // movement-web.js:15
+        topInset: 72, // shell.css:112 (16) + .t7cs-d 56 (t7.css:1428)
+        centerWithinBounds: true,
+        child: _withRepository(
+          repository,
+          MovementDetailPage(
+            movementId: state.pathParameters['movementId']!,
+            onBack: () => _backOr(context, '/warehouse/reports/stock'),
+          ),
         ),
       ),
     ),
     GoRoute(
       path: '/warehouse/reports/gross-profit',
-      builder: (context, state) {
+      name: 'warehouse.reports.grossProfit',
+      pageBuilder: (context, state) {
         final mode = state.uri.queryParameters['mode'] == 'ORDER'
             ? GrossProfitMode.order
             : GrossProfitMode.product;
-        return _withRepository(
-          repository,
-          GrossProfitPage(
-            initialPeriod: _periodOf(state),
-            initialMode: mode,
-            onBack: () => _backOr(context, '/warehouse'),
+        return WarehouseTabPage(
+          key: state.pageKey,
+          name: state.name,
+          child: _withRepository(
+            repository,
+            GrossProfitPage(
+              initialPeriod: _periodOf(state),
+              initialMode: mode,
+              onBack: () => _backOr(context, '/warehouse'),
+            ),
           ),
         );
       },
     ),
     GoRoute(
       path: '/warehouse/reports/supplier-purchases',
-      builder: (context, state) => _withRepository(
-        repository,
-        SupplierPurchasePage(
-          initialPeriod: _periodOf(state),
-          onBack: () => _backOr(context, '/warehouse'),
+      name: 'warehouse.reports.supplierPurchases',
+      pageBuilder: (context, state) => WarehouseTabPage(
+        key: state.pageKey,
+        name: state.name,
+        child: _withRepository(
+          repository,
+          SupplierPurchasePage(
+            initialPeriod: _periodOf(state),
+            onBack: () => _backOr(context, '/warehouse'),
+          ),
         ),
       ),
     ),

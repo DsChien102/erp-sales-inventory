@@ -15,14 +15,12 @@ final class WarehouseHubLoading extends WarehouseHubState {
 final class WarehouseHubLoaded extends WarehouseHubState {
   const WarehouseHubLoaded({
     required this.summary,
-    required this.isOwner,
   });
 
   final WarehouseHubSummary summary;
-  final bool isOwner;
 
   @override
-  List<Object?> get props => [summary, isOwner];
+  List<Object?> get props => [summary];
 }
 
 final class WarehouseHubError extends WarehouseHubState {

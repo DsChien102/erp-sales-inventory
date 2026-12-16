@@ -28,6 +28,7 @@ abstract final class SalesCheckoutDraftArgsMapper {
       orderNote: state.orderNote,
       expectedSourceVersion: state.draftVersion,
       provisionalTotalAmountMinor: state.subtotalMinor,
+      totals: state.totals,
       commercialSnapshot: SalesCommercialSnapshotInput(
         store: store,
         seller: seller,

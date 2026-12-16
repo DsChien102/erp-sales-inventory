@@ -29,18 +29,6 @@ String varianceLabel(num variance, String uom) {
 StocktakeLossReason defaultLossReason(StocktakeLine line) =>
     line.isExpired ? StocktakeLossReason.expired : StocktakeLossReason.loss;
 
-/// Dòng phụ tóm tắt tiến độ phiên trên danh sách SCR-042.
-String stocktakeListSubtitle(StocktakeListRow row) {
-  final tail = switch (row.status) {
-    StocktakeStatus.counting => 'Đã đếm ${row.countedCount}/${row.lineCount}',
-    StocktakeStatus.recount => '${row.varianceCount} mặt hàng lệch',
-    StocktakeStatus.completed =>
-      row.varianceCount == 0 ? 'Khớp sổ' : '${row.varianceCount} mặt hàng lệch',
-    StocktakeStatus.cancelled => 'Đã hủy',
-  };
-  return '${row.scopeLabel} · ${row.counterName} · $tail';
-}
-
 /// Nhãn và tông màu badge trạng thái phiên kiểm kê.
 (String label, VComponentTone tone) stocktakeStatusBadge(
   StocktakeStatus status,

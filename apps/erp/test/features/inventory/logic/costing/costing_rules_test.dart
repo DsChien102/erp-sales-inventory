@@ -207,4 +207,157 @@ void main() {
       'Đã công bố giá vốn nên không đổi được phương pháp.',
     );
   });
+
+  group('costVersionRows', () {
+    test('version_rows', () {
+      final list = CostVersionList(
+        productId: 'rc',
+        name: 'Royal Canin Mini Adult 2kg',
+        uom: 'gói',
+        versions: [
+          CostVersion(
+            versionId: 'v1',
+            unitCost: 342000,
+            method: CostMethod.moving,
+            runId: 'r1',
+            runKind: CostRunKind.periodClose,
+            periodMonth: DateTime(2026, 10, 1),
+            runCode: 'GV-2610-C',
+            publishedAt: DateTime(2026, 11, 3),
+          ),
+          CostVersion(
+            versionId: 'v2',
+            unitCost: 338500,
+            method: CostMethod.moving,
+            runId: 'r2',
+            runKind: CostRunKind.midPeriod,
+            periodMonth: DateTime(2026, 10, 1),
+            runCode: 'GV-2610-G',
+            publishedAt: DateTime(2026, 10, 16),
+          ),
+          CostVersion(
+            versionId: 'v3',
+            unitCost: 335000,
+            method: CostMethod.moving,
+            runId: 'r3',
+            runKind: CostRunKind.periodClose,
+            periodMonth: DateTime(2026, 9, 1),
+            runCode: 'GV-2609-C',
+            publishedAt: DateTime(2026, 10, 2),
+          ),
+        ],
+      );
+      final rows = costVersionRows(list);
+      expect(rows, hasLength(3));
+      expect(rows[0].isCurrent, isTrue);
+      expect(rows[1].isCurrent, isFalse);
+      expect(rows[2].isCurrent, isFalse);
+      expect(rows[0].price, '342.000 đ');
+      expect(rows[0].runTitleWeb, 'Chốt kỳ 10/2026');
+      expect(rows[1].runTitleWeb, 'Cập nhật giữa kỳ 10/2026');
+      expect(rows[2].runTitleWeb, 'Chốt kỳ 09/2026');
+      expect(rows[1].runTitleMobile, 'Giữa kỳ 10/2026');
+      expect(rows[0].deltaText, '+3.500 đ');
+      expect(rows[0].pctText, '+1,0%');
+      expect(rows[1].deltaText, '+3.500 đ');
+      expect(rows[1].pctText, '+1,0%');
+      expect(rows[2].deltaText, isNull);
+      expect(rows[2].pctText, isNull);
+    });
+
+    test('version_rows_single', () {
+      final list = CostVersionList(
+        productId: 'rc',
+        name: 'Royal Canin',
+        uom: 'gói',
+        versions: [
+          CostVersion(
+            versionId: 'v1',
+            unitCost: 335000,
+            method: CostMethod.moving,
+            runCode: 'GV-2609-C',
+            publishedAt: DateTime(2026, 10, 2),
+          ),
+        ],
+      );
+      final rows = costVersionRows(list);
+      expect(rows.single.deltaText, isNull);
+      expect(rows.single.pctText, isNull);
+    });
+
+    test('version_rows_prev_zero', () {
+      final list = CostVersionList(
+        productId: 'rc',
+        name: 'Royal Canin',
+        uom: 'gói',
+        versions: [
+          CostVersion(
+            versionId: 'v1',
+            unitCost: 10000,
+            method: CostMethod.moving,
+            runCode: 'GV-2610-C',
+            publishedAt: DateTime(2026, 11, 1),
+          ),
+          CostVersion(
+            versionId: 'v2',
+            unitCost: 0,
+            method: CostMethod.moving,
+            runCode: 'GV-2609-C',
+            publishedAt: DateTime(2026, 10, 1),
+          ),
+        ],
+      );
+      final rows = costVersionRows(list);
+      expect(rows[0].deltaText, '+10.000 đ');
+      expect(rows[0].pctText, isNull);
+    });
+
+    test('version_rows_missing_run_fields', () {
+      final list = CostVersionList(
+        productId: 'rc',
+        name: 'Royal Canin',
+        uom: 'gói',
+        versions: [
+          CostVersion(
+            versionId: 'v1',
+            unitCost: 335000,
+            method: CostMethod.moving,
+            runCode: 'GV-2609-C',
+            publishedAt: DateTime(2026, 10, 2),
+          ),
+        ],
+      );
+      final rows = costVersionRows(list);
+      expect(rows.single.runId, isNull);
+      expect(rows.single.runTitleWeb, 'GV-2609-C');
+      expect(rows.single.runTitleMobile, 'GV-2609-C');
+    });
+
+    test('version_rows_decrease', () {
+      final list = CostVersionList(
+        productId: 'rc',
+        name: 'Royal Canin',
+        uom: 'gói',
+        versions: [
+          CostVersion(
+            versionId: 'v1',
+            unitCost: 338500,
+            method: CostMethod.moving,
+            runCode: 'GV-2610-G',
+            publishedAt: DateTime(2026, 10, 16),
+          ),
+          CostVersion(
+            versionId: 'v2',
+            unitCost: 342000,
+            method: CostMethod.moving,
+            runCode: 'GV-2610-C',
+            publishedAt: DateTime(2026, 10, 2),
+          ),
+        ],
+      );
+      final rows = costVersionRows(list);
+      expect(rows[0].deltaText, '\u22123.500 đ');
+      expect(rows[0].pctText, '\u22121,0%');
+    });
+  });
 }

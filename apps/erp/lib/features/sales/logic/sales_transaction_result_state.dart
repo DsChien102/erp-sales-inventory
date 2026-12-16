@@ -23,6 +23,7 @@ class SalesTransactionResultState extends Equatable {
     this.checkout,
     this.order,
     this.payment,
+    this.lines = const <SalesOrderLineDto>[],
     this.issues = const <SalesTransactionResultIssue>[],
     this.receipt = const SalesReceiptOperationState(),
   });
@@ -36,6 +37,9 @@ class SalesTransactionResultState extends Equatable {
   final CheckoutResultDto? checkout;
   final SalesOrderResultDto? order;
   final SalesOrderPaymentSummaryDto? payment;
+
+  /// Dòng hàng đọc phụ từ `getDetail` để hiện trên SG-07 web (T5-F4 Q18).
+  final List<SalesOrderLineDto> lines;
   final List<SalesTransactionResultIssue> issues;
   final SalesReceiptOperationState receipt;
 
@@ -48,6 +52,7 @@ class SalesTransactionResultState extends Equatable {
     checkout,
     order,
     payment,
+    lines,
     issues,
     receipt,
   ];

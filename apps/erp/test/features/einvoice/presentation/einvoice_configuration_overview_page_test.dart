@@ -32,6 +32,7 @@ void main() {
           repository: repository,
           onConnectionTap: () async {
             opened = true;
+            return null;
           },
         ),
       ),
@@ -58,6 +59,7 @@ void main() {
           repository: repository,
           onIssuanceTap: () async {
             opened = true;
+            return null;
           },
         ),
       ),
@@ -84,6 +86,7 @@ void main() {
           repository: repository,
           onIssuanceTap: () async {
             opened = true;
+            return null;
           },
         ),
       ),
@@ -112,6 +115,7 @@ void main() {
           repository: repository,
           onAutomationTap: () async {
             opened = true;
+            return null;
           },
         ),
       ),

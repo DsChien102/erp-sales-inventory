@@ -1,4 +1,4 @@
-// T2-F2 Task 6 — ảnh SP-04 / SP-21 / SP-22 để đối chiếu prototype (docs/refactor/plans/T2/img/T2-F2).
+// T2-F2 Task 6 — ảnh SP-04 / SP-21 / SP-22 để đối chiếu prototype (apps/erp/test/goldens/T2/T2-F2).
 // Cập nhật: flutter test test/features/catalog/presentation/t2f2_pcc_golden_test.dart --update-goldens
 import 'dart:async';
 import 'dart:convert';
@@ -556,7 +556,7 @@ Future<void> _capture(
   }
   await expectLater(
     find.byKey(key),
-    matchesGoldenFile('${repoRoot()}/docs/refactor/plans/T2/img/T2-F2/flutter-$name-$width.png'),
+    matchesGoldenFile('${repoRoot()}/apps/erp/test/goldens/T2/T2-F2/flutter-$name-$width.png'),
   );
 }
 

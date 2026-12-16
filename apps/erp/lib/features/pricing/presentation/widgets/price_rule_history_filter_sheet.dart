@@ -1,59 +1,36 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:flutter/material.dart';
 
-/// D-03 SG-06 — Filter bottom sheet cho lịch sử giá riêng.
-class PriceRuleHistoryFilterState {
-  const PriceRuleHistoryFilterState({
-    this.activityType = 'Tất cả',
-    this.actor = 'Tất cả',
-    this.timeRange = 'Tất cả',
-  });
+import '../../logic/price_rule_history_filter.dart';
 
-  final String activityType;
-  final String actor;
-  final String timeRange;
-
-  bool get isFiltered =>
-      activityType != 'Tất cả' ||
-      actor != 'Tất cả' ||
-      timeRange != 'Tất cả';
-
-  PriceRuleHistoryFilterState copyWith({
-    String? activityType,
-    String? actor,
-    String? timeRange,
-  }) {
-    return PriceRuleHistoryFilterState(
-      activityType: activityType ?? this.activityType,
-      actor: actor ?? this.actor,
-      timeRange: timeRange ?? this.timeRange,
-    );
-  }
-}
-
+/// D-03 SG-06 — Filter bottom sheet cho lịch sử giá riêng (T4-F6 Q22).
 class PriceRuleHistoryFilterSheet extends StatefulWidget {
   const PriceRuleHistoryFilterSheet({
     super.key,
-    required this.initialFilter,
+    required this.initialType,
+    required this.initialTime,
     required this.onApply,
-    required this.actorOptions,
   });
 
-  final PriceRuleHistoryFilterState initialFilter;
-  final ValueChanged<PriceRuleHistoryFilterState> onApply;
-  final List<String> actorOptions;
+  final PriceRuleHistoryType initialType;
+  final PriceRuleHistoryTime initialTime;
+  final ValueChanged<({PriceRuleHistoryType type, PriceRuleHistoryTime time})>
+  onApply;
 
-  static Future<PriceRuleHistoryFilterState?> show({
-    required BuildContext context,
-    required PriceRuleHistoryFilterState initialFilter,
-    required List<String> actorOptions,
+  static Future<({PriceRuleHistoryType type, PriceRuleHistoryTime time})?> show(
+    BuildContext context, {
+    required PriceRuleHistoryType type,
+    required PriceRuleHistoryTime time,
   }) {
-    return showVBottomSheet<PriceRuleHistoryFilterState>(
+    return showVBottomSheet<
+      ({PriceRuleHistoryType type, PriceRuleHistoryTime time})
+    >(
       context: context,
       semanticLabel: 'Bộ lọc lịch sử giá riêng',
-      child: PriceRuleHistoryFilterSheetHost(
-        initialFilter: initialFilter,
-        actorOptions: actorOptions,
+      child: PriceRuleHistoryFilterSheet(
+        initialType: type,
+        initialTime: time,
+        onApply: (result) => Navigator.of(context).pop(result),
       ),
     );
   }
@@ -63,39 +40,22 @@ class PriceRuleHistoryFilterSheet extends StatefulWidget {
       _PriceRuleHistoryFilterSheetState();
 }
 
-class PriceRuleHistoryFilterSheetHost extends StatelessWidget {
-  const PriceRuleHistoryFilterSheetHost({
-    super.key,
-    required this.initialFilter,
-    required this.actorOptions,
-  });
-
-  final PriceRuleHistoryFilterState initialFilter;
-  final List<String> actorOptions;
-
-  @override
-  Widget build(BuildContext context) {
-    return PriceRuleHistoryFilterSheet(
-      initialFilter: initialFilter,
-      onApply: (filter) => Navigator.of(context).pop(filter),
-      actorOptions: actorOptions,
-    );
-  }
-}
-
 class _PriceRuleHistoryFilterSheetState
     extends State<PriceRuleHistoryFilterSheet> {
-  late PriceRuleHistoryFilterState _filter;
+  late PriceRuleHistoryType _type;
+  late PriceRuleHistoryTime _time;
 
   @override
   void initState() {
     super.initState();
-    _filter = widget.initialFilter;
+    _type = widget.initialType;
+    _time = widget.initialTime;
   }
 
   void _reset() {
     setState(() {
-      _filter = const PriceRuleHistoryFilterState();
+      _type = PriceRuleHistoryType.all;
+      _time = PriceRuleHistoryTime.all;
     });
   }
 
@@ -125,39 +85,20 @@ class _PriceRuleHistoryFilterSheetState
                 color: colors.textPrimary,
               ),
               const VGap.md(),
-              _FilterGroup(
+              _FilterGroup<PriceRuleHistoryType>(
                 title: 'Loại hoạt động',
-                options: const [
-                  'Tất cả',
-                  'Tạo giá riêng',
-                  'Sửa giá',
-                  'Tắt',
-                  'Bật lại',
-                ],
-                selected: _filter.activityType,
-                onSelected: (val) =>
-                    setState(() => _filter = _filter.copyWith(activityType: val)),
+                options: PriceRuleHistoryType.values,
+                labelOf: (v) => v.label,
+                selected: _type,
+                onSelected: (val) => setState(() => _type = val),
               ),
               const VGap.md(),
-              _FilterGroup(
-                title: 'Người thực hiện',
-                options: widget.actorOptions,
-                selected: _filter.actor,
-                onSelected: (val) =>
-                    setState(() => _filter = _filter.copyWith(actor: val)),
-              ),
-              const VGap.md(),
-              _FilterGroup(
+              _FilterGroup<PriceRuleHistoryTime>(
                 title: 'Thời gian',
-                options: const [
-                  'Tất cả',
-                  '7 ngày gần đây',
-                  '30 ngày gần đây',
-                  '90 ngày gần đây',
-                ],
-                selected: _filter.timeRange,
-                onSelected: (val) =>
-                    setState(() => _filter = _filter.copyWith(timeRange: val)),
+                options: PriceRuleHistoryTime.values,
+                labelOf: (v) => v.label,
+                selected: _time,
+                onSelected: (val) => setState(() => _time = val),
               ),
               const VGap.lg(),
               Row(
@@ -169,7 +110,10 @@ class _PriceRuleHistoryFilterSheetState
                       fullWidth: true,
                       onPressed: () {
                         _reset();
-                        widget.onApply(const PriceRuleHistoryFilterState());
+                        widget.onApply((
+                          type: PriceRuleHistoryType.all,
+                          time: PriceRuleHistoryTime.all,
+                        ));
                       },
                     ),
                   ),
@@ -179,7 +123,8 @@ class _PriceRuleHistoryFilterSheetState
                       label: 'Áp dụng',
                       variant: VButtonVariant.primary,
                       fullWidth: true,
-                      onPressed: () => widget.onApply(_filter),
+                      onPressed: () =>
+                          widget.onApply((type: _type, time: _time)),
                     ),
                   ),
                 ],
@@ -192,18 +137,20 @@ class _PriceRuleHistoryFilterSheetState
   }
 }
 
-class _FilterGroup extends StatelessWidget {
+class _FilterGroup<T> extends StatelessWidget {
   const _FilterGroup({
     required this.title,
     required this.options,
+    required this.labelOf,
     required this.selected,
     required this.onSelected,
   });
 
   final String title;
-  final List<String> options;
-  final String selected;
-  final ValueChanged<String> onSelected;
+  final List<T> options;
+  final String Function(T) labelOf;
+  final T selected;
+  final ValueChanged<T> onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -224,7 +171,7 @@ class _FilterGroup extends StatelessWidget {
           children: options.map((opt) {
             final isSelected = opt == selected;
             return VChip(
-              label: opt,
+              label: labelOf(opt),
               isSelected: isSelected,
               tone: isSelected ? VComponentTone.primary : VComponentTone.neutral,
               onTap: () => onSelected(opt),

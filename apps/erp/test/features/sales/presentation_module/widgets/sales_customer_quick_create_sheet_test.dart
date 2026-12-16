@@ -195,6 +195,10 @@ void main() {
 
     await tester.tap(find.byKey(const Key('open_sheet')));
     await tester.pumpAndSettle();
+    if (find.byKey(const Key('btn_sg04_quick_more')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('btn_sg04_quick_more')));
+      await tester.pumpAndSettle();
+    }
 
     final taxFieldFinder = find.byWidgetPredicate(
       (w) => w is TextField && w.decoration?.hintText == 'Ví dụ: 0101234567',

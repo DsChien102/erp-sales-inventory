@@ -1,6 +1,6 @@
-// Golden 10-8h: Người dùng (ID-14…18) ở 390 và 1280, dữ liệu trùng prototype
+// Golden T1-F5: Người dùng (ID-14…18) ở 390 và 1280, dữ liệu trùng prototype
 // (`specs/themes/theme-01/03.design/prototype/html/app/admin-data.js`).
-// Ảnh: docs/refactor/plans/P10/img/10-8h/flutter-<ca>-<rộng>.png
+// Ảnh: apps/erp/test/goldens/T1/T1-F5/flutter-<ca>-<rộng>.png
 import 'dart:async';
 
 import 'package:c45_design_system/design_system.dart';
@@ -278,7 +278,7 @@ Future<void> _capture(
   await expectLater(
     find.byKey(key),
     matchesGoldenFile(
-      '${repoRoot()}/docs/refactor/plans/P10/img/10-8h/flutter-$name-$width.png',
+      '${repoRoot()}/apps/erp/test/goldens/T1/T1-F5/flutter-$name-$width.png',
     ),
   );
 }

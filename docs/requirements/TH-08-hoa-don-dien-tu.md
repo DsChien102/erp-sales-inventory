@@ -188,6 +188,8 @@ stateDiagram-v2
 
 Đã từng gửi thành công mà lần gửi lại sau đó lỗi / không xác định: badge vẫn "Đã gửi", dòng phụ đổi thành "Lần gửi gần nhất cần được kiểm tra trong lịch sử gửi."
 
+🔧 **T5-F9 sửa (chữ badge theo prototype chốt):** lần gửi tự động đang chờ (`deliveryPending`) → badge **"Đang chờ gửi"** (iPhone, mục mờ, phụ đề "Hệ thống đang tự gửi hóa đơn cho khách"); `UNKNOWN` trên iPhone ghi gọn **"Chưa rõ"**, web giữ "Không xác định kết quả"; bảng các lần gửi web (HD-12) ghi "Không xác định". Web HD-09 là bước 1 "Đã phát hành" (Số · Ký hiệu · ngày phát hành) tiếp bước 2 "Gửi hóa đơn" — xem 5.9.
+
 ### 2.4 Thông tin người mua hiệu lực
 
 | Loại khách | Nguồn | Bắt buộc để phát hành |
@@ -381,9 +383,9 @@ flowchart TD
 **FR**
 - FR-01: Màn "Kết nối MISA" hiện nhà cung cấp "MISA meInvoice" và "Mã số thuế đơn vị phát hành" (chỉ đọc, từ hồ sơ pháp lý), chú thích "Mã số thuế được lấy từ Hồ sơ pháp lý của Tổ chức."
 - FR-02: Chưa kết nối: form "Tài khoản MISA", "Mật khẩu MISA" (chú thích "Mật khẩu được bảo mật và không hiển thị lại sau khi kết nối."), nút "Hủy" / "Kết nối".
-- FR-03: Bấm "Kết nối": kiểm hai ô bắt buộc, gọi `connect_provider`; thành công thì màn chuyển "Chờ kết nối" (banner "Đang chờ kết nối — Hệ thống đang tự động hoàn tất kết nối với MISA meInvoice.") và tự hỏi lại trạng thái mỗi 2 giây. `connect_provider` / `reconnect_provider` luôn trả `CHECK_REQUIRED` (đăng nhập do bộ xử lý làm), nên kết quả đăng nhập chỉ đến qua lần hỏi lại. 🔧 Khi đang chờ mà lần hỏi lại thấy trạng thái đổi: `CONNECTED` → toast "Đã kết nối MISA — Đã kết nối MISA meInvoice."; `RECONNECT_REQUIRED` → toast "Không kết nối được — MISA từ chối đăng nhập. Hãy kiểm tra tài khoản, mật khẩu." (KI-28).
+- FR-03: Bấm "Kết nối": kiểm hai ô bắt buộc, gọi `connect_provider`; thành công thì màn chuyển "Chờ kết nối" (banner "Đang chờ kết nối — Hệ thống đang tự động hoàn tất kết nối với MISA meInvoice.") và tự hỏi lại trạng thái mỗi 2 giây. `connect_provider` / `reconnect_provider` luôn trả `CHECK_REQUIRED` (đăng nhập do bộ xử lý làm), nên kết quả đăng nhập chỉ đến qua lần hỏi lại. 🔧 Khi đang chờ mà lần hỏi lại thấy trạng thái đổi: `CONNECTED` → toast "Đã kết nối MISA — Đã kết nối MISA meInvoice."; `RECONNECT_REQUIRED` → toast "Không kết nối được — MISA từ chối đăng nhập. Hãy kiểm tra tài khoản, mật khẩu." (KI-28; T8-F1 sửa).
 - FR-04: Đã kết nối: thẻ thông tin gồm Trạng thái "Đã kết nối", Nhà cung cấp, Tài khoản (đã che), MST đơn vị phát hành, dòng "Cập nhật gần nhất: HH:mm, dd/MM/yyyy"; nút "Ngắt kết nối".
-- FR-05: Lỗi kết nối (`RECONNECT_REQUIRED`): Trạng thái "Lỗi kết nối", banner lỗi "Không thể kết nối với MISA meInvoice — 🔧 Hãy kết nối lại bằng tài khoản MISA."; hai nút "Ngắt kết nối" / "Kết nối lại". "Kết nối lại" mở lại form; nút gửi là "Kết nối lại". 🔧 Form kết nối lại có thêm dòng "Tài khoản đang dùng" (tài khoản che); "Hủy" quay về thẻ lỗi kết nối, không rời màn (KI-28).
+- FR-05: Lỗi kết nối (`RECONNECT_REQUIRED`): Trạng thái "Lỗi kết nối", banner lỗi "Không thể kết nối với MISA meInvoice — 🔧 Hãy kết nối lại bằng tài khoản MISA."; hai nút "Ngắt kết nối" / "Kết nối lại". "Kết nối lại" mở lại form; nút gửi là "Kết nối lại". 🔧 Form kết nối lại có thêm dòng "Tài khoản đang dùng" (tài khoản che); "Hủy" quay về thẻ lỗi kết nối, không rời màn (KI-28; T8-F1 sửa).
 - FR-06: "Ngắt kết nối" mở sheet xác nhận (HD-03).
 
 **BR áp dụng:** BR-01 … BR-05.
@@ -444,7 +446,7 @@ Feature: Kết nối MISA meInvoice
 - FR-03: Nút "Hủy" / "Lưu". Lưu: chưa chọn mẫu → lỗi "Vui lòng chọn mẫu hóa đơn"; chọn rồi → gọi `set_default_issuance_configuration` với hình thức ký suy từ mẫu (`sign-nosign` cho mẫu máy tính tiền, `sign-hsm` cho mẫu khác).
 - FR-04: Kết quả: thành công → toast "Đã lưu cấu hình phát hành — Mẫu hóa đơn mặc định đã được cập nhật."; mẫu không tương thích → "Mẫu không tương thích — Mẫu hóa đơn không tương thích với cấu hình ký hiện tại."; chưa kết nối → "Chưa kết nối MISA — Cần kết nối MISA trước khi lưu mẫu hóa đơn mặc định."; lỗi khác → "Không lưu được — Có lỗi xảy ra, vui lòng thử lại."
 - FR-05: Dòng phụ dưới ô mẫu hiện "Đồng bộ gần nhất: HH:mm, dd/MM/yyyy" theo `last_verified_at` của kết nối (giờ máy); đọc kết nối lỗi hoặc chưa có giờ → không có dòng (KI-01, ✅ 7-B2).
-- FR-06 🔧 (KI-28): "Hủy" / "Lưu" mờ khi mẫu đang chọn là mẫu đã lưu; chưa lưu mẫu nào thì "Lưu" vẫn bấm được (để báo lỗi bắt buộc). Danh sách mẫu (iPhone) mỗi dòng ký hiệu + loại hóa đơn, dòng đang chọn có ✓. MISA không trả mẫu nào → banner vàng "Chưa có mẫu hóa đơn — MISA chưa có mẫu hóa đơn nào dùng được. Hãy đăng ký mẫu trên MISA meInvoice rồi quay lại.", "Lưu" mờ. Lưu thành công: iPhone quay về HD-01 (tải lại) kèm toast; web ở lại trang. Rời màn / đổi mục khi có thay đổi chưa lưu → hộp "Bỏ thay đổi?" ("Bỏ thay đổi" | "Tiếp tục sửa").
+- FR-06 🔧 (KI-28): "Hủy" / "Lưu" mờ khi mẫu đang chọn là mẫu đã lưu; chưa lưu mẫu nào thì "Lưu" vẫn bấm được (để báo lỗi bắt buộc). Danh sách mẫu (iPhone) mỗi dòng ký hiệu + loại hóa đơn, dòng đang chọn có ✓. MISA không trả mẫu nào → banner vàng "Chưa có mẫu hóa đơn — MISA chưa có mẫu hóa đơn nào dùng được. Hãy đăng ký mẫu trên MISA meInvoice rồi quay lại.", "Lưu" mờ. Lưu thành công: iPhone quay về HD-01 (tải lại) kèm toast; web ở lại trang. Rời màn / đổi mục khi có thay đổi chưa lưu → hộp "Bỏ thay đổi?" ("Bỏ thay đổi" | "Tiếp tục sửa"). T8-F1 sửa.
 
 **BR áp dụng:** BR-06, BR-07, BR-08, BR-11.
 
@@ -486,7 +488,7 @@ Feature: Mẫu hóa đơn mặc định
 - FR-02: Nút "Hủy" / "Lưu" → `update_automation_policy` với `policy_version` đang có.
 - FR-03: Kết quả: "Đã lưu chính sách tự động — Quy tắc phát hành và gửi email đã được cập nhật."; sai phiên bản → "Thiết lập đã thay đổi — Chính sách tự động đã được cập nhật ở nơi khác." 🔧 kèm nút "Tải lại", giữ lựa chọn trên màn; chưa sẵn sàng → "Chưa đủ điều kiện — Cần hoàn tất thiết lập hóa đơn điện tử trước khi bật phát hành tự động."; lỗi khác → "Không lưu được".
 - FR-04: Bật mới `auto_issue_enabled` (đang tắt, gửi bật) khi tổ chức chưa sẵn sàng (BR-10) → RPC ném `CONFIG_NOT_READY`. Đang bật sẵn thì lưu được dù mất kết nối; tắt luôn được (KI-02, đã sửa 7-B1).
-- FR-05 🔧 (KI-28): Chưa sẵn sàng và cờ đã lưu đang tắt → công tắc "Tự động phát hành" khoá, ghi chú "Cần kết nối MISA và chọn mẫu hóa đơn trước. Hoàn tất ›" (mở mục còn thiếu); "Tự động gửi email" vẫn đổi được (hai cờ độc lập). Bị từ chối `CONFIG_NOT_READY` → công tắc trả về tắt. "Hủy" / "Lưu" mờ khi chưa đổi; lưu thành công iPhone quay về HD-01 kèm toast, web ở lại trang; rời khi chưa lưu → hộp "Bỏ thay đổi?" như HD-04.
+- FR-05 🔧 (KI-28): Chưa sẵn sàng và cờ đã lưu đang tắt → công tắc "Tự động phát hành" khoá, ghi chú "Cần kết nối MISA và chọn mẫu hóa đơn trước. Hoàn tất ›" (mở mục còn thiếu); "Tự động gửi email" vẫn đổi được (hai cờ độc lập). Bị từ chối `CONFIG_NOT_READY` → công tắc trả về tắt. "Hủy" / "Lưu" mờ khi chưa đổi; lưu thành công iPhone quay về HD-01 kèm toast, web ở lại trang; rời khi chưa lưu → hộp "Bỏ thay đổi?" như HD-04. T8-F1 sửa.
 
 **BR áp dụng:** BR-09, BR-10, BR-11, BR-32 … BR-35, BR-46.
 
@@ -524,7 +526,7 @@ Feature: Chính sách tự động
 **FR**
 - FR-01: Màn "Hóa đơn điện tử" (HD-01) tải song song: mức sẵn sàng, kết nối, mẫu mặc định, danh sách mẫu (khi đã kết nối), chính sách.
 - FR-02: Khối mức sẵn sàng: sẵn sàng → "Sẵn sàng phát hành — Đã đủ điều kiện phát hành hóa đơn điện tử từ đơn hàng Hoàn tất."; chưa → nhãn "Cần hoàn tất", "Chưa sẵn sàng phát hành — Còn N điều kiện cần hoàn tất trước khi có thể phát hành hóa đơn điện tử.", nút "Xem và hoàn tất" (mở mục cần làm đầu tiên).
-- FR-03: Ba mục điều hướng: "Kết nối MISA" (phụ đề theo trạng thái: "Chưa kết nối MISA meInvoice" / "MISA meInvoice · Đã kết nối" / 🔧 "MISA meInvoice · Chờ kết nối" / "MISA meInvoice · Lỗi kết nối" (đỏ) — cùng chữ với HD-02); "Cấu hình phát hành" ("Chưa chọn mẫu hóa đơn mặc định" hoặc "<ký hiệu> · Có mã của cơ quan thuế"; 🔧 không bao giờ in mã mẫu MISA thô: có mẫu mà chưa kết nối → "Đã chọn mẫu · Chờ kết nối để kiểm tra" / "Đã chọn mẫu · Kết nối lại để kiểm tra"; đã kết nối mà mẫu không còn trong danh sách → "Mẫu không còn trên MISA · Chọn lại" (vàng)); "Tự động hóa" 🔧 luôn hiện chính sách thật "Phát hành tự động|thủ công · Gửi email tự động|thủ công" (bỏ câu cố định khi chưa sẵn sàng) (KI-28).
+- FR-03: Ba mục điều hướng: "Kết nối MISA" (phụ đề theo trạng thái: "Chưa kết nối MISA meInvoice" / "MISA meInvoice · Đã kết nối" / 🔧 "MISA meInvoice · Chờ kết nối" / "MISA meInvoice · Lỗi kết nối" (đỏ) — cùng chữ với HD-02); "Cấu hình phát hành" ("Chưa chọn mẫu hóa đơn mặc định" hoặc "<ký hiệu> · Có mã của cơ quan thuế"; 🔧 không bao giờ in mã mẫu MISA thô: có mẫu mà chưa kết nối → "Đã chọn mẫu · Chờ kết nối để kiểm tra" / "Đã chọn mẫu · Kết nối lại để kiểm tra"; đã kết nối mà mẫu không còn trong danh sách → "Mẫu không còn trên MISA · Chọn lại" (vàng)); "Tự động hóa" 🔧 luôn hiện chính sách thật "Phát hành tự động|thủ công · Gửi email tự động|thủ công" (bỏ câu cố định khi chưa sẵn sàng) (KI-28; T8-F1 sửa).
 - FR-04: Quay lại từ màn con → tải lại tổng quan.
 - FR-05: Không có quyền → trạng thái "Không có quyền truy cập — Bạn không có quyền xem hoặc thay đổi thiết lập hóa đơn điện tử của Tổ chức này.", nút "Quay lại". Lỗi tải → "Không thể tải dữ liệu — Không thể tải thiết lập hóa đơn điện tử. Hãy thử lại để kiểm tra mức sẵn sàng.", nút "Thử lại".
 
@@ -565,8 +567,8 @@ Feature: Tổng quan thiết lập HĐĐT
 - FR-01: Khi khối HĐĐT tải, app đọc `get_order_invoice_projection` và `get_issuance_readiness`. Dòng HĐĐT chỉ bấm được khi đã có điều kiện (readiness).
 - FR-02: Người mua thiếu thông tin (`BUYER_TAX_CODE_REQUIRED`, `BUYER_DATA_INCOMPLETE`, `BUYER_SOURCE_UNAVAILABLE`) → dòng HĐĐT có phụ đề cam "Chưa đủ thông tin" (bình thường là "Quản lý HĐĐT").
 - FR-03: Bấm dòng (Chưa phát hành / Phát hành lỗi) → sheet trước phát hành (HD-07) với 3 mục: "Phát hành hóa đơn điện tử" ("Gửi phát hành qua MISA"), "Kiểm tra & xem trước" ("Kiểm tra và mở bản xem trước từ MISA"), "Gửi hóa đơn" (luôn mờ, badge "Chưa gửi").
-- FR-04: Người mua thiếu thông tin → sheet có banner cảnh báo "Chưa đủ thông tin để phát hành — Khách hàng còn thiếu thông tin bắt buộc để phát hành hóa đơn." và (khi đơn có khách) liên kết "Cập nhật thông tin khách hàng" mở `/partner/<id>/edit`. Mục phát hành mờ, phụ đề "Cần bổ sung đủ thông tin"; mục xem trước cũng mờ.
-- FR-05: Chưa kết nối MISA (`PROVIDER_NOT_CONNECTED` trong điều kiện) → mục phát hành mờ.
+- FR-04: 🔧 (T5-F9 sửa) Người mua thiếu thông tin → banner cảnh báo **một dòng** "Chưa đủ thông tin để phát hành" (bỏ câu mô tả), khi đơn có khách thêm nút "Cập nhật" (iPhone) / "Cập nhật khách hàng" (web) mở `/partner/<id>/edit`. Mục phát hành mờ, phụ đề "Cần bổ sung đủ thông tin"; mục xem trước mờ, phụ đề "Cần bổ sung thông tin khách trước khi xem trước". **Khách lẻ / không có hồ sơ** (không có chỗ sửa): banner không nút, cả hai phụ đề là "Thông tin người mua trên đơn chưa đủ" (không bảo "bổ sung" — KI-07).
+- FR-05: 🔧 (T5-F9 sửa) Chưa kết nối MISA (`PROVIDER_NOT_CONNECTED` trong điều kiện) → mục phát hành **và** mục xem trước đều mờ, phụ đề "Chưa kết nối MISA meInvoice" (trước: xem trước vẫn bấm được).
 - FR-06: Bấm "Kiểm tra & xem trước": sheet **giữ mở**, mục xem trước hiện vòng xoay (tiêu đề và phụ đề giữ nguyên), mục phát hành mờ. App gọi `request_invoice_preview`, rồi hỏi `get_invoice_preview` mỗi 1 → 2 giây, tối đa 45 lần. Có link → mở trình duyệt hệ thống.
 - FR-07: Hết lượt hỏi chưa có link → toast "Xem trước hóa đơn chưa sẵn sàng. Vui lòng thử lại sau ít giây." và đóng sheet. Lỗi khác → toast thông điệp ở [6.4](#64-mã-lỗi-và-thông-điệp-app) và đóng sheet.
 - FR-08: Đóng sheet khi đang xem trước → huỷ chờ phía app (yêu cầu ở server vẫn chạy, không hại).
@@ -626,7 +628,7 @@ Feature: Kiểm tra và xem trước hóa đơn
 
 **FR**
 - FR-01: Bấm "Phát hành hóa đơn điện tử" trong sheet trước phát hành → app đọc mẫu mặc định (`get_issuance_profile`, `list_provider_templates`). Chưa có mẫu → toast "Chưa chọn mẫu hóa đơn. Vui lòng cập nhật cấu hình phát hành.", dừng.
-- FR-02: Sheet xác nhận (HD-08): tiêu đề "Phát hành hóa đơn điện tử?"; dòng 1 "Đơn hàng <mã> · Tổng tiền <số tiền>"; dòng 2 "Mẫu <mẫu số> · Ký hiệu <ký hiệu> · <Có mã CQT | Máy tính tiền | Không ký>"; nút "Phát hành hóa đơn điện tử" (chính) và "Hủy".
+- FR-02: 🔧 (T5-F9 sửa) Sheet / hộp xác nhận (HD-08): tiêu đề "Phát hành hóa đơn điện tử?" + câu "Hóa đơn sẽ được gửi sang MISA để phát hành."; **lưới 4 ô**: "Đơn hàng" (#mã) · "Tổng tiền" · "Mẫu · Ký hiệu" ("<serial của mẫu> · <ký hiệu>") · "Hình thức" (Có mã CQT / Máy tính tiền / Không ký); nút "Phát hành hóa đơn điện tử" (chính) và "Hủy".
 - FR-03: Tổng tiền trên sheet là **số khách còn phải trả sau đổi/trả** (không phải tổng ban đầu khi đã có đổi/trả).
 - FR-04: Xác nhận → app tạo khóa chống trùng (UUID v4) và gọi `issue_invoice(..., source_version = phiên bản đơn, idempotency_key)`. Thành công → dòng HĐĐT chuyển ngay "Đang xử lý", không bấm được; khối HĐĐT hỏi lại mỗi 5 giây.
 - FR-05: Bộ xử lý chạy lượt: kiểm hợp đồng dữ liệu (`validateCanonical`), lấy khóa ký hiệu, chuyển `SUBMITTED`, gọi MISA, ghi kết quả.
@@ -927,19 +929,19 @@ Feature: Gửi email tự động
 
 **FR**
 - FR-01: "Gửi hóa đơn" trong sheet sau phát hành ("Gửi qua email", badge trạng thái gửi). Mờ khi đang mở bản xem hoặc khi có lần gửi đang chạy.
-- FR-02: Bấm → app đọc `get_send_invoice_sheet_context`. Chưa có lần gửi nào → sheet "Gửi hóa đơn điện tử" (HD-11); đã có → sheet "Gửi lại hóa đơn điện tử" (HD-12). Lỗi đọc → snackbar thông điệp ở 6.4.
-- FR-03: Ô "Email người nhận" (bắt buộc, gợi ý "Nhập email") điền sẵn email gợi ý (BR-45) và nhãn nguồn: "Hồ sơ khách hàng", "Email đã dùng gần nhất cho khách hàng này", "Thông tin người mua trên hóa đơn", "Lần gửi gần nhất của hóa đơn này".
-- FR-04: Dòng trợ giúp "Email chỉ áp dụng cho lần gửi này."; email sai dạng → "Email không đúng định dạng." và nút gửi mờ.
-- FR-05: Sheet gửi lại có thêm dòng "Đã gửi gần nhất đến <email> · dd/MM/yyyy, HH:mm" và liên kết "Xem lịch sử gửi" (HD-13).
-- FR-06: Nút "Gửi hóa đơn" (cả hai sheet) → `send_electronic_invoice(email, idempotency_key)`; khóa giữ nguyên nếu người dùng bấm lại cùng email. Đang gửi: ô khóa, nút vòng xoay, nút "Hủy" mờ.
-- FR-07: Server nhận (`PROCESSING`) → đóng sheet, tải lại khối HĐĐT. Lỗi → snackbar, sheet giữ mở.
+- FR-02: Bấm → app đọc `get_send_invoice_sheet_context`. Chưa có lần gửi nào → sheet "Gửi hóa đơn điện tử" (HD-11); đã có → sheet "Gửi lại hóa đơn điện tử" (HD-12). 🔧 (T5-F9 sửa) Lỗi đọc → **toast** "Hóa đơn điện tử — <thông điệp 6.4>" (trước: snackbar).
+- FR-03: 🔧 (T5-F9 sửa) Có email gợi ý (BR-45) → nhóm radio **"Gửi đến"**: (1) email gợi ý, dòng phụ "Email của khách · <nhãn nguồn>" (chọn sẵn); (2) "Gửi đến email khác" — "Nhập email nhận cho lần gửi này", chọn thì hiện ô nhập. Không có gợi ý → chỉ ô "Email người nhận" * (web kèm "Khách chưa có email trong hồ sơ"). Nhãn nguồn: "Hồ sơ khách hàng", "Email đã dùng gần nhất cho khách hàng này", "Thông tin người mua trên hóa đơn", "Lần gửi gần nhất của hóa đơn này".
+- FR-04: Dòng trợ giúp "Chỉ áp dụng cho lần gửi này." dưới ô nhập; email sai dạng → "Email không đúng định dạng." và nút gửi mờ.
+- FR-05: 🔧 (T5-F9 sửa) HD-12 iPhone có thẻ lần gửi: "Gửi thành công gần nhất" (hoặc "Lần gửi gần nhất" khi chưa thành công) · "<trạng thái> · <email>" · ngày giờ, liên kết "Lịch sử ›" (HD-13). HD-12 web thay thẻ bằng bảng "Các lần gửi" (mới nhất trên), không có HD-13. Nút chính HD-12 ghi **"Gửi lại"**.
+- FR-06: Nút "Gửi hóa đơn" / "Gửi lại" → `send_electronic_invoice(email, idempotency_key)`; khóa giữ nguyên nếu người dùng bấm lại cùng email. Đang gửi: radio / ô khóa, nút vòng xoay chữ "Đang gửi", nút "Hủy" mờ. Đang có lần gửi khác → câu khoá "Yêu cầu gửi trước đang được xử lý. Vui lòng chờ kết quả." dưới nhóm chọn.
+- FR-07: Server nhận (`PROCESSING`) → đóng sheet, tải lại khối HĐĐT. 🔧 (T5-F9 sửa) Lỗi → **banner đỏ trong sheet / hộp** (thấy được trên lớp phủ), sheet giữ mở (trước: snackbar dưới lớp phủ).
 
 **BR áp dụng:** BR-41 … BR-45, BR-48.
 
 **AC**
 - AC-01: Lần gửi đầu tiên, khách có email hồ sơ → sheet "Gửi hóa đơn điện tử", email điền sẵn, nhãn "Hồ sơ khách hàng".
 - AC-02: Sửa email thành "khac@x.vn" và gửi → lần gửi lưu "khac@x.vn"; hồ sơ khách không đổi.
-- AC-03: Đã có lần gửi → sheet "Gửi lại hóa đơn điện tử", email gợi ý là email lần gửi gần nhất, có "Xem lịch sử gửi".
+- AC-03: 🔧 (T5-F9 sửa) Đã có lần gửi → sheet "Gửi lại hóa đơn điện tử"; email gợi ý là **email hồ sơ khách** nếu có (`CURRENT_PARTNER_PROFILE`), không có mới lấy email lần gửi gần nhất (BR-45; SQL `get_send_invoice_sheet_context` nhánh `resend`); iPhone có "Lịch sử ›".
 - AC-04: Lần gửi trước đang chạy → nút mờ; gọi thẳng RPC → `OPERATION_IN_PROGRESS` ("Yêu cầu gửi trước đang được xử lý. Vui lòng chờ kết quả.").
 - AC-05: Lần trước `UNKNOWN` → vẫn gửi lại được.
 - AC-06: Dòng tóm tắt "Đã gửi gần nhất đến…" lấy lần gửi **thành công** gần nhất; chưa có lần thành công thì ẩn dòng (KI-08, ✅ 7-B2).
@@ -979,8 +981,8 @@ Feature: Gửi hóa đơn thủ công
 
 **FR**
 - FR-01: Bộ xử lý ghi kết quả qua `record_delivery_result` (thành công / lỗi chắc chắn / thử lại / chưa rõ). Chưa rõ → `UNKNOWN` + hồ sơ đối soát; vì MISA không có API kiểm kết quả gửi, lần kiểm đầu ghi `DELIVERY_RESULT_OBSERVATION_UNSUPPORTED`, hồ sơ chuyển `UNRESOLVED` và phát `einvoice.delivery.attention_required`.
-- FR-02: Màn "Lịch sử gửi hóa đơn" (HD-13), nhóm "Các lần gửi": mỗi dòng "<trạng thái> · <email>", dòng phụ "dd/MM/yyyy · HH:mm · <Tự động | Người dùng>", badge trạng thái (Đang gửi / Đã gửi / Gửi lỗi / Không xác định kết quả).
-- FR-03: Trạng thái rỗng "Chưa có lịch sử gửi hóa đơn."; lỗi tải "Không thể tải lịch sử gửi hóa đơn." + nút "Thử lại".
+- FR-02: 🔧 (T5-F9 sửa) Màn "Lịch sử gửi hóa đơn" (HD-13, chỉ iPhone): dòng ngữ cảnh "Hóa đơn **<số>** · #<mã đơn>"; thẻ **dòng thời gian**, mới nhất trên: mỗi mốc có chấm màu theo trạng thái (Đang gửi / Đã gửi / Gửi lỗi / Không xác định kết quả), email, "dd/MM/yyyy · HH:mm · <Tự động | Người dùng>"; dưới thẻ "Mới nhất ở trên.". Web không có HD-13 (bảng nằm trong HD-12).
+- FR-03: 🔧 (T5-F9 sửa) Rỗng: "Chưa gửi hóa đơn lần nào" / "Các lần gửi hóa đơn qua email sẽ hiện ở đây."; lỗi tải: "Không tải được lịch sử gửi" / "Kiểm tra kết nối rồi thử lại." + nút "Thử lại".
 - FR-04: Badge gửi trong sheet sau phát hành theo bảng [2.3](#23-trạng-thái-hiển-thị); khối HĐĐT tiếp tục hỏi lại mỗi 5 giây khi có lần gửi đang chạy.
 
 **BR áp dụng:** BR-44, BR-47, BR-48.
@@ -988,7 +990,7 @@ Feature: Gửi hóa đơn thủ công
 **AC**
 - AC-01: Gửi thành công rồi gửi lại lỗi → badge vẫn "Đã gửi", dòng phụ "Lần gửi gần nhất cần được kiểm tra trong lịch sử gửi."; lịch sử có 2 dòng riêng.
 - AC-02: Lỗi gửi không đổi "Đã phát hành".
-- AC-03: Lịch sử xếp theo thứ tự gửi (`delivery_no` tăng dần — lần cũ nhất ở trên). Giữ nguyên (KI-09).
+- AC-03: 🔧 (T5-F9) Lịch sử hiển thị **mới nhất ở trên** (cubit sắp giảm dần — code đã vậy; KI-09 cập nhật).
 
 **EC**
 - EC-01: Người gửi hiển thị "Người dùng", không có tên. Giữ nguyên (KI-09).
@@ -1031,6 +1033,8 @@ Feature: Lịch sử gửi
 
 Không có: danh sách HĐĐT, màn chi tiết hóa đơn do Mosaic Retail dựng, màn đối soát, màn quan sát MISA.
 
+**Bố cục web (≥ 1024, T8-F1):** HD-01 … HD-05 là **một** trang "Hóa đơn điện tử" trong khung cửa hàng: đường dẫn "‹ Thiết lập", tiêu đề + dòng "MISA meInvoice · Sẵn sàng / Chưa sẵn sàng phát hành", thẻ hai cột (trái 320: ba mục Kết nối MISA / Cấu hình phát hành / Tự động hóa; phải: nội dung mục đang mở, rộng tối đa 560). Bốn đường dẫn `/more/einvoice[/connection|/issuance|/automation]` giữ nguyên, chỉ đổi mục đang mở; HD-03 và "Bỏ thay đổi?" là hộp thoại 440 thay cho sheet. iPhone (< 1024) giữ trang riêng từng màn.
+
 ```mermaid
 flowchart LR
     M["Thêm → Thiết lập hệ thống"] --> HD01
@@ -1049,6 +1053,8 @@ flowchart LR
 ```
 
 ### 5.2 HD-01 — Hóa đơn điện tử (tổng quan)
+
+> T8-F1 sửa (2026-12-14): HD-01 theo prototype chốt (web một trang, xem 5.1; iPhone nhóm iOS) và các mục 🔧 KI-28.
 
 | Trạng thái | Hiển thị |
 |---|---|
@@ -1088,6 +1094,8 @@ flowchart LR
 
 ### 5.3 HD-02 — Kết nối MISA (và HD-03)
 
+> T8-F1 sửa (2026-12-14): HD-02 / HD-03 theo prototype chốt (web một trang, xem 5.1; iPhone nhóm iOS) và các mục 🔧 KI-28.
+
 | Trạng thái kết nối | Thân trang | Thanh dưới |
 |---|---|---|
 | `DISCONNECTED` (hoặc bấm "Kết nối lại") | Nhóm "Thông tin kết nối": Nhà cung cấp, MST đơn vị phát hành (chỉ đọc) + chú thích; ô "Tài khoản MISA", "Mật khẩu MISA" + chú thích | "Hủy" · "Kết nối" (hoặc "Kết nối lại") |
@@ -1122,6 +1130,8 @@ Toast: bấm "Kết nối" / "Kết nối lại" chỉ có thể lỗi ngay "Kh�
 ```
 
 ### 5.4 HD-04 — Cấu hình phát hành
+
+> T8-F1 sửa (2026-12-14): HD-04 theo prototype chốt (web một trang, xem 5.1; iPhone nhóm iOS) và các mục 🔧 KI-28.
 
 | Trạng thái | Hiển thị |
 |---|---|
@@ -1158,6 +1168,8 @@ Toast: bấm "Kết nối" / "Kết nối lại" chỉ có thể lỗi ngay "Kh�
 ```
 
 ### 5.5 HD-05 — Tự động hóa
+
+> T8-F1 sửa (2026-12-14): HD-05 theo prototype chốt (web một trang, xem 5.1; iPhone nhóm iOS) và các mục 🔧 KI-28.
 
 | Thành phần | Nội dung |
 |---|---|
@@ -1209,9 +1221,9 @@ Toast: bấm "Kết nối" / "Kết nối lại" chỉ có thể lỗi ngay "Kh�
 |---|---|---|
 | Tiêu đề | — | "Hóa đơn điện tử" |
 | Banner lỗi (đỏ) | Phát hành lỗi | "Phát hành hóa đơn điện tử không thành công" + thông điệp (US-02.5 FR-02) |
-| Banner cảnh báo (cam) | Người mua thiếu | "Chưa đủ thông tin để phát hành — Khách hàng còn thiếu thông tin bắt buộc…" + liên kết "Cập nhật thông tin khách hàng" (khi đơn có khách) |
-| "Phát hành hóa đơn điện tử" | Bật khi đã kết nối, người mua đủ, không đang xem trước | Phụ đề "Gửi phát hành qua MISA" (thiếu: "Cần bổ sung đủ thông tin") → HD-08 |
-| "Kiểm tra & xem trước" | Bật khi người mua đủ và MISA hỗ trợ xem trước | "Kiểm tra và mở bản xem trước từ MISA"; đang xem → vòng xoay |
+| Banner cảnh báo (cam) | Người mua thiếu | 🔧 (T5-F9) một dòng "Chưa đủ thông tin để phát hành" + nút "Cập nhật" / "Cập nhật khách hàng" (khi đơn có khách) |
+| "Phát hành hóa đơn điện tử" | Bật khi đã kết nối, người mua đủ, không đang xem trước | Phụ đề "Gửi phát hành qua MISA" (thiếu: "Cần bổ sung đủ thông tin"; khách lẻ thiếu: "Thông tin người mua trên đơn chưa đủ"; 🔧 chưa kết nối: "Chưa kết nối MISA meInvoice") → HD-08 |
+| "Kiểm tra & xem trước" | 🔧 (T5-F9) Bật khi **đã kết nối**, người mua đủ và MISA hỗ trợ xem trước | "Kiểm tra và mở bản xem trước từ MISA"; đang xem → vòng xoay; tắt thì phụ đề nói lý do (như dòng trên / "Hồ sơ hóa đơn này không hỗ trợ xem trước") |
 | "Gửi hóa đơn" | Luôn mờ | "Gửi qua email", badge "Chưa gửi" |
 
 ```text
@@ -1230,13 +1242,17 @@ Toast: bấm "Kết nối" / "Kết nối lại" chỉ có thể lỗi ngay "Kh�
 └──────────────────────────────────┘
 ```
 
+### 5.7b HD-07 web (🔧 T5-F9)
+
+Hộp 540: đầu "Hóa đơn điện tử" + "#<mã> · <tổng> · <khách>" + badge phát hành; thân là **3 bước**: (1) "Kiểm tra & xem trước" — nút "Xem trước"; (2) "Phát hành hóa đơn điện tử" — nút "Phát hành" (chấm số xanh = bước hiện tại); (3) "Gửi hóa đơn" — chấm khoá, "Gửi qua email · mở sau khi phát hành", badge "Chưa gửi". Banner lỗi / thiếu thông tin nằm trên các bước.
+
 ### 5.8 HD-08 — Xác nhận phát hành
 
 | Thành phần | Nội dung |
 |---|---|
 | Tiêu đề | "Phát hành hóa đơn điện tử?" |
-| Dòng 1 | "Đơn hàng <mã> · Tổng tiền <khách còn phải trả>" |
-| Dòng 2 | "Mẫu <mẫu số> · Ký hiệu <ký hiệu> · <Có mã CQT / Máy tính tiền / Không ký>" ("—" khi không đọc được) |
+| Câu phụ | 🔧 (T5-F9) "Hóa đơn sẽ được gửi sang MISA để phát hành." |
+| Lưới 4 ô | 🔧 (T5-F9) "Đơn hàng" #<mã> · "Tổng tiền" <khách còn phải trả> · "Mẫu · Ký hiệu" <serial mẫu> · <ký hiệu> · "Hình thức" <Có mã CQT / Máy tính tiền / Không ký> ("—" khi không đọc được). Web hộp 520, "Hủy" trái nút chính |
 | Nút chính | "Phát hành hóa đơn điện tử" |
 | Nút phụ | "Hủy" (đóng, không tạo lượt) |
 
@@ -1260,7 +1276,9 @@ Sheet không hiện tên người mua và cảnh báo (spec v1 SG03-O01-B). Gi�
 |---|---|---|
 | "Xem hóa đơn điện tử" | Luôn | "Mở hóa đơn chính thức từ MISA"; đang mở → vòng xoay, sheet giữ mở |
 | "Tài liệu XML & PDF" | Không đang mở bản xem | "Lưu bản PDF hoặc tệp XML" → HD-10 |
-| "Gửi hóa đơn" | Không đang mở bản xem, không có lần gửi đang chạy | Phụ đề "Gửi qua email" (hoặc "Lần gửi gần nhất cần được kiểm tra trong lịch sử gửi." khi có cảnh báo phụ); badge trạng thái gửi → HD-11 / HD-12 |
+| "Gửi hóa đơn" | Không đang mở bản xem, không có lần gửi đang chạy | Phụ đề "Gửi qua email" (hoặc "Lần gửi gần nhất cần được kiểm tra trong lịch sử gửi." khi có cảnh báo phụ); badge trạng thái gửi (🔧 "Đang chờ gửi", "Chưa rõ" — 2.3) → HD-11 / HD-12 |
+
+🔧 **Web (T5-F9):** hộp 600, gộp HD-10: bước 1 "Đã phát hành" — "Số <n> · Ký hiệu <k> · <ngày>" + nút "Xem hóa đơn", nút icon "Lưu bản PDF" / "Lưu tệp XML" (hộp giữ mở khi tải); bước 2 "Gửi hóa đơn" + badge gửi + nút "Gửi hóa đơn" (đã gửi → "Gửi lại"). Lỗi mở / tải → banner đỏ trong hộp.
 
 ```text
 ┌──────────────────────────────────┐
@@ -1289,12 +1307,11 @@ Xong → chia sẻ hệ điều hành; lỗi → toast "Hóa đơn điện tử 
 | Thành phần | HD-11 Gửi | HD-12 Gửi lại |
 |---|---|---|
 | Tiêu đề | "Gửi hóa đơn điện tử" | "Gửi lại hóa đơn điện tử" |
-| Ô "Email người nhận" * | gợi ý BR-45 (lần đầu) | email lần gửi gần nhất |
+| Chọn người nhận | 🔧 (T5-F9) nhóm radio "Gửi đến" (gợi ý BR-45 · "Gửi đến email khác"); không gợi ý → ô "Email người nhận" * | 🔧 như trái; gợi ý ưu tiên **email hồ sơ khách**, rồi mới lần gửi gần nhất |
 | Nhãn nguồn | khi có gợi ý | khi có gợi ý |
-| Trợ giúp / lỗi | "Email chỉ áp dụng cho lần gửi này." / "Email không đúng định dạng." | như trái |
-| Dòng tóm tắt | — | "Đã gửi gần nhất đến <email> · <ngày giờ>" — lần gửi thành công gần nhất, nằm dưới ô email và trên "Xem lịch sử gửi"; không có thì ẩn (KI-08 ✅) |
-| Liên kết | — | "Xem lịch sử gửi" (mờ khi đang gửi) |
-| Nút | "Gửi hóa đơn" · "Hủy" | như trái |
+| Trợ giúp / lỗi | "Chỉ áp dụng cho lần gửi này." / "Email không đúng định dạng." | như trái |
+| Lần gửi | — | 🔧 (T5-F9) iPhone: thẻ "Gửi thành công gần nhất" (chưa thành công: "Lần gửi gần nhất") + "Lịch sử ›" → HD-13 (mờ khi đang gửi). Web: bảng "Các lần gửi" (badge · email · giờ, mới nhất trên), không có HD-13 |
+| Nút | "Gửi hóa đơn" · "Hủy" | 🔧 "Gửi lại" · "Hủy" |
 
 | Trạng thái | Hiển thị |
 |---|---|
@@ -1302,7 +1319,7 @@ Xong → chia sẻ hệ điều hành; lỗi → toast "Hóa đơn điện tử 
 | Email trống / sai | Nút mờ (sai dạng thì có lỗi dưới ô) |
 | Đang gửi | Ô khóa, nút vòng xoay, "Hủy" mờ |
 | Đang có lần gửi khác (`operationLocked` hoặc nhận `OPERATION_IN_PROGRESS`) | Ô khóa, nút mờ |
-| Lỗi | Snackbar thông điệp; sheet giữ mở |
+| Lỗi | 🔧 (T5-F9) Banner đỏ "Không gửi được hóa đơn" + thông điệp **trong** sheet / hộp; sheet giữ mở (trước: snackbar dưới lớp phủ) |
 
 ```text
 ┌──────────────────────────────────┐
@@ -1324,9 +1341,11 @@ Xong → chia sẻ hệ điều hành; lỗi → toast "Hóa đơn điện tử 
 | Trạng thái | Hiển thị |
 |---|---|
 | Đang tải | Vòng xoay |
-| Lỗi | "Không thể tải lịch sử gửi hóa đơn." + "Thử lại" |
-| Rỗng | "Chưa có lịch sử gửi hóa đơn." |
-| Có dữ liệu | Nhóm "Các lần gửi", mỗi dòng: "<Trạng thái> · <email>", "dd/MM/yyyy · HH:mm · Tự động|Người dùng", badge |
+| Lỗi | 🔧 (T5-F9) "Không tải được lịch sử gửi" / "Kiểm tra kết nối rồi thử lại." + "Thử lại" |
+| Rỗng | 🔧 (T5-F9) "Chưa gửi hóa đơn lần nào" / "Các lần gửi hóa đơn qua email sẽ hiện ở đây." |
+| Có dữ liệu | 🔧 (T5-F9) Dòng ngữ cảnh "Hóa đơn <số> · #<mã đơn>"; thẻ dòng thời gian mới nhất trên (chấm màu trạng thái · email · "dd/MM/yyyy · HH:mm · Tự động|Người dùng"); "Mới nhất ở trên." |
+
+Chỉ iPhone; web không có HD-13 (lịch sử nằm trong hộp HD-12).
 
 ```text
 ┌──────────────────────────────────┐
@@ -1347,8 +1366,8 @@ Xong → chia sẻ hệ điều hành; lỗi → toast "Hóa đơn điện tử 
 - Trạng thái luôn có chữ (badge, nhãn), không chỉ dựa vào màu; vòng xoay có nhãn trợ năng.
 - Khi tải, chữ của nút / mục **không đổi**, chỉ khóa và thêm vòng xoay.
 - Bàn phím không che nút "Gửi hóa đơn" (sheet cuộn được).
-- Web: 🔧 HD-01 … HD-05 là một trang "Hóa đơn điện tử" trong khung cửa hàng (danh sách – chi tiết: trái 3 mục, phải nội dung mục; cột trái và đầu trang chỉ hiện giá trị đã lưu), HD-03 hộp thoại 440 (prototype web chốt 2026-12-03); HD-13 nằm trong cột 720; HD-07 … HD-12 là hộp thoại (rộng 480) có tiêu đề + nút "Đóng", Esc đóng; iPhone là bottom sheet có tiêu đề ở header.
-- Hai thiết bị đều là thiết bị chính ([LUONG-UNG-DUNG 1.1](LUONG-UNG-DUNG.md), sửa 2026-10-22): mỗi màn có bố cục iPhone và bố cục web thiết kế đủ như nhau — web không phải cột iPhone đặt giữa hay kéo giãn. Web dùng bố cục chung: danh sách – chi tiết hai cột, bảng khi nhiều cột số, sheet thành hộp thoại, đi được bằng bàn phím; bố cục từng màn chốt trong plan của theme. Ý nghĩa, thứ tự và chữ giữ nguyên giữa hai bố cục.
+- Web: 🔧 HD-01 … HD-05 là một trang "Hóa đơn điện tử" trong khung cửa hàng (danh sách – chi tiết: trái 3 mục, phải nội dung mục; cột trái và đầu trang chỉ hiện giá trị đã lưu), HD-03 hộp thoại 440 (prototype web chốt 2026-12-03); 🔧 (T5-F9) HD-07 … HD-12 là hộp thoại rộng **540 / 520 / 600 / 520 / 600** (HD-07 / 08 / 09+10 / 11 / 12; không còn 480) có tiêu đề + nút ×, Esc / bấm nền đóng; web không có HD-13; iPhone là bottom sheet có tiêu đề ở header.
+- Hai thiết bị đều là thiết bị chính ([PRODUCT.md](../../PRODUCT.md), sửa 2026-10-22): mỗi màn có bố cục iPhone và bố cục web thiết kế đủ như nhau — web không phải cột iPhone đặt giữa hay kéo giãn. Web dùng bố cục chung: danh sách – chi tiết hai cột, bảng khi nhiều cột số, sheet thành hộp thoại, đi được bằng bàn phím; bố cục từng màn chốt trong plan của theme. Ý nghĩa, thứ tự và chữ giữ nguyên giữa hai bố cục.
 
 ---
 
@@ -1433,6 +1452,8 @@ UI thiết lập và khu HĐĐT trên đơn nằm ở `apps/erp/lib/features/ein
 
 **Khối HĐĐT trên đơn** (`OrderEInvoiceErrorMessage`, toast tiêu đề "Hóa đơn điện tử"):
 
+🔧 (T5-F9 sửa) Lỗi xảy ra khi **sheet / hộp đang mở** (mở hóa đơn, tải PDF / XML, gửi / gửi lại) hiện **banner đỏ trong sheet / hộp** với cùng thông điệp, sheet / hộp giữ mở; toast chỉ dùng khi không có sheet / hộp nào mở (toast nằm dưới lớp phủ thì người dùng không thấy).
+
 | Mã / tình huống | Thông điệp |
 |---|---|
 | `NO_PERMISSION` | Bạn không có quyền thực hiện thao tác này. |
@@ -1502,7 +1523,7 @@ Router chỉ kiểm `einvoice.manage_configuration` ở `/more/einvoice`; ba mà
 | KI-06 | Lượt phát hành từng chép trường người mua từ hồ sơ khách vào `buyer_invoice_completions` bằng `coalesce(cũ, mới)`: sửa MST / địa chỉ trong hồ sơ khách sau một lượt lỗi **không** có tác dụng, đơn không bao giờ phát hành được | Khi chưa có hóa đơn, mỗi lượt mới chép lại từ hồ sơ khách hiện hành các trường mà ảnh chụp đơn để trống (ghi đè giá trị đã chép); readiness cũng ưu tiên hồ sơ hiện hành. Không đụng trường của ảnh chụp đơn | Đã sửa 7-B1 |
 | KI-07 | Trường người mua lấy từ **ảnh chụp đơn** (TH-05) sai thì không có cách sửa trong TH-08 | **Giữ nguyên**; sửa dữ liệu khách trên đơn là việc của TH-05 (ngoài phạm vi) | — |
 | KI-08 | 🔧 HD-12 dòng "Đã gửi gần nhất đến …" lấy lần gửi cuối bất kể trạng thái | Lấy lần **thành công** gần nhất; chưa có lần thành công thì ẩn dòng | ✅ 7-B2 (2026-11-08) |
-| KI-09 | Lịch sử gửi xếp cũ → mới; người gửi chỉ hiện "Người dùng" (spec v1 muốn mới → cũ và tên người gửi) | **Giữ nguyên** | — |
+| KI-09 | Lịch sử gửi xếp cũ → mới; người gửi chỉ hiện "Người dùng" (spec v1 muốn mới → cũ và tên người gửi) | 🔧 Thứ tự: **mới → cũ** (cubit đã sắp, T5-F9 chốt theo prototype). Người gửi: giữ "Người dùng" | T5-F9 |
 | KI-10 | Bật "Tự động gửi email" khi MISA không hỗ trợ gửi email vẫn lưu được; bộ xử lý bỏ qua từng hóa đơn | **Giữ nguyên** (MISA hiện luôn hỗ trợ) | — |
 | KI-11 | Đơn chờ phát hành tự động (`PENDING_REEVALUATION`) vì chưa kết nối / chưa có mẫu không tự chạy lại khi thiết lập xong; chỉ cập nhật hồ sơ khách kích hoạt | **Giữ nguyên**; người dùng phát hành tay | — |
 | KI-12 | Hồ sơ đối soát `UNRESOLVED` giữ đơn "Đang xử lý" vô thời hạn; không có màn / nút cho người dùng thường | **Giữ nguyên** (đúng spec: không mở khóa mù); hỗ trợ kỹ thuật xử lý bằng SQL | — |
@@ -1521,7 +1542,7 @@ Router chỉ kiểm `einvoice.manage_configuration` ở `/more/einvoice`; ba mà
 | KI-25 | Việc `reconcile_invoice_delivery` do SQL xếp với payload camelCase (`…014`, `…015`) nhưng dead-letter Dart chỉ đọc `reconciliation_case_id` ⇒ hết 3 lượt thì hồ sơ đối soát gửi kẹt `PENDING`, không `UNRESOLVED`, không cảnh báo | Dead-letter Edge Function đọc cả hai kiểu khoá | Đã sửa 7-E2c |
 | KI-26 | Hoá đơn được ghi ở 2 hàm (`record_issuance_success`, `recover_internal_finalization`); PLAN / TH-08 từng ghi chỉ `record_issuance_success` tự xếp gửi tự động ⇒ hoá đơn ra từ đối soát sẽ không bao giờ gửi tự động | Trigger `after insert on einvoice.electronic_invoices` xếp `einvoice.start_auto_delivery` | Đã sửa 7-E3 |
 | KI-27 | HD-02 / HD-04 hiện giờ UTC (`EInvoiceDateTimeCopy` không gọi `toLocal`) ⇒ lệch 7 giờ ở Việt Nam | Định dạng theo giờ máy | ✅ 7-B2 (2026-11-08) |
-| KI-28 | 🔧 Rà luồng prototype HD-01 … HD-05 (2026-12-06, người dùng chốt): tổng quan in mã mẫu MISA thô khi chưa kết nối / mẫu bị xoá; phụ đề kết nối khác chữ HD-02; phụ đề "Tự động hóa" cố định khi chưa sẵn sàng; toast kết nối ngay khi bấm không bao giờ xảy ra (RPC luôn `CHECK_REQUIRED`), lúc chờ chuyển trạng thái im lặng; "Kết nối lại" mở form trống, "Hủy" rời màn, banner "thử lại bằng thông tin hiện có"; "Lưu" luôn bấm được, lưu xong ở lại màn; bật được "Tự động phát hành" khi chưa sẵn sàng rồi mới bị từ chối, bị từ chối vẫn để bật; `STATE_CHANGED` không có nút tải lại; HD-03 "Giữ kết nối" khi kết nối đang lỗi; không xử lý MISA không có mẫu; toast iPhone đè thanh nút | Sửa theo US-01.1 FR-03 / FR-05, US-01.2 FR-01 / FR-06, US-01.3 FR-03 / FR-05, US-01.4 FR-03, mục 5.3; toast iPhone nổi trên thanh nút. Prototype `specs/themes/theme-08/…/app/{setup,overview-web}.js` | Prototype ✅ 2026-12-06; Flutter ⬜ |
+| KI-28 | 🔧 Rà luồng prototype HD-01 … HD-05 (2026-12-06, người dùng chốt): tổng quan in mã mẫu MISA thô khi chưa kết nối / mẫu bị xoá; phụ đề kết nối khác chữ HD-02; phụ đề "Tự động hóa" cố định khi chưa sẵn sàng; toast kết nối ngay khi bấm không bao giờ xảy ra (RPC luôn `CHECK_REQUIRED`), lúc chờ chuyển trạng thái im lặng; "Kết nối lại" mở form trống, "Hủy" rời màn, banner "thử lại bằng thông tin hiện có"; "Lưu" luôn bấm được, lưu xong ở lại màn; bật được "Tự động phát hành" khi chưa sẵn sàng rồi mới bị từ chối, bị từ chối vẫn để bật; `STATE_CHANGED` không có nút tải lại; HD-03 "Giữ kết nối" khi kết nối đang lỗi; không xử lý MISA không có mẫu; toast iPhone đè thanh nút | Sửa theo US-01.1 FR-03 / FR-05, US-01.2 FR-01 / FR-06, US-01.3 FR-03 / FR-05, US-01.4 FR-03, mục 5.3; toast iPhone nổi trên thanh nút. Prototype `specs/themes/theme-08/…/app/{setup,overview-web}.js` | Prototype ✅ 2026-12-06; Flutter ✅ 2026-12-14 (T8-F1) |
 
 ---
 

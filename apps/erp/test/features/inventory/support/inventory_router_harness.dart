@@ -4,9 +4,11 @@ import 'package:erp/core/session/session_controller.dart';
 import 'package:erp/core/session/session_store.dart';
 import 'package:erp/features/dashboard/data/default_pair_repository.dart';
 import 'package:erp/features/inventory/data/core/inventory_rpc.dart';
+import 'package:erp/features/inventory/data/costing/costing_repository.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_repository.dart';
 import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
+import 'package:erp/features/inventory/data/reports/reports_repository.dart';
 import 'package:erp/features/inventory/data/stock/stock_models.dart';
 import 'package:erp/features/inventory/data/stock/stock_repository.dart';
 import 'package:erp/features/inventory/data/stock_policy/stock_policy_models.dart';
@@ -15,6 +17,8 @@ import 'package:erp/features/inventory/data/stocktake/stocktake_models.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_repository.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
+import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_models.dart';
+import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
@@ -96,6 +100,9 @@ class _FakeStockRepo extends Fake implements StockRepository {
 
 class _FakeGoodsReceiptRepo extends Fake implements GoodsReceiptRepository {
   @override
+  Stream<String> get recorded => const Stream.empty();
+
+  @override
   Future<List<ReceiptListRow>> list({String? supplierId, int limit = 100}) async => [];
 
   @override
@@ -121,6 +128,25 @@ class _FakeStocktakeRepo extends Fake implements StocktakeRepository {
   @override
   Future<List<StocktakeListRow>> list({int limit = 20, int offset = 0}) async =>
       [];
+}
+
+/// Trang đích Giá trị kho / Báo cáo chỉ cần dựng được (cubit bắt lỗi); test
+/// route không kiểm dữ liệu của chúng (T7-F1 R2).
+class _FakeCostingRepo extends Fake implements CostingRepository {}
+
+class _FakeReportsRepo extends Fake implements ReportsRepository {}
+
+class _FakeSupplierRebateRepo extends Fake implements SupplierRebateRepository {
+  @override
+  Future<SupplierCompare> compareSuppliers(String productId) async =>
+      SupplierCompare(
+        productId: productId,
+        name: 'Nobivac DHPPi',
+        code: 'SP-000184',
+        uom: 'hộp',
+        financialMasked: false,
+        suppliers: const [],
+      );
 }
 
 base class InventorySessionStore extends SessionStore {
@@ -150,6 +176,9 @@ Future<void> setUpInventoryRouterTest({bool isOwner = true}) async {
     ..registerSingleton<GoodsReceiptRepository>(_FakeGoodsReceiptRepo())
     ..registerSingleton<StocktakeRepository>(_FakeStocktakeRepo())
     ..registerSingleton<SupplierProgramRepository>(_FakeSupplierProgramRepo())
+    ..registerSingleton<SupplierRebateRepository>(_FakeSupplierRebateRepo())
+    ..registerSingleton<CostingRepository>(_FakeCostingRepo())
+    ..registerSingleton<ReportsRepository>(_FakeReportsRepo())
     ..registerSingleton<SessionController>(session);
 }
 

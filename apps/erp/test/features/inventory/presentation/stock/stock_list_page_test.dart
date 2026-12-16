@@ -1,531 +1,550 @@
+import 'dart:async';
+
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/core/errors/app_exception.dart';
-import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
-import 'package:erp/features/inventory/data/models/lot_date.dart';
+import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
 import 'package:erp/features/inventory/data/stock/stock_models.dart';
 import 'package:erp/features/inventory/data/stock/stock_repository.dart';
 import 'package:erp/features/inventory/logic/stock/stale_watcher.dart';
+import 'package:erp/features/inventory/presentation/hub/warehouse_segmented.dart';
+import 'package:erp/features/inventory/presentation/hub/warehouse_web_frame.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_layout.dart';
 import 'package:erp/features/inventory/presentation/stock/stock_list_page.dart';
+import 'package:erp/features/inventory/presentation/stock/stock_mobile_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
+import 'package:mocktail/mocktail.dart';
 
-class _FakeStockRepository implements StockRepository {
-  StockOverview overview;
-  Object? error;
-  int loadCount = 0;
-  int detailLoadCount = 0;
-  final Map<String, Object> detailErrors = {};
+import '../../support/t7f1_samples.dart';
 
-  _FakeStockRepository(this.overview);
+class _MockStockRepo extends Mock implements StockRepository {}
 
-  @override
-  Future<StockOverview> loadOverview() async {
-    loadCount++;
-    if (error != null) throw error!;
-    return overview;
-  }
+class _MockHubRepo extends Mock implements WarehouseHubRepository {}
+
+class _AlwaysStaleWatcher extends StaleWatcher {
+  const _AlwaysStaleWatcher();
 
   @override
-  Future<StockDetail> loadDetail(String productId) async {
-    detailLoadCount++;
-    final detailError = detailErrors[productId];
-    if (detailError != null) throw detailError;
-    final item = overview.products.firstWhere(
-      (p) => p.productId == productId,
-      orElse: () => overview.products.first,
-    );
-    return StockDetail(
-      asOf: overview.asOf,
-      warehouseName: overview.warehouseName,
-      isOwner: true,
-      productId: item.productId,
-      name: item.name,
-      code: item.code,
-      uom: item.uom,
-      isLotTracked: item.isLotTracked,
-      physical: item.physical,
-      available: item.available,
-      expiredQuantity: item.hasExpired ? (item.physical - item.available) : 0,
-      threshold: item.threshold,
-      target: item.threshold != null ? item.threshold! * 3 : null,
-      lots: item.isLotTracked
-          ? [
-              StockLot(
-                lotId: 'LOT-${item.productId}',
-                code: 'L-${item.code}',
-                expiry: const LotDate(year: 2027, month: 6, day: 15),
-                physical: item.physical,
-                isExpired: item.hasExpired,
-                isNearExpiry: item.hasNearExpiry,
-                daysToExpiry: item.hasNearExpiry ? 13 : 200,
-              ),
-            ]
-          : const [],
-    );
-  }
-}
-
-StockOverview _buildFixtureOverview({List<StockOverviewItem>? products}) {
-  return StockOverview(
-    warehouseName: 'Kho trung tâm',
-    asOf: DateTime(2026, 9, 17, 21, 30),
-    products: products ??
-        const [
-          StockOverviewItem(
-            productId: 'INV-NOB',
-            name: 'Nobivac DHPPi',
-            code: 'SP-000184',
-            barcode: '8938500001012',
-            uom: 'hộp',
-            isLotTracked: true,
-            physical: 120,
-            available: 118,
-            hasExpired: false,
-            hasNearExpiry: true,
-            threshold: 30,
-          ),
-          StockOverviewItem(
-            productId: 'INV-AMX',
-            name: 'Amox 500',
-            code: 'SP-000066',
-            barcode: '8938500004068',
-            uom: 'hộp',
-            isLotTracked: false,
-            physical: 48,
-            available: 46,
-            hasExpired: false,
-            hasNearExpiry: false,
-            threshold: 50,
-          ),
-          StockOverviewItem(
-            productId: 'INV-ENRO',
-            name: 'Enrofloxacin 10%',
-            code: 'SP-000091',
-            barcode: '8938500005096',
-            uom: 'chai',
-            isLotTracked: false,
-            physical: 0,
-            available: 0,
-            hasExpired: false,
-            hasNearExpiry: false,
-            threshold: 10,
-          ),
-          StockOverviewItem(
-            productId: 'INV-TYLO',
-            name: 'Tylosin 20%',
-            code: 'SP-000122',
-            barcode: '8938500006123',
-            uom: 'lọ',
-            isLotTracked: true,
-            physical: 14,
-            available: 3,
-            hasExpired: true,
-            hasNearExpiry: false,
-            threshold: 8,
-          ),
-          StockOverviewItem(
-            productId: 'INV-OXY',
-            name: 'Oxytetracycline LA',
-            code: 'SP-000147',
-            barcode: '8938500007144',
-            uom: 'chai',
-            isLotTracked: false,
-            physical: 12,
-            available: 11,
-            hasExpired: false,
-            hasNearExpiry: false,
-            threshold: null,
-          ),
-        ],
-  );
-}
-
-Widget _buildTestApp({
-  required StockRepository repository,
-  StaleWatcher? stale,
-  ValueChanged<String>? onRoutePushed,
-}) {
-  if (getIt.isRegistered<StockRepository>()) {
-    getIt.unregister<StockRepository>();
-  }
-  getIt.registerSingleton<StockRepository>(repository);
-
-  final router = GoRouter(
-    initialLocation: '/warehouse/stock',
-    routes: [
-      GoRoute(
-        path: '/warehouse',
-        builder: (_, _) => const Scaffold(body: Text('Hub Kho')),
-      ),
-      GoRoute(
-        path: '/warehouse/stock',
-        builder: (_, _) => StockListPage(stale: stale),
-      ),
-      GoRoute(
-        path: '/warehouse/stock/:productId',
-        builder: (_, state) {
-          final id = state.pathParameters['productId']!;
-          onRoutePushed?.call('/warehouse/stock/$id');
-          return Scaffold(body: Text('Detail $id'));
-        },
-      ),
-    ],
-  );
-
-  return MaterialApp.router(
-    routerConfig: router,
-  );
+  bool isStale(DateTime asOf) => true;
 }
 
 void main() {
+  late _MockStockRepo stockRepo;
+  late _MockHubRepo hubRepo;
+
   setUp(() async {
     await getIt.reset();
+    stockRepo = _MockStockRepo();
+    hubRepo = _MockHubRepo();
+    when(() => stockRepo.loadOverview()).thenAnswer((_) async => t7f1Overview());
+    when(() => hubRepo.lastSummary).thenReturn(t7f1HubSummary());
+    when(() => hubRepo.getSummary()).thenAnswer((_) async => t7f1HubSummary());
+    getIt
+      ..registerSingleton<StockRepository>(stockRepo)
+      ..registerSingleton<WarehouseHubRepository>(hubRepo);
   });
 
   tearDown(() async {
     await getIt.reset();
   });
 
-  group('StockListPage iPhone (390x844)', () {
+  Future<GoRouter> pumpStock(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    StaleWatcher? stale,
+    bool autofocusSearch = false,
+    String? initialQuery,
+    void Function(String path)? onNavigate,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final router = GoRouter(
+      initialLocation: '/warehouse/stock',
+      routes: [
+        GoRoute(
+          path: '/warehouse',
+          builder: (_, _) {
+            onNavigate?.call('/warehouse');
+            return const Scaffold(body: Text('hub-page'));
+          },
+        ),
+        GoRoute(
+          path: '/warehouse/stock',
+          builder: (_, _) => StockListPage(
+            stale: stale,
+            initialQuery: initialQuery,
+            autofocusSearch: autofocusSearch,
+          ),
+          routes: [
+            GoRoute(
+              path: ':id',
+              builder: (_, state) {
+                final path = state.uri.path;
+                onNavigate?.call(path);
+                return Scaffold(body: Text('detail:$path'));
+              },
+            ),
+          ],
+        ),
+        GoRoute(
+          path: '/warehouse/receipts/new',
+          builder: (_, _) {
+            onNavigate?.call('/warehouse/receipts/new');
+            return const Scaffold(body: Text('new-receipt'));
+          },
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: VTheme.lightTheme,
+        routerConfig: router,
+      ),
+    );
+    await tester.pumpAndSettle();
+    return router;
+  }
+
+  group('StockListNarrow (390x844)', () {
     testWidgets('list_ready_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      await pumpStock(tester);
 
-      final repo = _FakeStockRepository(_buildFixtureOverview());
-      await tester.pumpWidget(_buildTestApp(repository: repo));
-      await tester.pumpAndSettle();
+      final cards = tester.widgetList<StockMobileCard>(find.byType(StockMobileCard)).toList();
+      expect(cards.length, 8);
+      expect(cards[0].item.productId, 'enro');
+      expect(cards[1].item.productId, 'tylo');
+      expect(cards[2].item.productId, 'amx');
+      expect(cards[3].item.productId, 'nob');
 
-      expect(
-        find.text('Kho trung tâm · Dữ liệu đến 21:30, 17/09/2026'),
-        findsOneWidget,
+      final zeroText = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const Key('stock_row_enro')),
+          matching: find.text('0'),
+        ),
       );
-      expect(find.bySemanticsLabel('Quét mã vạch'), findsNothing);
+      expect(
+        zeroText.style?.color,
+        VColorScheme.light.danger,
+      );
+    });
 
-      // Dòng đầu là Enrofloxacin "0 chai" + "Hết hàng"
-      final stockRows =
-          tester.widgetList<VStockRow>(find.byType(VStockRow)).toList();
-      expect(stockRows.length, 5);
-      expect(stockRows.first.title, 'Enrofloxacin 10%');
-      expect(stockRows.first.quantity, '0 chai');
+    testWidgets('card_meter_and_scale', (tester) async {
+      await pumpStock(tester);
+
       expect(
         find.descendant(
-          of: find.byWidget(stockRows.first),
-          matching: find.text('Hết hàng'),
+          of: find.byKey(const Key('stock_row_amx')),
+          matching: find.text('Ngưỡng 50'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('stock_row_amx')),
+          matching: find.text('Mục tiêu 80 hộp'),
         ),
         findsOneWidget,
       );
 
-      // Oxy phụ đề "SP-000147 · Chưa có ngưỡng tồn", không badge
-      final oxyRow = stockRows.last;
-      expect(oxyRow.title, 'Oxytetracycline LA');
-      expect(oxyRow.subtitle, 'SP-000147 · Chưa có ngưỡng tồn');
-      expect(oxyRow.badge, isNull);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('stock_row_oxy')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('stock_row_oxy')),
+          matching: find.text('Chưa có ngưỡng tồn'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('card_foot_badge_and_lot', (tester) async {
+      await pumpStock(tester);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('stock_row_tylo')),
+          matching: find.text('Có lô hết hạn'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('stock_row_tylo')),
+          matching: find.text('Lô TY2408 hết hạn 31/10/2026 · 11 lọ'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('stock_row_fro')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('stock_row_fro')),
+          matching: find.textContaining('Lô FP2606'),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('chip_tap_filters_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      await pumpStock(tester);
 
-      final repo = _FakeStockRepository(_buildFixtureOverview());
-      await tester.pumpWidget(_buildTestApp(repository: repo));
-      await tester.pumpAndSettle();
-
-      final nearChip = find.widgetWithText(VChip, 'Cận hạn');
-      await tester.ensureVisible(nearChip);
-      await tester.tap(nearChip);
-      await tester.pumpAndSettle();
-
-      final stockRows =
-          tester.widgetList<VStockRow>(find.byType(VStockRow)).toList();
-      expect(stockRows.length, 1);
-      expect(stockRows.first.title, 'Nobivac DHPPi');
-      expect(
+      await tester.tap(
         find.descendant(
-          of: find.byWidget(stockRows.first),
-          matching: find.text('Có lô cận hạn'),
+          of: find.byType(K7FilterChips),
+          matching: find.textContaining('Tồn thấp'),
         ),
-        findsOneWidget,
       );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StockMobileCard), findsNWidgets(2));
     });
 
-    testWidgets('empty_when_no_products', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('search_clear_button', (tester) async {
+      await pumpStock(tester);
 
-      final repo = _FakeStockRepository(_buildFixtureOverview(products: const []));
-      await tester.pumpWidget(_buildTestApp(repository: repo));
+      await tester.enterText(find.byKey(const Key('stock_search_field')), 'amox');
       await tester.pumpAndSettle();
+      expect(find.byType(StockMobileCard), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Xóa tìm kiếm'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StockMobileCard), findsNWidgets(8));
+    });
+
+    testWidgets('empty_has_create_receipt', (tester) async {
+      when(() => stockRepo.loadOverview()).thenAnswer((_) async => t7f1Overview(products: const []));
+      String? visited;
+      await pumpStock(tester, onNavigate: (p) => visited = p);
 
       expect(find.text('Chưa có dữ liệu tồn kho'), findsOneWidget);
-      expect(find.text('Không có dữ liệu trong kho hiện tại.'), findsOneWidget);
+      await tester.tap(find.text('Lập phiếu nhận'));
+      await tester.pumpAndSettle();
+      expect(visited, '/warehouse/receipts/new');
     });
 
     testWidgets('filter_empty_clear_resets', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      await pumpStock(tester);
 
-      final repo = _FakeStockRepository(_buildFixtureOverview());
-      await tester.pumpWidget(_buildTestApp(repository: repo));
+      await tester.enterText(find.byKey(const Key('stock_search_field')), 'zzzz');
       await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(VSearchBar), 'khongtontai123');
-      await tester.pumpAndSettle();
-
       expect(find.text('Không có kết quả phù hợp'), findsOneWidget);
-      expect(
-        find.text('Thử tên, mã sản phẩm hoặc chọn bộ lọc khác.'),
-        findsOneWidget,
-      );
 
       await tester.tap(find.text('Xóa tìm kiếm và bộ lọc'));
       await tester.pumpAndSettle();
-
-      expect(find.byType(VStockRow), findsNWidgets(5));
+      expect(find.byType(StockMobileCard), findsNWidgets(8));
     });
 
     testWidgets('stale_banner_refresh', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      var calls = 0;
+      when(() => stockRepo.loadOverview()).thenAnswer((_) async {
+        calls++;
+        return t7f1Overview();
+      });
 
-      var currentTime = DateTime(2026, 9, 17, 21, 30);
-      final repo = _FakeStockRepository(_buildFixtureOverview());
-      await tester.pumpWidget(
-        _buildTestApp(
-          repository: repo,
-          stale: StaleWatcher(now: () => currentTime),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Dữ liệu có thể đã cũ'), findsNothing);
-
-      // Advance > 5 minutes and trigger AppLifecycleState.resumed
-      currentTime = DateTime(2026, 9, 17, 21, 36);
+      await pumpStock(tester, stale: const _AlwaysStaleWatcher());
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
 
       expect(find.text('Dữ liệu có thể đã cũ'), findsOneWidget);
-      expect(find.text('Hãy làm mới trước khi sử dụng.'), findsOneWidget);
-
-      // Update overview.asOf to currentTime on refresh
-      repo.overview = StockOverview(
-        warehouseName: 'Kho trung tâm',
-        asOf: currentTime,
-        products: repo.overview.products,
-      );
-
       await tester.tap(find.text('Làm mới'));
       await tester.pumpAndSettle();
-
-      expect(find.text('Dữ liệu có thể đã cũ'), findsNothing);
-      expect(repo.loadCount, 2);
+      expect(calls, greaterThanOrEqualTo(2));
     });
 
-    testWidgets('denied_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('error_retry_390', (tester) async {
+      var calls = 0;
+      when(() => stockRepo.loadOverview()).thenAnswer((_) async {
+        calls++;
+        if (calls == 1) throw const AppException(AppErrorCode.network);
+        return t7f1Overview();
+      });
 
-      final repo = _FakeStockRepository(_buildFixtureOverview())
-        ..error = const AppException(InventoryErrorCode.permissionDenied);
-      await tester.pumpWidget(_buildTestApp(repository: repo));
+      await pumpStock(tester);
+      expect(find.text('Không thể tải dữ liệu tồn kho'), findsOneWidget);
+      await tester.tap(find.text('Thử lại'));
       await tester.pumpAndSettle();
-
-      expect(find.text('Bạn chưa có quyền xem tồn kho'), findsOneWidget);
-      expect(
-        find.text(
-          'Bạn chưa được cấp quyền xem tồn kho. Liên hệ chủ cửa hàng nếu cần.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Về Kho'), findsOneWidget);
+      expect(find.byType(StockMobileCard), findsNWidgets(8));
     });
 
     testWidgets('row_tap_opens_detail_route', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      String? visited;
+      await pumpStock(tester, onNavigate: (p) => visited = p);
 
-      String? pushedRoute;
-      final repo = _FakeStockRepository(_buildFixtureOverview());
-      await tester.pumpWidget(
-        _buildTestApp(
-          repository: repo,
-          onRoutePushed: (route) => pushedRoute = route,
-        ),
-      );
+      await tester.tap(find.byKey(const Key('stock_row_tylo')));
       await tester.pumpAndSettle();
+      expect(visited, '/warehouse/stock/tylo');
+    });
 
-      await tester.tap(find.text('Amox 500'));
+    testWidgets('focus_query_autofocus', (tester) async {
+      await pumpStock(tester, autofocusSearch: true);
+
+      final tf = tester.widget<TextField>(find.byKey(const Key('stock_search_field')));
+      expect(tf.focusNode?.hasFocus, isTrue);
+    });
+
+    testWidgets('back_goes_warehouse', (tester) async {
+      String? visited;
+      await pumpStock(tester, onNavigate: (p) => visited = p);
+
+      await tester.tap(find.byTooltip('Quay về Kho'));
       await tester.pumpAndSettle();
-
-      expect(pushedRoute, '/warehouse/stock/INV-AMX');
-      expect(find.text('Detail INV-AMX'), findsOneWidget);
+      expect(visited, '/warehouse');
     });
   });
 
-  group('StockListPage Web (1280x800)', () {
-    testWidgets('list_detail_ready_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  group('StockListWide (1280x800)', () {
+    testWidgets('web_table_columns', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 800));
 
-      final repo = _FakeStockRepository(_buildFixtureOverview());
-      await tester.pumpWidget(_buildTestApp(repository: repo));
-      await tester.pumpAndSettle();
+      expect(find.byType(WarehouseWebFrame), findsOneWidget);
+      for (final h in [
+        'Sản phẩm',
+        'Khả dụng',
+        'Tồn vật lý',
+        'Ngưỡng / mục tiêu',
+        'Lô gần hạn nhất',
+        'Chỉ báo',
+      ]) {
+        expect(find.text(h), findsOneWidget);
+      }
 
-      // 4 tiêu đề cột, không "Đã giữ"
-      expect(find.text('SẢN PHẨM'), findsOneWidget);
-      expect(find.text('KHẢ DỤNG'), findsOneWidget);
-      expect(find.text('TỒN VẬT LÝ'), findsOneWidget);
-      expect(find.text('CHỈ BÁO'), findsOneWidget);
-      expect(find.text('ĐÃ GIỮ'), findsNothing);
+      final tyloRow = find.byKey(const Key('stock_row_tylo'));
+      expect(find.descendant(of: tyloRow, matching: find.text('SP-000122 · theo lô')), findsOneWidget);
+      expect(find.descendant(of: tyloRow, matching: find.text('3')), findsOneWidget);
+      expect(find.descendant(of: tyloRow, matching: find.text('lọ')), findsOneWidget);
+      expect(find.descendant(of: tyloRow, matching: find.text('14')), findsOneWidget);
+      expect(find.descendant(of: tyloRow, matching: find.text('8 / 24')), findsOneWidget);
+      expect(find.descendant(of: tyloRow, matching: find.text('Lô TY2408')), findsOneWidget);
+      expect(find.descendant(of: tyloRow, matching: find.text('Có lô hết hạn')), findsOneWidget);
 
-      // Cột phải hiện thẻ số của dòng đầu "Enrofloxacin 10%"
+      final expiryText = tester.widget<Text>(
+        find.descendant(of: tyloRow, matching: find.text('31/10/2026')),
+      );
       expect(
-        find.text('Ngưỡng 10 · Mục tiêu 30 chai'),
+        expiryText.style?.color,
+        VColorScheme.light.danger,
+      );
+    });
+
+    testWidgets('web_threshold_unset', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 800));
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('stock_row_oxy')),
+          matching: find.text('Chưa đặt'),
+        ),
         findsOneWidget,
       );
     });
 
-    testWidgets('row_tap_changes_aside_not_route_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('web_seg_counts', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 800));
 
-      String? pushedRoute;
-      final repo = _FakeStockRepository(_buildFixtureOverview());
-      await tester.pumpWidget(
-        _buildTestApp(
-          repository: repo,
-          onRoutePushed: (route) => pushedRoute = route,
+      final seg = find.byType(WarehouseSegmented);
+      expect(find.descendant(of: seg, matching: find.text('Tất cả')), findsOneWidget);
+      expect(find.descendant(of: seg, matching: find.text('8')), findsOneWidget);
+      expect(find.descendant(of: seg, matching: find.text('Hết hàng')), findsOneWidget);
+      expect(find.descendant(of: seg, matching: find.text('Tồn thấp')), findsOneWidget);
+      expect(find.descendant(of: seg, matching: find.text('2')), findsOneWidget);
+    });
+
+    testWidgets('web_seg_filters', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 800));
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(WarehouseSegmented),
+          matching: find.text('Tồn thấp'),
         ),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Amox 500'));
+      expect(find.text('Hiển thị 2 / 8 sản phẩm'), findsOneWidget);
+    });
+
+    testWidgets('web_search_and_clear', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 800));
+
+      await tester.enterText(find.byKey(const Key('stock_search_field')), 'amox');
+      await tester.pumpAndSettle();
+      expect(find.text('Hiển thị 1 / 8 sản phẩm'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Xóa tìm kiếm'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hiển thị 8 / 8 sản phẩm'), findsOneWidget);
+    });
+
+    testWidgets('slash_focuses_search', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 800));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.slash);
       await tester.pumpAndSettle();
 
-      expect(pushedRoute, isNull);
-      expect(
-        find.text('Ngưỡng 50 · Mục tiêu 150 hộp'),
-        findsOneWidget,
+      final tf = tester.widget<TextField>(find.byKey(const Key('stock_search_field')));
+      expect(tf.focusNode?.hasFocus, isTrue);
+    });
+
+    testWidgets('slash_ignored_when_covered', (tester) async {
+      final router = await pumpStock(tester, size: const Size(1280, 800));
+
+      router.push('/warehouse/stock/tylo');
+      await tester.pumpAndSettle();
+      expect(find.text('detail:/warehouse/stock/tylo'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.slash);
+      await tester.pumpAndSettle();
+
+      final tf = tester.widget<TextField>(
+        find.byKey(const Key('stock_search_field'), skipOffstage: false),
       );
+      expect(tf.focusNode?.hasFocus, isFalse);
     });
 
-    testWidgets('selected_falls_back_to_first_visible_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('slash_in_field_types_slash', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 800));
 
-      final repo = _FakeStockRepository(_buildFixtureOverview());
-      await tester.pumpWidget(_buildTestApp(repository: repo));
+      await tester.tap(find.byKey(const Key('stock_search_field')));
+      await tester.pump();
+      await tester.enterText(find.byKey(const Key('stock_search_field')), 'a/b');
       await tester.pumpAndSettle();
 
-      // Chọn Amox 500
-      await tester.tap(find.text('Amox 500'));
-      await tester.pumpAndSettle();
-      expect(find.text('Ngưỡng 50 · Mục tiêu 150 hộp'), findsOneWidget);
-
-      // Lọc "Hết hạn" => cột phải là Tylosin
-      final expiredChip = find.widgetWithText(VChip, 'Hết hạn');
-      await tester.ensureVisible(expiredChip);
-      await tester.tap(expiredChip);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Ngưỡng 8 · Mục tiêu 24 lọ'), findsOneWidget);
+      final tf = tester.widget<TextField>(find.byKey(const Key('stock_search_field')));
+      expect(tf.controller?.text, 'a/b');
     });
 
-    testWidgets('aside_error_shows_retry_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('web_no_result_clear', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 800));
 
-      final repo = _FakeStockRepository(_buildFixtureOverview());
-      repo.detailErrors['INV-AMX'] = Exception('network');
-      await tester.pumpWidget(_buildTestApp(repository: repo));
-      await tester.pumpAndSettle();
-      expect(find.text('Ngưỡng 10 · Mục tiêu 30 chai'), findsOneWidget);
-
-      await tester.tap(find.text('Amox 500'));
-      await tester.pumpAndSettle();
-
-      // Không còn chi tiết của Enrofloxacin (dòng cũ) ở cột phải.
-      expect(find.text('Ngưỡng 10 · Mục tiêu 30 chai'), findsNothing);
-      expect(find.text('Không thể tải chi tiết tồn kho'), findsOneWidget);
-      expect(find.text('Thử lại'), findsOneWidget);
-    });
-
-    testWidgets('refresh_reloads_aside_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      var currentTime = DateTime(2026, 9, 17, 21, 30);
-      final repo = _FakeStockRepository(_buildFixtureOverview());
-      await tester.pumpWidget(
-        _buildTestApp(
-          repository: repo,
-          stale: StaleWatcher(now: () => currentTime),
+      await tester.enterText(find.byKey(const Key('stock_search_field')), 'royal');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(WarehouseSegmented),
+          matching: find.text('Hết hạn'),
         ),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Amox 500'));
+      expect(find.text('Không có kết quả phù hợp'), findsOneWidget);
+      await tester.tap(find.text('Xóa tìm kiếm và bộ lọc'));
       await tester.pumpAndSettle();
-      expect(find.text('Ngưỡng 50 · Mục tiêu 150 hộp'), findsOneWidget);
+      expect(find.text('Hiển thị 8 / 8 sản phẩm'), findsOneWidget);
+    });
 
-      currentTime = DateTime(2026, 9, 17, 21, 36);
+    testWidgets('web_stale_strip_refresh', (tester) async {
+      await pumpStock(
+        tester,
+        size: const Size(1280, 800),
+        stale: const _AlwaysStaleWatcher(),
+      );
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(find.text('Dữ liệu có thể đã cũ'), findsOneWidget);
 
-      // Máy chủ trả số mới cho Amox (vẫn tồn thấp, vẫn hiện).
-      repo.overview = StockOverview(
-        warehouseName: 'Kho trung tâm',
-        asOf: currentTime,
-        products: [
-          for (final p in repo.overview.products)
-            p.productId == 'INV-AMX'
-                ? StockOverviewItem(
-                    productId: p.productId,
-                    name: p.name,
-                    code: p.code,
-                    barcode: p.barcode,
-                    uom: p.uom,
-                    isLotTracked: p.isLotTracked,
-                    physical: 42,
-                    available: 40,
-                    threshold: p.threshold,
-                  )
-                : p,
-        ],
+      expect(
+        find.textContaining('Dữ liệu có thể đã cũ.', findRichText: true),
+        findsOneWidget,
       );
-
       await tester.tap(find.text('Làm mới'));
       await tester.pumpAndSettle();
+      verify(() => stockRepo.loadOverview()).called(greaterThanOrEqualTo(2));
+    });
 
-      expect(find.text('40 hộp'), findsWidgets);
-      expect(find.text('46 hộp'), findsNothing);
+    testWidgets('web_empty_card_create_receipt', (tester) async {
+      when(() => stockRepo.loadOverview()).thenAnswer((_) async => t7f1Overview(products: const []));
+      String? visited;
+      await pumpStock(
+        tester,
+        size: const Size(1280, 800),
+        onNavigate: (p) => visited = p,
+      );
+
+      expect(find.text('Chưa có dữ liệu tồn kho'), findsOneWidget);
+      await tester.tap(find.text('Lập phiếu nhận'));
+      await tester.pumpAndSettle();
+      expect(visited, '/warehouse/receipts/new');
+    });
+
+    testWidgets('web_error_card_retry', (tester) async {
+      var calls = 0;
+      when(() => stockRepo.loadOverview()).thenAnswer((_) async {
+        calls++;
+        if (calls == 1) throw const AppException(AppErrorCode.network);
+        return t7f1Overview();
+      });
+
+      await pumpStock(tester, size: const Size(1280, 800));
+      expect(find.text('Không thể tải dữ liệu tồn kho'), findsOneWidget);
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hiển thị 8 / 8 sản phẩm'), findsOneWidget);
+    });
+
+    testWidgets('web_loading_skeleton_no_counts', (tester) async {
+      final completer = Completer<StockOverview>();
+      when(() => stockRepo.loadOverview()).thenAnswer((_) => completer.future);
+
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightTheme,
+          home: const Scaffold(body: StockListPage()),
+        ),
+      );
+      await tester.pump();
+
+      final seg = tester.widget<WarehouseSegmented>(find.byType(WarehouseSegmented));
+      expect(seg.showCounts, isFalse);
+      completer.complete(t7f1Overview());
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('web_row_tap_opens_detail', (tester) async {
+      String? visited;
+      await pumpStock(
+        tester,
+        size: const Size(1280, 800),
+        onNavigate: (p) => visited = p,
+      );
+
+      await tester.tap(find.byKey(const Key('stock_row_tylo')));
+      await tester.pumpAndSettle();
+      expect(visited, '/warehouse/stock/tylo');
+    });
+
+    testWidgets('resize_keeps_query', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 800));
+
+      await tester.enterText(find.byKey(const Key('stock_search_field')), 'amox');
+      await tester.pumpAndSettle();
+
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+
+      final tf = tester.widget<TextField>(find.byKey(const Key('stock_search_field')));
+      expect(tf.controller?.text, 'amox');
+    });
+
+    testWidgets('web_no_aside', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 800));
+
+      expect(find.byKey(const Key('stock_detail_panel')), findsNothing);
     });
   });
 }

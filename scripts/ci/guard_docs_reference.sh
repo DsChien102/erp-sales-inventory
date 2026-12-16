@@ -8,8 +8,7 @@ failed=0
 docs=(
   "$root/AGENTS.md"
   "$root/docs/_legacy/README.md"
-  "$root/docs/refactor/SCOPE.md"
-  "$root/docs/refactor/PLAN.md"
+  "$root/docs/PLAN.md"
 )
 
 resolve_target() {

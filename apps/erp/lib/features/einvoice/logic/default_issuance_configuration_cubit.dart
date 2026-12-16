@@ -68,6 +68,21 @@ final class DefaultIssuanceConfigurationCubit extends Cubit<DefaultIssuanceConfi
     emit(
       current.copyWith(
         selectedTemplateId: templateId,
+        clearSelection: templateId == null,
+        clearTemplateError: true,
+      ),
+    );
+  }
+
+  void revert() {
+    final current = state;
+    if (current is! DefaultIssuanceConfigurationLoaded) {
+      return;
+    }
+    emit(
+      current.copyWith(
+        selectedTemplateId: current.savedTemplateId,
+        clearSelection: current.savedTemplateId == null,
         clearTemplateError: true,
       ),
     );
@@ -75,7 +90,7 @@ final class DefaultIssuanceConfigurationCubit extends Cubit<DefaultIssuanceConfi
 
   Future<DefaultIssuanceSaveResult> save() async {
     final current = state;
-    if (current is! DefaultIssuanceConfigurationLoaded) {
+    if (current is! DefaultIssuanceConfigurationLoaded || !current.canSave) {
       return DefaultIssuanceSaveResult.failed;
     }
     final templateId = current.selectedTemplateId;

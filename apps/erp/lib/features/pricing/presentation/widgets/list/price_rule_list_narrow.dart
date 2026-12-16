@@ -8,6 +8,7 @@ import '../../../logic/price_rule_list_cubit.dart';
 import '../../../logic/price_rule_list_filters.dart';
 import '../../../logic/price_rule_list_state.dart';
 import '../../../logic/price_rule_list_view.dart';
+import '../filter/price_rule_sort_menu.dart';
 import 'price_rule_list_parts.dart';
 
 const _quickOptions = [
@@ -26,7 +27,7 @@ class PriceRuleListNarrow extends StatelessWidget {
     required this.onOpen,
     required this.onCreate,
     required this.onFilter,
-    required this.onSort,
+    required this.onSortSelected,
     required this.onBack,
     required this.onRefresh,
     required this.onClearQuery,
@@ -38,7 +39,7 @@ class PriceRuleListNarrow extends StatelessWidget {
   final ValueChanged<String> onOpen;
   final VoidCallback onCreate;
   final VoidCallback onFilter;
-  final VoidCallback onSort;
+  final ValueChanged<PriceRuleSortOption> onSortSelected;
   final VoidCallback onBack;
   final Future<void> Function() onRefresh;
   final VoidCallback onClearQuery;
@@ -103,7 +104,7 @@ class PriceRuleListNarrow extends StatelessWidget {
                           scrollController: scrollController,
                           onOpen: onOpen,
                           onCreate: onCreate,
-                          onSort: onSort,
+                          onSortSelected: onSortSelected,
                           onRefresh: onRefresh,
                           onClearQuery: onClearQuery,
                         ),
@@ -463,7 +464,7 @@ class _NarrowBody extends StatelessWidget {
     required this.scrollController,
     required this.onOpen,
     required this.onCreate,
-    required this.onSort,
+    required this.onSortSelected,
     required this.onRefresh,
     required this.onClearQuery,
   });
@@ -473,7 +474,7 @@ class _NarrowBody extends StatelessWidget {
   final ScrollController scrollController;
   final ValueChanged<String> onOpen;
   final VoidCallback onCreate;
-  final VoidCallback onSort;
+  final ValueChanged<PriceRuleSortOption> onSortSelected;
   final Future<void> Function() onRefresh;
   final VoidCallback onClearQuery;
 
@@ -561,7 +562,7 @@ class _NarrowBody extends StatelessWidget {
                     totalCount: state.totalCount,
                     hasReachedMax: state.hasReachedMax,
                     sortOption: state.sortOption,
-                    onSort: onSort,
+                    onSortSelected: onSortSelected,
                   ),
                 );
               }
@@ -659,14 +660,14 @@ class _NarrowMetaRow extends StatelessWidget {
     required this.totalCount,
     required this.hasReachedMax,
     required this.sortOption,
-    required this.onSort,
+    required this.onSortSelected,
   });
 
   final int shownCount;
   final int totalCount;
   final bool hasReachedMax;
   final PriceRuleSortOption sortOption;
-  final VoidCallback onSort;
+  final ValueChanged<PriceRuleSortOption> onSortSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -704,36 +705,43 @@ class _NarrowMetaRow extends StatelessWidget {
           Flexible(
             child: Align(
               alignment: Alignment.centerRight,
-              child: InkWell(
-                key: const Key('btn_price_rule_sort'),
-                onTap: onSort,
-                borderRadius: BorderRadius.circular(VRadius.r8),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 36), // t4.css:827
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        VIcon(
-                          icon: VIcons.swapVert,
-                          size: 16, // t4.css:829
-                          color: colors.textBrand,
-                        ),
-                        const SizedBox(width: 4), // t4.css:827
-                        Flexible(
-                          child: Text(
-                            sortOption.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: VTypography.caption.copyWith(
-                              height: 16 / 12,
-                              fontWeight: FontWeight.w600,
-                              color: colors.textBrand,
+              child: PriceRuleSortMenu(
+                selected: sortOption,
+                onSelected: onSortSelected,
+                style: PriceRuleSortMenuStyle.narrow,
+                builder: (context, controller) => InkWell(
+                  key: const Key('btn_price_rule_sort'),
+                  onTap: () => controller.isOpen
+                      ? controller.close()
+                      : controller.open(),
+                  borderRadius: BorderRadius.circular(VRadius.r8),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 36), // t4.css:827
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          VIcon(
+                            icon: VIcons.swapVert,
+                            size: 16, // t4.css:829
+                            color: colors.textBrand,
+                          ),
+                          const SizedBox(width: 4), // t4.css:827
+                          Flexible(
+                            child: Text(
+                              sortOption.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: VTypography.caption.copyWith(
+                                height: 16 / 12,
+                                fontWeight: FontWeight.w600,
+                                color: colors.textBrand,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

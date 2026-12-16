@@ -1,5 +1,7 @@
 // Mô hình dữ liệu cho chính sách tồn và cận hạn (CAP-01).
 
+import 'package:erp/features/inventory/data/stock/stock_models.dart';
+
 class StockPolicyProduct {
   final String productId;
   final String name;
@@ -12,6 +14,7 @@ class StockPolicyProduct {
   final num? threshold;
   final num? target;
   final int? nearExpiryDaysOverride;
+  final List<StockLot> lots;
 
   const StockPolicyProduct({
     required this.productId,
@@ -25,11 +28,18 @@ class StockPolicyProduct {
     this.threshold,
     this.target,
     this.nearExpiryDaysOverride,
+    this.lots = const [],
   });
 
   bool get configured => threshold != null;
 
   factory StockPolicyProduct.fromJson(Map<String, dynamic> json) {
+    final rawLots = json['lots'];
+    final lots = rawLots is List
+        ? rawLots
+            .map((e) => StockLot.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList()
+        : const <StockLot>[];
     return StockPolicyProduct(
       productId: json['product_id'] as String,
       name: json['name'] as String? ?? '',
@@ -42,6 +52,7 @@ class StockPolicyProduct {
       threshold: json['reorder_threshold'] as num?,
       target: json['target_level'] as num?,
       nearExpiryDaysOverride: (json['near_expiry_days'] as num?)?.toInt(),
+      lots: lots,
     );
   }
 }

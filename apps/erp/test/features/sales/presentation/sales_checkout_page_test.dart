@@ -279,14 +279,14 @@ void main() {
     expect(checkoutRepo.getResultCalls, isEmpty);
     expect(find.byKey(const Key('wgt_sg05_precheck_panel')), findsNothing);
     expect(find.byKey(const Key('wgt_sg05_precheck_spinner')), findsNothing);
-    expect(find.text('Phương thức'), findsOneWidget);
+    expect(find.byKey(const Key('card_sg05_method_cash')), findsOneWidget);
     final finalize = tester.widget<VButton>(
       find.byKey(const Key('btn_sg05_finalize')),
     );
     expect(finalize.enabled, true);
   });
 
-  testWidgets('DEPENDENCY_UNAVAILABLE failure shows a toast and keeps finalize', (tester) async {
+  testWidgets('DEPENDENCY_UNAVAILABLE failure shows banner and keeps finalize', (tester) async {
     checkoutRepo.precheckError = salesContractError(
       'DEPENDENCY_UNAVAILABLE',
       message: 'Pricing dependency unavailable.',
@@ -294,12 +294,13 @@ void main() {
     await pumpCheckout(tester);
     await _confirmFinalize(tester);
 
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byKey(const Key('wgt_sg05_precheck_error')), findsOneWidget);
     expect(
       find.text('Chưa thể kiểm tra điều kiện thanh toán. Vui lòng thử lại.'),
       findsOneWidget,
     );
-    expect(find.byKey(const Key('wgt_sg05_precheck_panel')), findsNothing);
+    expect(find.byKey(const Key('btn_sg05_retry_precheck')), findsOneWidget);
     expect(find.byKey(const Key('btn_sg05_finalize')), findsOneWidget);
   });
 
@@ -404,10 +405,7 @@ void main() {
       await tester.pumpAndSettle();
       await _tapVisible(
         tester,
-        find.descendant(
-          of: find.byType(SalesCheckoutPaymentMethodSelector),
-          matching: find.text('Tiền mặt'),
-        ),
+        find.byKey(const Key('card_sg05_method_cash')),
       );
       await tester.pumpAndSettle();
       await _tapVisible(tester, find.text('50%'));
@@ -487,7 +485,7 @@ void main() {
       expect(find.byKey(const Key('btn_sg05_retry_precheck')), findsNothing);
     });
 
-    testWidgets('precheck failure shows a toast, not the failure card', (tester) async {
+    testWidgets('precheck failure shows banner, not a toast', (tester) async {
       final module = GetIt.instance<SalesCheckoutRepository>() as _CheckoutRepo;
       module.precheckError = salesContractError(
         'DEPENDENCY_UNAVAILABLE',
@@ -496,12 +494,12 @@ void main() {
       await pumpCheckout(tester);
       await _confirmFinalize(tester);
 
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byKey(const Key('wgt_sg05_precheck_error')), findsOneWidget);
       expect(
         find.text('Chưa thể kiểm tra điều kiện thanh toán. Vui lòng thử lại.'),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('wgt_sg05_precheck_panel')), findsNothing);
     });
 
     testWidgets('finalize button shows loading while precheck is in flight', (tester) async {
@@ -581,6 +579,239 @@ void main() {
       expect(find.textContaining('Nobivac: chỉ còn 2 hộp bán được.'), findsOneWidget);
     });
   });
+
+  group('T5-F4 Task 3 SG-06 narrow & status', () {
+    void setPhone(WidgetTester tester) {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+    }
+
+    testWidgets('three method tiles with icons', (tester) async {
+      setPhone(tester);
+      await pumpCheckout(tester);
+
+      expect(find.byKey(const Key('card_sg05_method_cash')), findsOneWidget);
+      expect(find.byKey(const Key('card_sg05_method_bankTransfer')), findsOneWidget);
+      expect(find.byKey(const Key('card_sg05_method_mixed')), findsOneWidget);
+      expect(find.text('Tiền mặt'), findsOneWidget);
+      expect(find.text('Chuyển khoản'), findsOneWidget);
+      expect(find.text('Kết hợp'), findsOneWidget);
+    });
+
+    testWidgets('receipt box', (tester) async {
+      setPhone(tester);
+      await pumpCheckout(tester, args: _draftArgs(provisionalTotal: 441000));
+
+      expect(find.text('Khách phải trả'), findsOneWidget);
+      expect(find.text('441.000đ'), findsWidgets);
+      expect(find.text('Khách trả'), findsOneWidget);
+      expect(find.text('Công nợ phát sinh'), findsOneWidget);
+      expect(find.text('Tiền thừa'), findsNothing);
+    });
+
+    testWidgets('over total shows error', (tester) async {
+      setPhone(tester);
+      await pumpCheckout(tester, args: _draftArgs(provisionalTotal: 441000));
+
+      await tester.tap(find.byKey(const Key('input_sg05_cash_amount')));
+      await tester.pumpAndSettle();
+      // Clear current 441000 (6 digits) or tap 'C' then type 500000.
+      for (var i = 0; i < 6; i++) {
+        final back = find.byIcon(Icons.backspace_outlined);
+        if (back.evaluate().isNotEmpty) {
+          await tester.tap(back);
+        }
+      }
+      await tester.tap(find.text('5'));
+      await tester.tap(find.text('0'));
+      await tester.tap(find.text('0'));
+      await tester.tap(find.text('0'));
+      await tester.tap(find.text('0'));
+      await tester.tap(find.text('0'));
+      await tester.tap(find.text('Lưu'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Số tiền thanh toán không được vượt quá tổng cần trả.'),
+        findsOneWidget,
+      );
+      final btn = tester.widget<VButton>(find.byKey(const Key('btn_sg05_finalize')));
+      expect(btn.enabled, isFalse);
+    });
+
+    testWidgets('precheck error banner and retry', (tester) async {
+      setPhone(tester);
+      checkoutRepo.precheckError = salesContractError(
+        'DEPENDENCY_UNAVAILABLE',
+        message: 'Pricing dependency unavailable.',
+      );
+      await pumpCheckout(tester);
+      await _confirmFinalize(tester);
+
+      expect(find.byKey(const Key('wgt_sg05_precheck_error')), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(checkoutRepo.precheckCalls, hasLength(1));
+
+      checkoutRepo.precheckError = null;
+      checkoutRepo.precheckResult = _readyResult();
+      await tester.tap(find.byKey(const Key('btn_sg05_retry_precheck')));
+      await tester.pumpAndSettle();
+      expect(checkoutRepo.precheckCalls, hasLength(2));
+      expect(find.byKey(const Key('wgt_sg05_precheck_error')), findsNothing);
+    });
+
+    testWidgets('finalizing locks and blocks pop', (tester) async {
+      setPhone(tester);
+      final completer = Completer<CheckoutResultDto>();
+      final slowRepo = _SlowFinalizeRepo(
+        precheckResult: _readyResult(),
+        finalizeFuture: completer.future,
+      );
+      GetIt.instance.unregister<SalesCheckoutRepository>();
+      GetIt.instance.registerSingleton<SalesCheckoutRepository>(slowRepo);
+
+      final testRouter = GoRouter(
+        initialLocation: '/sales/compose',
+        routes: [
+          GoRoute(path: '/sales/compose', builder: (_, _) => const Text('COMPOSE')),
+          GoRoute(
+            path: '/sales/checkout',
+            builder: (_, _) => SalesCheckoutPage(args: _draftArgs()),
+          ),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: testRouter));
+      testRouter.push('/sales/checkout');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('btn_sg05_finalize')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('btn_sg05_finalize_confirm')));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Đang hoàn tất...'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(testRouter.state.uri.path, '/sales/checkout');
+
+      completer.completeError(salesContractError('INTERNAL_ERROR', message: 'stop'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('blocked page', (tester) async {
+      setPhone(tester);
+      checkoutRepo.finalizeResults.add(
+        CheckoutResultDto(
+          idempotencyKey: 'k-1',
+          salesOrderId: '',
+          salesOrderVersion: 0,
+          status: CheckoutResultStatus.blocked,
+          blockedCode: 'PRICE_CHANGED',
+        ),
+      );
+      await pumpCheckout(tester);
+      await _confirmFinalize(tester);
+
+      expect(find.text('Đơn bị chặn khi hoàn tất'), findsOneWidget);
+      expect(
+        find.text('Giá đã thay đổi. Vui lòng quay lại đơn để cập nhật giá.'),
+        findsOneWidget,
+      );
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byKey(const Key('btn_sg05_back_to_compose')), findsOneWidget);
+    });
+
+    testWidgets('unknown page check again', (tester) async {
+      setPhone(tester);
+      checkoutRepo.finalizeError = salesContractError('UNCERTAIN_RESULT', message: 'timeout');
+      checkoutRepo.getResultError = salesContractError(
+        'CHECKOUT_RESULT_NOT_FOUND',
+        message: 'missing',
+      );
+      await pumpCheckout(tester);
+      await _confirmFinalize(tester);
+
+      expect(find.text('Chưa xác định được kết quả'), findsOneWidget);
+      final callsBefore = checkoutRepo.getResultCalls.length;
+      await tester.tap(find.byKey(const Key('btn_sg05_check_again')));
+      await tester.pumpAndSettle();
+      expect(checkoutRepo.getResultCalls.length, greaterThan(callsBefore));
+    });
+
+    testWidgets('unknown back goes to orders', (tester) async {
+      setPhone(tester);
+      checkoutRepo.finalizeError = salesContractError('UNCERTAIN_RESULT', message: 'timeout');
+      checkoutRepo.getResultError = salesContractError(
+        'CHECKOUT_RESULT_NOT_FOUND',
+        message: 'missing',
+      );
+      final testRouter = GoRouter(
+        initialLocation: '/sales/checkout',
+        routes: [
+          GoRoute(path: '/sales/compose', builder: (_, _) => const Text('COMPOSE')),
+          GoRoute(path: '/orders', builder: (_, _) => const Text('ORDERS')),
+          GoRoute(
+            path: '/sales/checkout',
+            builder: (_, _) => SalesCheckoutPage(args: _draftArgs()),
+          ),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: testRouter));
+      await tester.pumpAndSettle();
+
+      await _confirmFinalize(tester);
+      expect(find.text('Chưa xác định được kết quả'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(testRouter.state.uri.path, '/orders');
+    });
+
+    testWidgets('confirm sheet buttons side by side', (tester) async {
+      setPhone(tester);
+      await pumpCheckout(tester);
+
+      await tester.tap(find.byKey(const Key('btn_sg05_finalize')));
+      await tester.pumpAndSettle();
+
+      final backRect = tester.getRect(find.byKey(const Key('btn_sg05_finalize_back')));
+      final confirmRect = tester.getRect(find.byKey(const Key('btn_sg05_finalize_confirm')));
+      expect(backRect.center.dy, closeTo(confirmRect.center.dy, 2));
+      expect(backRect.left, lessThan(confirmRect.left));
+      expect(confirmRect.width / backRect.width, closeTo(1.6, 0.15));
+    });
+
+    testWidgets('invalid entry', (tester) async {
+      setPhone(tester);
+      await tester.pumpWidget(
+        MaterialApp(home: const SalesCheckoutInvalidEntryPage()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Không mở được thanh toán'), findsOneWidget);
+      expect(find.byKey(const Key('wgt_sg05_invalid_entry')), findsOneWidget);
+    });
+  });
+}
+
+final class _SlowFinalizeRepo extends FakeSalesCheckoutRepository {
+  _SlowFinalizeRepo({
+    required super.precheckResult,
+    required this.finalizeFuture,
+  });
+
+  final Future<CheckoutResultDto> finalizeFuture;
+
+  @override
+  Future<CheckoutResultDto> finalize(request) {
+    finalizeCalls.add(request);
+    return finalizeFuture;
+  }
 }
 
 Future<void> _tapVisible(WidgetTester tester, Finder finder) async {

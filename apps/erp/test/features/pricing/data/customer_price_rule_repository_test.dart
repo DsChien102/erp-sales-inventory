@@ -332,6 +332,85 @@ void main() {
       expect(result.updatedByName, 'Nguyễn Lan');
       expect(result.disabledByName, isNull);
     });
+
+    test('detail parses server_today', () async {
+      rpc.nextCallResult = sampleDetailJson()..['server_today'] = '2026-12-04';
+
+      final result = await repo.getDetail(
+        ruleId: parityRuleId,
+        businessDate: parityBusinessDate,
+      );
+
+      expect(result.serverToday, DateTime.utc(2026, 12, 4));
+    });
+
+    test('detail without server_today is null', () async {
+      for (final raw in <Object?>[null, 'abc', 123, '2026-02-30']) {
+        final json = sampleDetailJson()..remove('server_today');
+        if (raw != null) {
+          json['server_today'] = raw;
+        }
+        final dto = CustomerPriceRuleJson.detail(json);
+        expect(dto.serverToday, isNull);
+      }
+    });
+
+    test('searchProductsForRule calls rpc', () async {
+      rpc.nextCallResult = {
+        'items': [
+          {
+            'product_id': 'sp1',
+            'product_name': 'Amoxicillin 500mg',
+            'currency_code': 'VND',
+            'units': [
+              {
+                'product_unit_id': 'u1',
+                'unit_name': 'Hộp',
+                'is_base_unit': true,
+                'list_price_minor': 115741,
+                'floor_price_minor': 90741,
+                'floor_price_hidden': false,
+              },
+            ],
+          },
+        ],
+      };
+
+      final result = await repo.searchProductsForRule(keyword: '  amox  ');
+
+      expect(result, hasLength(1));
+      expect(result.single.productId, 'sp1');
+      expect(rpc.calls, hasLength(1));
+      final call = rpc.calls.single;
+      expect(call.schema, 'pricing');
+      expect(call.rpc, 'search_products_for_price_rule');
+      expect(call.params, {
+        'p_tenant_id': parityTenantId,
+        'p_keyword': 'amox',
+        'p_product_id': null,
+        'p_limit': 30,
+      });
+
+      await repo.searchProductsForRule(keyword: '   ');
+      expect(rpc.calls[1].params!['p_keyword'], isNull);
+    });
+
+    test('searchProductsForRule maps error', () async {
+      rpc.errorToThrow = const PostgrestException(
+        message: '{"code":"NO_PERMISSION","message":"Permission denied."}',
+      );
+
+      await expectLater(
+        () => repo.searchProductsForRule(),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.code,
+            'code',
+            'NO_PERMISSION',
+          ),
+        ),
+      );
+    });
   });
 }
 

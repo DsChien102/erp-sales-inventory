@@ -7,12 +7,15 @@ class StocktakeResultState extends Equatable {
   const StocktakeResultState({
     this.status = StocktakeResultLoadStatus.loading,
     this.session,
+    this.errorMessage,
+    this.errorIsNetwork = false,
   });
 
   final StocktakeResultLoadStatus status;
   final StocktakeSession? session;
+  final String? errorMessage;
+  final bool errorIsNetwork;
 
   @override
-  List<Object?> get props => [status, session];
+  List<Object?> get props => [status, session, errorMessage, errorIsNetwork];
 }
-

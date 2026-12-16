@@ -125,6 +125,47 @@ void main() {
       expect(stockChangedSincePreview(null, 1000000), isFalse);
       expect(stockChangedSincePreview(1500000, 1500000), isFalse);
     });
+
+    test('cheaper_pct', () {
+      expect(cheaperPctText(182916, 181500), '+0,8%');
+      expect(cheaperPctText(188000, 181500), '+3,6%');
+    });
+
+    test('min_real_avg_skips_system_and_null', () {
+      SupplierCompareRow row(String id, {bool sys = false, num? avg}) =>
+          SupplierCompareRow(
+            partnerId: id,
+            name: id,
+            isSystem: sys,
+            avgLandedUnitCost: avg,
+            receiptCount: 1,
+            paidQty: 1,
+            freeQty: 0,
+          );
+      expect(
+        minRealAvg([
+          row('sys', sys: true, avg: 100000),
+          row('n', avg: null),
+          row('a', avg: 182916),
+          row('b', avg: 181500),
+        ]),
+        181500,
+      );
+      expect(
+        minRealAvg([
+          row('sys', sys: true, avg: 100000),
+          row('n', avg: null),
+        ]),
+        isNull,
+      );
+    });
+
+    test('bar_width', () {
+      expect(barWidthFraction(181500, 181500, 195000), 0.08);
+      expect(barWidthFraction(195000, 181500, 195000), 1.0);
+      expect(barWidthFraction(188000, 181500, 195000), closeTo(0.52, 0.01));
+      expect(barWidthFraction(181500, 181500, 181500), 1.0);
+    });
   });
 }
 

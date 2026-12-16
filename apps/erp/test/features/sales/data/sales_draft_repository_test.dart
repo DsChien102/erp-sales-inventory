@@ -150,4 +150,34 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('page parses optional counts', () {
+    final withCounts = SalesDraftJson.page({
+      'items': [],
+      'has_more': false,
+      'total_count': 6,
+      'mine_count': 4,
+      'filtered_count': 2,
+    });
+    expect(withCounts.mineCount, 4);
+    expect(withCounts.filteredCount, 2);
+
+    final withoutCounts = SalesDraftJson.page({
+      'items': [],
+      'has_more': false,
+      'total_count': 6,
+    });
+    expect(withoutCounts.mineCount, isNull);
+    expect(withoutCounts.filteredCount, isNull);
+
+    expect(
+      () => SalesDraftJson.page({
+        'items': [],
+        'has_more': false,
+        'total_count': 6,
+        'mine_count': '4',
+      }),
+      throwsA(isA<FormatException>()),
+    );
+  });
 }

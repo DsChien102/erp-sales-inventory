@@ -252,5 +252,25 @@ void main() {
         'Chương trình đã được sửa ở nơi khác. Tải lại để xem bản mới.',
       );
     });
+
+    test('reason_overlap_disables_save', () async {
+      final cubit = ProgramFormCubit(repository: mockRepository);
+      await cubit.startCreate(supplierId: 'sup-overlap');
+
+      expect(cubit.state.reason, 'NCC đang có chương trình khác');
+      expect(cubit.state.canSave, isFalse);
+    });
+
+    test('reason_missing_required_save_enabled', () async {
+      final cubit = ProgramFormCubit(repository: mockRepository);
+      await cubit.startCreate();
+
+      expect(cubit.state.reason, 'Điền các mục có dấu *');
+      expect(cubit.state.canSave, isTrue);
+
+      await cubit.submit();
+      expect(cubit.state.reason, 'Sửa các mục báo đỏ');
+      expect(cubit.state.canSave, isTrue);
+    });
   });
 }

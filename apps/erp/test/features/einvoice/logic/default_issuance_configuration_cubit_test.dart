@@ -7,6 +7,7 @@ import 'package:erp/features/einvoice/logic/default_issuance_configuration_cubit
 import 'package:erp/features/einvoice/logic/default_issuance_configuration_state.dart';
 
 import '../support/fake_einvoice_configuration_repository.dart';
+import '../support/t8f1_samples.dart';
 
 class _CustomErrorIssuanceRepo extends FakeEInvoiceConfigurationRepository {
   _CustomErrorIssuanceRepo({required this.errorToThrow});
@@ -133,6 +134,7 @@ void main() {
       );
       final cubit = DefaultIssuanceConfigurationCubit(repository: repo);
       await cubit.load();
+      cubit.selectTemplate('tpl-2');
 
       final result = await cubit.save();
       expect(result, equals(DefaultIssuanceSaveResult.incompatible));
@@ -146,6 +148,7 @@ void main() {
       );
       final cubit = DefaultIssuanceConfigurationCubit(repository: repo);
       await cubit.load();
+      cubit.selectTemplate('tpl-2');
 
       final result = await cubit.save();
       expect(result, equals(DefaultIssuanceSaveResult.incompatible));
@@ -159,6 +162,7 @@ void main() {
       );
       final cubit = DefaultIssuanceConfigurationCubit(repository: repo);
       await cubit.load();
+      cubit.selectTemplate('tpl-2');
 
       final result = await cubit.save();
       expect(result, equals(DefaultIssuanceSaveResult.notConnected));
@@ -172,6 +176,7 @@ void main() {
       );
       final cubit = DefaultIssuanceConfigurationCubit(repository: repo);
       await cubit.load();
+      cubit.selectTemplate('tpl-2');
 
       final result = await cubit.save();
       expect(result, equals(DefaultIssuanceSaveResult.failed));
@@ -184,8 +189,8 @@ void main() {
       final cubit = DefaultIssuanceConfigurationCubit(repository: repo);
       await cubit.load();
 
-      // Non-MTT template ('tpl-1')
-      cubit.selectTemplate('tpl-1');
+      // Non-MTT template ('tpl-2')
+      cubit.selectTemplate('tpl-2');
       await cubit.save();
       expect(repo.capturedSigningConfigId, equals('sign-hsm'));
 
@@ -194,6 +199,97 @@ void main() {
       await cubit.save();
       expect(repo.capturedSigningConfigId, equals('sign-nosign'));
 
+      await cubit.close();
+    });
+
+    test('dirty and canSave', () async {
+      final repo = T8F1FakeRepository(
+        issuanceProfile: t8IssuanceProfile(templateId: t8Templates[0].templateId),
+        templates: t8Templates,
+      );
+      final cubit = DefaultIssuanceConfigurationCubit(repository: repo);
+      await cubit.load();
+
+      var s = cubit.state as DefaultIssuanceConfigurationLoaded;
+      expect(s.savedTemplateId, t8Templates[0].templateId);
+      expect(s.isDirty, isFalse);
+      expect(s.canSave, isFalse);
+
+      cubit.selectTemplate(t8Templates[2].templateId);
+      s = cubit.state as DefaultIssuanceConfigurationLoaded;
+      expect(s.isDirty, isTrue);
+      expect(s.canSave, isTrue);
+      await cubit.close();
+
+      // Chưa lưu, có mẫu → canSave true để báo lỗi bắt buộc
+      final emptyRepo = T8F1FakeRepository(
+        issuanceProfile: t8IssuanceProfile(templateId: null),
+        templates: t8Templates,
+      );
+      final emptyCubit = DefaultIssuanceConfigurationCubit(repository: emptyRepo);
+      await emptyCubit.load();
+      final es = emptyCubit.state as DefaultIssuanceConfigurationLoaded;
+      expect(es.isDirty, isFalse);
+      expect(es.canSave, isTrue);
+      await emptyCubit.close();
+
+      // MISA không có mẫu → canSave false
+      final noTplRepo = T8F1FakeRepository(
+        issuanceProfile: t8IssuanceProfile(templateId: null),
+        templates: const [],
+      );
+      final noTplCubit = DefaultIssuanceConfigurationCubit(repository: noTplRepo);
+      await noTplCubit.load();
+      final ns = noTplCubit.state as DefaultIssuanceConfigurationLoaded;
+      expect(ns.canSave, isFalse);
+      await noTplCubit.close();
+    });
+
+    test('revert to saved', () async {
+      final repo = T8F1FakeRepository(
+        issuanceProfile: t8IssuanceProfile(templateId: t8Templates[0].templateId),
+        templates: t8Templates,
+      );
+      final cubit = DefaultIssuanceConfigurationCubit(repository: repo);
+      await cubit.load();
+      cubit.selectTemplate(t8Templates[2].templateId);
+      cubit.revert();
+
+      final s = cubit.state as DefaultIssuanceConfigurationLoaded;
+      expect(s.selectedTemplateId, t8Templates[0].templateId);
+      expect(s.isDirty, isFalse);
+      expect(s.templateError, isNull);
+      await cubit.close();
+    });
+
+    test('revert to none clears selection', () async {
+      final repo = T8F1FakeRepository(
+        issuanceProfile: t8IssuanceProfile(templateId: null),
+        templates: t8Templates,
+      );
+      final cubit = DefaultIssuanceConfigurationCubit(repository: repo);
+      await cubit.load();
+      cubit.selectTemplate(t8Templates[1].templateId);
+      expect((cubit.state as DefaultIssuanceConfigurationLoaded).selectedTemplateId, isNotNull);
+
+      cubit.revert();
+      final s = cubit.state as DefaultIssuanceConfigurationLoaded;
+      expect(s.selectedTemplateId, isNull);
+      expect(s.isDirty, isFalse);
+      await cubit.close();
+    });
+
+    test('save when cannot save skips rpc', () async {
+      final repo = T8F1FakeRepository(
+        issuanceProfile: t8IssuanceProfile(templateId: t8Templates[0].templateId),
+        templates: t8Templates,
+      );
+      final cubit = DefaultIssuanceConfigurationCubit(repository: repo);
+      await cubit.load();
+
+      final result = await cubit.save();
+      expect(result, DefaultIssuanceSaveResult.failed);
+      expect(repo.writes, isEmpty);
       await cubit.close();
     });
   });

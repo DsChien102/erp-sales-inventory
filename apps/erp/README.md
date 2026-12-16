@@ -19,7 +19,7 @@ SUPABASE_ANON_KEY=<anon key>
 ## Setup
 
 ```bash
-melos bootstrap
+dart pub get          # chạy ở thư mục gốc của repo
 # tạo apps/erp/.env như trên
 cd apps/erp && flutter run --flavor development --dart-define-from-file=.env
 ```
@@ -28,9 +28,7 @@ cd apps/erp && flutter run --flavor development --dart-define-from-file=.env
 
 ```bash
 ./scripts/build_ios.sh --env staging        # build IPA (flavor suy ra từ --env)
-./deploy-ios.sh --env staging               # upload TestFlight, đọc deploy/deploy.env
 ```
 
-Ghi đè đường dẫn: `ERP_ENV_FILE=/đường/dẫn/.env` cho build, `DEPLOY_SECRETS_FILE=/đường/dẫn/deploy.env` cho deploy.
+Ghi đè đường dẫn: `ERP_ENV_FILE=/đường/dẫn/.env` cho build.
 
-TestFlight setup: [docs/operations/testflight-asc-setup.md](../../docs/operations/testflight-asc-setup.md)

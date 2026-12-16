@@ -407,6 +407,119 @@ begin
   set local role authenticated;
 
   -- =========================================================================
+  -- SG-01 (T5-F1 Q4): list_sales_order_drafts trả mine_count + filtered_count
+  -- =========================================================================
+  declare
+    v_ub uuid := gen_random_uuid();
+    v_sg01_store uuid;
+    v_sg01_res jsonb;
+    v_sg01_ids uuid[] := array[]::uuid[];
+    v_d jsonb;
+  begin
+    reset role;
+    insert into auth.users (
+      id, instance_id, aud, role, email,
+      raw_app_meta_data, raw_user_meta_data, email_confirmed_at, created_at, updated_at
+    ) values (
+      v_ub, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+      'th05_sg01_b@example.test', '{"provider":"email","providers":["email"]}'::jsonb,
+      '{}'::jsonb, now(), now(), now()
+    );
+    select id into v_sg01_store from iam.stores where tenant_id = v_ta limit 1;
+    set local role authenticated;
+
+    reset role;
+    update sales.sales_order_drafts
+    set status = 'cancelled'
+    where tenant_id = v_ta and store_id = v_sg01_store and status = 'active' and id <> v_draft_id;
+    update sales.sales_order_drafts set status = 'cancelled' where id = v_draft_id;
+
+    set local role authenticated;
+    v_d := sales.save_sales_order_draft(
+      p_tenant_id => v_ta, p_actor_id => v_ua, p_store_id => v_sg01_store,
+      p_customer => null, p_currency_code => 'VND', p_order_note => 'pate ca',
+      p_lines => jsonb_build_array(public._th05_draft_line(v_p1, v_u1, 1000000, 100000)),
+      p_idempotency_key => 'sg01-a1');
+    v_sg01_ids := array_append(v_sg01_ids, (v_d ->> 'draft_id')::uuid);
+
+    v_d := sales.save_sales_order_draft(
+      p_tenant_id => v_ta, p_actor_id => v_ua, p_store_id => v_sg01_store,
+      p_customer => null, p_currency_code => 'VND',
+      p_lines => jsonb_build_array(public._th05_draft_line(v_p1, v_u1, 1000000, 100000)),
+      p_idempotency_key => 'sg01-a2');
+    v_sg01_ids := array_append(v_sg01_ids, (v_d ->> 'draft_id')::uuid);
+
+    v_d := sales.save_sales_order_draft(
+      p_tenant_id => v_ta, p_actor_id => v_ua, p_store_id => v_sg01_store,
+      p_customer => null, p_currency_code => 'VND',
+      p_lines => jsonb_build_array(public._th05_draft_line(v_p1, v_u1, 1000000, 100000)),
+      p_idempotency_key => 'sg01-a3');
+    v_sg01_ids := array_append(v_sg01_ids, (v_d ->> 'draft_id')::uuid);
+
+    reset role;
+    -- Sao chép 2 nháp của B bằng SQL trực tiếp (không cần cấp quyền JWT cho B)
+    insert into sales.sales_order_drafts (
+      id, tenant_id, store_id, created_by_user_id, updated_by_user_id,
+      status, currency_code, note, needs_revalidation, version
+    )
+    select
+      gen_random_uuid(), tenant_id, store_id, v_ub, v_ub,
+      'active', currency_code, null, false, 1
+    from sales.sales_order_drafts where id = v_sg01_ids[1];
+    insert into sales.sales_order_drafts (
+      id, tenant_id, store_id, created_by_user_id, updated_by_user_id,
+      status, currency_code, note, needs_revalidation, version
+    )
+    select
+      gen_random_uuid(), tenant_id, store_id, v_ub, v_ub,
+      'active', currency_code, null, false, 1
+    from sales.sales_order_drafts where id = v_sg01_ids[2];
+    set local role authenticated;
+
+    -- 1) không tìm, p_created_by = A → total 5, mine 3, filtered 3
+    v_sg01_res := sales.list_sales_order_drafts(
+      p_tenant_id => v_ta, p_actor_id => v_ua, p_store_id => v_sg01_store,
+      p_created_by => v_ua);
+    if (v_sg01_res ->> 'total_count')::int <> 5
+       or (v_sg01_res ->> 'mine_count')::int <> 3
+       or (v_sg01_res ->> 'filtered_count')::int <> 3 then
+      raise exception 'FAIL: SG-01 case 1 got %', v_sg01_res;
+    end if;
+
+    -- 2) không tìm, p_created_by = null → filtered 5, mine 3
+    v_sg01_res := sales.list_sales_order_drafts(
+      p_tenant_id => v_ta, p_actor_id => v_ua, p_store_id => v_sg01_store);
+    if (v_sg01_res ->> 'filtered_count')::int <> 5
+       or (v_sg01_res ->> 'mine_count')::int <> 3 then
+      raise exception 'FAIL: SG-01 case 2 got %', v_sg01_res;
+    end if;
+
+    -- 3) p_search = 'pate', p_created_by = null → filtered 1, mine 3
+    v_sg01_res := sales.list_sales_order_drafts(
+      p_tenant_id => v_ta, p_actor_id => v_ua, p_store_id => v_sg01_store,
+      p_search => 'pate');
+    if (v_sg01_res ->> 'filtered_count')::int <> 1
+       or (v_sg01_res ->> 'mine_count')::int <> 3 then
+      raise exception 'FAIL: SG-01 case 3 got %', v_sg01_res;
+    end if;
+
+    -- 4) p_page_size = 2 → filtered_count vẫn 5
+    v_sg01_res := sales.list_sales_order_drafts(
+      p_tenant_id => v_ta, p_actor_id => v_ua, p_store_id => v_sg01_store,
+      p_page_size => 2);
+    if (v_sg01_res ->> 'filtered_count')::int <> 5 then
+      raise exception 'FAIL: SG-01 case 4 got %', v_sg01_res;
+    end if;
+
+    -- Dọn nháp SG-01 và khôi phục c03-draft
+    reset role;
+    delete from sales.sales_order_draft_lines where tenant_id = v_ta and sales_order_draft_id = any(v_sg01_ids);
+    delete from sales.sales_order_drafts where tenant_id = v_ta and (id = any(v_sg01_ids) or created_by_user_id = v_ub);
+    update sales.sales_order_drafts set status = 'active' where id = v_draft_id;
+    set local role authenticated;
+  end;
+
+  -- =========================================================================
   -- C04 ✱ PRICE_CHANGED: lineTotal của snapshot khác tiền server
   -- =========================================================================
   v_res := public._th05_finalize(v_ta, v_ua, v_store, null,

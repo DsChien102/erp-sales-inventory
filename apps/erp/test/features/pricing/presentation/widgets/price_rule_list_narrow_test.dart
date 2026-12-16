@@ -43,7 +43,7 @@ void main() {
     ValueChanged<String>? onOpen,
     VoidCallback? onCreate,
     VoidCallback? onFilter,
-    VoidCallback? onSort,
+    ValueChanged<PriceRuleSortOption>? onSortSelected,
     VoidCallback? onBack,
     VoidCallback? onClearQuery,
     double textScale = 1.0,
@@ -68,7 +68,7 @@ void main() {
             onOpen: onOpen ?? (_) {},
             onCreate: onCreate ?? () {},
             onFilter: onFilter ?? () {},
-            onSort: onSort ?? () {},
+            onSortSelected: onSortSelected ?? (_) {},
             onBack: onBack ?? () {},
             onRefresh: () async {},
             onClearQuery: onClearQuery ?? () {},
@@ -123,7 +123,7 @@ void main() {
                 onOpen: (_) {},
                 onCreate: () {},
                 onFilter: () {},
-                onSort: () {},
+                onSortSelected: (_) {},
                 onBack: () => Navigator.canPop(context)
                     ? context.pop()
                     : context.go('/more'),
@@ -272,6 +272,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.searchCalls, 1);
     expect(cubit.state.advancedFilter.hasActiveFilters, isFalse);
+  });
+
+  testWidgets('sort menu right edge 374 on real page', (tester) async {
+    // T4-F2 R1: t4.css:878 scrim đệm phải 16 ⇒ mép phải menu 390 − 16.
+    setSize(tester);
+    final cubit = _createStubCubit(sampleLoaded());
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(wrap(cubit));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('btn_price_rule_sort')));
+    await tester.pumpAndSettle();
+
+    final menuRect = tester.getRect(
+      find.byKey(const Key('price_rule_sort_menu')),
+    );
+    expect(menuRect.width, closeTo(268, 1.0));
+    expect(menuRect.right, closeTo(374, 2.0));
   });
 
   testWidgets('meta shows n / total and sort label', (tester) async {

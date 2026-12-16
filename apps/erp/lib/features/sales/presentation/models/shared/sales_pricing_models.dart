@@ -1,6 +1,8 @@
 import 'package:erp/features/sales/data/models.dart';
+import 'package:erp/features/sales/logic/sales_price_adjust.dart';
 
-enum SalesPriceAdjustMode { unitPrice, amountOff, percentOff }
+export 'package:erp/features/sales/logic/sales_price_adjust.dart'
+    show SalesPriceAdjustMode;
 
 final class SalesManualPriceDraft {
   const SalesManualPriceDraft({

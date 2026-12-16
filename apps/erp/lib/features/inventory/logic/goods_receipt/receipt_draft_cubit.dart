@@ -13,17 +13,14 @@ class ReceiptDraftCubit extends Cubit<ReceiptDraftState> {
   ReceiptDraftCubit({
     required GoodsReceiptRepository repository,
     required SupplierProgramRepository programs,
-    String? initialProductId,
     Duration hintDebounce = const Duration(milliseconds: 400),
   })  : _repository = repository,
         _programs = programs,
-        _initialProductId = initialProductId,
         _hintDebounce = hintDebounce,
         super(const ReceiptDraftState());
 
   final GoodsReceiptRepository _repository;
   final SupplierProgramRepository _programs;
-  final String? _initialProductId;
   final Duration _hintDebounce;
 
   final Map<String, Timer> _debounceTimers = {};
@@ -85,25 +82,26 @@ class ReceiptDraftCubit extends Cubit<ReceiptDraftState> {
     }
   }
 
-  String? addInitialProductLine() {
-    if (_initialProductId == null) return null;
-    final alreadyAdded =
-        state.draft.lines.any((l) => l.product.id == _initialProductId);
-    if (alreadyAdded) return null;
-
-    final product = state.options?.products
-        .where((p) => p.id == _initialProductId)
-        .firstOrNull;
-    if (product == null) return null;
-
-    return addLine(product.id, product.baseUnit.id);
-  }
-
   void setDocNo(String docNo) {
     emit(state.copyWith(
       draft: state.draft.copyWith(docNo: docNo),
       clearIdempotencyKey: true,
     ));
+  }
+
+  /// Thêm sản phẩm vào phiếu (Q5, B9): đã có dòng cùng SP + đơn vị và theo lô → thêm lô trống.
+  String addProduct(String productId, String unitId) {
+    final existingIdx = state.draft.lines.indexWhere(
+      (l) => l.product.id == productId && l.unit.id == unitId,
+    );
+    if (existingIdx >= 0) {
+      final existing = state.draft.lines[existingIdx];
+      if (existing.product.isLotTracked) {
+        addLot(existing.key);
+      }
+      return existing.key;
+    }
+    return addLine(productId, unitId);
   }
 
   String addLine(String productId, String unitId) {
@@ -153,6 +151,85 @@ class ReceiptDraftCubit extends Cubit<ReceiptDraftState> {
       selectedLineKey: key,
       clearSelectedLineKey: key == null,
     ));
+  }
+
+  void openLines() {
+    final knownLots = state.options?.lots ?? const [];
+    final firstInvalid = state.draft.lines
+        .where((l) => lineInvalidReason(l, knownLots: knownLots) != null)
+        .firstOrNull;
+    selectLine(firstInvalid?.key);
+  }
+
+  void saveLineAndNext() {
+    final knownLots = state.options?.lots ?? const [];
+    final currentKey = state.selectedLineKey;
+    final nextInvalid = state.draft.lines
+        .where(
+          (l) =>
+              l.key != currentKey &&
+              lineInvalidReason(l, knownLots: knownLots) != null,
+        )
+        .firstOrNull;
+    selectLine(nextInvalid?.key);
+  }
+
+  void addLot(String lineKey) {
+    updateLine(lineKey, (line) {
+      final newLot = ReceiptLotEntry(
+        key: 'lot_${_lotSeq++}',
+        code: '',
+        expiryText: '',
+        manufactureText: '',
+        quantity: 0,
+      );
+      return line.copyWith(lots: [...line.lots, newLot]);
+    });
+  }
+
+  void removeLot(String lineKey, String lotKey) {
+    updateLine(lineKey, (line) {
+      if (line.lots.length <= 1) return line;
+      return line.copyWith(
+        lots: line.lots.where((l) => l.key != lotKey).toList(),
+      );
+    });
+  }
+
+  void updateLot(
+    String lineKey,
+    String lotKey,
+    ReceiptLotEntry Function(ReceiptLotEntry) change,
+  ) {
+    updateLine(lineKey, (line) {
+      final lots = [
+        for (final lot in line.lots)
+          if (lot.key == lotKey) change(lot) else lot,
+      ];
+      return line.copyWith(lots: lots);
+    });
+  }
+
+  void changeUnit(String lineKey, String unitId) {
+    final idx = state.draft.lines.indexWhere((l) => l.key == lineKey);
+    if (idx < 0) return;
+    final line = state.draft.lines[idx];
+    if (line.unit.id == unitId) return;
+    final alreadyUsed = state.draft.lines.any(
+      (l) => l.key != lineKey && l.product.id == line.product.id && l.unit.id == unitId,
+    );
+    if (alreadyUsed) return;
+
+    final newUnit = line.product.units.where((u) => u.id == unitId).firstOrNull;
+    if (newUnit == null) return;
+
+    updateLine(lineKey, (l) {
+      return l.copyWith(
+        unit: newUnit,
+        unitPriceVnd: 0,
+        freeQty: l.freeEdited ? l.freeQty : 0,
+      );
+    });
   }
 
   void updateLine(String key, ReceiptLineDraft Function(ReceiptLineDraft) change) {

@@ -59,8 +59,8 @@ void main() {
     // No return/exchange on this order → tab bar is hidden (ADR-9 P3b).
     expect(find.byKey(const Key('wgt_sg08_order_detail_tabs')), findsNothing);
     expect(find.text('Đại lý An Bình'), findsOneWidget);
-    expect(find.text('Thanh toán & công nợ'), findsOneWidget);
-    expect(find.text('Sản phẩm'), findsOneWidget);
+    expect(find.text('Chi tiết thanh toán & công nợ'), findsOneWidget);
+    expect(find.text('Sản phẩm · 1 mặt hàng'), findsOneWidget);
     expect(find.text('Vaccine A'), findsOneWidget);
     expect(find.text('Chứng từ & hóa đơn'), findsOneWidget);
     expect(find.text('Trạng thái tích hợp'), findsNothing);
@@ -94,12 +94,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Thanh toán & công nợ').first);
+    await tester.tap(find.text('Chi tiết thanh toán & công nợ').first);
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('wgt_sg08_payment_debt_page')), findsOneWidget);
     expect(find.byKey(const Key('wgt_sg08_payment_debt_context')), findsOneWidget);
-    expect(find.text('Tình trạng hiện tại'), findsOneWidget);
+    expect(find.text('Còn phải thu'), findsWidgets);
     expect(find.text('Xem công nợ'), findsNothing);
     expect(find.byKey(const Key('btn_sg08_history_entry')), findsNothing);
   });
@@ -237,7 +237,7 @@ void main() {
     }
 
     await openAndTap(const Key('btn_order_action_cancel'));
-    expect(find.text('Hủy đơn hàng?'), findsOneWidget);
+    expect(find.text('Hủy đơn SO-2026-00125?'), findsOneWidget);
     await tester.tap(find.byKey(const Key('btn_cancel_sheet_back')));
     await tester.pumpAndSettle();
 
@@ -263,6 +263,8 @@ void main() {
     await tester.tap(find.byKey(const Key('btn_order_action_cancel')));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const Key('chip_cancel_reason_2')));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('input_cancel_reason')),
       'Khách đổi ý sau khi đặt',
@@ -530,7 +532,11 @@ void main() {
             builder: (context) {
               return ElevatedButton(
                 onPressed: () {
-                  showSalesOrderCancelSheet(context, vm: cubit.state.core!);
+                  showSalesOrderCancelDialog(
+                    context,
+                    vm: cubit.state.core!,
+                    onConfirm: (_) async => null,
+                  );
                 },
                 child: const Text('Open Cancel Sheet'),
               );
@@ -544,9 +550,11 @@ void main() {
     await tester.tap(find.text('Open Cancel Sheet'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hủy đơn hàng?'), findsOneWidget);
-    expect(find.byKey(const Key('input_cancel_reason')), findsOneWidget);
-    expect(find.text('Điều chỉnh dự kiến'), findsOneWidget);
+    expect(find.text('Hủy đơn SO-2026-00125?'), findsOneWidget);
+    expect(find.byKey(const Key('chip_cancel_reason_0')), findsOneWidget);
+    expect(find.byKey(const Key('input_cancel_reason')), findsNothing);
+    expect(find.text('Tồn kho'), findsOneWidget);
+    expect(find.text('Công nợ'), findsOneWidget);
     expect(find.byKey(const Key('btn_cancel_sheet_back')), findsOneWidget);
     expect(find.byKey(const Key('btn_cancel_sheet_confirm')), findsOneWidget);
   });
@@ -647,17 +655,27 @@ void main() {
     final router = GoRouter(
       initialLocation: '/sales/orders/order-1',
       routes: [
-        GoRoute(
-          path: '/sales/orders/:orderId',
-          builder: (context, state) =>
-              SalesOrderDetailPage(orderId: state.pathParameters['orderId']!),
-        ),
-        GoRoute(
-          path: '/more/receivables/:customerId',
-          builder: (context, state) {
-            pushed = state.pathParameters['customerId'];
-            return const Scaffold(body: Text('receivable-route'));
-          },
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => shell,
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
+                GoRoute(
+                  path: '/sales/orders/:orderId',
+                  builder: (context, state) =>
+                      SalesOrderDetailPage(orderId: state.pathParameters['orderId']!),
+                ),
+                GoRoute(
+                  path: '/more/receivables/:customerId/view',
+                  builder: (context, state) {
+                    pushed = state.pathParameters['customerId'];
+                    return const Scaffold(body: Text('receivable-route'));
+                  },
+                ),
+              ],
+            ),
+          ],
         ),
       ],
     );
@@ -666,8 +684,8 @@ void main() {
 
     final link = find.byKey(const Key('wgt_sg09_view_customer_receivable'));
     expect(link, findsOneWidget);
-    expect(find.text('Xem công nợ của khách'), findsOneWidget);
-    expect(tester.getSize(link).height, greaterThanOrEqualTo(44));
+    expect(find.text('Công nợ ›'), findsOneWidget);
+    expect(tester.getSize(link).height, greaterThanOrEqualTo(28));
     final before = salesModule.payments.summaryCalls.length;
     await tester.tap(link);
     await tester.pumpAndSettle();

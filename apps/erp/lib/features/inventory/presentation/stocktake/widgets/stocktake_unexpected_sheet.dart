@@ -12,18 +12,26 @@ import 'package:c45_design_system/design_system.dart';
 Future<StocktakeLine?> showStocktakeUnexpectedSheet(
   BuildContext context, {
   required StocktakeCountCubit cubit,
+  StocktakeUnexpectedProduct? initialProduct,
 }) {
   return showVAdaptiveSheet<StocktakeLine>(
     context: context,
     title: 'Thêm hàng thực tế',
-    child: _StocktakeUnexpectedSheetBody(cubit: cubit),
+    child: _StocktakeUnexpectedSheetBody(
+      cubit: cubit,
+      initialProduct: initialProduct,
+    ),
   );
 }
 
 class _StocktakeUnexpectedSheetBody extends StatefulWidget {
-  const _StocktakeUnexpectedSheetBody({required this.cubit});
+  const _StocktakeUnexpectedSheetBody({
+    required this.cubit,
+    this.initialProduct,
+  });
 
   final StocktakeCountCubit cubit;
+  final StocktakeUnexpectedProduct? initialProduct;
 
   @override
   State<_StocktakeUnexpectedSheetBody> createState() =>
@@ -47,7 +55,12 @@ class _StocktakeUnexpectedSheetBodyState
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.initialProduct != null) {
+      _selectedProduct = widget.initialProduct;
+      _loading = false;
+    } else {
+      _load();
+    }
   }
 
   @override
@@ -138,7 +151,7 @@ class _StocktakeUnexpectedSheetBodyState
       );
     }
 
-    if (_loadError != null || _options == null) {
+    if (_loadError != null || (_options == null && _selectedProduct == null)) {
       return Padding(
         padding: const EdgeInsets.all(VSpacing.space4),
         child: InventoryEmpty(
@@ -317,10 +330,16 @@ class _StocktakeUnexpectedSheetBodyState
                   fullWidth: true,
                   onPressed: _submitting
                       ? null
-                      : () => setState(() {
+                      : () {
+                          if (widget.initialProduct != null) {
+                            Navigator.of(context).pop();
+                            return;
+                          }
+                          setState(() {
                             _selectedProduct = null;
                             _submitError = null;
-                          }),
+                          });
+                        },
                 ),
               ),
               const SizedBox(width: VSpacing.space2),

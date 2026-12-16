@@ -78,11 +78,13 @@ abstract final class SalesPaymentJson {
           : returnSlips
                 .map((item) {
                   final slip = _map(item);
+                  final netDifference = slip['netDifference'];
                   final paidCashExtra = slip['paidCashExtra'];
                   final paidBankExtra = slip['paidBankExtra'];
                   return SalesOrderPaymentReturnSlipBreakdownDto(
                     slipNumber: _string(slip, 'slipNumber'),
                     customerPaysExtra: _money(_map(slip['customerPaysExtra'])),
+                    netDifference: netDifference == null ? null : _money(_map(netDifference)),
                     paidCashExtra: paidCashExtra == null ? null : _money(_map(paidCashExtra)),
                     paidBankExtra: paidBankExtra == null ? null : _money(_map(paidBankExtra)),
                   );

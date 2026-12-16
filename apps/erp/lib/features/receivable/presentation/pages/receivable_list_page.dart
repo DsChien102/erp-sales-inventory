@@ -132,7 +132,10 @@ class _ReceivableListPageState extends State<ReceivableListPage> {
                   ),
                   Text(
                     '${summary.customerCount} khách',
-                    style: VTypography.bodySmall.copyWith(color: colors.textSecondary),
+                    style: VTypography.bodySmall.copyWith(
+                      fontWeight: FontWeight.w400,
+                      color: colors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -269,7 +272,7 @@ class _Hero extends StatelessWidget {
           liveRegion: true,
           child: Row(
             children: [
-              VIcon(icon: VIcons.success, color: colors.success),
+              VIcon(icon: VIcons.success, size: 20, color: colors.success),
               const SizedBox(width: VSpacing.space3),
               Expanded(
                 child: Column(
@@ -282,7 +285,10 @@ class _Hero extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Tất cả khách đang nợ còn trong hạn hẹn.',
-                      style: VTypography.bodySmall.copyWith(color: colors.textSecondary),
+                      style: VTypography.bodySmall.copyWith(
+                      fontWeight: FontWeight.w400,
+                      color: colors.textSecondary,
+                    ),
                     ),
                   ],
                 ),
@@ -350,7 +356,10 @@ class _Hero extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           '${summary.overdueCustomerCount} khách · lâu nhất ${summary.maxOverdueDays} ngày',
-                          style: VTypography.bodySmall.copyWith(color: colors.textSecondary),
+                          style: VTypography.bodySmall.copyWith(
+                      fontWeight: FontWeight.w400,
+                      color: colors.textSecondary,
+                    ),
                         ),
                       ],
                     ),
@@ -401,7 +410,9 @@ class _CustomerRow extends StatelessWidget {
       nextDueDate: row.nextDueDate,
       today: today,
     );
-    final sub = '${row.phone != null ? '${row.phone} · ' : ''}${row.openOrderCount} đơn';
+    // Dòng này được xuống hàng khi lọc quá hạn: khoảng trắng cứng giữ "3 đơn" đi liền.
+    final gap = showOverdueAmount ? '\u00a0' : ' ';
+    final sub = '${row.phone != null ? '${row.phone} · ' : ''}${row.openOrderCount}$gapđơn';
     return Material(
       color: selected ? colors.surfaceBrand : colors.surface,
       child: InkWell(
@@ -441,9 +452,11 @@ class _CustomerRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       sub,
-                      maxLines: 1,
+                      // Đang lọc quá hạn: cột phải thêm số tiền, dòng này xuống hàng thay vì mất số đơn.
+                      maxLines: showOverdueAmount ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: VTypography.bodySmall.copyWith(
+                        fontWeight: FontWeight.w400,
                         color: colors.textSecondary,
                         fontFeatures: tabularFigures,
                       ),

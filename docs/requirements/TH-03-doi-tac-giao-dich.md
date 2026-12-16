@@ -251,7 +251,7 @@ Số BR giữ nguyên từ bản 2.1.
 |---|---|---|
 | BR-42 | Mở hồ sơ một cá nhân chỉ làm người liên hệ (không có vai trò) → màn "Không phải hồ sơ đối tác — Người liên hệ chỉ quản lý trong hồ sơ tổ chức. Không mở như hồ sơ cá nhân độc lập." | `partner_detail_page` |
 | BR-43 | Ô chọn khách ở TH-05 / TH-04 chỉ trả hồ sơ `active` có vai trò `customer`; chưa gõ từ khoá thì chỉ gợi ý khách cập nhật trong 30 ngày | `search_partners(p_role='customer', p_status='active', p_updated_within_days=30)` |
-| BR-44 | Tạo nhanh khách từ màn bán hàng đi qua cùng kiểm trùng (BR-15) và `create_partner` với vai trò `customer` | `sales_partner_customer_lookup` |
+| BR-44 | Tạo nhanh khách từ màn bán hàng đi qua cùng kiểm trùng (`check_duplicate`) và `create_partner` với vai trò `customer`, nhưng **cho phép "Vẫn tạo mới"** kể cả khi trùng SĐT / MST (ngoại lệ của BR-15 chỉ cho tạo nhanh từ màn bán; người dùng chốt 2026-12-11, T5-F3 Q11) | `sales_partner_customer_lookup` |
 | BR-45 | Hoàn tất đơn / tính giá với khách không còn `active` hoặc không có vai trò `customer` → `CUSTOMER_INVALID` (TH-05 KI-03) | `_get_customer_snapshot_for_pricing` |
 | BR-46 | Thông điệp UI không giả định vai trò hay giới tính: dùng "Hồ sơ này", "Bạn" | app |
 
@@ -1109,7 +1109,7 @@ Quy ước chung: thao tác thành công → toast "Thành công" + nội dung; 
 
 - Nhãn trạng thái / vai trò có chữ, không chỉ dựa vào màu.
 - SĐT mở bàn phím số; email bàn phím email; MST bàn phím số kèm "-".
-- Hai thiết bị đều là thiết bị chính ([LUONG-UNG-DUNG 1.1](LUONG-UNG-DUNG.md), sửa 2026-10-22): mỗi màn có bố cục iPhone và bố cục web thiết kế đủ như nhau — web không phải cột iPhone đặt giữa hay kéo giãn. Web dùng bố cục chung: danh sách – chi tiết hai cột, bảng khi nhiều cột số, sheet thành hộp thoại, đi được bằng bàn phím; bố cục từng màn chốt trong plan của theme.
+- Hai thiết bị đều là thiết bị chính ([PRODUCT.md](../../PRODUCT.md), sửa 2026-10-22): mỗi màn có bố cục iPhone và bố cục web thiết kế đủ như nhau — web không phải cột iPhone đặt giữa hay kéo giãn. Web dùng bố cục chung: danh sách – chi tiết hai cột, bảng khi nhiều cột số, sheet thành hộp thoại, đi được bằng bàn phím; bố cục từng màn chốt trong plan của theme.
 
 ---
 
@@ -1245,7 +1245,7 @@ App **không có** các phần dưới đây: không màn, không nút, không t
 
 ### 9.2 Chia PR của P4
 
-Các việc 4.1–4.3 của [PLAN P4](../refactor/PLAN.md) (repository, rule MST, trigger lịch sử) chia vào các PR dưới đây.
+Các việc 4.1–4.3 của [PLAN P4](../PLAN.md) (repository, rule MST, trigger lịch sử) chia vào các PR dưới đây.
 
 | PR | Nội dung | Mục |
 |---|---|---|

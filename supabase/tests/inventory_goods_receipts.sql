@@ -437,7 +437,7 @@ begin
   -- =========================================================================
   -- TEST CASE: receipt_no_sequence
   -- =========================================================================
-  select receipt_no into v_rc_header from inventory.goods_receipts where tenant_id = v_tenant_id order by created_at asc limit 1;
+  select receipt_no into v_rc_header from inventory.goods_receipts where id = v_receipt_spec; -- phiếu ghi đầu tiên (created_at bằng nhau trong một giao dịch)
   if v_rc_header.receipt_no not like 'PN-%-01' then
     raise exception 'FAIL: receipt_no_sequence first receipt was %', v_rc_header.receipt_no;
   end if;
@@ -551,6 +551,236 @@ begin
     'CONTEXT_INVALID',
     'invalid_expiry_precision_rejected'
   );
+
+  -- =========================================================================
+  -- TEST CASE: lot_count_skips_untracked & list_returns_lots_and_receiver (T7-F4 Q1, Q2)
+  -- =========================================================================
+  declare
+    v_mixed_id uuid;
+    v_walk_in_receipt_id uuid;
+    v_row jsonb;
+  begin
+    -- Set display name on auth.users so iam._member_display_name returns 'Phạm Thu Hà'
+    update auth.users
+    set raw_user_meta_data = '{"last_name":"Phạm Thu","first_name":"Hà"}'::jsonb
+    where id = v_owner_id;
+
+    -- Mixed: v_p_lot (2 lots) + v_p2 (untracked, không có chương trình NCC) => lot_count = 2
+    v_res := inventory.record_goods_receipt(
+      v_tenant_id,
+      't7f4-mixed-lots-key',
+      jsonb_build_object(
+        'supplier_id', v_sup_a,
+        'lines', jsonb_build_array(
+          jsonb_build_object(
+            'product_id', v_p_lot,
+            'unit_id', v_u_lot_base,
+            'unit_price_vnd', 100000,
+            'free_qty', 0,
+            'lots', jsonb_build_array(
+              jsonb_build_object('lot_code', 'T7F4_L1', 'expiry_date', '2027-11-30', 'expiry_precision', 'DAY', 'quantity', 10),
+              jsonb_build_object('lot_code', 'T7F4_L2', 'expiry_date', '2027-12-31', 'expiry_precision', 'DAY', 'quantity', 5)
+            )
+          ),
+          jsonb_build_object(
+            'product_id', v_p2,
+            'unit_id', v_u2_base,
+            'unit_price_vnd', 90000,
+            'free_qty', 0,
+            'lots', jsonb_build_array(
+              jsonb_build_object('quantity', 4)
+            )
+          )
+        )
+      )
+    );
+    if (v_res->>'lot_count')::int <> 2 then
+      raise exception 'FAIL: t7f4 mixed receipt lot_count expected 2, got %', v_res->>'lot_count';
+    end if;
+    v_mixed_id := (v_res->>'receipt_id')::uuid;
+    if (select lot_count from inventory.goods_receipts where id = v_mixed_id) <> 2 then
+      raise exception 'FAIL: t7f4 goods_receipts.lot_count expected 2';
+    end if;
+    v_res := inventory.get_goods_receipt(v_tenant_id, v_mixed_id);
+    if (v_res->'receipt'->>'lot_count')::int <> 2 then
+      raise exception 'FAIL: t7f4 get_goods_receipt lot_count expected 2, got %', v_res->'receipt'->>'lot_count';
+    end if;
+
+    -- Untracked only (walk-in supplier) => lot_count = 0
+    v_res := inventory.record_goods_receipt(
+      v_tenant_id,
+      't7f4-untracked-only-key',
+      jsonb_build_object(
+        'supplier_id', v_walk_in,
+        'lines', jsonb_build_array(
+          jsonb_build_object(
+            'product_id', v_p1,
+            'unit_id', v_u1_base,
+            'unit_price_vnd', 90000,
+            'free_qty', 0,
+            'lots', jsonb_build_array(
+              jsonb_build_object('quantity', 3)
+            )
+          )
+        )
+      )
+    );
+    if (v_res->>'lot_count')::int <> 0 then
+      raise exception 'FAIL: t7f4 untracked only lot_count expected 0, got %', v_res->>'lot_count';
+    end if;
+    v_walk_in_receipt_id := (v_res->>'receipt_id')::uuid;
+
+    -- list_goods_receipts returns lot_count, created_by_name, supplier_is_system (lookup by receipt_id)
+    v_res := inventory.list_goods_receipts(v_tenant_id, null, 200);
+
+    select e into v_row
+    from jsonb_array_elements(v_res->'receipts') e
+    where e->>'receipt_id' = v_mixed_id::text;
+    if v_row is null
+       or (v_row->>'lot_count')::int <> 2
+       or (v_row->>'supplier_is_system')::boolean is not false
+       or v_row->>'created_by_name' is distinct from 'Phạm Thu Hà' then
+      raise exception 'FAIL: t7f4 list_goods_receipts mixed row invalid: %', v_row;
+    end if;
+
+    select e into v_row
+    from jsonb_array_elements(v_res->'receipts') e
+    where e->>'receipt_id' = v_walk_in_receipt_id::text;
+    if v_row is null
+       or (v_row->>'lot_count')::int <> 0
+       or (v_row->>'supplier_is_system')::boolean is not true
+       or v_row->>'created_by_name' is distinct from 'Phạm Thu Hà' then
+      raise exception 'FAIL: t7f4 list_goods_receipts walk-in row invalid: %', v_row;
+    end if;
+  end;
+
+  -- 15. T7-F5: form options last_receipt_date, program_status, order ---------
+  declare
+    v_t5 uuid := gen_random_uuid();
+    v_u5 uuid := gen_random_uuid();
+    v_s5 uuid := gen_random_uuid();
+    v_w5 uuid := gen_random_uuid();
+    v_sup5_a uuid := gen_random_uuid();
+    v_sup5_b uuid := gen_random_uuid();
+    v_sup5_c uuid := gen_random_uuid();
+    v_sup5_d uuid := gen_random_uuid();
+    v_walk5 uuid;
+    v_p5 uuid := gen_random_uuid();
+    v_u5_base uuid := gen_random_uuid();
+    v_rc_ids uuid[] := '{}';
+    v_sups jsonb;
+  begin
+    insert into auth.users (
+      id, instance_id, aud, role, email,
+      raw_app_meta_data, raw_user_meta_data,
+      email_confirmed_at, created_at, updated_at
+    ) values (
+      v_u5, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated',
+      'owner-f5-' || substr(v_u5::text, 1, 8) || '@example.com',
+      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now(), now()
+    );
+    insert into iam.tenants (id, display_name) values (v_t5, 'F5 Form Options Tenant');
+    insert into iam.memberships (tenant_id, user_id, role, is_owner)
+    values (v_t5, v_u5, 'store_owner', true);
+    insert into iam.stores (id, tenant_id, code, display_name, status)
+    values (v_s5, v_t5, 'F501', 'Cửa hàng F5', 'active');
+    insert into inventory.warehouses (id, tenant_id, display_name, status)
+    values (v_w5, v_t5, 'Kho F5', 'active');
+    insert into inventory.store_warehouse_assignments (tenant_id, store_id, warehouse_id, status)
+    values (v_t5, v_s5, v_w5, 'active');
+
+    perform set_config('request.jwt.claims', json_build_object('sub', v_u5::text, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_u5::text, true);
+
+    insert into inventory.cost_policies (tenant_id, method, changed_by)
+    values (v_t5, 'MOVING', v_u5)
+    on conflict (tenant_id) do nothing;
+
+    v_walk5 := inventory._ensure_walk_in_supplier(v_t5);
+
+    insert into partner.partners (partner_id, tenant_id, partner_type, display_name, status, created_by, updated_by)
+    values
+      (v_sup5_a, v_t5, 'organization', 'NCC A', 'active', v_u5, v_u5),
+      (v_sup5_b, v_t5, 'organization', 'NCC B', 'active', v_u5, v_u5),
+      (v_sup5_c, v_t5, 'organization', 'NCC C', 'active', v_u5, v_u5),
+      (v_sup5_d, v_t5, 'organization', 'NCC D', 'active', v_u5, v_u5);
+    insert into partner.partner_roles (partner_id, tenant_id, role)
+    values
+      (v_sup5_a, v_t5, 'supplier'),
+      (v_sup5_b, v_t5, 'supplier'),
+      (v_sup5_c, v_t5, 'supplier'),
+      (v_sup5_d, v_t5, 'supplier');
+
+    insert into catalog.products (id, tenant_id, name, sku, barcode, tracking_mode, expiry_required, business_status, reference_id, created_by, updated_by)
+    values (v_p5, v_t5, 'SP F5', 'SP-F5', '8935555', 'none', false, 'active', 'GR-F5-01', v_u5, v_u5);
+    insert into catalog.product_units (id, tenant_id, product_id, unit_name, conversion_rate_to_base, is_base_unit)
+    values (v_u5_base, v_t5, v_p5, 'hộp', 1, true);
+
+    insert into inventory.supplier_programs (
+      id, tenant_id, supplier_id, name, kind, status, started_on, target_qty, rebate_percent, created_by, updated_by
+    ) values
+      (gen_random_uuid(), v_t5, v_sup5_a, 'CT Reached A', 'VOLUME_REBATE', 'REACHED', date '2026-11-01', 100, 5, v_u5, v_u5),
+      (gen_random_uuid(), v_t5, v_sup5_a, 'CT Ended A', 'TIER_DISCOUNT', 'ENDED', date '2026-10-01', null, null, v_u5, v_u5),
+      (gen_random_uuid(), v_t5, v_sup5_b, 'CT Active B', 'TIER_DISCOUNT', 'ACTIVE', date '2026-11-01', null, null, v_u5, v_u5),
+      (gen_random_uuid(), v_t5, v_sup5_d, 'CT Ended D', 'TIER_DISCOUNT', 'ENDED', date '2026-10-01', null, null, v_u5, v_u5);
+
+    -- A: 2 receipts (2026-12-01, 2026-11-20)
+    v_res := inventory.record_goods_receipt(v_t5, 'f5-a1', jsonb_build_object(
+      'supplier_id', v_sup5_a,
+      'lines', jsonb_build_array(jsonb_build_object('product_id', v_p5, 'unit_id', v_u5_base, 'unit_price_vnd', 10000, 'free_qty', 0, 'lots', jsonb_build_array(jsonb_build_object('quantity', 1))))
+    ));
+    v_rc_ids := v_rc_ids || (v_res->>'receipt_id')::uuid;
+
+    v_res := inventory.record_goods_receipt(v_t5, 'f5-a2', jsonb_build_object(
+      'supplier_id', v_sup5_a,
+      'lines', jsonb_build_array(jsonb_build_object('product_id', v_p5, 'unit_id', v_u5_base, 'unit_price_vnd', 10000, 'free_qty', 0, 'lots', jsonb_build_array(jsonb_build_object('quantity', 1))))
+    ));
+    v_rc_ids := v_rc_ids || (v_res->>'receipt_id')::uuid;
+
+    -- B: 1 receipt (2026-11-28)
+    v_res := inventory.record_goods_receipt(v_t5, 'f5-b1', jsonb_build_object(
+      'supplier_id', v_sup5_b,
+      'lines', jsonb_build_array(jsonb_build_object('product_id', v_p5, 'unit_id', v_u5_base, 'unit_price_vnd', 10000, 'free_qty', 0, 'lots', jsonb_build_array(jsonb_build_object('quantity', 1))))
+    ));
+    v_rc_ids := v_rc_ids || (v_res->>'receipt_id')::uuid;
+
+    -- Walk-in: 1 receipt (2026-11-15)
+    v_res := inventory.record_goods_receipt(v_t5, 'f5-w1', jsonb_build_object(
+      'supplier_id', v_walk5,
+      'lines', jsonb_build_array(jsonb_build_object('product_id', v_p5, 'unit_id', v_u5_base, 'unit_price_vnd', 10000, 'free_qty', 0, 'lots', jsonb_build_array(jsonb_build_object('quantity', 1))))
+    ));
+    v_rc_ids := v_rc_ids || (v_res->>'receipt_id')::uuid;
+
+    -- Lùi ngày sau khi tạo đủ phiếu: số phiếu đếm theo ngày, lùi giữa chừng sẽ trùng số.
+    update inventory.goods_receipts r
+    set business_date = d.day
+    from unnest(
+      v_rc_ids,
+      array[date '2026-11-20', date '2026-12-01', date '2026-11-28', date '2026-11-15']
+    ) as d(id, day)
+    where r.id = d.id;
+
+    v_res := inventory.get_goods_receipt_form_options(v_t5);
+    v_sups := v_res->'suppliers';
+    if jsonb_array_length(v_sups) <> 5 then
+      raise exception 'FAIL: t7f5 expected 5 suppliers, got %', jsonb_array_length(v_sups);
+    end if;
+    if v_sups->0->>'partner_id' <> v_sup5_a::text
+       or v_sups->1->>'partner_id' <> v_sup5_b::text
+       or v_sups->2->>'partner_id' <> v_walk5::text
+       or v_sups->3->>'partner_id' <> v_sup5_c::text
+       or v_sups->4->>'partner_id' <> v_sup5_d::text then
+      raise exception 'FAIL: t7f5 supplier order mismatch: %', v_sups;
+    end if;
+    if v_sups->0->>'last_receipt_date' <> '2026-12-01'
+       or v_sups->0->>'program_status' <> 'REACHED'
+       or v_sups->1->>'program_status' <> 'ACTIVE'
+       or v_sups->3->>'last_receipt_date' is not null
+       or v_sups->3->>'program_status' is not null
+       or v_sups->4->>'program_status' is not null then
+      raise exception 'FAIL: t7f5 supplier metadata mismatch: %', v_sups;
+    end if;
+  end;
 
   raise notice 'ALL GOODS RECEIPT SQL TESTS PASSED!';
 end;

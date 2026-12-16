@@ -385,9 +385,10 @@ void main() {
             .creatorLabel,
         isNull,
       );
-      expect(base.copyWith(createdByName: '0981287110', isOwnedByMe: true).creatorLabel, isNull);
-      expect(base.copyWith(createdByName: '0981287110', isOwnedByMe: false).creatorLabel, isNull);
-      expect(base.copyWith(createdByName: '+84981287110', isOwnedByMe: false).creatorLabel, isNull);
+      // T5-F1 Q12: người tạo chỉ có SĐT vẫn hiện SĐT (chỉ loại rỗng / UUID).
+      expect(base.copyWith(createdByName: '0981287110', isOwnedByMe: true).creatorLabel, '0981287110');
+      expect(base.copyWith(createdByName: '0981287110', isOwnedByMe: false).creatorLabel, '0981287110');
+      expect(base.copyWith(createdByName: '+84981287110', isOwnedByMe: false).creatorLabel, '+84981287110');
     });
   });
 }

@@ -1,4 +1,4 @@
-// T2-F6 Task 7 — golden SP-14…SP-20 (docs/refactor/plans/T2/img/T2-F6).
+// T2-F6 Task 7 — golden SP-14…SP-20 (apps/erp/test/goldens/T2/T2-F6).
 // Cập nhật: flutter test test/features/catalog/presentation/golden/t2_f6_settings_golden_test.dart --update-goldens
 import 'dart:async';
 
@@ -310,7 +310,7 @@ Future<void> _capture(
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '${repoRoot()}/docs/refactor/plans/T2/img/T2-F6/flutter-$name-$width.png',
+        '${repoRoot()}/apps/erp/test/goldens/T2/T2-F6/flutter-$name-$width.png',
       ),
     );
   } finally {

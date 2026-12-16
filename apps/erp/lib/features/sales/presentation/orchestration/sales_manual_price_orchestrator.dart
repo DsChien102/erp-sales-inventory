@@ -1,3 +1,4 @@
+import 'package:erp/features/sales/logic/sales_price_adjust.dart';
 import 'package:erp/features/sales/presentation.dart';
 
 import '../lookups/sales_pricing_lookup.dart';
@@ -38,10 +39,7 @@ abstract final class SalesManualPriceOrchestrator {
         }
         if (!evaluation.allowed) {
           return SalesManualPriceFailed(
-            message:
-                evaluation.message ??
-                evaluation.blockingCode ??
-                'Không thể áp dụng giá này.',
+            message: salesManualPriceBlockedMessage(evaluation.blockingCode),
           );
         }
 

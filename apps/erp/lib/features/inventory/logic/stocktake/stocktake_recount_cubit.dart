@@ -6,6 +6,7 @@ import 'package:erp/features/inventory/data/stocktake/stocktake_repository.dart'
 import 'package:erp/features/inventory/logic/inventory_format.dart';
 import 'package:erp/features/inventory/logic/stocktake/stocktake_count_state.dart';
 import 'package:erp/features/inventory/logic/stocktake/stocktake_recount_state.dart';
+import 'package:erp/features/inventory/logic/stocktake/stocktake_recount_view.dart';
 import 'package:erp/features/inventory/logic/stocktake/stocktake_rules.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -37,6 +38,7 @@ class StocktakeRecountCubit extends Cubit<StocktakeRecountState> {
             status: StocktakeRecountStatus.ready,
             session: session,
             navigatedStatus: session.status,
+            navigatedFinished: false,
           ),
         );
         return;
@@ -51,7 +53,7 @@ class StocktakeRecountCubit extends Cubit<StocktakeRecountState> {
       };
       final reasons = <String, StocktakeLossReason>{
         for (final line in varianceLines)
-          if ((line.variance ?? 0) < 0)
+          if (stocktakeNeedsReason(line, inputs[line.lineId] ?? ''))
             line.lineId: line.lossReason ?? defaultLossReason(line),
       };
 
@@ -70,11 +72,31 @@ class StocktakeRecountCubit extends Cubit<StocktakeRecountState> {
     }
   }
 
+  void setFilter(StocktakeRecountFilter filter) {
+    emit(state.copyWith(filter: filter));
+  }
+
   void setCount(String lineId, String rawText) {
     _pendingSubmitKey = null;
     final nextInputs = Map<String, String>.from(state.inputs)
       ..[lineId] = rawText;
-    emit(state.copyWith(inputs: nextInputs, clearSubmitError: true));
+    Map<String, StocktakeLossReason>? nextReasons;
+    final line = state.varianceLines
+        .where((l) => l.lineId == lineId)
+        .firstOrNull;
+    if (line != null &&
+        stocktakeNeedsReason(line, rawText) &&
+        !state.reasons.containsKey(lineId)) {
+      nextReasons = Map<String, StocktakeLossReason>.from(state.reasons)
+        ..[lineId] = defaultLossReason(line);
+    }
+    emit(
+      state.copyWith(
+        inputs: nextInputs,
+        reasons: nextReasons,
+        clearSubmitError: true,
+      ),
+    );
   }
 
   void applySameAsFirst(StocktakeLine line) {
@@ -113,7 +135,8 @@ class StocktakeRecountCubit extends Cubit<StocktakeRecountState> {
           StocktakeCountInput(
             lineId: line.lineId,
             quantity: parseStocktakeCount(state.inputs[line.lineId] ?? '')!,
-            lossReason: (line.variance ?? 0) < 0
+            lossReason:
+                stocktakeNeedsReason(line, state.inputs[line.lineId] ?? '')
                 ? (state.reasons[line.lineId] ?? defaultLossReason(line))
                 : null,
           ),
@@ -127,6 +150,7 @@ class StocktakeRecountCubit extends Cubit<StocktakeRecountState> {
         state.copyWith(
           status: StocktakeRecountStatus.ready,
           navigatedStatus: res.status,
+          navigatedFinished: true,
         ),
       );
     } on AppException catch (e) {
@@ -138,6 +162,7 @@ class StocktakeRecountCubit extends Cubit<StocktakeRecountState> {
         state.copyWith(
           status: StocktakeRecountStatus.ready,
           submitError: inventoryErrorMessage(e, fallback: e.userMessage()),
+          submitErrorIsNetwork: e.code == AppErrorCode.network,
         ),
       );
     } catch (e) {
@@ -149,6 +174,7 @@ class StocktakeRecountCubit extends Cubit<StocktakeRecountState> {
             appError,
             fallback: appError.userMessage(),
           ),
+          submitErrorIsNetwork: appError.code == AppErrorCode.network,
         ),
       );
     }
@@ -176,6 +202,7 @@ class StocktakeRecountCubit extends Cubit<StocktakeRecountState> {
         state.copyWith(
           status: StocktakeRecountStatus.ready,
           navigatedStatus: status,
+          navigatedFinished: true,
         ),
       );
     } on AppException catch (e) {
@@ -187,6 +214,7 @@ class StocktakeRecountCubit extends Cubit<StocktakeRecountState> {
         state.copyWith(
           status: StocktakeRecountStatus.ready,
           submitError: inventoryErrorMessage(e, fallback: e.userMessage()),
+          submitErrorIsNetwork: e.code == AppErrorCode.network,
         ),
       );
     } catch (e) {
@@ -198,6 +226,7 @@ class StocktakeRecountCubit extends Cubit<StocktakeRecountState> {
             appError,
             fallback: appError.userMessage(),
           ),
+          submitErrorIsNetwork: appError.code == AppErrorCode.network,
         ),
       );
     }

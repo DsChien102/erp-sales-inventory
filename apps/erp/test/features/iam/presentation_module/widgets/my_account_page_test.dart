@@ -481,7 +481,7 @@ void main() {
     });
   });
 
-  group('10-8k MyAccountPage narrow & wide', () {
+  group('T1-F7 MyAccountPage narrow & wide', () {
     testWidgets('390: rows and three actions in the page, no Thao tác, no bottom bar', (
       tester,
     ) async {

@@ -58,32 +58,7 @@ void main() {
       expect(defaultLossReason(expiredLine), StocktakeLossReason.expired);
     });
 
-    test('list_subtitle and stocktakeStatusBadge match SCR-042 contract', () {
-      final countingRow = StocktakeListRow(
-        id: 's1',
-        code: 'KK-261112-01',
-        scopeLabel: 'Toàn kho',
-        counterName: 'An',
-        status: StocktakeStatus.counting,
-        openedAt: DateTime(2026, 11, 12, 18, 30),
-        lineCount: 9,
-        countedCount: 4,
-        varianceCount: 0,
-      );
-      final recountRow = StocktakeListRow(
-        id: 's2',
-        code: 'KK-261112-02',
-        scopeLabel: 'Toàn kho',
-        counterName: 'An',
-        status: StocktakeStatus.recount,
-        openedAt: DateTime(2026, 11, 12, 19, 0),
-        lineCount: 9,
-        countedCount: 9,
-        varianceCount: 2,
-      );
-
-      expect(stocktakeListSubtitle(countingRow), 'Toàn kho · An · Đã đếm 4/9');
-      expect(stocktakeListSubtitle(recountRow), 'Toàn kho · An · 2 mặt hàng lệch');
+    test('stocktakeStatusBadge match SCR-042 contract', () {
       expect(stocktakeStatusBadge(StocktakeStatus.counting), ('Đang đếm', VComponentTone.info));
       expect(stocktakeStatusBadge(StocktakeStatus.recount), ('Đếm lại', VComponentTone.warning));
       expect(stocktakeStatusBadge(StocktakeStatus.completed), ('Đã xong', VComponentTone.success));

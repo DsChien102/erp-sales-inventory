@@ -78,6 +78,11 @@ String moneyWithSpace(int v) {
   return v < 0 ? '\u2212$grouped đ' : '$grouped đ';
 }
 
+String formatUnitCostOrTemp(num? unitCost, String uom) {
+  if (unitCost == null) return 'Giá tạm';
+  return '${moneyWithSpace(unitCost.round())}/$uom';
+}
+
 CostRunStatusMeta runStatus(CostRunRow r) {
   return switch (r.status) {
     CostRunStatus.readyForReview => CostRunStatusMeta(
@@ -89,7 +94,7 @@ CostRunStatusMeta runStatus(CostRunRow r) {
         label: 'Đã công bố',
         tone: CostStatusTone.success,
         subtitle: r.publishedAt != null
-            ? 'Công bố ${formatDateDdMmYyyy(r.publishedAt!)}'
+            ? 'Công bố ${(r.publishedAt!.hour != 0 || r.publishedAt!.minute != 0) ? formatDateTimeDdMmYyyyHm(r.publishedAt!) : formatDateDdMmYyyy(r.publishedAt!)}'
             : 'Đã công bố',
       ),
     CostRunStatus.stale => CostRunStatusMeta(
@@ -155,5 +160,82 @@ List<CostRunLineView> topChanged(List<CostRunLineView> lines, int n) {
           'Bình quân liên hoàn',
           'giá vốn tính lại sau mỗi lần nhập.',
         );
+}
+
+final class CostVersionRowView {
+  const CostVersionRowView({
+    required this.runId,
+    required this.date,
+    required this.runTitleWeb,
+    required this.runTitleMobile,
+    required this.code,
+    required this.price,
+    required this.isCurrent,
+    required this.deltaText,
+    required this.pctText,
+  });
+
+  final String? runId;
+  final String date;
+  final String runTitleWeb;
+  final String runTitleMobile;
+  final String code;
+  final String price;
+  final bool isCurrent;
+  final String? deltaText;
+  final String? pctText;
+}
+
+/// Dựng dữ liệu hiển thị cho bảng / sheet Lịch sử giá vốn (Q17).
+List<CostVersionRowView> costVersionRows(CostVersionList list) {
+  final versions = list.versions;
+  return [
+    for (var i = 0; i < versions.length; i++)
+      _buildCostVersionRow(versions[i], i == 0, i + 1 < versions.length ? versions[i + 1] : null),
+  ];
+}
+
+CostVersionRowView _buildCostVersionRow(
+  CostVersion v,
+  bool isCurrent,
+  CostVersion? prev,
+) {
+  final curPrice = v.unitCost.round();
+  final hasRunMeta = v.runKind != null && v.periodMonth != null;
+  final period = hasRunMeta ? periodLabel(v.periodMonth!) : '';
+  final runTitleWeb = !hasRunMeta
+      ? v.runCode
+      : (v.runKind == CostRunKind.periodClose
+          ? 'Chốt kỳ $period'
+          : 'Cập nhật giữa kỳ $period');
+  final runTitleMobile = !hasRunMeta
+      ? v.runCode
+      : (v.runKind == CostRunKind.periodClose
+          ? 'Chốt kỳ $period'
+          : 'Giữa kỳ $period');
+
+  String? deltaText;
+  String? pctText;
+  if (prev != null) {
+    final prevPrice = prev.unitCost.round();
+    final diff = curPrice - prevPrice;
+    deltaText = signedMoney(diff);
+    if (prevPrice != 0) {
+      final pct = (diff.abs() / prevPrice * 100).toStringAsFixed(1).replaceAll('.', ',');
+      pctText = '${diff >= 0 ? '+' : '\u2212'}$pct%';
+    }
+  }
+
+  return CostVersionRowView(
+    runId: v.runId,
+    date: formatDateDdMmYyyy(v.publishedAt),
+    runTitleWeb: runTitleWeb,
+    runTitleMobile: runTitleMobile,
+    code: v.runCode,
+    price: moneyWithSpace(curPrice),
+    isCurrent: isCurrent,
+    deltaText: deltaText,
+    pctText: pctText,
+  );
 }
 

@@ -2,7 +2,7 @@
 
 > **Vai trò:** **đặc tả chuẩn (source of truth)** cho Theme 6. Theme **chưa có code**: mọi mục là 🆕 trừ khi ghi khác. Gắn 🔧 = sửa hành vi đang có của theme khác (TH-05, TH-03), là **đổi có chủ đích** đã được người dùng chốt.
 > **Phiên bản:** 1.0 · **Ngày:** 2026-11-18 · **Trạng thái:** người dùng duyệt 2026-11-18 · **Branch đối chiếu:** `refactor/simple-arch`
-> **Nguồn:** bàn trong chat 2026-11-18 (người dùng trả lời từng câu, mục 1.8); PLAN.md mục "Theme 6" (phạm vi 2026-10-27); bản nháp BA `specs/themes/theme-06` v2.1.3 (đã xoá ở `5db3c62d9`, chỉ tham khảo khái niệm "cấn trừ khác chênh lệch", KB-005).
+> **Nguồn:** bàn trong chat 2026-11-18 (người dùng trả lời từng câu, mục 1.8); PLAN.md bản cũ mục "Theme 6" (phạm vi 2026-10-27); bản nháp BA `specs/themes/theme-06` v2.1.3 (đã xoá ở `5db3c62d9`, chỉ tham khảo khái niệm "cấn trừ khác chênh lệch", KB-005).
 > **Đầu vào kỹ thuật:** TH-05 (đơn, đổi/trả, huỷ), TH-03 (hồ sơ khách PT-07), TH-01 (quyền: vai trò chỉ là nhãn).
 > **Sở hữu dữ liệu tiền (chốt 2026-11-18, Q12):** mọi bảng / cột **lưu tiền** của đơn (quyết toán, giao dịch thu / hoàn, điều chỉnh nghĩa vụ, ngày hẹn) được **mô tả ở TH-06** (mục 2.1, 2.2, 3.2), TH-05 chỉ trỏ sang. **DB chuyển theo (cách A):** 3 bảng tiền chuyển từ schema `sales` sang schema mới **`receivable`** (giữ tên bảng); bảng / RPC mới của Theme 6 cũng ở `receivable`; RPC cũ của TH-05 ở lại `sales`, được tạo lại để trỏ bảng mới — app không đổi (mục 3.6).
 >
@@ -83,7 +83,7 @@ Xem [mục 8](#8-ngoài-phạm-vi). Tóm tắt: không phải trả nhà cung c�
 | TH-03 Đối tác | Khách = `partner.partners` vai trò khách hàng. Hồ sơ PT-07 thêm khối "Công nợ" (mục 7.3) |
 | TH-01 IAM | Quyền `receivable.*`; phạm vi cửa hàng `iam.can_access_store` |
 | TH-08 HĐĐT | Không đụng. Thu tiền / cấn trừ không phát hành lại hoá đơn |
-| Tích hợp AI | Sau Theme 6 làm phần AI đang hoãn: công cụ `cong_no_phai_thu`, câu thử 15–17, bước demo 4, ô Trang chủ "Phải thu" — thuộc [AI-0](../refactor/plans/AI/AI-0-yeu-cau.md), **không** thuộc TH-06. RPC đọc ở mục 6.2 dùng lại được cho công cụ này |
+| Tích hợp AI | Công cụ `cong_no_phai_thu` cho "Hỏi Mosaic Retail" làm ở T6-F2, dùng lại RPC đọc ở mục 6.2; yêu cầu ở [AI-0](AI-0-yeu-cau.md), **không** thuộc TH-06 |
 
 ### 1.8 Quyết định đã chốt (2026-11-18, người dùng)
 
@@ -739,7 +739,7 @@ Scenario: SC-03 — Trả hàng của chính đơn còn nợ
 
 #### US-04.1 — Vào công nợ từ menu Thêm, hồ sơ khách, chi tiết đơn
 
-- FR-01: Thêm: mục "Công nợ phải thu" — phụ đề "Khách đang nợ, quá hạn, thu tiền" — ngay dưới "Khách hàng & NCC" → CN-01. Web: mục con của "Thêm" trên thanh bên (LUONG-UNG-DUNG 1.1).
+- FR-01: Thêm: mục "Công nợ phải thu" — phụ đề "Khách đang nợ, quá hạn, thu tiền" — ngay dưới "Khách hàng & NCC" → CN-01. Web: mục con của "Thêm" trên thanh bên (PRODUCT.md).
 - FR-02: PT-07 (TH-03) khi đối tác có vai trò khách hàng: khối "Công nợ": "Còn nợ <số> · <n> đơn" + nhãn quá hạn, hoặc "Không còn nợ"; chạm → CN-02. Đối tác chỉ là NCC: không có khối.
 - FR-03: SG-09 (TH-05) khi đơn có khách: trong khối "Thanh toán & công nợ" thêm dòng "Xem công nợ của khách ›" → CN-02.
 - FR-04: Mục 'Báo cáo' của menu Thêm có phụ đề "Doanh thu, tồn kho, công nợ" — **giữ nguyên**, không nối vào TH-06.
@@ -762,7 +762,7 @@ Scenario: SC-03 — Trả hàng của chính đơn còn nợ
 
 🔧 SG-09 (TH-05): đơn đã hoàn tất không còn nút "Thu tiền" (SG-11 bỏ khỏi giao diện); khối "Thanh toán & công nợ" chỉ giữ dòng "Xem công nợ của khách ›". Thanh toán riêng từng đơn chỉ có lúc bán.
 
-Mở từ PT-07 / SG-09 trên iPhone: đẩy CN-02 lên ngăn hiện tại. Trên web: đi tới `/more/receivables/:customerId` (cột trái hiện danh sách, chọn sẵn khách).
+Mở từ PT-07 / SG-09 trên iPhone: đẩy CN-02 lên ngăn hiện tại (route cấp gốc `/more/receivables/:customerId/view`, ← về đúng màn vừa mở). Trên web: đi tới `/more/receivables/:customerId` (cột trái hiện danh sách, chọn sẵn khách).
 
 ### 5.2 CN-01 — Công nợ phải thu
 
@@ -908,7 +908,7 @@ Bỏ chọn DH-002 và DH-003
 - Quá hạn có biểu tượng ⚠ và chữ, không chỉ màu đỏ; nhãn đọc màn hình đọc đủ "Quá hạn 8 ngày".
 - Số tiền canh phải, chữ số đều (tabular); ô tiền bàn phím số.
 - Vùng chạm ≥ 44 px (ô chọn cấn trừ, dòng danh sách).
-- iPhone và web ngang nhau (LUONG-UNG-DUNG 1.1); web: CN-01 + CN-02 danh sách – chi tiết, CN-03 hộp thoại; đi được bằng bàn phím (Tab, Enter để xác nhận).
+- iPhone và web ngang nhau (PRODUCT.md); web: CN-01 + CN-02 danh sách – chi tiết, CN-03 hộp thoại; đi được bằng bàn phím (Tab, Enter để xác nhận).
 - UI Flutter dựng theo prototype (PLAN "UI Flutter: trích nguyên code prototype"); prototype CN-01…CN-03 và SG-13 **đã chốt 2026-11-18** (`specs/themes/theme-06/03.design/prototype/html/`, dùng nền chung `specs/prototype/shared/`, token khớp `packages/c45_design_system`; 90 ảnh đích trong `tools/proto-final/`).
 
 ---

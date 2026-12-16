@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:go_router/go_router.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/einvoice/data/einvoice_errors.dart';
 import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/presentation/pages/automation_policy_page.dart';
 import 'package:erp/features/einvoice/presentation/pages/default_issuance_configuration_page.dart';
 import 'package:erp/features/einvoice/presentation/pages/provider_connection_page.dart';
+import 'package:erp/features/einvoice/presentation/routing/einvoice_settings_routes.dart';
 
 import '../support/fake_einvoice_configuration_repository.dart';
 
@@ -161,6 +163,38 @@ void main() {
 
         expect(find.byKey(const Key('wgt_e01_s01_01')), findsOneWidget);
         expect(repository.writes, isEmpty);
+      },
+    );
+    testWidgets(
+      'einvoiceSettingsRoutes without permission blocks all 4 routes and sends no writes',
+      (tester) async {
+        for (final path in [
+          '/more/einvoice',
+          '/more/einvoice/connection',
+          '/more/einvoice/issuance',
+          '/more/einvoice/automation',
+        ]) {
+          final repository = _ForbiddenConfigurationRepository();
+          final router = GoRouter(
+            initialLocation: path,
+            routes: einvoiceSettingsRoutes(
+              repository: () => repository,
+              hasPermission: (_) => false,
+            ),
+          );
+
+          await tester.pumpWidget(
+            MaterialApp.router(
+              theme: VTheme.lightTheme,
+              routerConfig: router,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('wgt_e01_s01_01')), findsOneWidget, reason: path);
+          expect(repository.writes, isEmpty, reason: path);
+          router.dispose();
+        }
       },
     );
   });

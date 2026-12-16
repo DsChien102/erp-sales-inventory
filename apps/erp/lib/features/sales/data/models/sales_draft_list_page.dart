@@ -18,11 +18,15 @@ final class SalesDraftListPage {
     required this.hasMore,
     required this.totalCount,
     this.nextCursor,
+    this.mineCount,
+    this.filteredCount,
   });
 
   final List<SalesDraftListEntry> items;
   final bool hasMore;
   final int totalCount;
   final String? nextCursor;
+  final int? mineCount;
+  final int? filteredCount;
 }
 

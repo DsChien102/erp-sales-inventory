@@ -9,6 +9,8 @@ import '../../../logic/price_rule_list_cubit.dart';
 import '../../../logic/price_rule_list_filters.dart';
 import '../../../logic/price_rule_list_state.dart';
 import '../../../logic/price_rule_list_view.dart';
+import '../filter/price_rule_filter_panel.dart';
+import '../filter/price_rule_sort_menu.dart';
 import '../price_rule_status_badge.dart';
 import 'price_rule_list_parts.dart';
 
@@ -34,8 +36,8 @@ class PriceRuleListWide extends StatelessWidget {
     required this.scrollController,
     required this.onOpen,
     required this.onCreate,
-    required this.onFilter,
-    required this.onSort,
+    required this.onFilterApplied,
+    required this.onSortSelected,
     required this.onClearQuery,
     required this.onBack,
     this.selectedId,
@@ -46,8 +48,8 @@ class PriceRuleListWide extends StatelessWidget {
   final ScrollController scrollController;
   final ValueChanged<String> onOpen;
   final VoidCallback onCreate;
-  final VoidCallback onFilter;
-  final VoidCallback onSort;
+  final ValueChanged<PriceRuleAdvancedFilter> onFilterApplied;
+  final ValueChanged<PriceRuleSortOption> onSortSelected;
   final VoidCallback onClearQuery;
   final VoidCallback onBack;
   final String? selectedId;
@@ -113,11 +115,10 @@ class PriceRuleListWide extends StatelessWidget {
                                   searchController: searchController,
                                   onSearchChanged: onSearchChanged,
                                   onClearQuery: onClearQuery,
-                                  activeFilterCount:
-                                      state.advancedFilter.activeCount,
+                                  advancedFilter: state.advancedFilter,
                                   sortOption: state.sortOption,
-                                  onFilter: onFilter,
-                                  onSort: onSort,
+                                  onFilterApplied: onFilterApplied,
+                                  onSortSelected: onSortSelected,
                                 ),
                                 Expanded(
                                   child: _WideTableArea(
@@ -356,19 +357,19 @@ class _WideToolsRow extends StatelessWidget {
     required this.searchController,
     required this.onSearchChanged,
     required this.onClearQuery,
-    required this.activeFilterCount,
+    required this.advancedFilter,
     required this.sortOption,
-    required this.onFilter,
-    required this.onSort,
+    required this.onFilterApplied,
+    required this.onSortSelected,
   });
 
   final TextEditingController searchController;
   final ValueChanged<String> onSearchChanged;
   final VoidCallback onClearQuery;
-  final int activeFilterCount;
+  final PriceRuleAdvancedFilter advancedFilter;
   final PriceRuleSortOption sortOption;
-  final VoidCallback onFilter;
-  final VoidCallback onSort;
+  final ValueChanged<PriceRuleAdvancedFilter> onFilterApplied;
+  final ValueChanged<PriceRuleSortOption> onSortSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -402,16 +403,31 @@ class _WideToolsRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8), // t4.css:472
-                _WideFilterButton(
-                  activeCount: activeFilterCount,
-                  onPressed: onFilter,
+                PriceRuleFilterPanelAnchor(
+                  applied: advancedFilter,
+                  onApply: onFilterApplied,
+                  builder: (context, controller) => _WideFilterButton(
+                    activeCount: advancedFilter.activeCount,
+                    onPressed: () => controller.isOpen
+                        ? controller.close()
+                        : controller.open(),
+                  ),
                 ),
                 const Spacer(),
               ],
             ),
           ),
           const SizedBox(width: 8), // t4.css:472
-          _WideSortButton(sortOption: sortOption, onPressed: onSort),
+          PriceRuleSortMenu(
+            selected: sortOption,
+            onSelected: onSortSelected,
+            style: PriceRuleSortMenuStyle.wide,
+            builder: (context, controller) => _WideSortButton(
+              sortOption: sortOption,
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+            ),
+          ),
         ],
       ),
     );

@@ -1,13 +1,16 @@
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/pricing/data/customer_price_rule_repository.dart';
 import 'package:erp/features/pricing/data/models.dart';
 import 'package:erp/features/pricing/logic/price_rule_list_cubit.dart';
 import 'package:erp/features/pricing/logic/price_rule_list_filters.dart';
 import 'package:erp/features/pricing/logic/price_rule_list_state.dart';
+import 'package:erp/features/pricing/presentation/pages/pricing_list_page.dart';
 import 'package:erp/features/pricing/presentation/widgets/list/price_rule_list_wide.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../receivable/presentation/receivable_test_harness.dart'
@@ -64,8 +67,8 @@ void main() {
     ScrollController? scrollController,
     ValueChanged<String>? onOpen,
     VoidCallback? onCreate,
-    VoidCallback? onFilter,
-    VoidCallback? onSort,
+    ValueChanged<PriceRuleAdvancedFilter>? onFilterApplied,
+    ValueChanged<PriceRuleSortOption>? onSortSelected,
     VoidCallback? onClearQuery,
     VoidCallback? onBack,
     String? selectedId,
@@ -80,8 +83,8 @@ void main() {
         scrollController: scrollController ?? ScrollController(),
         onOpen: onOpen ?? (_) {},
         onCreate: onCreate ?? () {},
-        onFilter: onFilter ?? () {},
-        onSort: onSort ?? () {},
+        onFilterApplied: onFilterApplied ?? (_) {},
+        onSortSelected: onSortSelected ?? (_) {},
         onClearQuery: onClearQuery ?? () {},
         onBack: onBack ?? () {},
         selectedId: selectedId,
@@ -427,8 +430,8 @@ void main() {
                 scrollController: ScrollController(),
                 onOpen: (_) {},
                 onCreate: () {},
-                onFilter: () {},
-                onSort: () {},
+                onFilterApplied: (_) {},
+                onSortSelected: (_) {},
                 onClearQuery: () {},
                 onBack: () => Navigator.canPop(context)
                     ? context.pop()
@@ -455,5 +458,57 @@ void main() {
     await tester.pumpWidget(wrap(cubit));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('btn_pricing_back_more')), findsNothing);
+  });
+
+  testWidgets('apply same filter no search', (tester) async {
+    setSize(tester, const Size(1280, 800));
+    final repo = FakeCustomerPriceRuleRepository();
+    final cubit = PriceRuleListCubit(repository: repo);
+    addTearDown(cubit.close);
+    await cubit.fetchRules(isRefresh: true);
+    final beforeCalls = repo.searchCalls;
+
+    await tester.pumpWidget(
+      wrap(cubit, onFilterApplied: cubit.applyAdvancedFilter),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('btn_price_rule_filter')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('price_rule_filter_panel')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('btn_price_rule_filter_apply')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('price_rule_filter_panel')), findsNothing);
+    expect(repo.searchCalls, beforeCalls);
+  });
+
+  testWidgets('layout switch closes panel', (tester) async {
+    setSize(tester, const Size(1280, 800));
+    await GetIt.instance.reset();
+    final repo = FakeCustomerPriceRuleRepository();
+    GetIt.instance.registerSingleton<CustomerPriceRuleRepository>(repo);
+    addTearDown(() async => GetIt.instance.reset());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: const PricingListPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final beforeCalls = repo.searchCalls;
+
+    await tester.tap(find.byKey(const Key('btn_price_rule_filter')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('price_rule_filter_panel')), findsOneWidget);
+
+    // Đổi kích thước sang 390 -> Narrow thay Wide, MenuAnchor bị huỷ, bảng đóng, không search
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('price_rule_filter_panel')), findsNothing);
+    expect(repo.searchCalls, beforeCalls);
   });
 }

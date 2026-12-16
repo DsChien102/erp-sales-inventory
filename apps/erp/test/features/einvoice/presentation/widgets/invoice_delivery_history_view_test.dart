@@ -1,126 +1,121 @@
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/logic/invoice_delivery_history_state.dart';
 import 'package:erp/features/einvoice/logic/invoice_delivery_history_vm.dart';
 import 'package:erp/features/einvoice/presentation/support/order_invoice_delivery_copy.dart';
 import 'package:erp/features/einvoice/presentation/widgets/invoice_delivery_history_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/einvoice/data/models.dart';
 
 void main() {
-  Widget buildSubject(InvoiceDeliveryHistoryState state, {VoidCallback? onRetry}) {
-    return MaterialApp(
-      theme: VTheme.lightTheme,
-      home: Scaffold(
-        body: InvoiceDeliveryHistoryView(
-          state: state,
-          onRetry: onRetry ?? () {},
+  Widget wrap(Widget child) => MaterialApp(
+        theme: VTheme.lightTheme,
+        home: Scaffold(body: child),
+      );
+
+  testWidgets('history timeline newest first with context line', (tester) async {
+    final rows = [
+      InvoiceDeliveryHistoryRowVm(
+        deliveryId: 'd2',
+        deliveryNo: 2,
+        statusLabel: 'Không xác định kết quả',
+        recipientEmail: 'second@fake.test',
+        occurredAt: DateTime(2026, 11, 23, 9, 10),
+        actorLabel: 'Người dùng',
+        tone: VComponentTone.warning,
+      ),
+      InvoiceDeliveryHistoryRowVm(
+        deliveryId: 'd1',
+        deliveryNo: 1,
+        statusLabel: 'Đã gửi',
+        recipientEmail: 'first@fake.test',
+        occurredAt: DateTime(2026, 11, 22, 10, 41),
+        actorLabel: 'Tự động',
+        tone: VComponentTone.success,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      wrap(
+        InvoiceDeliveryHistoryView(
+          state: InvoiceDeliveryHistoryState(
+            status: InvoiceDeliveryHistoryStatus.loaded,
+            rows: rows,
+          ),
+          orderCode: 'DH-000130',
+          invoiceNumber: '00000057',
+          onRetry: () {},
         ),
       ),
     );
-  }
 
-  InvoiceDeliveryHistoryRowVm row({
-    required int no,
-    required String statusLabel,
-    required VComponentTone tone,
-    required String actorLabel,
-    String email = 'buyer@example.com',
-  }) {
-    return InvoiceDeliveryHistoryRowVm(
-      deliveryId: 'del-$no',
-      deliveryNo: no,
-      statusLabel: statusLabel,
-      recipientEmail: email,
-      occurredAt: DateTime(2026, 8, no, 16, 20),
-      actorLabel: actorLabel,
-      tone: tone,
+    expect(find.textContaining('00000057'), findsOneWidget);
+    expect(find.textContaining('#DH-000130'), findsOneWidget);
+    expect(find.text('Mới nhất ở trên.'), findsOneWidget);
+
+    final y2 = tester.getTopLeft(find.byKey(const Key('history_row_d2'))).dy;
+    final y1 = tester.getTopLeft(find.byKey(const Key('history_row_d1'))).dy;
+    expect(y2, lessThan(y1));
+  });
+
+  testWidgets('history empty copy', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        InvoiceDeliveryHistoryView(
+          state: const InvoiceDeliveryHistoryState(
+            status: InvoiceDeliveryHistoryStatus.loaded,
+            rows: [],
+          ),
+          orderCode: 'DH-000130',
+          invoiceNumber: '00000057',
+          onRetry: () {},
+        ),
+      ),
     );
-  }
+    expect(find.byKey(const Key('history_empty_state')), findsOneWidget);
+    expect(find.text(OrderInvoiceDeliveryCopy.historyEmpty), findsOneWidget);
+    expect(
+      find.text(OrderInvoiceDeliveryCopy.historyEmptyDescription),
+      findsOneWidget,
+    );
+  });
 
-  group('InvoiceDeliveryHistoryView', () {
-    testWidgets('loading shows VLoading', (tester) async {
-      await tester.pumpWidget(
-        buildSubject(
-          const InvoiceDeliveryHistoryState(
-            status: InvoiceDeliveryHistoryStatus.loading,
-          ),
-        ),
-      );
-      expect(find.byType(VLoading), findsOneWidget);
-    });
-
-    testWidgets('empty shows empty copy', (tester) async {
-      await tester.pumpWidget(
-        buildSubject(
-          const InvoiceDeliveryHistoryState(
-            status: InvoiceDeliveryHistoryStatus.loaded,
-          ),
-        ),
-      );
-      expect(find.text(OrderInvoiceDeliveryCopy.historyEmpty), findsOneWidget);
-    });
-
-    testWidgets('loaded shows newest first with actor labels', (tester) async {
-      await tester.pumpWidget(
-        buildSubject(
-          InvoiceDeliveryHistoryState(
-            status: InvoiceDeliveryHistoryStatus.loaded,
-            displayState: DeliveryDisplayState.sent,
-            rows: [
-              row(
-                no: 3,
-                statusLabel: 'Đã gửi',
-                tone: VComponentTone.success,
-                actorLabel: 'Người dùng',
-                email: 'latest@example.com',
-              ),
-              row(
-                no: 1,
-                statusLabel: 'Đã gửi',
-                tone: VComponentTone.success,
-                actorLabel: 'Tự động',
-                email: 'first@example.com',
-              ),
-            ],
-          ),
-        ),
-      );
-
-      expect(find.text(OrderInvoiceDeliveryCopy.historySectionTitle), findsOneWidget);
-      expect(find.text('Đã gửi · latest@example.com'), findsOneWidget);
-      expect(find.textContaining('Tự động'), findsOneWidget);
-      expect(find.textContaining('Người dùng'), findsOneWidget);
-      expect(find.textContaining('PROVIDER'), findsNothing);
-      expect(find.textContaining('failure'), findsNothing);
-      expect(find.textContaining('Kiểm tra'), findsNothing);
-
-      final texts = tester
-          .widgetList<VText>(find.byType(VText))
-          .map((w) => w.data)
-          .whereType<String>()
-          .toList();
-      final latestIndex = texts.indexWhere((t) => t.contains('latest@example.com'));
-      final firstIndex = texts.indexWhere((t) => t.contains('first@example.com'));
-      expect(latestIndex, lessThan(firstIndex));
-    });
-
-    testWidgets('failure shows retry CTA', (tester) async {
-      var retried = 0;
-      await tester.pumpWidget(
-        buildSubject(
-          const InvoiceDeliveryHistoryState(
+  testWidgets('history error copy and retry', (tester) async {
+    var retried = 0;
+    await tester.pumpWidget(
+      wrap(
+        InvoiceDeliveryHistoryView(
+          state: const InvoiceDeliveryHistoryState(
             status: InvoiceDeliveryHistoryStatus.failure,
-            errorMessage: 'Không thể tải lịch sử gửi hóa đơn.',
+            errorMessage: 'Network error',
           ),
           onRetry: () => retried++,
         ),
-      );
+      ),
+    );
+    expect(find.byKey(const Key('history_error_state')), findsOneWidget);
+    expect(find.text(OrderInvoiceDeliveryCopy.historyLoadFailed), findsOneWidget);
+    expect(
+      find.text(OrderInvoiceDeliveryCopy.historyLoadFailedDescription),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('action_retry_history')));
+    expect(retried, 1);
+  });
 
-      expect(find.text(OrderInvoiceDeliveryCopy.historyRetry), findsOneWidget);
-      await tester.tap(find.byKey(const Key('action_retry_history')));
-      await tester.pump();
-      expect(retried, 1);
-    });
+  testWidgets('history loading shows VLoading', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        InvoiceDeliveryHistoryView(
+          state: const InvoiceDeliveryHistoryState(
+            status: InvoiceDeliveryHistoryStatus.loading,
+          ),
+          onRetry: () {},
+        ),
+      ),
+    );
+    expect(find.byType(VLoading), findsOneWidget);
+    // Keep unused import warning clean
+    expect(DeliveryStatus.values.isNotEmpty, isTrue);
   });
 }

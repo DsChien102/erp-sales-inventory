@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -29,16 +30,32 @@ Future<void> pumpReceivable(
   final router = GoRouter(
     initialLocation: '/start',
     routes: [
-      GoRoute(path: '/start', builder: (_, _) => child),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => shell,
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/start', builder: (_, _) => child),
+              GoRoute(
+                path: '/more/receivables/:id',
+                builder: (_, s) {
+                  log?.locations.add(s.uri.toString());
+                  return const Scaffold(body: Text('detail'));
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
-        path: '/more/receivables/:id',
+        path: '/more/receivables/:id/view',
         builder: (_, s) {
           log?.locations.add(s.uri.toString());
           return const Scaffold(body: Text('detail'));
         },
       ),
       GoRoute(
-        path: '/sales/orders/:id',
+        path: '/orders/:id',
         builder: (_, s) {
           log?.locations.add(s.uri.toString());
           return const Scaffold(body: Text('order'));
@@ -71,4 +88,19 @@ Future<void> loadInterFont() async {
     loader.addFont(Future.value(ByteData.view(bytes.buffer)));
   }
   await loader.load();
+}
+
+/// Nạp font icon Lucide; thiếu thì mọi icon trong golden là ô vuông.
+Future<void> loadLucideFont() async {
+  final configFile = File('${repoRoot()}/.dart_tool/package_config.json');
+  final config = jsonDecode(await configFile.readAsString()) as Map<String, dynamic>;
+  final entry = (config['packages'] as List).cast<Map<String, dynamic>>().firstWhere(
+    (p) => p['name'] == 'lucide_icons_flutter',
+  );
+  final root = configFile.uri.resolve(entry['rootUri'] as String).toString();
+  final ttf = File.fromUri(Uri.parse(root.endsWith('/') ? root : '$root/').resolve('assets/lucide.ttf'));
+  final bytes = await ttf.readAsBytes();
+  await (FontLoader('packages/lucide_icons_flutter/Lucide')
+        ..addFont(Future.value(ByteData.view(bytes.buffer))))
+      .load();
 }

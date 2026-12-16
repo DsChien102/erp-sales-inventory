@@ -836,6 +836,7 @@ begin
       end as status,
       (select count(*)::int from inventory.cost_run_lines crl where crl.run_id = cr.id) as product_count,
       jsonb_array_length(cr.blockers) as blocker_count,
+      cr.blockers,
       (
         select coalesce(sum(-crl.cogs_true_up - crl.loss_true_up + crl.rounding_adjust), 0)::bigint
         from inventory.cost_run_lines crl
@@ -857,6 +858,10 @@ begin
       'status', rr.status,
       'product_count', rr.product_count,
       'blocker_count', rr.blocker_count,
+      'blockers', case
+        when rr.status = 'BLOCKED' then rr.blockers
+        else '[]'::jsonb
+      end,
       'value_adjust_vnd', case
         when rr.status in ('READY_FOR_REVIEW', 'PUBLISHED', 'STALE') then rr.value_adjust_vnd
         else null
@@ -1223,6 +1228,9 @@ begin
       'version_id', cv.id,
       'unit_cost', cv.unit_cost,
       'method', cv.method,
+      'run_id', cr.id,
+      'run_kind', cr.kind,
+      'period_month', to_char(cr.period_month, 'YYYY-MM-DD'),
       'run_code', coalesce(cr.code, ''),
       'published_at', cr.published_at
     )

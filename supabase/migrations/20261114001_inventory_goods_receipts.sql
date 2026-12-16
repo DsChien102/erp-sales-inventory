@@ -126,13 +126,31 @@ begin
   where id = v_warehouse_id;
 
   -- Suppliers
-  select coalesce(jsonb_agg(s_obj order by s_obj->>'is_system' desc, s_obj->>'display_name'), '[]'::jsonb)
+  select coalesce(
+    jsonb_agg(s_obj order by s_obj->>'last_receipt_date' desc nulls last, s_obj->>'display_name'),
+    '[]'::jsonb
+  )
   into v_suppliers
   from (
     select jsonb_build_object(
       'partner_id', p.partner_id,
       'display_name', p.display_name,
-      'is_system', coalesce(p.is_system, false)
+      'is_system', coalesce(p.is_system, false),
+      'last_receipt_date', (
+        select max(r.business_date)
+        from inventory.goods_receipts r
+        where r.tenant_id = p_tenant_id
+          and r.supplier_id = p.partner_id
+      ),
+      'program_status', (
+        select sp.status
+        from inventory.supplier_programs sp
+        where sp.tenant_id = p_tenant_id
+          and sp.supplier_id = p.partner_id
+          and sp.status in ('ACTIVE', 'REACHED')
+        order by array_position(array['REACHED', 'ACTIVE'], sp.status)
+        limit 1
+      )
     ) as s_obj
     from partner.partners p
     where p.tenant_id = p_tenant_id
@@ -411,13 +429,13 @@ begin
           perform inventory._raise('CONTEXT_INVALID', 'Số lượng lô phải lớn hơn 0.');
         end if;
         v_sum_qty := v_sum_qty + v_l_qty;
-        v_lot_count := v_lot_count + 1;
 
         if v_prod.tracking_mode = 'none' then
           if jsonb_array_length(v_lots) > 1 or (v_lot_item->>'lot_code') is not null then
             perform inventory._raise('CONTEXT_INVALID', 'Sản phẩm không quản lý lô chỉ có đúng 1 phần tử không mã lô.');
           end if;
         elsif v_prod.tracking_mode = 'lot' then
+          v_lot_count := v_lot_count + 1;
           v_l_code := lower(btrim(coalesce(v_lot_item->>'lot_code', '')));
           if v_l_code = '' then
             perform inventory._raise('CONTEXT_INVALID', 'Mã lô là bắt buộc với sản phẩm quản lý theo lô.');
@@ -835,7 +853,10 @@ begin
       'supplier_doc_no', r.supplier_doc_no,
       'business_date', r.business_date,
       'line_count', r.line_count,
+      'lot_count', r.lot_count,
       'landed_total_vnd', r.landed_total_vnd,
+      'created_by_name', coalesce(iam._member_display_name(r.created_by), ''),
+      'supplier_is_system', coalesce(p.is_system, false),
       'created_at', r.created_at
     ) as r_obj
     from inventory.goods_receipts r

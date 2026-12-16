@@ -738,6 +738,74 @@ void main() {
     expect(cubit.state.receivableChanged, isFalse);
     expect(cubit.state.status, SalesReturnExchangeSettlementStatus.stale);
   });
+
+  test('price changed on confirm sets priceChanged and blocks confirm', () async {
+    final repos = _Repos(
+      detail: detail(plan: collectPlan),
+      commandErrorsQueue: const [AppException('PRICE_CHANGED')],
+    );
+    final cubit = build(repos);
+    addTearDown(cubit.close);
+
+    await cubit.loadAndEvaluate();
+    expect(cubit.state.priceChanged, isFalse);
+    expect(cubit.state.canConfirm, isTrue);
+
+    await cubit.confirm();
+    expect(cubit.state.status, SalesReturnExchangeSettlementStatus.stale);
+    expect(cubit.state.priceChanged, isTrue);
+    expect(cubit.state.canConfirm, isFalse);
+  });
+
+  test('price changed on load sets priceChanged', () async {
+    final repos = _Repos(
+      detail: detail(plan: collectPlan),
+      evaluateError: const AppException('PRICE_CHANGED'),
+    );
+    final cubit = build(repos);
+    addTearDown(cubit.close);
+
+    await cubit.loadAndEvaluate();
+    expect(cubit.state.status, SalesReturnExchangeSettlementStatus.stale);
+    expect(cubit.state.priceChanged, isTrue);
+    expect(cubit.state.canConfirm, isFalse);
+  });
+
+  test('successful reload clears priceChanged', () async {
+    final repos = _Repos(
+      detail: detail(plan: collectPlan),
+      evaluateError: const AppException('PRICE_CHANGED'),
+    );
+    final cubit = build(repos);
+    addTearDown(cubit.close);
+
+    await cubit.loadAndEvaluate();
+    expect(cubit.state.priceChanged, isTrue);
+
+    repos.returnExchange.evaluateError = null;
+    await cubit.loadAndEvaluate();
+    expect(cubit.state.priceChanged, isFalse);
+    expect(cubit.state.canConfirm, isTrue);
+  });
+
+  test('selects every offset candidate on load', () async {
+    final repos = _Repos(detail: detail(plan: offsetPlan(twoCandidates)));
+    final cubit = build(repos);
+    addTearDown(cubit.close);
+
+    await cubit.loadAndEvaluate();
+    expect(cubit.state.selectedOffsetOrderIds, {'o2', 'o3'});
+  });
+
+  test('walk-in order shows Khách lẻ as customer name', () async {
+    final repos = _Repos(detail: detail(plan: collectPlan), walkIn: true);
+    final cubit = build(repos);
+    addTearDown(cubit.close);
+
+    await cubit.loadAndEvaluate();
+    expect(cubit.state.isWalkIn, isTrue);
+    expect(cubit.state.customerDisplayName, 'Khách lẻ');
+  });
 }
 
 /// Ghi thứ tự lời gọi giữa hai repository (`calls`) và trả lỗi theo hàng đợi cho `confirm`.

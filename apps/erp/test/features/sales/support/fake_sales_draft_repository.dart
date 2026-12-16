@@ -245,7 +245,7 @@ class FakeSalesDraftRepository implements SalesDraftRepository {
     final error = listError;
     if (error != null) throw error;
     if (onListPage != null) return onListPage!(call);
-    var entries = listEntries ??
+    final allEntries = listEntries ??
         listItems
             .map(
               (d) => SalesDraftListEntry(
@@ -255,6 +255,7 @@ class FakeSalesDraftRepository implements SalesDraftRepository {
               ),
             )
             .toList();
+    var entries = allEntries;
     if (search != null && search.trim().isNotEmpty) {
       final q = search.trim().toLowerCase();
       entries = entries
@@ -270,12 +271,17 @@ class FakeSalesDraftRepository implements SalesDraftRepository {
           })
           .toList();
     }
-    final total = totalCount ?? (listEntries?.length ?? listItems.length);
+    final total = totalCount ?? allEntries.length;
+    final mine = createdByUserId != null
+        ? allEntries.where((e) => e.createdByUserId == createdByUserId).length
+        : null;
     return SalesDraftListPage(
       items: entries,
       hasMore: hasMore,
       totalCount: total,
       nextCursor: nextCursor,
+      mineCount: mine,
+      filteredCount: entries.length,
     );
   }
 

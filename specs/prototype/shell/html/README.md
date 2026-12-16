@@ -54,7 +54,7 @@ Theme khác dùng khung: nạp `shared/shell.css`, `import { renderShell } from 
 
 - **Thanh biểu tượng web thay thanh bên 240** (`sideNav` trong `shared/shell.js`, CSS `.sh-side*`, `.sh-menu*`): rộng 84; ô tổ chức (chữ cái đầu, bấm để đổi), 4 tab icon + nhãn (**bỏ "Thêm" trên web**), "Quản lý" mở menu nổi (popover) có 6 tính năng phụ kèm mô tả, Đăng xuất ở đáy. Đang ở tính năng phụ → "Quản lý" sáng, mục trong menu tô nền brand. iPhone giữ thanh dưới 5 tab (còn "Thêm").
 - Nội dung web vì vậy rộng 1196 → `VContentWidth` 1120 bắt đầu có tác dụng (phát hiện 4 ở trên không còn đúng).
-- **Đã có trong Flutter (10-8a, 2026-11-23):** `erp_side_navigation.dart`, `v_side_navigation.dart` (DS 1.8.0), `store_shell.dart`, mục Navigation trong `DESIGN.md`; ảnh `flutter-shell-*` ở `docs/refactor/plans/P10/img/10-8a/`.
+- **Đã có trong Flutter (10-8a, 2026-11-23):** `erp_side_navigation.dart`, `v_side_navigation.dart` (DS 1.8.0), `store_shell.dart`, mục Navigation trong `DESIGN.md`; ảnh `flutter-shell-*` ở `apps/erp/test/goldens/P10/10-8a/`.
 
 ## Khác biệt có chủ đích với Flutter
 

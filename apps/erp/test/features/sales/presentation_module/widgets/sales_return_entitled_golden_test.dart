@@ -1,5 +1,8 @@
 import 'package:erp/features/sales/data/models.dart';
+import 'package:erp/features/sales/logic/sales_return_exchange_view.dart';
 import 'package:erp/features/sales/presentation.dart';
+import 'package:erp/features/sales/presentation/widgets/return_exchange/sales_return_settle_narrow.dart';
+import 'package:erp/features/sales/presentation/widgets/return_exchange/sales_return_settle_wide.dart';
 import 'package:erp/features/sales/presentation/widgets/sales_receivable_changed_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +12,7 @@ import '../../../inventory/support/inventory_test_surface.dart';
 import '../../../receivable/presentation/receivable_test_harness.dart';
 
 String _goldenPath(String name) =>
-    '${repoRoot()}/docs/refactor/plans/T6/img/T6-2c/$name.png';
+    '${repoRoot()}/apps/erp/test/goldens/T6/T6-2c/$name.png';
 
 ReturnExchangeOffsetCandidateDto _cand(String id, String code, int out, DateTime due, int overdue) =>
     ReturnExchangeOffsetCandidateDto(
@@ -85,42 +88,37 @@ Future<void> _capture(
       debugShowCheckedModeBanner: false,
       theme: VTheme.lightTheme,
       builder: (context, child) => RepaintBoundary(key: key, child: child!),
-      home: Builder(
-        builder: (context) => Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: VPageScaffold(
-              title: 'Quyết toán đổi/trả',
-              showBackButton: size.width < 840,
-              bottomBar: Container(
-                padding: const EdgeInsets.all(VSpacing.space4),
-                decoration: BoxDecoration(
-                  color: context.vColors.surface,
-                  border: Border(top: BorderSide(color: context.vColors.borderDefault)),
-                ),
-                child: VButton(
-                  label: 'Xác nhận đổi/trả',
-                  variant: VButtonVariant.primary,
-                  tone: VComponentTone.success,
-                  size: VButtonSize.large,
-                  fullWidth: true,
-                  onPressed: () {},
-                ),
-              ),
-              body: SalesReturnExchangeSettlementBody(
-                state: state,
-                today: DateTime(2026, 11, 19),
-                onToggleOffset: (_) {},
-              ),
+      home: size.width >= 1024
+          ? SalesReturnSettleWide(
+              state: state,
+              onBack: () {},
+              onBackToReturn: () {},
+              onReload: () {},
+              onSettledNowChanged: (_) {},
+              onPaymentMethodChanged: (_) {},
+              onDueDateChanged: (_) {},
+              onToggleOffsetTarget: (_) {},
+              onConfirm: () {},
+              today: DateTime(2026, 11, 19),
+            )
+          : SalesReturnSettleNarrow(
+              state: state,
+              showConfirmBar: true,
+              onBack: () {},
+              onBackToReturn: () {},
+              onReload: () {},
+              onSettledNowChanged: (_) {},
+              onPaymentMethodChanged: (_) {},
+              onPickDueDate: () {},
+              onToggleOffsetTarget: (_) {},
+              onConfirm: () {},
+              today: DateTime(2026, 11, 19),
             ),
-          ),
-        ),
-      ),
     ),
   );
   await tester.pump();
   if (overlay != null) {
-    final ctx = tester.element(find.byType(VPageScaffold));
+    final ctx = tester.element(find.byKey(const Key('wgt_sg12_return_settlement_page')));
     overlay(ctx);
     for (var i = 0; i < 3; i++) {
       await tester.pump(const Duration(milliseconds: 400));
@@ -171,20 +169,12 @@ void main() {
         size: size,
         state: cases['all-selected']!,
         name: 'flutter-SG-13-confirm-${size.width.toInt()}',
-        overlay: (context) => showSalesReturnConfirmSettlementSheet(
+        overlay: (context) => showSalesReturnConfirmSettlement(
           context,
-          vm: const SalesReturnExchangeSettlementVm(
-            returnExchangeId: 'r',
-            currencyCode: 'VND',
-            netDifferenceMinor: -500000,
-            storeRefundMinor: 0,
-            customerCollectMinor: 0,
-            receivableCreateMinor: 0,
-            receivableReverseMinor: 0,
-            sourceOrderVersion: 1,
-            sourceSettlementVersion: 1,
+          copy: returnConfirmCopy(
+            cases['all-selected']!,
+            wide: size.width >= 1024,
           ),
-          settlementLines: const ['Cấn trừ 500.000 ₫ vào đơn DH-002'],
         ),
       );
     });

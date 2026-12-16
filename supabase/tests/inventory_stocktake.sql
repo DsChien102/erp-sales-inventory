@@ -1252,5 +1252,151 @@ begin
 
     perform pg_temp.assert_invariants(v_per_tenant, 'count_gain_periodic');
   end;
+
+  -- T7-F6 Task 1: list_cancelled_counted_from_drafts, role_label, open_sessions, conflict.status, recount_matched_variance_zero
+  declare
+    v_f6_tenant uuid := gen_random_uuid();
+    v_f6_owner uuid := gen_random_uuid();
+    v_f6_wh_user uuid := gen_random_uuid();
+    v_f6_other_user uuid := gen_random_uuid();
+    v_f6_store uuid := gen_random_uuid();
+    v_f6_wh uuid := gen_random_uuid();
+    v_f6_p1 uuid := gen_random_uuid();
+    v_f6_p2 uuid := gen_random_uuid();
+    v_f6_res jsonb;
+    v_f6_sess uuid;
+    v_f6_item jsonb;
+    v_f6_lines jsonb;
+    v_f6_i int := 0;
+  begin
+    insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, email_confirmed_at, created_at, updated_at)
+    values
+      (v_f6_owner, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated', 'f6-owner-' || substr(v_f6_owner::text, 1, 8) || '@example.com', '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Chủ F6"}'::jsonb, now(), now(), now()),
+      (v_f6_wh_user, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated', 'f6-wh-' || substr(v_f6_wh_user::text, 1, 8) || '@example.com', '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Thủ kho F6"}'::jsonb, now(), now(), now()),
+      (v_f6_other_user, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated', 'f6-other-' || substr(v_f6_other_user::text, 1, 8) || '@example.com', '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Khác F6"}'::jsonb, now(), now(), now());
+
+    insert into iam.tenants (id, display_name) values (v_f6_tenant, 'F6 Tenant');
+    insert into iam.memberships (tenant_id, user_id, role, is_owner)
+    values
+      (v_f6_tenant, v_f6_owner, 'store_owner', true),
+      (v_f6_tenant, v_f6_wh_user, 'warehouse', false),
+      (v_f6_tenant, v_f6_other_user, 'staff', false);
+
+    insert into iam.stores (id, tenant_id, code, display_name, status) values (v_f6_store, v_f6_tenant, 'F6S', 'Store F6', 'active');
+    insert into inventory.warehouses (id, tenant_id, display_name, status) values (v_f6_wh, v_f6_tenant, 'Kho F6', 'active');
+    insert into inventory.store_warehouse_assignments (tenant_id, store_id, warehouse_id, status) values (v_f6_tenant, v_f6_store, v_f6_wh, 'active');
+
+    perform set_config('request.jwt.claims', json_build_object('sub', v_f6_owner::text, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_f6_owner::text, true);
+    insert into inventory.cost_policies (tenant_id, method, changed_by) values (v_f6_tenant, 'MOVING', v_f6_owner);
+
+    insert into catalog.products (id, tenant_id, name, sku, barcode, tracking_mode, expiry_required, business_status, reference_id, created_by, updated_by)
+    values
+      (v_f6_p1, v_f6_tenant, 'F6 Prod 1', 'F6-01', '8939001', 'none', false, 'active', 'F6-P1', v_f6_owner, v_f6_owner),
+      (v_f6_p2, v_f6_tenant, 'F6 Prod 2', 'F6-02', '8939002', 'none', false, 'active', 'F6-P2', v_f6_owner, v_f6_owner);
+    insert into catalog.product_units (tenant_id, product_id, unit_name, conversion_rate_to_base, is_base_unit)
+    values (v_f6_tenant, v_f6_p1, 'chai', 1, true), (v_f6_tenant, v_f6_p2, 'hộp', 1, true);
+
+    perform inventory._post_movements(
+      v_f6_tenant, v_f6_wh, 'TEST', gen_random_uuid(), v_today,
+      jsonb_build_array(
+        jsonb_build_object('product_id', v_f6_p1, 'quantity_delta', 10, 'movement_kind', 'RECEIPT', 'unit_cost', 10000, 'amount_vnd', 100000),
+        jsonb_build_object('product_id', v_f6_p2, 'quantity_delta', 5, 'movement_kind', 'RECEIPT', 'unit_cost', 10000, 'amount_vnd', 50000)
+      ),
+      v_f6_owner
+    );
+
+    -- 1) Cancel during COUNTING -> counted_count = number of saved drafts (1 out of 2)
+    v_f6_res := inventory.open_stocktake(v_f6_tenant, 'f6-open-1', jsonb_build_object('scope_kind', 'ALL', 'counter_user_id', v_f6_owner, 'reason', 'Test F6'));
+    v_f6_sess := (v_f6_res->>'session_id')::uuid;
+    v_f6_lines := inventory.get_stocktake_session(v_f6_tenant, v_f6_sess)->'lines';
+    perform inventory.save_stocktake_draft(v_f6_tenant, v_f6_sess, (v_f6_lines->0->>'line_id')::uuid, 10);
+
+    -- While open: form options has open_sessions with v_f6_sess and both product_ids, plus role_label checks
+    v_f6_res := inventory.get_stocktake_form_options(v_f6_tenant);
+    if jsonb_array_length(v_f6_res->'open_sessions') <> 1
+       or ((v_f6_res->'open_sessions'->0->>'session_id')::uuid <> v_f6_sess)
+       or jsonb_array_length(v_f6_res->'open_sessions'->0->'product_ids') <> 2 then
+      raise exception 'FAIL: form_options open_sessions mismatch: %', v_f6_res->'open_sessions';
+    end if;
+    if exists (
+      select 1 from jsonb_array_elements(v_f6_res->'members') m
+      where (m->>'user_id')::uuid = v_f6_owner and m->>'role_label' <> 'Chủ cửa hàng'
+    ) then
+      raise exception 'FAIL: store_owner role_label expected Chủ cửa hàng: %', v_f6_res->'members';
+    end if;
+    if exists (
+      select 1 from jsonb_array_elements(v_f6_res->'members') m
+      where (m->>'user_id')::uuid = v_f6_wh_user and m->>'role_label' <> 'Thủ kho'
+    ) then
+      raise exception 'FAIL: warehouse role_label expected Thủ kho: %', v_f6_res->'members';
+    end if;
+    if exists (
+      select 1 from jsonb_array_elements(v_f6_res->'members') m
+      where (m->>'user_id')::uuid = v_f6_other_user and m->>'role_label' <> 'Nhân viên bán hàng'
+    ) then
+      raise exception 'FAIL: staff role_label expected Nhân viên bán hàng: %', v_f6_res->'members';
+    end if;
+
+    perform inventory.cancel_stocktake(v_f6_tenant, 'f6-cancel-1', v_f6_sess, 'Hủy khi đang đếm');
+    select item into v_f6_item
+    from jsonb_array_elements(inventory.list_stocktake_sessions(v_f6_tenant)->'items') item
+    where (item->>'id')::uuid = v_f6_sess;
+    if v_f6_item->>'status' <> 'CANCELLED' or (v_f6_item->>'counted_count')::int <> 1 then
+      raise exception 'FAIL: list_cancelled_counted_from_drafts expected 1, got %', v_f6_item;
+    end if;
+
+    -- Cancelled session not in open_sessions
+    v_f6_res := inventory.get_stocktake_form_options(v_f6_tenant);
+    if jsonb_array_length(v_f6_res->'open_sessions') <> 0 then
+      raise exception 'FAIL: cancelled session should not be in open_sessions';
+    end if;
+
+    -- 2) Submit first count (variance) -> RECOUNT -> conflict.status = 'RECOUNT'; cancel after first_submitted_at -> counted_count = line_count; recount matched -> variance_count = 0
+    v_f6_res := inventory.open_stocktake(v_f6_tenant, 'f6-open-2', jsonb_build_object('scope_kind', 'PRODUCT', 'product_id', v_f6_p1, 'counter_user_id', v_f6_owner, 'reason', 'Test RECOUNT'));
+    v_f6_sess := (v_f6_res->>'session_id')::uuid;
+    v_f6_lines := inventory.get_stocktake_session(v_f6_tenant, v_f6_sess)->'lines';
+    perform inventory.submit_stocktake_first_count(
+      v_f6_tenant, 'f6-first-2', v_f6_sess,
+      jsonb_build_array(jsonb_build_object('line_id', (v_f6_lines->0->>'line_id')::uuid, 'quantity', 9))
+    );
+
+    -- Conflict returns status = RECOUNT
+    v_f6_res := inventory.open_stocktake(v_f6_tenant, 'f6-open-conflict', jsonb_build_object('scope_kind', 'ALL', 'counter_user_id', v_f6_owner, 'reason', 'Trùng'));
+    if v_f6_res->'conflict'->>'status' <> 'RECOUNT' then
+      raise exception 'FAIL: open_conflict_has_status expected RECOUNT, got %', v_f6_res;
+    end if;
+
+    -- Recount matched -> COMPLETED MATCHED with variance_count = 0
+    perform inventory.submit_stocktake_recount(
+      v_f6_tenant, 'f6-recount-2', v_f6_sess,
+      jsonb_build_array(jsonb_build_object('line_id', (v_f6_lines->0->>'line_id')::uuid, 'quantity', 10))
+    );
+    select item into v_f6_item
+    from jsonb_array_elements(inventory.list_stocktake_sessions(v_f6_tenant)->'items') item
+    where (item->>'id')::uuid = v_f6_sess;
+    if v_f6_item->>'status' <> 'COMPLETED' or (v_f6_item->>'variance_count')::int <> 0 then
+      raise exception 'FAIL: recount_matched_variance_zero expected 0, got %', v_f6_item;
+    end if;
+
+    -- 3) Cancel after first_submitted_at -> counted_count = line_count
+    v_f6_res := inventory.open_stocktake(v_f6_tenant, 'f6-open-3', jsonb_build_object('scope_kind', 'ALL', 'counter_user_id', v_f6_owner, 'reason', 'Test cancel after first'));
+    v_f6_sess := (v_f6_res->>'session_id')::uuid;
+    v_f6_lines := inventory.get_stocktake_session(v_f6_tenant, v_f6_sess)->'lines';
+    perform inventory.submit_stocktake_first_count(
+      v_f6_tenant, 'f6-first-3', v_f6_sess,
+      jsonb_build_array(
+        jsonb_build_object('line_id', (v_f6_lines->0->>'line_id')::uuid, 'quantity', 9),
+        jsonb_build_object('line_id', (v_f6_lines->1->>'line_id')::uuid, 'quantity', 5)
+      )
+    );
+    perform inventory.cancel_stocktake(v_f6_tenant, 'f6-cancel-3', v_f6_sess, 'Hủy lúc đếm lại');
+    select item into v_f6_item
+    from jsonb_array_elements(inventory.list_stocktake_sessions(v_f6_tenant)->'items') item
+    where (item->>'id')::uuid = v_f6_sess;
+    if (v_f6_item->>'counted_count')::int <> (v_f6_item->>'line_count')::int then
+      raise exception 'FAIL: cancel after first_submitted expected counted_count=line_count, got %', v_f6_item;
+    end if;
+  end;
 end $$;
 

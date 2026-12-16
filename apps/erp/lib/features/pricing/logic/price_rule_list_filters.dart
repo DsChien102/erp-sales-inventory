@@ -1,7 +1,9 @@
+import 'package:equatable/equatable.dart';
+
 import '../data/models.dart';
 
 /// Bộ lọc nâng cao D-03 (SG-01).
-final class PriceRuleAdvancedFilter {
+final class PriceRuleAdvancedFilter extends Equatable {
   const PriceRuleAdvancedFilter({
     this.status,
     this.warning,
@@ -59,6 +61,9 @@ final class PriceRuleAdvancedFilter {
           : updatedWithin as PriceRuleUpdatedWithin?,
     );
   }
+
+  @override
+  List<Object?> get props => [status, warning, source, updatedWithin];
 }
 
 const _sentinel = Object();

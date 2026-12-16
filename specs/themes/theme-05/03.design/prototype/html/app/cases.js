@@ -179,7 +179,7 @@ export const SCREENS = [
       ['loading', 'Đang tải', 'Phụ đề "Đang tải…"; 4 khung thẻ (viền borderDefault): vạch đầu bị Expanded kéo gần hết bề ngang (khác hình thẻ thật). Ô tìm, chip vẫn hiện.'],
       ['empty', 'Chưa có đơn', 'Hộp viền nhạt cao theo nội dung: (i) "Chưa có đơn hàng", "Đơn hàng hoàn tất sẽ xuất hiện tại đây.", "Tạo đơn bán hàng" chữ xanh — trùng việc với FAB "+" ngay dưới.'],
       ['no-result', 'Không kết quả (tìm)', 'Kính lúp, "Không tìm thấy đơn hàng", "Không có đơn phù hợp với “xyz” / trong phạm vi hiện tại." (ngoặc kép cong, xuống dòng cứng), "Xóa tìm kiếm".'],
-      ['no-result-filter', 'Không kết quả (lọc)', 'Chỉ lọc, không tìm: câu "Không có đơn phù hợp trong phạm vi hiện tại." nhưng nút **vẫn ghi "Xóa tìm kiếm"** (thật ra xoá bộ lọc).'],
+      ['no-result-filter', 'Không kết quả (lọc)', 'Chỉ lọc, không tìm: câu "Không có đơn phù hợp trong phạm vi hiện tại." nhưng nút **vẫn ghi "Xóa tìm kiếm"** (thật ra xoá bộ lọc). Web sửa 2026-12-13: nút \'Xóa bộ lọc\' khi chỉ lọc (T5-F5 Q11).'],
       ['error', 'Lỗi tải', 'Hộp viền nhạt tone danger: icon ⓧ đỏ, "Không thể tải danh sách" đỏ, "Không thể tải danh sách đơn hàng." (lặp ý), "Thử lại" chữ đỏ. Phụ đề "0 đơn hàng" dù chưa biết số đơn.'],
       ['blocked', 'Không có quyền', 'Không phụ đề, không ô tìm, không FAB. Tone warning: ⚠ vàng, "Không có quyền xem đơn hàng" vàng, câu xưng "Tài khoản của bạn", "Quay lại" chữ vàng → về Trang chủ. **iPhone (soát 2026-12-04):** icon ổ khoá (đồng bộ các ca không có quyền).'],
       ['load-more', 'Đang tải thêm', 'Cuộn cuối: VLoading 40 giữa, đệm dọc 8.'],

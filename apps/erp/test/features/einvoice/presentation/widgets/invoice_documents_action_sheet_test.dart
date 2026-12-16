@@ -202,5 +202,20 @@ void main() {
 
       expect(find.byType(InvoiceDocumentsActionSheet), findsOneWidget);
     });
+
+    testWidgets('shows inline error banner when provided', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightTheme,
+          home: const Scaffold(
+            body: InvoiceDocumentsActionSheet(
+              inlineError: 'Không tải được tài liệu.',
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('wgt_einvoice_inline_error')).hitTestable(), findsOneWidget);
+      expect(find.text('Không tải được tài liệu.'), findsOneWidget);
+    });
   });
 }

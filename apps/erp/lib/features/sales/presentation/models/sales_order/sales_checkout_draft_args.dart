@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:erp/features/sales/data/models.dart';
 
+import '../sales_order_draft/sales_compose_totals.dart';
+
 final class SalesCheckoutDraftArgs extends Equatable {
   SalesCheckoutDraftArgs({
     required this.runtimeDraftId,
@@ -10,6 +12,7 @@ final class SalesCheckoutDraftArgs extends Equatable {
     required this.provisionalTotalAmountMinor,
     required List<CheckoutLineInput> lines,
     required this.commercialSnapshot,
+    this.totals,
     this.sourceDraftId,
     this.customerId,
     this.customerPhone,
@@ -30,6 +33,10 @@ final class SalesCheckoutDraftArgs extends Equatable {
   final List<CheckoutLineInput> lines;
   final SalesCommercialSnapshotInput commercialSnapshot;
 
+  /// Tuỳ chọn chỉ dùng để hiển thị "Tổng tiền hàng / Giảm giá" ở cột "Đơn hàng" web (Q10).
+  /// Không đưa vào payload hash của finalize.
+  final SalesComposeTotals? totals;
+
   @override
   List<Object?> get props => [
     runtimeDraftId,
@@ -44,5 +51,6 @@ final class SalesCheckoutDraftArgs extends Equatable {
     provisionalTotalAmountMinor,
     lines,
     commercialSnapshot,
+    totals,
   ];
 }

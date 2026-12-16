@@ -1011,14 +1011,23 @@ begin
     values (v_empty_tenant, v_empty_store, v_empty_wh, 'active');
 
     v_summary := inventory.get_warehouse_hub_summary(v_empty_tenant);
-    if (v_summary ->> 'activated')::boolean is not false or (v_summary ->> 'problems') is not null then
+    if (v_summary ->> 'activated')::boolean is not false
+       or (v_summary ->> 'problems') is not null
+       or (v_summary ->> 'product_count')::int <> 0
+       or coalesce(v_summary ->> 'warehouse_name', '') = '' then
       raise exception 'FAIL: hub_summary_not_activated_when_no_movement: %', v_summary;
     end if;
 
-    -- 36. Hub summary: kho đã có biến động -> {activated: true, problems: null}
+    -- 36. Hub summary: kho đã có biến động -> {activated: true, product_count khớp list_stock_overview}
     v_summary := inventory.get_warehouse_hub_summary(v_tenant_id);
     if (v_summary ->> 'activated')::boolean is not true then
       raise exception 'FAIL: hub_summary_activated_after_movement: %', v_summary;
+    end if;
+    if (v_summary ->> 'product_count')::int <> jsonb_array_length(inventory.list_stock_overview(v_tenant_id)->'products') then
+      raise exception 'FAIL: hub_summary_product_count_matches_overview: %', v_summary;
+    end if;
+    if not ((v_summary -> 'problems') ? 'cost_runs_todo') then
+      raise exception 'FAIL: hub_summary_missing_cost_runs_todo: %', v_summary;
     end if;
   end;
 

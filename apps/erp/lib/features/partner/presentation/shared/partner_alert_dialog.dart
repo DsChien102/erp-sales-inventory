@@ -5,7 +5,7 @@ import 'partner_dialog.dart';
 
 enum PartnerTone { success, warning, danger }
 
-/// Hộp cảnh báo canh trái web 440 (`.wrc` + `.wdc-foot`), dùng cho rời màn và các xác nhận 10-8n, 10-8o.
+/// Hộp cảnh báo canh trái web 440 (`.wrc` + `.wdc-foot`), dùng cho rời màn và các xác nhận T3-F3, T3-F4.
 Future<T?> showPartnerAlertDialog<T>({
   required BuildContext context,
   required VIcons icon,

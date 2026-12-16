@@ -10,15 +10,29 @@ import 'pages/receivable_list_page.dart';
 import 'receivable_area_shell.dart';
 import 'widgets/receivable_parts.dart';
 
+Widget _noPermission() => const Scaffold(
+  appBar: VAppBar(title: 'Công nợ phải thu'),
+  body: ReceivableEmpty(title: 'Bạn không có quyền thực hiện thao tác này.'),
+);
+
+/// `/more/receivables/:customerId/view` — CN-02 ở cấp gốc, ngoài `StoreShell`: iPhone mở từ
+/// chi tiết đơn, phiếu đổi/trả, hồ sơ khách rồi ← về đúng màn cũ. Web dùng route hai cột bên dưới.
+GoRoute receivableCustomerViewRoute({required bool Function(String code) hasPermission}) => GoRoute(
+  path: '/more/receivables/:customerId/view',
+  name: 'receivable.customer.view',
+  builder: (context, state) {
+    if (!hasPermission(receivableViewPermission)) return _noPermission();
+    final customerId = state.pathParameters['customerId']!;
+    return CustomerReceivableDetailPage(key: ValueKey(customerId), customerId: customerId);
+  },
+);
+
 /// `/more/receivables[/:customerId]` — web hai cột, iPhone danh sách rồi push chi tiết.
 List<RouteBase> receivableRoutes({required bool Function(String code) hasPermission}) => [
   ShellRoute(
     builder: (context, state, child) {
       if (!hasPermission(receivableViewPermission)) {
-        return const Scaffold(
-          appBar: VAppBar(title: 'Công nợ phải thu'),
-          body: ReceivableEmpty(title: 'Bạn không có quyền thực hiện thao tác này.'),
-        );
+        return _noPermission();
       }
       return ReceivableAreaShell(
         selectedId: state.pathParameters['customerId'],

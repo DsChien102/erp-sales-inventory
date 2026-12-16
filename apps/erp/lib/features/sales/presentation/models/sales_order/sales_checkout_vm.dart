@@ -35,8 +35,7 @@ class SalesCheckoutVm extends Equatable {
 
   int get paidAmountMinor => cashPaidMinor + bankPaidMinor;
 
-  int get changeAmountMinor =>
-      paidAmountMinor > displayedTotalAmountMinor ? paidAmountMinor - displayedTotalAmountMinor : 0;
+  bool get isOverPaid => paidAmountMinor > displayedTotalAmountMinor;
 
   int get remainingReceivableMinor =>
       displayedTotalAmountMinor > paidAmountMinor ? displayedTotalAmountMinor - paidAmountMinor : 0;
@@ -48,6 +47,7 @@ class SalesCheckoutVm extends Equatable {
   bool get canEditBankAmount => !(isWalkIn && paymentMode == SalesPaymentMode.bankTransfer);
 
   bool get canFinalizePayment =>
+      !isOverPaid &&
       (!isWalkIn || paidAmountMinor == displayedTotalAmountMinor) &&
       (remainingReceivableMinor == 0 || dueDate != null);
 

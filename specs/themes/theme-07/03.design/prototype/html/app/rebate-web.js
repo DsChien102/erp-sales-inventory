@@ -26,20 +26,28 @@ export function webRebatePage(state) {
   const sub = state === 'errors';
   const amount = state === 'amount-changed' ? '1.400.000' : groupPlain(R.proposed);
   const amt = parseMoneyInput(amount);
-  const diff = amt !== R.proposed;
+  const diffVal = amt - R.proposed;
+  const diff = diffVal !== 0;
+  const alloc = R.alloc.map((a) => {
+    const part = Math.round(amt * a.part / R.proposed);
+    const inv = Math.round(part * Math.min(a.onHand, a.paid) / a.paid);
+    return { ...a, part, inv, cogs: part - inv, after: Math.round((a.onHand * a.before - inv) / a.onHand) };
+  });
+  const tInv = alloc.reduce((t, a) => t + a.inv, 0);
+  const tCogs = alloc.reduce((t, a) => t + a.cogs, 0);
   const strip = `<section class="t7hw-card"><div class="t7cr1-strip t7rb2-n">${[['Đã mua', `${formatProgramQuantity(AV.progress)} / ${formatProgramQuantity(AV.target)} ${AV.uom}`], ['Tổng tiền mua', vnd(R.base)], ['Mức chiết khấu', `${formatPercent(AV.pct)}%`], ['Đề xuất', vnd(R.proposed)]].map(([k, v], i) => `<div${i === 3 ? ' class="is-key"' : ''}><span>${k}</span><b class="t7-mono">${v}</b></div>`).join('')}</div></section>`;
-  const amtHint = diff ? `<small class="t7rb-diff">Khác đề xuất ${vnd(R.proposed - amt)}</small>` : `<small class="t7rb-eq">${icon('check')}Bằng đề xuất</small>`;
+  const amtHint = diff ? `<small class="t7rb-diff">Khác đề xuất ${diffVal < 0 ? '−' : '+'}${vnd(Math.abs(diffVal))}</small>` : `<small class="t7rb-eq">${icon('check')}Bằng đề xuất</small>`;
   const doc = card('Chứng từ chiết khấu', `<div class="t7rb2-3">${fld('Số chứng từ', inp(sub ? '' : 'CK-AV-2611', { ph: 'VD: CK-2026-11', bad: sub }), { error: sub ? 'Nhập số chứng từ' : '' })}
     ${fld('Ngày chứng từ', `<span class="t7-input"><input type="text" class="t7-mono" value="01/12/2026">${icon('calendar')}</span>`)}${fld('Số tiền ghi nhận', inp(amount, { sfx: 'đ' }), { hint: amtHint })}</div>
     ${diff ? fld('Lý do khác đề xuất', `<span class="t7-input t7rb-ta"><textarea rows="2" placeholder="VD: NCC trừ phần hàng trả lại"></textarea></span>`) : ''}`);
   const avg = (a) => `${groupPlain(a.before)} → ${groupPlain(a.after)}`;
-  const table = `<table class="t7sw-table t7pd-rt t7rb-t"><thead><tr><th>Sản phẩm</th><th class="is-num">Tồn / mua</th><th class="is-num">Chiết khấu (đ)</th><th class="is-num">Giảm giá trị tồn (đ)</th><th class="is-num">Giảm giá vốn (đ)</th><th class="is-num">Bình quân (đ/${AV.uom})</th></tr></thead><tbody>${R.alloc.map((a) => `<tr><td><b class="t7vl-b">${esc(a.name)}</b></td><td class="is-num t7-mono">${formatProgramQuantity(a.onHand)} / ${formatProgramQuantity(a.paid)} ${a.uom}</td><td class="is-num t7-mono">${groupPlain(a.part)}</td><td class="is-num t7-mono">${groupPlain(a.inv)}</td><td class="is-num t7-mono">${groupPlain(a.cogs)}</td><td class="is-num t7-mono">${avg(a)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Tổng</td><td></td><td class="is-num t7-mono">${groupPlain(R.proposed)}</td><td class="is-num t7-mono">${groupPlain(R.inv)}</td><td class="is-num t7-mono">${groupPlain(R.cogs)}</td><td></td></tr></tfoot></table>`;
+  const table = `<table class="t7sw-table t7pd-rt t7rb-t"><thead><tr><th>Sản phẩm</th><th class="is-num">Tồn / mua</th><th class="is-num">Chiết khấu (đ)</th><th class="is-num">Giảm giá trị tồn (đ)</th><th class="is-num">Giảm giá vốn (đ)</th><th class="is-num">Bình quân (đ/${AV.uom})</th></tr></thead><tbody>${alloc.map((a) => `<tr><td><b class="t7vl-b">${esc(a.name)}</b></td><td class="is-num t7-mono">${formatProgramQuantity(a.onHand)} / ${formatProgramQuantity(a.paid)} ${a.uom}</td><td class="is-num t7-mono">${groupPlain(a.part)}</td><td class="is-num t7-mono">${groupPlain(a.inv)}</td><td class="is-num t7-mono">${groupPlain(a.cogs)}</td><td class="is-num t7-mono">${avg(a)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Tổng</td><td></td><td class="is-num t7-mono">${groupPlain(amt)}</td><td class="is-num t7-mono">${groupPlain(tInv)}</td><td class="is-num t7-mono">${groupPlain(tCogs)}</td><td></td></tr></tfoot></table>`;
   const note = `<p class="t7rb-note">${icon('alert')}Hàng đang tồn được coi là thuộc các lần nhập của chương trình (tối đa số đã mua). Ghi nhận xong không sửa được.</p>`;
   const err = state === 'submit-error' ? `<div class="t7rb-ferr">${banner('error', 'Không ghi nhận được chiết khấu. Thử lại.')}</div>` : '';
   const foot = `${err}<a class="t7hw-link">Hủy</a><span class="t7-grow"></span>${button(`Ghi nhận ${amount} đ`)}`;
   const page = flow(`<div class="t7pf1">${strip}${doc}${card('Phân bổ (xem trước)', table)}${note}</div>`, foot);
   const overlay = state === 'confirm-sheet' ? `<div class="sh-scrim sh-scrim--dialog"><section class="t7cp-d t7cs-d t7pf-endd" style="width:520px" role="alertdialog" aria-modal="true" aria-label="Ghi nhận chiết khấu">
-    <header class="t7cp-h"><div class="t7cs-t"><span class="t7hw-ic t7hw-ic--warn">${icon('alert')}</span><span><h2>Ghi nhận chiết khấu ${vnd(R.proposed)}?</h2><small>Giá trị tồn và bình quân của ${R.alloc.filter((a) => a.inv > 0).length} sản phẩm sẽ giảm. Không hoàn tác được.</small></span></div></header>
+    <header class="t7cp-h"><div class="t7cs-t"><span class="t7hw-ic t7hw-ic--warn">${icon('alert')}</span><span><h2>Ghi nhận chiết khấu ${amount} đ?</h2><small>Giá trị tồn và bình quân của ${alloc.filter((a) => a.inv > 0).length} sản phẩm sẽ giảm. Không hoàn tác được.</small></span></div></header>
     <footer><span class="t7-grow"></span>${button('Huỷ', { variant: 'secondary' })}${button('Ghi nhận')}</footer></section></div>` : '';
   return { page, overlay };
 }

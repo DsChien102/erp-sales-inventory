@@ -157,6 +157,7 @@ class ReceivablePickPlaceholder extends StatelessWidget {
         'Chọn một khách để xem công nợ',
         style: VTypography.bodyDefault.copyWith(
           fontSize: 16,
+          fontWeight: FontWeight.w400,
           color: context.vColors.textSecondary,
         ),
       ),

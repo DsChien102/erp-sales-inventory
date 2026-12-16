@@ -34,6 +34,13 @@ final class DefaultIssuanceConfigurationLoaded extends DefaultIssuanceConfigurat
   final String? templateError;
   final DateTime? lastSyncedAt;
 
+  String? get savedTemplateId => profile.templateId;
+
+  bool get isDirty => selectedTemplateId != savedTemplateId;
+
+  bool get canSave =>
+      isDirty || (savedTemplateId == null && templates.isNotEmpty);
+
   ProviderTemplateDto? get selectedTemplate {
     final id = selectedTemplateId;
     if (id == null) {
@@ -51,6 +58,7 @@ final class DefaultIssuanceConfigurationLoaded extends DefaultIssuanceConfigurat
     IssuanceProfileDto? profile,
     List<ProviderTemplateDto>? templates,
     String? selectedTemplateId,
+    bool clearSelection = false,
     bool? isSubmitting,
     String? templateError,
     bool clearTemplateError = false,
@@ -58,7 +66,8 @@ final class DefaultIssuanceConfigurationLoaded extends DefaultIssuanceConfigurat
     return DefaultIssuanceConfigurationLoaded(
       profile: profile ?? this.profile,
       templates: templates ?? this.templates,
-      selectedTemplateId: selectedTemplateId ?? this.selectedTemplateId,
+      selectedTemplateId:
+          clearSelection ? null : (selectedTemplateId ?? this.selectedTemplateId),
       isSubmitting: isSubmitting ?? this.isSubmitting,
       templateError: clearTemplateError ? templateError : templateError ?? this.templateError,
       lastSyncedAt: lastSyncedAt,

@@ -825,18 +825,35 @@ begin
       end if;
     end if;
   else
-    select
-      d.recipient_snapshot ->> 'toEmail' as email
-    into v_last_any
-    from einvoice.invoice_deliveries d
-    where d.tenant_id = p_tenant_id
-      and d.electronic_invoice_id = v_invoice.id
-    order by d.delivery_no desc
-    limit 1;
+    -- T5-F9 (Q17): HD-12 gợi ý email hồ sơ khách trước; không có mới lấy lần gửi gần nhất.
+    if v_buyer_partner_id is not null then
+      select *
+      into v_recipient_row
+      from partner.get_einvoice_recipient_snapshot(p_tenant_id, v_buyer_partner_id)
+      limit 1;
 
-    if found and nullif(btrim(coalesce(v_last_any.email, '')), '') is not null then
-      v_suggested := nullif(btrim(v_last_any.email), '');
-      v_source := 'LAST_INVOICE_DELIVERY';
+      if found
+         and coalesce(v_recipient_row.is_active, false)
+         and nullif(btrim(coalesce(v_recipient_row.invoice_email, '')), '') is not null then
+        v_suggested := nullif(btrim(v_recipient_row.invoice_email), '');
+        v_source := 'CURRENT_PARTNER_PROFILE';
+      end if;
+    end if;
+
+    if v_suggested is null then
+      select
+        d.recipient_snapshot ->> 'toEmail' as email
+      into v_last_any
+      from einvoice.invoice_deliveries d
+      where d.tenant_id = p_tenant_id
+        and d.electronic_invoice_id = v_invoice.id
+      order by d.delivery_no desc
+      limit 1;
+
+      if found and nullif(btrim(coalesce(v_last_any.email, '')), '') is not null then
+        v_suggested := nullif(btrim(v_last_any.email), '');
+        v_source := 'LAST_INVOICE_DELIVERY';
+      end if;
     end if;
   end if;
 

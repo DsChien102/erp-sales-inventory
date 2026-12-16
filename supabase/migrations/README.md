@@ -1,24 +1,14 @@
 # Supabase Migration Conventions (Mosaic Retail)
 
-Tai lieu nay la quy chuan chung cho **migration chinh thuc** trong `supabase/migrations/`.
+Quy chuẩn cho migration trong `supabase/migrations/`.
 
-## 0) Draft vs migration chinh thuc
+## 0) Thêm migration mới
 
-| Loai | Path | Supabase CLI apply? |
-| ---- | ---- | ------------------- |
-| **Draft (agents / slice BE)** | `supabase/migrations/_drafts/<scope>_<description>.sql` | Khong |
-| **Declarative SQL (function/view/trigger/policy)** | `modules/<m>/infrastructure/supabase/sql/...` hoac `supabase/sql/<schema>/...` | Khong (tool sinh migration) |
-| **Migration chinh thuc** | `supabase/migrations/YYYYMMDDxxx_<scope>_<description>.sql` | Co |
-
-Agents: xem [AGENTS.md](../../AGENTS.md) — **Schema & migration**. Chi promote draft / `migrate:generate` thanh file timestamp khi maintainer/user yeu cau; timestamp phai unique trong ca repo.
-
-**Object stateless (RPC / view / trigger / policy)** uu tien luong declarative — xem [14-declarative-sql-objects.md](../../docs/architecture/14-declarative-sql-objects.md):
-
-- Sua file nguon, khong copy body vao patch migration
-- Object cu: `melos run schema:adopt -- <schema.fn>` (khong sinh migration)
-- Thu nhanh: `melos run schema:apply-dev`
-- Promote: `melos run migrate:generate -- <intent>` (Kind: generated)
-- Lock: `supabase/schema.lock.yaml` — REGISTRY chi con object chua adopt
+1. Tạo file `YYYYMMDDxxx_<scope>_<mô_tả>.sql`, timestamp lớn hơn mọi file đang có. **Không sửa migration đã áp.**
+2. Sửa hàm có sẵn: lấy định nghĩa **mới nhất** (tra chủ sở hữu ở `REGISTRY.yaml`), chép sang file mới rồi sửa.
+3. Cập nhật `REGISTRY.yaml`: chủ sở hữu của hàm và danh sách file.
+4. Kiểm trên local bằng `tools/db_check.sh` (dựng lại DB local, kiểm mọi hàm, chạy `supabase/tests`).
+5. Đưa lên Dev bằng `supabase db push` (hỏi người dùng trước).
 
 ## 1) Dat ten file
 
@@ -59,15 +49,6 @@ Moi migration bat dau bang comment header:
 - DDL cross-cutting (cot moi) **tach** khoi RPC khong lien quan
 
 Neu migration chua RLS/policy/function quyen, ghi ro trong header.
-
-## 2b) Cohesive slice + surgical patch
-
-- **Authoring:** draft atomic (1 object / file) trong `_drafts/` — xem [_drafts/README.md](_drafts/README.md)
-- **Apply:** promote gom theo intent (`--bundle-intent`) → 1 timestamp = 1 intent
-- **Ownership:** `REGISTRY.yaml` — migration cuoi cung dinh nghia moi RPC
-- **CI:** `melos run migrate:verify-policy -- --strict` — `Touches` phai khop body
-
-File trong `REGISTRY.yaml → bootstrap_grandfathered` (29 migration bundled hien tai) duoc mien kiem tra strict.
 
 ## 3) Nguyen tac viet SQL
 
@@ -112,24 +93,17 @@ File trong `REGISTRY.yaml → bootstrap_grandfathered` (29 migration bundled hie
   - chi dat unique khi business rule yeu cau hard-block.
   - Neu chi warning duplicate, khong dat unique constraint.
 
-## 7) Verify truoc merge
+## 7) Kiểm trước khi merge
 
-- Kiem tra naming + syntax migration.
-- Chay sequence verify toi thieu:
-  - `supabase db reset` (neu co local db)
-  - `supabase migration list --local`
-  - `melos run test`
-  - `melos run migrate:verify-policy -- --strict`
-  - `melos run schema:verify-lock` (nhanh slice: warn; promote/release: fail)
-  - `./scripts/ci/verify_harness.sh`
-  - (CI co DB) `./scripts/ci/verify_schema_drift.sh` sau `supabase db reset`
+- `tools/db_check.sh`: không còn dòng ❌ hay ⚠️.
+- `cd apps/erp && flutter test`: test hợp đồng SQL đọc thẳng nội dung migration.
 
 ## 8) Checklist review migration
 
 - [ ] File name dung convention timestamp + scope + description
 - [ ] Header co Kind, Intent, Touches (patch/surgical), Context, Safety, Depends on
 - [ ] Touches khop moi `create or replace function` trong body
-- [ ] REGISTRY.yaml cap nhat owner cho RPC trong Touches (sau promote)
+- [ ] REGISTRY.yaml cap nhat owner cho RPC trong Touches
 - [ ] Idempotent primitives duoc dung hop ly
 - [ ] RLS + policy + grant/revoke day du
 - [ ] Index phu hop filter/sort/search thuc te

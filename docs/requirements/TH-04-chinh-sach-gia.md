@@ -226,7 +226,7 @@ Số BR giữ từ bản 2.1; BR-33…35 (trước đây bỏ trống) dùng cho
 |---|---|---|
 | BR-36 | Loại lịch sử: `created`, `updated`, `disabled`, `reenabled`, `deleted`, `import_created`, `import_updated` (`memory_*` dự phòng). Mỗi dòng có giá trị cũ/mới dạng JSON | CHECK `activity_type` |
 | BR-37 | Không có quyền xem giá sàn thì các trường giá sàn trong snapshot lịch sử bị ẩn | `_customer_price_rule_history_snapshot` |
-| BR-38 | Lọc lịch sử theo loại hoạt động, nguồn, người thực hiện, thời gian (lọc ở app; lịch sử một giá riêng ngắn nên chấp nhận). Phân trang 50 dòng, tối đa 100 | `get_customer_price_rule_history`, `price_rule_history_filter_sheet` |
+| BR-38 | Lọc lịch sử theo loại hoạt động, thời gian (app tải hết lịch sử của một giá riêng, tối đa 1.000 dòng, rồi lọc ở app). Phân trang 100 dòng | `get_customer_price_rule_history`, `price_rule_history_filter_sheet` |
 | BR-39 | Người thực hiện hiển thị bằng **tên thành viên** (`iam._member_display_name`: họ tên hồ sơ → tên trong metadata → email → "Không rõ"), không phải UUID. Danh sách lọc "Người thực hiện" lấy từ chính lịch sử, không có giá trị mẫu | `get_customer_price_rule_history` |
 
 **Bổ sung (bản 3.0)**
@@ -342,7 +342,7 @@ Khác ▸ "Giá riêng" ─▶ Danh sách (PR-01) ──[+]──▶ Form (PR-04
 **Yêu cầu chức năng**
 
 - FR-01: Chip nhanh / tab: "Tất cả", "Đang áp dụng", "Dưới giá sàn", kèm số đếm `quick_counts` từ server (đếm trên tập đã lọc mọi điều kiện trừ chip nhanh).
-- FR-02: Sheet "Bộ lọc giá riêng": "Trạng thái" (chọn một: Đang áp dụng, Chưa hiệu lực 🆕, Đã tắt, Hết hiệu lực, Cần kiểm tra); "Nguồn tạo" (Tạo thủ công; bỏ "Nhập Excel" 🔧); "Cảnh báo" (Dưới giá sàn); "Thời gian cập nhật" (Mọi lúc 🆕 / 7 / 30 ngày gần đây); "Đặt lại", "Áp dụng"; "Đang chọn `<n>` bộ lọc". RPC `search_customer_price_rules` đã nhận `not_yet_effective`. Bố cục sheet / bảng nổi theo prototype đã chốt (rà luồng 2026-12-06).
+- FR-02: Bộ lọc nâng cao gồm 4 nhóm chọn một: "Trạng thái" (Tất cả, Đang áp dụng, Chưa hiệu lực 🆕, Đã tắt, Hết hiệu lực, Cần kiểm tra); "Cảnh báo" (Tất cả, Dưới giá sàn); "Nguồn tạo" (Tất cả, Tạo thủ công; bỏ "Nhập Excel" 🔧); "Thời gian cập nhật" (Mọi lúc 🆕 / 7 / 30 ngày — web ghi "7 ngày gần đây" / "30 ngày gần đây"). iPhone: sheet thanh phân đoạn, đầu "Đặt lại | Bộ lọc | ×", chân "Xem `<n>` giá riêng" (đếm trước khi áp bằng `search` `p_limit` 1, không có dòng "Đang chọn n"; lỗi đếm hiện "Xem kết quả"). Web: bảng nổi 680 dưới nút "Bộ lọc", chân "Đang chọn `<n>` bộ lọc · Đặt lại · Áp dụng". "Đặt lại" chỉ xoá lựa chọn nháp, chưa áp và chưa đóng 🔧. RPC `search_customer_price_rules` đã nhận `not_yet_effective`.
 - FR-03: Không có "Từ đơn hàng", "Migration" (nguồn), "Trùng rule", "Dữ liệu lỗi" (cảnh báo), "Tùy chọn" (thời gian).
 - FR-04: Mọi lọc tính ở server; "Dưới giá sàn" so với giá sàn **hiện tại** (BR-22).
 
@@ -355,7 +355,7 @@ Khác ▸ "Giá riêng" ─▶ Danh sách (PR-01) ──[+]──▶ Form (PR-04
 
 #### US-01.4 — Sắp xếp
 
-- FR-01: Sheet "Sắp xếp danh sách": "Cập nhật gần nhất", "Cập nhật cũ nhất", "Giá riêng cao → thấp", "Giá riêng thấp → cao", "Tên khách hàng A-Z", "Tên khách hàng Z-A", "Cảnh báo cần xử lý trước"; nút "Áp dụng"; nhãn "Sắp xếp: `<lựa chọn>`".
+- FR-01: Menu thả xuống dưới nút "Sắp xếp" (hai khổ: web rộng 300 canh phải, iPhone rộng 268 chia 4 nhóm): "Cập nhật gần nhất", "Cập nhật cũ nhất", "Tên khách hàng A-Z", "Tên khách hàng Z-A", "Giá riêng cao → thấp", "Giá riêng thấp → cao", "Cảnh báo cần xử lý trước"; chạm là áp ngay, bỏ nút "Áp dụng" 🔧; nhãn nút web "Sắp xếp: `<lựa chọn>`", iPhone "⇅ `<lựa chọn>`".
 - FR-02: Sắp xếp ở server trên toàn danh sách (BR-24).
 - AC-01: "Giá riêng cao → thấp" với 45 giá riêng: dòng đầu trang 1 là giá cao nhất toàn bộ.
 
@@ -381,9 +381,9 @@ Khác ▸ "Giá riêng" ─▶ Danh sách (PR-01) ──[+]──▶ Form (PR-04
 
 **Yêu cầu chức năng**
 
-- FR-01: "Khách hàng" ("Tìm và chọn khách hàng...") → PR-05 "Chọn khách hàng": tìm "Tìm tên hoặc số điện thoại khách hàng..."; chỉ khách `active` có vai trò `customer`; mỗi dòng có nhãn vai trò.
-- FR-02: "Sản phẩm" ("Tìm và chọn sản phẩm...") → PR-06 "Chọn sản phẩm": "Tìm tên sản phẩm..."; mỗi dòng "Đơn vị cơ bản: …", "Giá hiện tại: …đ".
-- FR-03: "Đơn vị bán" ("Chọn đơn vị bán..."; chưa chọn sản phẩm → "Chọn sản phẩm trước") → PR-07 "Chọn đơn vị bán": mỗi đơn vị "Giá hiện tại: … • Giá sàn: …", nhãn "Đơn vị cơ bản".
+- FR-01: "Khách hàng" ("Tìm và chọn khách hàng...") → PR-05 "Chọn khách hàng": iPhone mở sheet 88 %, web mở hộp bảng 720; tìm "Tìm tên hoặc số điện thoại" (web: "...khách hàng..."); chỉ khách `active` có vai trò `customer`; chạm dòng là chọn và đóng (bỏ nút "Chọn" 🔧).
+- FR-02: "Sản phẩm" ("Tìm và chọn sản phẩm...") → PR-06: iPhone gộp thành **một** sheet "Chọn sản phẩm & đơn vị" gộp nhóm theo sản phẩm (chạm dòng đơn vị để chọn cả hai và đóng); web mở hộp bảng 720 "Chọn sản phẩm" ("Tìm tên sản phẩm...", "Đơn vị cơ bản", "Giá hiện tại").
+- FR-03: "Đơn vị bán" ("Chọn đơn vị bán..."; chưa chọn sản phẩm → "Chọn sản phẩm trước") → PR-07 (web): hộp bảng 720 "Chọn đơn vị bán" có phụ đề tên sản phẩm 🔧, không ô tìm, mỗi đơn vị "Giá hiện tại · Giá sàn", nhãn "Đơn vị cơ bản", chạm dòng là chọn và đóng. Không yêu cầu quyền `catalog.product.manage_units` 🔧 (chỉ cần `pricing.customer_price_rule.create`); ẩn giá sàn theo `pricing.customer_price_rule.override_floor_price` 🔧.
 - FR-04: Đổi sản phẩm → xoá đơn vị đã chọn.
 - FR-05: Khi **sửa**, ba ô này chỉ đọc (BR-16), hiện ở đầu form kèm "Cập nhật gần nhất — Cập nhật bởi: `<tên thành viên>`" (BR-39).
 
@@ -392,14 +392,14 @@ Khác ▸ "Giá riêng" ─▶ Danh sách (PR-01) ──[+]──▶ Form (PR-04
 **Tiêu chí nghiệm thu**
 
 - AC-01: Khách ngừng hoạt động / không có vai trò khách không có trong PR-05; gọi thẳng RPC → `REFERENCE_INVALID`.
-- AC-02: Sản phẩm chưa có đơn vị bán → PR-07 "Chưa có đơn vị bán — Sản phẩm này chưa được cấu hình đơn vị bán."
+- AC-02: Sản phẩm chưa có đơn vị bán → PR-07 web "Chưa có đơn vị bán — Sản phẩm này chưa được cấu hình đơn vị bán."; iPhone trong sheet gộp hiện nhóm "Chưa có đơn vị bán — không chọn được" (không bấm được).
 - AC-03: Không tìm thấy → "Không tìm thấy khách hàng / sản phẩm — Thử từ khóa khác hoặc kiểm tra chính tả."
 
 #### US-02.3 — Nhập giá và xem chênh lệch
 
 - FR-01: Ô "Giá riêng cho khách" (hậu tố "đ"), giới hạn "Giá nhập tối đa …đ".
-- FR-02: Khi đã chọn đủ bộ khoá: "Giá hiện tại", "Giá sàn", "So với giá hiện tại", "So với giá sàn" (2.3).
-- FR-03: Giá < giá sàn → banner "Giá riêng thấp hơn giá sàn — Bạn vẫn có thể lưu nếu có quyền ghi đè giá sàn."
+- FR-02: Khi đã chọn đủ bộ khoá: "Giá hiện tại", "Giá sàn" (thiếu hiện "—"), "So với giá hiện tại" (chênh lệch có dấu đủ `−`/`+`, không tô màu), "So với giá sàn" (dấu đủ, tô xanh/đỏ) (2.3).
+- FR-03: Giá < giá sàn → web: banner "Giá riêng thấp hơn giá sàn — Bạn vẫn có thể lưu nếu có quyền ghi đè giá sàn."; iPhone: viền đỏ khối giá kèm dải "**Thấp hơn giá sàn.** Bạn vẫn có thể lưu nếu có quyền ghi đè giá sàn." trong khối giá.
 - FR-04: Không có quyền xem giá sàn → "Ẩn theo quyền" (BR-11; theo 7.2 hiện mọi thành viên đều có quyền).
 - AC-01: Giá ≤ 0 → không lưu được ("Thông tin nhập không hợp lệ.").
 
@@ -409,7 +409,7 @@ Khác ▸ "Giá riêng" ─▶ Danh sách (PR-01) ──[+]──▶ Form (PR-04
 
 - FR-01: "Từ ngày" (bắt buộc, mặc định hôm nay); "Đến ngày": "Không giới hạn" hoặc "Chọn ngày cụ thể".
 - FR-02: "Ghi chú" tối đa 500 ký tự.
-- FR-03: Bộ khoá + khoảng hiệu lực trùng giá riêng khác → banner "Lưu ý tự động ghi đè giá trùng — Khoảng thời gian hiệu lực mới bị trùng với giá riêng đang áp dụng khác. Khi lưu, hệ thống sẽ tự động ghi đè giá riêng cũ." kèm "Xem giá riêng hiện có >" (chỉ khi server trả `conflictingRuleId`, mở chi tiết giá riêng đó). Banner hiện cả ở form tạo sau lỗi trùng.
+- FR-03: Banner "Lưu ý tự động ghi đè giá trùng" **chỉ** hiện khi server trả lỗi trùng `DUPLICATE_ACTIVE_RULE` kèm `conflictingRuleId` (không tự bật khi đổi ngày); có lối "Xem giá riêng hiện có" mở chi tiết giá riêng trùng đó.
 - FR-04: Banner trùng không có câu "…Không thể lưu rule mới…" (mâu thuẫn với ghi đè).
 - AC-01: Đến ngày < từ ngày → không lưu được.
 
@@ -430,7 +430,7 @@ Khác ▸ "Giá riêng" ─▶ Danh sách (PR-01) ──[+]──▶ Form (PR-04
 
 **Yêu cầu chức năng**
 
-- FR-01: Server trả `DUPLICATE_ACTIVE_RULE` (`reason = overwriteRequired`) → hộp "Tự động ghi đè giá trùng? — Tạo giá riêng này sẽ tự động ghi đè giá riêng đang áp dụng trùng khoảng thời gian (nếu có). Bạn có chắc muốn tự động ghi đè giá riêng này?" ("Hủy" / "Ghi đè & Lưu").
+- FR-01: Server trả `DUPLICATE_ACTIVE_RULE` (`reason = overwriteRequired`, kèm `details.conflictingRule` gồm giá, hiệu lực, `derivedStatus`) → web: hộp "Tự động ghi đè giá trùng?" có khối so sánh giá đang trùng (gạch ngang + nhãn trạng thái) → giá mới; iPhone: sheet xác nhận ("Hủy" / "Ghi đè & Lưu").
 - FR-02: "Ghi đè & Lưu" gửi lại với `acknowledge_overwrite = true` → mọi giá riêng trùng (đang hoạt động **hoặc đã tắt**) chuyển `deleted`, ghi lịch sử `deleted` với `AUTO_REPLACED_BY_RULE`.
 - FR-03: Hai người cùng lưu một bộ khoá → khoá tuần tự (advisory lock); người sau thấy trùng và phải xác nhận ghi đè.
 
@@ -476,9 +476,9 @@ Scenario: SC-01 — Giá mới từ giữa năm
 **Yêu cầu chức năng**
 
 - FR-01: "Sửa giá riêng" (PR-04 chế độ sửa): chỉ giá, hiệu lực, ghi chú.
-- FR-02: "Lưu" → sheet "Lưu thay đổi? — Bạn có chắc muốn cập nhật giá riêng này?" tóm tắt "Giá riêng:", "Từ ngày:", "Đến ngày:"; "Lý do thay đổi (không bắt buộc)" ("Nhập lý do thay đổi..."); nếu trùng: "Lưu ý tự động ghi đè — Cập nhật thời gian hiệu lực này sẽ tự động ghi đè giá riêng đang áp dụng trùng khoảng thời gian (nếu có)."; "Hủy" / "Lưu thay đổi".
+- FR-02: Nút "Lưu" mờ khi chưa sửa đổi so với mốc ban đầu. Bấm "Lưu" → web: hộp 2 thẻ "Lưu thay đổi?" ("Hiện tại" → "Sau khi lưu", hiện thêm "Từ ngày:" khi ngày bắt đầu đổi, ghi chú ghi đè khi một trong hai ngày đổi); iPhone: sheet "Lưu thay đổi?" tóm tắt "Giá riêng:", "Từ ngày:", "Đến ngày:"; "Lý do thay đổi (không bắt buộc)" ("Nhập lý do thay đổi...", tối đa 200 ký tự); "Hủy" / "Lưu thay đổi".
 - FR-03: → `update_customer_price_rule(p_expected_version, …, p_reason)`; lý do lưu vào lịch sử `updated`, **không** ghi đè ghi chú (BR-06).
-- FR-04: `STATE_CHANGED` → banner "Dữ liệu đã thay đổi — Giá riêng này vừa được cập nhật bởi người khác. Tải lại để xem phiên bản mới nhất." + "Tải lại".
+- FR-04: `STATE_CHANGED` → **giữ nguyên form đang nhập**, hiện thông báo "Dữ liệu đã thay đổi — Giá riêng này vừa được cập nhật bởi người khác. Tải lại để xem phiên bản mới nhất." + "Tải lại"; nút "Lưu" mờ tới khi tải lại.
 - FR-05: Thành công → "Đã cập nhật giá riêng".
 
 **Quy tắc:** BR-06, BR-08, BR-16.
@@ -496,12 +496,14 @@ Scenario: SC-01 — Giá mới từ giữa năm
 
 **Yêu cầu chức năng**
 
-- FR-01: PR-08 "Chi tiết giá riêng": header badge trạng thái, khách hàng, SĐT, sản phẩm, đơn vị bán.
-- FR-02: "Thông tin giá": "Giá riêng", "Giá niêm yết", "Giá sàn" (hoặc "Ẩn theo quyền"), "Chênh lệch"; dưới sàn → banner "Giá riêng đang thấp hơn giá sàn hiện tại".
-- FR-03: "Hiệu lực & nguồn": "Từ ngày", "Đến ngày" ("Không giới hạn"), "Nguồn tạo" (Tạo thủ công / Nhập Excel; dữ liệu nguồn `migration` hiện "Hệ thống").
-- FR-04: "Thông tin tắt" (khi đã tắt): banner "Giá riêng đã tắt — Không áp dụng cho đơn hàng mới.", "Người tắt" (tên thành viên, BR-39; không có → "—"), "Thời gian", "Lý do" ("Không có").
-- FR-05: "Lịch sử gần đây" (vài mục) + "Xem tất cả lịch sử".
-- FR-06: Nút "Thao tác" → sheet theo `available_actions`: "Sửa giá riêng", "Tắt giá riêng", "Bật lại giá riêng", "Lịch sử áp dụng & thay đổi"; không có → "Không có thao tác khả dụng".
+- FR-01: PR-08 "Giá riêng" (iPhone) / hộp "Chi tiết giá riêng" (web): trạng thái, nguồn tạo, tên khách, SĐT (nếu có), sản phẩm, đơn vị bán; iPhone có khối đầu ba ô giá (Giá riêng, Niêm yết + % chênh, Giá sàn).
+- FR-02: "Thông tin giá": "Giá riêng", "Giá niêm yết" ("—" nếu thiếu), "Giá sàn" ("Ẩn" / "Ẩn theo quyền" chỉ khi ẩn theo quyền; "—" khi thiếu), "Chênh lệch" (có dấu `+`/`−` đủ ở tiền và %); dưới sàn hoặc `needs_review` có mã lỗi → khối "Cần kiểm tra" (iPhone) / banner "Cần kiểm tra" (web) với câu tiếng Việt rõ nghĩa, không lộ mã thô.
+- FR-03: "Hiệu lực & nguồn": "Từ ngày", "Đến ngày" ("Không giới hạn"), "Nguồn tạo" (Tạo thủ công / Nhập Excel; dữ liệu nguồn `migration` hiện "Hệ thống"); iPhone hiển thị thanh hiệu lực có mốc "Hôm nay" theo ngày máy chủ (`server_today`).
+- FR-04: "Thông tin tắt" (khi đã tắt): web có banner "Giá riêng đã tắt — Không áp dụng cho đơn hàng mới.", cả hai khổ có "Người tắt" (tên thành viên, BR-39; không có → "—"), "Thời gian", "Lý do" ("Không có").
+- FR-05: "Lịch sử gần đây" chỉ hiển thị khi `available_actions` có `history` (tối đa 3 mục, lỗi tải hiện "Không tải được lịch sử gần đây.", rỗng iPhone hiện "Chưa có hoạt động nào.") + "Xem tất cả lịch sử".
+- FR-06: Bỏ sheet "Thao tác", nút theo `available_actions` hiện sẵn:
+  - iPhone: "Sửa" ở thanh trên (nếu có `edit`), "Tắt giá riêng" trong mục gập "Nâng cao" (nếu có `disable`), "Bật lại giá riêng" ở chân trang (nếu có `reenable`).
+  - Web: chân hộp thoại gồm "Lịch sử áp dụng & thay đổi" bên trái (nếu có `history`); "Tắt giá riêng" / "Bật lại giá riêng" và "Sửa giá riêng" bên phải; không có thao tác nào thì không có chân.
 
 **Tiêu chí nghiệm thu**
 
@@ -511,7 +513,7 @@ Scenario: SC-01 — Giá mới từ giữa năm
 
 #### US-03.2 — Tắt giá riêng
 
-- FR-01: Sheet "Tắt giá riêng? — Giá riêng sẽ không còn áp dụng cho đơn hàng mới. Lịch sử vẫn được giữ lại."; "Lý do tắt (không bắt buộc)" (≤ 500 ký tự); "Giữ giá riêng" / "Tắt giá riêng" ("Đang tắt...").
+- FR-01: iPhone dùng sheet / web dùng hộp thoại 480: "Tắt giá riêng? — Giá riêng sẽ không còn áp dụng cho đơn hàng mới. Lịch sử vẫn được giữ lại."; "Lý do tắt (không bắt buộc)" (chặn tối đa 500 ký tự ở ô nhập); "Giữ giá riêng" / "Tắt giá riêng" ("Đang tắt...").
 - FR-02: → `disable_customer_price_rule(p_expected_version, p_reason)`; "Đã tắt giá riêng".
 - FR-03: Lỗi → "Không thể tắt giá riêng — Vui lòng thử lại sau."
 - AC-01: Tắt được khi `active` hoặc `needs_review`; đơn mới dùng giá niêm yết.
@@ -525,7 +527,7 @@ Scenario: SC-01 — Giá mới từ giữa năm
 - FR-01: "Bật lại giá riêng" → `precheck_customer_price_rule_reenable` → nhận `precheck_token`.
 - FR-02: Sheet "Bật lại giá riêng? — Giá riêng sẽ được áp dụng lại nếu còn trong thời gian hiệu lực." hiện "Hiệu lực từ", "Đến ngày"; dưới sàn: "Giá dưới giá sàn — Giá riêng thấp hơn giá sàn hiện tại. Bạn cần xác nhận trước khi bật lại." + ô "Tôi xác nhận bật lại giá dưới giá sàn"; "Lưu ý — Bật lại giá riêng này sẽ tự động ghi đè (xoá) giá riêng trùng (nếu có)." (BR-14).
 - FR-03: "Giữ đã tắt" / "Bật lại giá riêng" ("Đang bật lại...") → `reenable_customer_price_rule`; "Bật lại giá riêng thành công".
-- FR-04: Không đủ điều kiện → "Không thể bật lại" + lý do:
+- FR-04: Không đủ điều kiện → "Không thể bật lại" + lý do; nếu bị chặn vì hết hiệu lực (`effective_period_expired`) và có quyền `edit` → kèm nút "Sửa giá riêng" để kéo "Đến ngày":
 
 | Lý do | Thông điệp |
 |---|---|
@@ -566,23 +568,22 @@ Scenario: SC-01 — Bật lại giá dưới sàn
 
 #### US-05.1 — Xem lịch sử
 
-- FR-01: PR-10 "Lịch sử giá riêng": timeline; "Mới nhất trước" / "Cũ nhất trước"; "`<n>` kết quả"; ô "Tìm theo hành động, người thực hiện...".
-- FR-02: Mỗi mục: loại ("Tạo giá riêng", "Sửa giá riêng", "Tắt giá riêng", "Bật lại giá riêng", "Xóa giá riêng", "Tạo từ nhập Excel", "Cập nhật từ nhập Excel"), người thực hiện, thời gian, "Giá đổi từ `<cũ>` → `<mới>`" / "Giá áp dụng: …", "Lý do: …".
+- FR-01: PR-10 — iPhone "Lịch sử": nút chuyển "Tất cả | Đổi giá | Bật / tắt" (có số), "`<n>` hoạt động", "Mới nhất trước ⇅", gom theo tháng, nút tìm / lọc; web "Lịch sử giá riêng": hộp 1080 trên bảng, tìm theo hành động / người thực hiện, nút chuyển "Tất cả | Sửa giá | Bật / tắt", bảng nổi "Bộ lọc", "Mới nhất trước", bảng 6 cột, "`<n>` kết quả".
+- FR-02: Mỗi mục: loại chi tiết (iPhone) hoặc loại ngắn (web), người thực hiện, thời gian, tóm tắt giá / lý do (iPhone) hoặc cột Giá riêng (cũ → mới), Hiệu lực, Ghi chú / lý do (web).
 - FR-03: Người thực hiện là **tên thành viên** (BR-39).
-- FR-04: Rỗng → "Chưa có lịch sử thay đổi — Giá riêng này chưa phát sinh hoạt động nào."; không quyền → "Bạn không có quyền xem lịch sử giá riêng".
+- FR-04: Rỗng → "Chưa có lịch sử thay đổi — Giá riêng này chưa phát sinh hoạt động nào." + "Quay lại chi tiết"; không quyền → "Bạn không có quyền xem lịch sử giá riêng" + "Quay lại".
 
 **Quy tắc:** BR-36, BR-37, BR-39.
 
 #### US-05.2 — Lọc lịch sử
 
-- FR-01: "Bộ lọc lịch sử giá riêng": "Loại hoạt động" (Tất cả, Tạo giá riêng, Sửa giá, Tắt, Bật lại), "Người thực hiện", "Thời gian" (Tất cả, 7 / 30 / 90 ngày gần đây); "Đặt lại", "Áp dụng". Không có nhóm "Nguồn" (nhãn nguồn của dữ liệu cũ vẫn hiện ở từng mục). Lọc nhanh: "Tất cả", "Sửa giá".
-- FR-02: "Người thực hiện" lấy từ chính lịch sử, không có giá trị mẫu.
+- FR-01: Bộ lọc lịch sử: "Loại hoạt động" (Tất cả, Tạo giá riêng, Sửa giá, Tắt, Bật lại), "Thời gian" (Tất cả, 7 / 30 / 90 ngày gần đây); "Đặt lại", "Áp dụng". Không có nhóm "Nguồn" hay "Người thực hiện" (nhãn nguồn của dữ liệu cũ vẫn hiện ở từng mục). Lọc nhanh: "Tất cả · Sửa giá (iPhone: Đổi giá) · Bật / tắt".
 - FR-03: Lọc ở app (BR-38).
-- AC-01: Không có kết quả → "Không tìm thấy lịch sử phù hợp — Thử điều chỉnh bộ lọc hoặc xóa bớt điều kiện lọc." + "Đặt lại bộ lọc".
+- AC-01: Không có kết quả → web: "Không tìm thấy lịch sử phù hợp — Thử điều chỉnh bộ lọc hoặc xóa bớt điều kiện lọc." + "Đặt lại bộ lọc"; iPhone: "Không tìm thấy hoạt động phù hợp" + (có từ khoá: `'Không có hoạt động nào khớp “<q>”. Tìm theo tên việc hoặc người thực hiện.'` + "Xóa từ khóa"; không: "Thử bỏ bớt điều kiện lọc." + "Xóa lọc").
 
 #### US-05.3 — Chi tiết một hoạt động
 
-- FR-01: Sheet "Chi tiết hoạt động": loại, "Nguồn: …", "So sánh trước / sau" (Trường | Trước | Sau: Giá riêng, Ngày bắt đầu, Ngày kết thúc, Chênh lệch giá sàn…), "Ghi chú / lý do" ("Không có ghi chú"), "Xem chi tiết giá riêng >".
+- FR-01: Sheet "Chi tiết hoạt động" (chỉ iPhone; web đã hiện đủ trên bảng): loại, "Nguồn: …", "So sánh trước / sau" (Trường | Trước | Sau: Giá riêng, Ngày bắt đầu, Ngày kết thúc — ẩn thẻ khi hoạt động không có giá mới hoặc ngày hiệu lực), "Ghi chú / lý do" ("Không có ghi chú"), "Xem chi tiết giá riêng >".
 - FR-02: Trường giá sàn ẩn theo quyền → "Ẩn theo quyền 🔒", ghi "Quyền hạn chế — Bạn không có quyền xem một số dữ liệu nhạy cảm."
 - FR-03: Không có khối "Chứng từ nguồn" / dòng "Đơn #…" (nhớ giá ngoài phạm vi).
 
@@ -634,12 +635,12 @@ Scenario: SC-02 — Giá riêng dưới sàn đã xác nhận
 | Mã | Màn | Route | Trang (hiện tại) |
 |---|---|---|---|
 | PR-01 | Danh sách giá riêng | `/pricing` | `pricing_list_page` |
-| PR-02 | Bộ lọc / Sắp xếp | (sheet) | `price_rule_filter_bottom_sheet`, `price_rule_sort_bottom_sheet` |
+| PR-02 | Bộ lọc / Sắp xếp | (sheet / bảng nổi / menu) | `price_rule_filter_sheet`, `price_rule_filter_panel`, `price_rule_sort_menu` |
 | ~~PR-03~~ | ~~Chọn cách thêm~~ (bỏ 2026-11-04) | — | — |
 | PR-04 | Tạo / sửa giá riêng | `/pricing/new`, `/pricing/:ruleId/edit` | `pricing_form_page` |
-| PR-05 | Chọn khách hàng | `/pricing/pick-customer` | `pricing_pick_customer_page` |
-| PR-06 | Chọn sản phẩm | `/pricing/pick-product` | `pricing_pick_product_page` |
-| PR-07 | Chọn đơn vị bán | `/pricing/pick-unit/:productId` | `pricing_pick_unit_page` |
+| PR-05 | Chọn khách hàng | (sheet iPhone / hộp web; `/pricing/pick-customer` chuyển hướng `/pricing/new`) | `price_rule_customer_pick_sheet`, `price_rule_pick_dialogs` |
+| PR-06 | Chọn sản phẩm (& đơn vị trên iPhone) | (sheet gộp iPhone / hộp web; `/pricing/pick-product` chuyển hướng `/pricing/new`) | `price_rule_product_unit_pick_sheet`, `price_rule_pick_dialogs` |
+| PR-07 | Chọn đơn vị bán (web) | (hộp web; `/pricing/pick-unit/:productId` chuyển hướng `/pricing/new`) | `price_rule_pick_dialogs` |
 | PR-08 | Chi tiết giá riêng | `/pricing/:ruleId` | `pricing_detail_page` |
 | ~~PR-09~~ | ~~Nhập Excel~~ (bỏ 2026-11-04) | — | — |
 | PR-10 | Lịch sử giá riêng | `/pricing/:ruleId/history` | `pricing_history_page` |
@@ -691,14 +692,14 @@ Quy ước chung: thành công → toast "Thành công" + nội dung; lỗi → 
 
 | Trạng thái (PR-04) | Khi nào | Nội dung |
 |---|---|---|
-| F-01 Đang tải | mở form sửa | skeleton (`get_customer_price_rule_detail`) |
+| F-01 Đang tải | mở thẳng URL `/pricing/:id/edit` không có sẵn DTO | skeleton (`get_customer_price_rule_detail`); `NOT_FOUND` → "Không tìm thấy giá riêng" + "Đóng" |
 | F-02 Đang nhập | — | 3 phần |
 | F-03 Dưới giá sàn | giá < sàn | banner "Giá riêng thấp hơn giá sàn" |
 | F-04 Trùng hiệu lực | bộ khoá trùng | banner "Lưu ý tự động ghi đè giá trùng" |
 | F-05 Xác nhận ghi đè | `DUPLICATE_ACTIVE_RULE` | hộp "Tự động ghi đè giá trùng?" |
 | F-06 Xác nhận lưu (sửa) | bấm Lưu khi sửa | sheet "Lưu thay đổi?" |
 | F-07 Dữ liệu đã thay đổi | `STATE_CHANGED` | banner + "Tải lại" |
-| F-08 Không quyền | thiếu `create` / `update` | màn chặn + "Đóng" |
+| F-08 Không quyền | thiếu `create` / `update` (hoặc `available_actions` không có `edit`) | màn chặn + "Đóng" (trạng thái cuối, không chớp mất) |
 
 ```text
 ┌──────────────────────────────────┐
@@ -726,44 +727,35 @@ Quy ước chung: thành công → toast "Thành công" + nội dung; lỗi → 
 
 | Màn | Thành phần | Trạng thái riêng |
 |---|---|---|
-| PR-05 | ô tìm, danh sách khách (tên, SĐT, nhãn vai trò), "Chọn" | "Không tìm thấy khách hàng"; "Không tải được danh sách khách hàng." |
-| PR-06 | ô tìm, danh sách (tên, "Đơn vị cơ bản", "Giá hiện tại") | "Không tìm thấy sản phẩm" |
-| PR-07 | danh sách đơn vị ("Giá hiện tại • Giá sàn", nhãn "Đơn vị cơ bản") | "Chưa có đơn vị bán" |
+| PR-05 | ô tìm, danh sách khách (tên, SĐT/email, nhãn vai trò), chạm là chọn | "Không tìm thấy khách hàng"; "Không tải được danh sách khách hàng." |
+| PR-06 | ô tìm, danh sách (tên, "Đơn vị cơ bản", "Giá hiện tại") / iPhone sheet gộp nhóm theo SP | "Không tìm thấy sản phẩm" / "Chưa có đơn vị bán — không chọn được" |
+| PR-07 | phụ đề tên SP, danh sách đơn vị ("Giá hiện tại • Giá sàn", nhãn "Đơn vị cơ bản"), chạm là chọn | "Chưa có đơn vị bán" |
 
 ### 5.4 PR-08 — Chi tiết giá riêng
 
 | Trạng thái | Khi nào | Nội dung |
 |---|---|---|
-| D-01 Đang tải | — | skeleton |
-| D-02 Đang áp dụng / Chưa / Hết hiệu lực | theo ngày | badge |
-| D-03 Dưới giá sàn | giá < sàn hiện tại | banner |
-| D-04 Đã tắt | `disabled` | banner "Giá riêng đã tắt" + "Thông tin tắt" |
-| D-05 Không tìm thấy | `NOT_FOUND` | "Không tìm thấy" |
-| D-06 Không quyền | — | "Không có quyền truy cập" |
+| D-01 Đang tải | — | iPhone: 3 khối skeleton bo 12; web: skeleton 2 cột trong hộp 760 |
+| D-02 Đang áp dụng / Chưa / Hết hiệu lực | theo ngày | badge / pill trạng thái; iPhone thanh hiệu lực có mốc "Hôm nay" (`server_today`) |
+| D-03 Dưới giá sàn / Cần kiểm tra | giá < sàn hoặc `needs_review` | khối (iPhone) / banner (web) "Cần kiểm tra" với câu tiếng Việt |
+| D-04 Đã tắt | `disabled` | web: banner "Giá riêng đã tắt"; cả hai khổ: "Thông tin tắt" + chân "Bật lại giá riêng" |
+| D-05 Không tìm thấy | `NOT_FOUND` | "Không tìm thấy — Mức giá riêng này không tồn tại hoặc đã bị xóa." (iPhone có "Về danh sách") |
+| D-06 Không quyền | — | "Không có quyền truy cập — Bạn không có quyền xem mức giá riêng này." |
+| D-07 Lỗi tải | lỗi khác | "Đã xảy ra lỗi" + thông báo + "Thử lại" |
 
 ```text
-┌──────────────────────────────────┐
-│ ←  Chi tiết giá riêng            │
-├──────────────────────────────────┤
-│ [Đang áp dụng]                   │
-│ Đại lý An Bình · 0912 345 678    │
-│ Amoxicillin 500mg · hộp          │
-│ THÔNG TIN GIÁ                    │
-│ Giá riêng            95.000 đ    │
-│ Giá niêm yết        110.000 đ    │
-│ Giá sàn              90.000 đ    │
-│ Chênh lệch   −15.000 so với niêm yết│
-│ HIỆU LỰC & NGUỒN                 │
-│ Từ ngày     01/07/2026           │
-│ Đến ngày    Không giới hạn       │
-│ Nguồn tạo   Tạo thủ công         │
-│ LỊCH SỬ GẦN ĐÂY                  │
-│ Sửa giá riêng · 05/10 · Lan      │
-│ Giá đổi từ 100.000 → 95.000      │
-│ Xem tất cả lịch sử             › │
-├──────────────────────────────────┤
-│ [           Thao tác           ] │
-└──────────────────────────────────┘
+iPhone:                                Web (hộp 760 trên bảng):
+┌──────────────────────────────────┐   ┌────────────────────────────────────────────┐
+│ ←  Giá riêng                 Sửa │   │ Chi tiết giá riêng · Tên khách           × │
+├──────────────────────────────────┤   ├────────────────────────────────────────────┤
+│ [Đang áp dụng]      Tạo thủ công │   │ 105.000đ / Hộp    SP · ĐV [Đang áp dụng]  │
+│ Tên khách · SP · ĐV · SĐT        │   │ Thông tin giá       │ Hiệu lực & nguồn     │
+│ [Giá riêng] [Niêm yết] [Giá sàn] │   │ Thông tin áp dụng   │ Lịch sử gần đây      │
+│ Hiệu lực: ──●── Hôm nay          │   │ (Đã tắt: Thông tin tắt)                    │
+│ Lịch sử gần đây + Xem tất cả ›   │   ├────────────────────────────────────────────┤
+│ Nâng cao ˅ (Tắt giá riêng)       │   │ [Lịch sử…]          [Tắt] [Sửa giá riêng]  │
+└──────────────────────────────────┘   └────────────────────────────────────────────┘
+(Đã tắt: chân [ Bật lại giá riêng ])
 ```
 
 ### 5.5 PR-09 — Nhập Excel (bỏ)
@@ -773,28 +765,36 @@ Quy ước chung: thành công → toast "Thành công" + nội dung; lỗi → 
 ### 5.6 PR-10 — Lịch sử giá riêng
 
 ```text
+iPhone:
 ┌──────────────────────────────────┐
-│ ←  Lịch sử giá riêng          [⚲]│
-│ 🔎 Tìm theo hành động, người th… │
-│ 3 kết quả        Mới nhất trước ▾│
-├──────────────────────────────────┤
-│ ● Sửa giá riêng                  │
-│   Lan · 05/10/2026 10:21         │
-│   Giá đổi từ 100.000 → 95.000    │
-│   Lý do: Theo hợp đồng Q4        │
-│ ● Tạo từ nhập Excel              │
-│   Minh · 01/07/2026 08:00        │
-│   Giá áp dụng: 100.000           │
+│ ←  Lịch sử               🔍  🎛 │
+│ Công ty TNHH Thú y An Phát       │
+│ Amoxicillin 500mg · Hộp          │
+│ [ Tất cả 5 | Đổi giá 3 | Bật/tắt 2 ]
+│ 5 hoạt động      Mới nhất trước ⇅│
+│ Tháng 10/2026                    │
+│ ┌──────────────────────────────┐ │
+│ │ ● Sửa giá riêng 05/10 · 10:21│ │
+│ │   110.000đ → 105.000đ      › │ │
+│ │   Nguyễn Thị Lan             │ │
+│ └──────────────────────────────┘ │
 └──────────────────────────────────┘
+
+Web (hộp 1080 trên bảng):
+┌──────────────────────────────────────────────────────────┐
+│ ← Lịch sử giá riêng · KH · SP · ĐV                     × │
+│ [Tìm…] [Tất cả | Sửa giá | Bật / tắt]  [Bộ lọc] [Mới nhất ⇅]
+│ Thời gian | Hoạt động | Người | Giá riêng | Hiệu lực | Lý do
+└──────────────────────────────────────────────────────────┘
 ```
 
-Rỗng: "Chưa có lịch sử thay đổi"; lọc không ra: "Không tìm thấy lịch sử phù hợp" + "Đặt lại bộ lọc"; lỗi: "Không tải được lịch sử" + "Thử lại".
+Rỗng: "Chưa có lịch sử thay đổi"; lọc không ra: "Không tìm thấy lịch sử phù hợp" + "Đặt lại bộ lọc" (iPhone: "Không tìm thấy hoạt động phù hợp" + "Xóa từ khóa" / "Xóa lọc"); lỗi: "Không tải được lịch sử" + "Thử lại".
 
 ### 5.7 Khả năng tiếp cận và đáp ứng
 
 - Badge trạng thái và cảnh báo có chữ, không chỉ màu.
 - Ô giá mở bàn phím số, hiện phân cách hàng nghìn.
-- Hai thiết bị đều là thiết bị chính ([LUONG-UNG-DUNG 1.1](LUONG-UNG-DUNG.md), sửa 2026-10-22): mỗi màn có bố cục iPhone và bố cục web thiết kế đủ như nhau — web không phải cột iPhone đặt giữa hay kéo giãn. Web dùng bố cục chung: danh sách – chi tiết hai cột, bảng khi nhiều cột số, sheet thành hộp thoại, đi được bằng bàn phím; bố cục từng màn chốt trong plan của theme.
+- Hai thiết bị đều là thiết bị chính ([PRODUCT.md](../../PRODUCT.md), sửa 2026-10-22): mỗi màn có bố cục iPhone và bố cục web thiết kế đủ như nhau — web không phải cột iPhone đặt giữa hay kéo giãn. Web dùng bố cục chung: danh sách – chi tiết hai cột, bảng khi nhiều cột số, sheet thành hộp thoại, đi được bằng bàn phím; bố cục từng màn chốt trong plan của theme.
 
 ---
 
@@ -812,10 +812,11 @@ Page ─▶ Cubit ─▶ CustomerPriceRuleRepository / SalesPricingRepository �
 |---|---|---|---|
 | Danh sách | `search_customer_price_rules(…, p_cursor, p_limit, p_sort, p_updated_within_days)` (12 tham số) | `customer_price_rule.view` (+ `create`, `import` để tính thao tác) | đọc, keyset theo `p_sort`, trả `total_count`, `quick_counts`, `overall_count` |
 | Tạo | `get_customer_price_rule_create_context` | `view`, `create` | đã xoá ở 6-C (server tự kiểm khi tạo / sửa) |
-| | `create_customer_price_rule` | `create` (+ `override_floor_price` khi dưới sàn) | ghi, idempotent |
-| Chi tiết | `get_customer_price_rule_detail` | `view` | đọc, kèm `available_actions`, `updated_by_name`, `disabled_by_name` |
+| | `create_customer_price_rule` | `create` (+ `override_floor_price` khi dưới sàn) | ghi, idempotent; lỗi `DUPLICATE_ACTIVE_RULE` trả kèm `details.conflictingRule` |
+| | `search_products_for_price_rule(p_tenant_id, p_keyword, p_product_id, p_limit)` | `create` (ẩn giá sàn nếu thiếu `override_floor_price`) | đọc, trả `items` SP `active` kèm `units` `is_active` và giá trước VAT |
+| Chi tiết | `get_customer_price_rule_detail` | `view` | đọc, kèm `available_actions`, `updated_by_name`, `disabled_by_name`, `server_today` |
 | Sửa | `get_customer_price_rule_update_context` | `view`, `update` | đã xoá ở 6-C (server tự kiểm khi tạo / sửa) |
-| | `update_customer_price_rule(…, p_acknowledge_overwrite, p_reason)` (10 tham số) | `update` (+ `override_floor_price`) | ghi, version; `p_reason` ≤ 200 vào lịch sử |
+| | `update_customer_price_rule(…, p_acknowledge_overwrite, p_reason)` (10 tham số) | `update` (+ `override_floor_price`) | ghi, version; `p_reason` ≤ 200 vào lịch sử; lỗi `DUPLICATE_ACTIVE_RULE` trả kèm `details.conflictingRule` |
 | Tắt / bật | `disable_customer_price_rule` | `disable` | ghi, version |
 | | `precheck_customer_price_rule_reenable`, `reenable_customer_price_rule` | `reenable` | đọc / ghi, token + version |
 | ~~Nhập~~ | `create_/get_/confirm_/cancel_customer_price_rule_import` | — | đã xoá ở 6-C |
@@ -959,7 +960,6 @@ App **không có** các phần dưới đây: không màn, không nút, không t
 
 - PR-04: banner dưới sàn, banner trùng, hộp ghi đè, sheet "Lưu thay đổi?".
 - PR-08: action sheet theo `available_actions`; sheet bật lại với ô xác nhận dưới sàn.
-- PR-10: lọc theo người thực hiện lấy từ dữ liệu thật.
 
 ### 9.4 Giữ nguyên
 

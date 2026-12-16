@@ -450,7 +450,7 @@ void main() {
         cubit.state.projection.deliveryDisplayState,
         DeliveryDisplayState.sent,
       );
-      expect(mediator.executedQueries.length, 2); // projection + readiness
+      expect(mediator.executedQueries.length, 3); // projection + readiness + detail (Q14)
       expect(
         mediator.executedQueries.whereType<GetIssuanceProfileQuery>(),
         isEmpty,
@@ -1601,6 +1601,100 @@ void main() {
       await refreshFuture;
 
       expect(cubit.isClosed, isTrue);
+    });
+
+    test('issued refresh loads invoice number once', () async {
+      const issuedProj = OrderInvoiceProjectionDto(
+        salesOrderId: 'order-101',
+        issuanceDisplayState: IssuanceDisplayState.issued,
+        actions: [OrderInvoiceAction.view],
+      );
+      mediator.projection = issuedProj;
+      final cubit = createCubit(initialProjection: issuedProj);
+      addTearDown(cubit.close);
+
+      mediator.detailResults = [
+        ElectronicInvoiceDetailDto(
+          electronicInvoiceId: 'inv-1',
+          salesOrderId: 'order-101',
+          invoiceNumber: '00000057',
+          invoiceSeries: '1C26TAA',
+          issuedAt: DateTime.utc(2026, 11, 22, 3, 40),
+        ),
+      ];
+
+      await cubit.refresh();
+      await cubit.refresh();
+
+      expect(
+        mediator.executedQueries.whereType<GetElectronicInvoiceDetailQuery>().length,
+        1,
+      );
+      expect(cubit.state.issuedInvoiceNumber, '00000057');
+      expect(cubit.state.issuedInvoiceSeries, '1C26TAA');
+      expect(cubit.state.issuedAt, DateTime.utc(2026, 11, 22, 3, 40));
+    });
+
+    test('detail failure keeps issued state', () async {
+      const issuedProj = OrderInvoiceProjectionDto(
+        salesOrderId: 'order-101',
+        issuanceDisplayState: IssuanceDisplayState.issued,
+        actions: [OrderInvoiceAction.view],
+      );
+      mediator.projection = issuedProj;
+      final cubit = createCubit(initialProjection: issuedProj);
+      addTearDown(cubit.close);
+
+      mediator.queryResultBuilder = (query) {
+        if (query is GetElectronicInvoiceDetailQuery) {
+          throw Exception('detail failed');
+        }
+        return null;
+      };
+
+      await cubit.refresh();
+
+      expect(cubit.state.projection.issuanceDisplayState, IssuanceDisplayState.issued);
+      expect(cubit.state.issuedInvoiceNumber, isNull);
+      expect(cubit.state.errorMessage, isNull);
+    });
+
+    test('official view fills missing number', () async {
+      final cubit = createCubit(
+        initialProjection: const OrderInvoiceProjectionDto(
+          salesOrderId: 'order-101',
+          issuanceDisplayState: IssuanceDisplayState.issued,
+          actions: [OrderInvoiceAction.view],
+        ),
+      );
+      addTearDown(cubit.close);
+
+      mediator.officialViewResult = const OfficialInvoiceViewDto(
+        operationId: 'op-1',
+        status: InvoiceDocumentStatus.pending,
+      );
+      mediator.detailResults = [
+        ElectronicInvoiceDetailDto(
+          electronicInvoiceId: 'inv-1',
+          salesOrderId: 'order-101',
+          invoiceNumber: '00000057',
+          invoiceSeries: '1C26TAA',
+          issuedAt: DateTime.utc(2026, 11, 22, 3, 40),
+          officialViewOperationId: 'op-1',
+          officialViewStatus: InvoiceDocumentStatus.available,
+          officialViewerUrl: 'https://view.fake/invoice',
+        ),
+      ];
+
+      final ok = await cubit.openOfficialView(
+        maxPollAttempts: 1,
+        pollDelay: Duration.zero,
+      );
+
+      expect(ok, isTrue);
+      expect(cubit.state.issuedInvoiceNumber, '00000057');
+      expect(cubit.state.issuedInvoiceSeries, '1C26TAA');
+      expect(cubit.state.issuedAt, DateTime.utc(2026, 11, 22, 3, 40));
     });
   });
 }

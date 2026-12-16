@@ -53,7 +53,7 @@ function body(state, st) {
   if (state === 'loading') return `${HEAD}<div class="t5w-rows">${skelRow().repeat(7)}</div>`;
   if (state === 'error') return box({ media: 'circleX', tone: 'danger', title: 'Không thể tải danh sách', desc: 'Không thể tải danh sách đơn hàng.', action: button('Thử lại', { variant: 'tertiary', cls: 't5-btn--fg-danger' }) });
   if (state === 'empty') return box({ media: 'info', title: 'Chưa có đơn hàng', desc: 'Đơn hàng hoàn tất sẽ xuất hiện tại đây.' });
-  if (state.startsWith('no-result')) return box({ media: 'search', title: 'Không tìm thấy đơn hàng', desc: noResultDescription(st.query), action: button('Xóa tìm kiếm', { variant: 'tertiary' }) });
+  if (state.startsWith('no-result')) return box({ media: 'search', title: 'Không tìm thấy đơn hàng', desc: noResultDescription(st.query), action: button((st.query || '').trim() ? 'Xóa tìm kiếm' : 'Xóa bộ lọc', { variant: 'tertiary' }) });
   let tail = '';
   if (st.more === 'loading') tail = skelRow();
   if (st.more === 'error') tail = `<div class="t5o-more"><span>Không thể tải thêm đơn hàng. Vui lòng thử lại.</span>${button('Thử lại', { size: 'small', variant: 'secondary' })}</div>`;

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/einvoice/data/einvoice_configuration_repository.dart';
-import 'package:erp/features/einvoice/data/einvoice_errors.dart';
 import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/logic/configuration_query_failure.dart';
 import 'package:erp/features/einvoice/logic/provider_connection_copy.dart';
@@ -55,7 +54,17 @@ class ProviderConnectionCubit extends Cubit<ProviderConnectionState> {
       final current = state;
       if (current is ProviderConnectionLoaded &&
           screen.connection.status != current.screen.connection.status) {
-        updateScreenFromQuery(screen);
+        final previousStatus = current.screen.connection.status;
+        final nextStatus = screen.connection.status;
+        ProviderConnectionNotice? notice;
+        if (previousStatus == ProviderConnectionStatus.checkRequired) {
+          if (nextStatus == ProviderConnectionStatus.connected) {
+            notice = ProviderConnectionNotice.becameConnected;
+          } else if (nextStatus == ProviderConnectionStatus.reconnectRequired) {
+            notice = ProviderConnectionNotice.becameError;
+          }
+        }
+        updateScreenFromQuery(screen, notice: notice);
       }
     } catch (_) {
       // Nuốt lỗi khi hỏi lại theo spec
@@ -77,7 +86,10 @@ class ProviderConnectionCubit extends Cubit<ProviderConnectionState> {
     return super.close();
   }
 
-  void updateScreenFromQuery(ProviderConnectionScreenDto screen) {
+  void updateScreenFromQuery(
+    ProviderConnectionScreenDto screen, {
+    ProviderConnectionNotice? notice,
+  }) {
     if (isClosed) return;
     final current = state;
     if (current is ProviderConnectionLoaded) {
@@ -86,6 +98,7 @@ class ProviderConnectionCubit extends Cubit<ProviderConnectionState> {
         emit(
           current.copyWith(
             screen: screen,
+            notice: notice,
           ),
         );
       } else {
@@ -93,12 +106,21 @@ class ProviderConnectionCubit extends Cubit<ProviderConnectionState> {
           current.copyWith(
             screen: screen,
             isSubmitting: false,
+            notice: notice,
           ),
         );
       }
     } else {
-      emit(ProviderConnectionLoaded(screen: screen));
+      emit(ProviderConnectionLoaded(screen: screen, notice: notice));
     }
+  }
+
+  void clearNotice() {
+    final current = state;
+    if (current is! ProviderConnectionLoaded || current.notice == null) {
+      return;
+    }
+    emit(current.copyWith(notice: null));
   }
 
   Future<void> load() async {
@@ -123,6 +145,14 @@ class ProviderConnectionCubit extends Cubit<ProviderConnectionState> {
       return;
     }
     emit(current.copyWith(reconnectMode: true, clearFieldErrors: true));
+  }
+
+  void exitReconnectMode() {
+    final current = state;
+    if (current is! ProviderConnectionLoaded) {
+      return;
+    }
+    emit(current.copyWith(reconnectMode: false, clearFieldErrors: true));
   }
 
   Future<ProviderConnectionSubmitResult> connect({
@@ -263,11 +293,8 @@ class ProviderConnectionCubit extends Cubit<ProviderConnectionState> {
       return reconnect
           ? ProviderConnectionSubmitResult.reconnected
           : ProviderConnectionSubmitResult.connected;
-    } on AppException catch (e) {
+    } on AppException catch (_) {
       _emitIdle(current);
-      if (e.code == EInvoiceErrorCodes.providerAuthFailed) {
-        return ProviderConnectionSubmitResult.authFailed;
-      }
       return ProviderConnectionSubmitResult.failed;
     } catch (_) {
       _emitIdle(current);

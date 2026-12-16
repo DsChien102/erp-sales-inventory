@@ -6,8 +6,8 @@ String? assistantOpenLocation(OpenTarget target) {
   final encoded = Uri.encodeComponent(id);
   return switch (target.loai) {
     'san_pham' => '/products/items/$encoded/view',
-    'khach_hang' => '/partner/$encoded',
-    'don_ban' => '/sales/orders/$encoded',
+    'khach_hang' => '/partner/$encoded/view',
+    'don_ban' => '/orders/$encoded',
     _ => null,
   };
 }

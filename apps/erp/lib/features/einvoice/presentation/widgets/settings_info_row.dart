@@ -10,6 +10,9 @@ class SettingsInfoRow extends StatelessWidget {
     this.maxLines,
     this.overflow,
     this.trailing,
+    this.labelSize = 13,
+    this.padding = const EdgeInsets.symmetric(vertical: VSpacing.space2),
+    this.minHeight,
   });
 
   final String label;
@@ -18,40 +21,50 @@ class SettingsInfoRow extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
   final Widget? trailing;
+  final double labelSize;
+  final EdgeInsetsGeometry padding;
+  final double? minHeight;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: VSpacing.space2),
+    final row = Padding(
+      padding: padding,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          VText(
+          Text(
             label,
-            variant: VTextVariant.bodySmall,
-            color: colors.textSecondary,
+            style: VTypography.bodySmall.copyWith(
+              fontSize: labelSize,
+              height: 20 / labelSize,
+              fontWeight: FontWeight.w500, // t8.css:289 / 347
+              color: colors.textSecondary,
+            ),
           ),
-          const VGap.horizontalMd(),
+          const SizedBox(width: 16), // t8.css:288
           Expanded(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Flexible(
-                  child: VText(
+                  child: Text(
                     value,
-                    variant: VTextVariant.bodyDefault,
-                    color: valueColor ?? colors.textPrimary,
                     textAlign: TextAlign.end,
                     maxLines: maxLines,
                     overflow: overflow,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: VTypography.bodyDefault.copyWith(
+                      fontSize: 14,
+                      height: 22 / 14,
+                      fontWeight: FontWeight.w600, // t8.css:291
+                      color: valueColor ?? colors.textPrimary,
+                    ),
                   ),
                 ),
                 if (trailing != null) ...[
-                  const VGap.horizontalSm(),
+                  const SizedBox(width: 8), // t8.css:488
                   trailing!,
                 ],
               ],
@@ -60,5 +73,13 @@ class SettingsInfoRow extends StatelessWidget {
         ],
       ),
     );
+
+    if (minHeight != null) {
+      return ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minHeight!),
+        child: row,
+      );
+    }
+    return row;
   }
 }

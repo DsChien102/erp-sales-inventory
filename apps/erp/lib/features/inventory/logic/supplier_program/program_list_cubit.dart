@@ -14,7 +14,7 @@ class ProgramListCubit extends Cubit<ProgramListState> {
         super(
           ProgramListState(
             supplierId: initialSupplierId,
-            statusFilter: initialStatus ?? ProgramStatus.active,
+            statusFilter: initialStatus,
           ),
         );
 
@@ -42,8 +42,12 @@ class ProgramListCubit extends Cubit<ProgramListState> {
 
   Future<void> refresh() => load();
 
-  void setStatus(ProgramStatus s) {
-    emit(state.copyWith(statusFilter: s));
+  void setStatus(ProgramStatus? s) {
+    if (s == null) {
+      emit(state.copyWith(clearStatus: true));
+    } else {
+      emit(state.copyWith(statusFilter: s));
+    }
   }
 
   void setSupplier(String? id) {

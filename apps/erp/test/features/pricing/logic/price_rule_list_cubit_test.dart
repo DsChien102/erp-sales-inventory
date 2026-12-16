@@ -4,6 +4,7 @@ import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/pricing/data/customer_price_rule_repository.dart';
 import 'package:erp/features/pricing/data/models.dart';
 import 'package:erp/features/pricing/data/pricing_errors.dart';
+import 'package:erp/features/pricing/logic/price_rule_list_query.dart';
 import 'package:erp/features/pricing/presentation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -142,6 +143,63 @@ void main() {
       cubit.applyQuickFilter(CustomerPriceRuleQuickFilter.all);
       await pumpEventQueue();
       expect(repo.searchCalls, 1);
+
+      await cubit.close();
+    });
+
+    test('apply same advanced filter does nothing', () async {
+      final repo = _ImmediatePricingRepository();
+      final cubit = _createCubit(repo);
+
+      await cubit.fetchRules();
+      expect(repo.searchCalls, 1);
+
+      cubit.applyAdvancedFilter(PriceRuleAdvancedFilter.empty);
+      await pumpEventQueue();
+      expect(repo.searchCalls, 1);
+
+      await cubit.close();
+    });
+
+    test('apply same sort does nothing', () async {
+      final repo = _ImmediatePricingRepository();
+      final cubit = _createCubit(repo);
+
+      await cubit.fetchRules();
+      expect(repo.searchCalls, 1);
+
+      cubit.applySort(PriceRuleSortOption.updatedAtDesc);
+      await pumpEventQueue();
+      expect(repo.searchCalls, 1);
+
+      await cubit.close();
+    });
+
+    test('cubit sends params from priceRuleSearchParams', () async {
+      final repo = _ImmediatePricingRepository();
+      final cubit = _createCubit(repo);
+
+      cubit.applyQuickFilter(CustomerPriceRuleQuickFilter.belowFloor);
+      await pumpEventQueue();
+      const advanced = PriceRuleAdvancedFilter(
+        status: CustomerPriceRuleDerivedStatus.disabled,
+        warning: PriceRuleWarningFilter.belowFloor,
+      );
+      cubit.applyAdvancedFilter(advanced);
+      await pumpEventQueue();
+
+      final expected = priceRuleSearchParams(
+        query: cubit.state.query,
+        quick: cubit.state.quickFilter,
+        advanced: cubit.state.advancedFilter,
+        sort: cubit.state.sortOption,
+      );
+      expect(repo.lastCall?.args['q'], expected.q);
+      expect(repo.lastCall?.args['quickFilter'], expected.quickFilter);
+      expect(repo.lastCall?.args['statuses'], expected.statuses);
+      expect(repo.lastCall?.args['sources'], expected.sources);
+      expect(repo.lastCall?.args['updatedWithin'], expected.updatedWithin);
+      expect(repo.lastCall?.args['sort'], expected.sort);
 
       await cubit.close();
     });

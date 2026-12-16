@@ -24,6 +24,12 @@ enum ProviderConnectionInfoKind {
   error,
 }
 
+/// Thông báo khi trạng thái chờ tự chuyển qua lần hỏi lại (KI-28 A2).
+enum ProviderConnectionNotice {
+  becameConnected,
+  becameError,
+}
+
 final class ProviderConnectionLoaded extends ProviderConnectionState {
   const ProviderConnectionLoaded({
     required this.screen,
@@ -31,6 +37,7 @@ final class ProviderConnectionLoaded extends ProviderConnectionState {
     this.isSubmitting = false,
     this.accountError,
     this.passwordError,
+    this.notice,
   });
 
   final ProviderConnectionScreenDto screen;
@@ -38,6 +45,7 @@ final class ProviderConnectionLoaded extends ProviderConnectionState {
   final bool isSubmitting;
   final String? accountError;
   final String? passwordError;
+  final ProviderConnectionNotice? notice;
 
   /// D04-A form: disconnected, or reconnect mode entered from D04-D.
   bool get showsForm {
@@ -67,6 +75,7 @@ final class ProviderConnectionLoaded extends ProviderConnectionState {
     String? accountError,
     String? passwordError,
     bool clearFieldErrors = false,
+    ProviderConnectionNotice? notice,
   }) {
     return ProviderConnectionLoaded(
       screen: screen ?? this.screen,
@@ -74,6 +83,8 @@ final class ProviderConnectionLoaded extends ProviderConnectionState {
       isSubmitting: isSubmitting ?? this.isSubmitting,
       accountError: clearFieldErrors ? accountError : accountError ?? this.accountError,
       passwordError: clearFieldErrors ? passwordError : passwordError ?? this.passwordError,
+      // `notice` không tự giữ qua copyWith — chỉ set rõ khi cần.
+      notice: notice,
     );
   }
 
@@ -89,6 +100,7 @@ final class ProviderConnectionLoaded extends ProviderConnectionState {
         isSubmitting,
         accountError,
         passwordError,
+        notice,
       ];
 }
 

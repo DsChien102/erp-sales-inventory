@@ -1,20 +1,33 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/pricing/data/customer_price_rule_repository.dart';
-import 'package:erp/features/pricing/data/models.dart';
-import 'package:erp/features/pricing/presentation.dart';
 
-/// S3 — Chi tiết & Thao tác (US-02).
+import '../../data/customer_price_rule_repository.dart';
+import '../../data/models.dart';
+import '../../logic/price_rule_detail_cubit.dart';
+import '../../logic/price_rule_detail_state.dart';
+import '../routing/pricing_subroute_page.dart';
+import '../widgets/detail/price_rule_detail_narrow.dart';
+import '../widgets/detail/price_rule_detail_prompts.dart';
+import '../widgets/detail/price_rule_detail_wide.dart';
+
+/// Vì sao mở chi tiết — để trang chi tiết tự báo toast thành công của form.
 ///
-/// SG-01: Tên sản phẩm = productName.
-/// SG-02: Nút Thao tác là primary button.
+/// T4-F5 Review 1 (sửa kèm F3 Q25): toast phải phát trên messenger của route
+/// chi tiết. Messenger gốc nằm dưới route chi tiết (iPhone bị che, web nằm dưới
+/// lớp phủ) nên form không tự báo nữa. Truyền qua `extra` của `/pricing/:id`.
+enum PricingDetailArrival { created, updated }
+
+/// PR-08 — Chi tiết giá riêng + tắt / bật lại (TH-04 US-03.1…03.3, T4-F5 Q7).
 class PricingDetailPage extends StatefulWidget {
-  const PricingDetailPage({super.key, required this.ruleId});
+  const PricingDetailPage({super.key, required this.ruleId, this.arrival});
 
   final String ruleId;
+
+  /// Khác `null` → báo toast "Thành công" một lần sau frame đầu.
+  final PricingDetailArrival? arrival;
 
   @override
   State<PricingDetailPage> createState() => _PricingDetailPageState();
@@ -22,6 +35,7 @@ class PricingDetailPage extends StatefulWidget {
 
 class _PricingDetailPageState extends State<PricingDetailPage> {
   late final PriceRuleDetailCubit _cubit;
+  final GlobalKey _toastHost = GlobalKey();
 
   @override
   void initState() {
@@ -29,6 +43,22 @@ class _PricingDetailPageState extends State<PricingDetailPage> {
     _cubit = PriceRuleDetailCubit(
       repository: GetIt.instance<CustomerPriceRuleRepository>(),
     )..loadDetail(ruleId: widget.ruleId);
+    final arrival = widget.arrival;
+    if (arrival != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _showSavedToast(updated: arrival == PricingDetailArrival.updated);
+      });
+    }
+  }
+
+  /// Chữ giữ của form cũ (`PricingFormPage._onSuccess`).
+  void _showSavedToast({required bool updated}) {
+    _showToast(
+      title: 'Thành công',
+      message: updated ? 'Đã cập nhật giá riêng' : 'Đã tạo giá riêng thành công',
+      type: VToastType.success,
+    );
   }
 
   @override
@@ -37,182 +67,135 @@ class _PricingDetailPageState extends State<PricingDetailPage> {
     super.dispose();
   }
 
+  CustomerPriceRuleDetailDto? get _currentRule => switch (_cubit.state) {
+    PriceRuleDetailLoaded(:final rule) => rule,
+    _ => null,
+  };
+
+  void _showToast({
+    required String title,
+    required String message,
+    required VToastType type,
+  }) {
+    final hostContext = _toastHost.currentContext ?? context;
+    if (!hostContext.mounted) return;
+    VToast.show(hostContext, title: title, message: message, type: type);
+  }
+
+  Future<void> _onBack(bool isDialog) async {
+    if (isDialog) {
+      await Navigator.of(context).maybePop();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      context.go('/pricing');
+    }
+  }
+
+  Future<void> _openEdit() async {
+    final rule = _currentRule;
+    if (rule == null) return;
+    final updated = await context.push<CustomerPriceRuleDetailDto>(
+      '/pricing/${rule.id}/edit',
+      extra: rule,
+    );
+    if (updated != null && mounted) {
+      _showSavedToast(updated: true);
+      await _cubit.refresh();
+    }
+  }
+
+  void _openHistory() {
+    final id = _currentRule?.id ?? widget.ruleId;
+    context.push('/pricing/$id/history');
+  }
+
+  Future<void> _onDisable() async {
+    final rule = _currentRule;
+    if (rule == null) return;
+    final outcome = await promptPriceRuleDisable(
+      context,
+      rule: rule,
+      cubit: _cubit,
+    );
+    if (!mounted) return;
+    if (outcome == PriceRulePromptOutcome.done) {
+      _showToast(
+        title: 'Đã tắt giá riêng',
+        message: 'Giá riêng sẽ không áp dụng cho đơn hàng mới.',
+        type: VToastType.success,
+      );
+    } else if (outcome == PriceRulePromptOutcome.failed) {
+      _showToast(
+        title: 'Không thể tắt giá riêng',
+        message: _cubit.actionErrorMessage ?? 'Vui lòng thử lại sau.',
+        type: VToastType.danger,
+      );
+    }
+  }
+
+  Future<void> _onReenable() async {
+    final rule = _currentRule;
+    if (rule == null) return;
+    final outcome = await promptPriceRuleReenable(
+      context,
+      rule: rule,
+      cubit: _cubit,
+    );
+    if (!mounted) return;
+    if (outcome == PriceRulePromptOutcome.done) {
+      _showToast(
+        title: 'Bật lại giá riêng thành công',
+        message: 'Giá riêng sẽ tiếp tục áp dụng cho các đơn hàng mới.',
+        type: VToastType.success,
+      );
+    } else if (outcome == PriceRulePromptOutcome.failed) {
+      _showToast(
+        title: 'Không thể bật lại',
+        message: _cubit.actionErrorMessage ?? 'Vui lòng thử lại sau.',
+        type: VToastType.danger,
+      );
+    } else if (outcome == PriceRulePromptOutcome.edit) {
+      await _openEdit();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDialog = PricingSubrouteScope.maybeOf(context)?.isDialog ?? false;
     return BlocProvider.value(
       value: _cubit,
       child: BlocBuilder<PriceRuleDetailCubit, PriceRuleDetailState>(
         builder: (context, state) {
-          final colors = context.vColors;
-          return VPageScaffold(
+          return KeyedSubtree(
             key: const Key('wgt_e02_u03_fr01_01'),
-            title: 'Chi tiết giá riêng',
-            subtitle: switch (state) {
-              PriceRuleDetailLoaded(:final rule) ||
-              PriceRuleDetailActionSuccess(:final rule) => rule.customer.displayName,
-              _ => null,
-            },
-            showBackButton: false,
-            leading: IconButton(
-              icon: VIcon(icon: VIcons.arrowBack, color: colors.textPrimary),
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/pricing');
-                }
-              },
-            ),
-            body: _PriceRuleDetailBody(
-              state: state,
-              ruleId: widget.ruleId,
-              onRetry: () => _cubit.loadDetail(ruleId: widget.ruleId),
-              onViewHistory: (ruleId) => context.push('/pricing/$ruleId/history'),
-            ),
-            bottomBar: switch (state) {
-              PriceRuleDetailLoaded(:final rule) || PriceRuleDetailActionSuccess(:final rule)
-                  when rule.availableActions.isNotEmpty =>
-                _BottomBar(rule: rule, cubit: _cubit),
-              _ => null,
-            },
+            child: isDialog
+                ? KeyedSubtree(
+                    key: _toastHost,
+                    child: PriceRuleDetailWide(
+                      state: state,
+                      onBack: () => _onBack(true),
+                      onRetry: () => _cubit.loadDetail(ruleId: widget.ruleId),
+                      onEdit: _openEdit,
+                      onHistory: _openHistory,
+                      onDisable: _onDisable,
+                      onReenable: _onReenable,
+                    ),
+                  )
+                : PriceRuleDetailNarrow(
+                    toastHostKey: _toastHost,
+                    state: state,
+                    onBack: () => _onBack(false),
+                    onRetry: () => _cubit.loadDetail(ruleId: widget.ruleId),
+                    onEdit: _openEdit,
+                    onHistory: _openHistory,
+                    onDisable: _onDisable,
+                    onReenable: _onReenable,
+                  ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _PriceRuleDetailBody extends StatelessWidget {
-  const _PriceRuleDetailBody({
-    required this.state,
-    required this.ruleId,
-    required this.onRetry,
-    required this.onViewHistory,
-  });
-
-  final PriceRuleDetailState state;
-  final String ruleId;
-  final VoidCallback onRetry;
-  final ValueChanged<String> onViewHistory;
-
-  @override
-  Widget build(BuildContext context) {
-    return switch (state) {
-      PriceRuleDetailInitial() || PriceRuleDetailLoading() => const VSkeletonScope(
-        child: Padding(
-          padding: EdgeInsets.all(VSpacing.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              VSkeleton(width: double.infinity, height: 120),
-              VGap.md(),
-              VSkeleton(width: double.infinity, height: 160),
-              VGap.md(),
-              VSkeleton(width: double.infinity, height: 100),
-            ],
-          ),
-        ),
-      ),
-      PriceRuleDetailNotFound() => const VEmptyState(
-        child: VEmptyHeader(
-          children: [
-            VEmptyMedia(icon: VIcons.search),
-            VEmptyTitle('Không tìm thấy'),
-            VEmptyDescription('Mức giá riêng này không tồn tại hoặc đã bị xóa.'),
-          ],
-        ),
-      ),
-      PriceRuleDetailNoPermission() => const VEmptyState(
-        child: VEmptyHeader(
-          children: [
-            VEmptyMedia(icon: VIcons.lock),
-            VEmptyTitle('Không có quyền truy cập'),
-            VEmptyDescription('Bạn không có quyền xem mức giá riêng này.'),
-          ],
-        ),
-      ),
-      PriceRuleDetailError(:final message) => VEmptyState(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            VEmptyHeader(
-              children: [
-                const VEmptyMedia(icon: VIcons.error),
-                const VEmptyTitle('Đã xảy ra lỗi'),
-                VEmptyDescription(message),
-              ],
-            ),
-            VEmptyContent(
-              child: VButton(label: 'Thử lại', onPressed: onRetry),
-            ),
-          ],
-        ),
-      ),
-      PriceRuleDetailLoaded(:final rule, :final recentActivities) ||
-      PriceRuleDetailActionSuccess(:final rule, :final recentActivities) => PriceRuleDetailContent(
-        rule: rule,
-        recentActivities: recentActivities,
-        onViewHistory: () => onViewHistory(rule.id),
-      ),
-    };
-  }
-}
-
-class _BottomBar extends StatefulWidget {
-  const _BottomBar({required this.rule, required this.cubit});
-
-  final CustomerPriceRuleDetailDto rule;
-  final PriceRuleDetailCubit cubit;
-
-  @override
-  State<_BottomBar> createState() => _BottomBarState();
-}
-
-class _BottomBarState extends State<_BottomBar> {
-  Future<void> _openActionSheet() async {
-    final currentRule = switch (widget.cubit.state) {
-      PriceRuleDetailLoaded(:final rule) => rule,
-      PriceRuleDetailActionSuccess(:final rule) => rule,
-      _ => widget.rule,
-    };
-
-    await PriceRuleActionSheet.show(
-      context: context,
-      rule: currentRule,
-      onEdit: () async {
-        final updated = await context.push<CustomerPriceRuleDetailDto>(
-          '/pricing/${currentRule.id}/edit',
-          extra: currentRule,
-        );
-        if (updated != null && context.mounted) {
-          widget.cubit.loadDetail(ruleId: currentRule.id);
-        }
-      },
-      onDisable: () => PriceRuleDisableSheet.show(
-        context: context,
-        rule: currentRule,
-        cubit: widget.cubit,
-      ),
-      onReenable: () => PriceRuleReenableSheet.show(
-        context: context,
-        rule: currentRule,
-        cubit: widget.cubit,
-      ),
-      onHistory: () => context.push('/pricing/${currentRule.id}/history'),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.all(VSpacing.space4),
-        child: VButton(
-          label: 'Thao tác',
-          variant: VButtonVariant.primary,
-          fullWidth: true,
-          onPressed: _openActionSheet,
-        ),
       ),
     );
   }

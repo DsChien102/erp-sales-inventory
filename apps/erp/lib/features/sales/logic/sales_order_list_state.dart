@@ -1,7 +1,9 @@
 import 'package:equatable/equatable.dart';
-import 'package:erp/features/sales/presentation/models/sales_order/sales_order_list_filters.dart';
-import 'package:erp/features/sales/presentation/models/sales_order/sales_order_list_item_vm.dart';
-import 'package:erp/features/sales/presentation/models/sales_order/sales_order_saved_search_preset.dart';
+
+import 'sales_order_list_filters.dart';
+import 'sales_order_list_item_vm.dart';
+import 'sales_order_list_mapper.dart';
+import 'sales_order_saved_search_preset.dart';
 
 sealed class SalesOrderListState extends Equatable {
   const SalesOrderListState({
@@ -12,8 +14,7 @@ sealed class SalesOrderListState extends Equatable {
     this.settlementFilter = SalesOrderListSettlementFilter.all,
     this.postSaleFilter = SalesOrderListPostSaleFilter.all,
     this.eInvoiceFilter = SalesOrderListEInvoiceFilter.all,
-    this.presetCounts = const <SalesOrderSavedSearchPreset, int>{},
-    this.totalAvailable = 0,
+    this.tabCounts,
   });
 
   final String? query;
@@ -23,18 +24,23 @@ sealed class SalesOrderListState extends Equatable {
   final SalesOrderListSettlementFilter settlementFilter;
   final SalesOrderListPostSaleFilter postSaleFilter;
   final SalesOrderListEInvoiceFilter eInvoiceFilter;
-  final Map<SalesOrderSavedSearchPreset, int> presetCounts;
-  final int totalAvailable;
+  final SalesOrderTabCounts? tabCounts;
 
   List<SalesOrderListItemVm> get items => const <SalesOrderListItemVm>[];
 
-  int get activeFilterCount =>
-      (preset != SalesOrderSavedSearchPreset.all ? 1 : 0) +
-      (timeFilter != SalesOrderListTimeFilter.all ? 1 : 0) +
-      (lifecycleFilter != SalesOrderListLifecycleFilter.all ? 1 : 0) +
-      (settlementFilter != SalesOrderListSettlementFilter.all ? 1 : 0) +
-      (postSaleFilter != SalesOrderListPostSaleFilter.all ? 1 : 0) +
-      (eInvoiceFilter != SalesOrderListEInvoiceFilter.all ? 1 : 0);
+  /// Tổng số đơn khớp phạm vi hiện tại (Loaded: số thật; Loading: số cũ; khác: 0).
+  int get totalMatching => 0;
+
+  SalesOrderListFilters get filters => SalesOrderListFilters(
+    time: timeFilter,
+    lifecycle: lifecycleFilter,
+    settlement: settlementFilter,
+    postSale: postSaleFilter,
+    eInvoice: eInvoiceFilter,
+  );
+
+  /// Q8: Huy hiệu bộ lọc không tính tab nhanh.
+  int get activeFilterCount => filters.activeCount;
 
   @override
   List<Object?> get props => [
@@ -45,8 +51,7 @@ sealed class SalesOrderListState extends Equatable {
     settlementFilter,
     postSaleFilter,
     eInvoiceFilter,
-    presetCounts,
-    totalAvailable,
+    tabCounts,
   ];
 }
 
@@ -58,6 +63,7 @@ final class SalesOrderListLoading extends SalesOrderListState {
   const SalesOrderListLoading({
     required this.items,
     this.isFirstLoad = true,
+    this.totalMatching = 0,
     super.query,
     super.preset,
     super.timeFilter,
@@ -65,16 +71,17 @@ final class SalesOrderListLoading extends SalesOrderListState {
     super.settlementFilter,
     super.postSaleFilter,
     super.eInvoiceFilter,
-    super.presetCounts,
-    super.totalAvailable,
+    super.tabCounts,
   });
 
   @override
   final List<SalesOrderListItemVm> items;
   final bool isFirstLoad;
+  @override
+  final int totalMatching;
 
   @override
-  List<Object?> get props => [items, isFirstLoad, ...super.props];
+  List<Object?> get props => [items, isFirstLoad, totalMatching, ...super.props];
 }
 
 final class SalesOrderListLoaded extends SalesOrderListState {
@@ -95,8 +102,7 @@ final class SalesOrderListLoaded extends SalesOrderListState {
     super.settlementFilter,
     super.postSaleFilter,
     super.eInvoiceFilter,
-    super.presetCounts,
-    super.totalAvailable,
+    super.tabCounts,
   });
 
   @override
@@ -107,6 +113,7 @@ final class SalesOrderListLoaded extends SalesOrderListState {
   final bool isLoadingMore;
   final String? loadMoreError;
   final int requestGeneration;
+  @override
   final int totalMatching;
   final bool isDefaultScopeEmpty;
 
@@ -135,8 +142,7 @@ final class SalesOrderListError extends SalesOrderListState {
     super.settlementFilter,
     super.postSaleFilter,
     super.eInvoiceFilter,
-    super.presetCounts,
-    super.totalAvailable,
+    super.tabCounts,
   });
 
   final String message;

@@ -16,13 +16,13 @@ ID-08 Chọn tổ chức đã có ở khung chung (`specs/prototype/shell/html/`
 
 | Plan | Phạm vi | Trạng thái |
 |---|---|---|
-| `10-8d` | Nền chung: ô mã `fill` / `split4`, `VStepProgress`, `VConfirmDialog` 440, `AppLogo`, `isWideLayout`, `StoreShell` | ✅ |
-| `10-8e` | ID-01 Đăng nhập, ID-02 Đăng ký, ID-03 Xác minh email, ID-05 Chưa thuộc tổ chức | ✅ |
-| `10-8f` | ID-04 / ID-23 Đặt lại mật khẩu, ID-06 Nhập mã lời mời, ID-07 Kích hoạt tài khoản theo lời mời | ✅ |
-| `10-8g` | ID-11 Hồ sơ tổ chức, ID-12 Chỉnh thông tin tổ chức, ID-13 Hồ sơ pháp lý | ✅ |
-| `10-8h` | ID-14 Người dùng, ID-15 Mời thành viên, ID-16 Chi tiết lời mời, ID-17 Chi tiết thành viên, ID-18 Chọn vai trò | ✅ |
-| `10-8i` | ID-19 Vai trò, ID-20 Lịch sử quản trị | ✅ |
-| `10-8k` | ID-21 Tài khoản của tôi, ID-22 Chỉnh sửa thông tin | ✅ |
+| `T1-F1` | Nền chung: ô mã `fill` / `split4`, `VStepProgress`, `VConfirmDialog` 440, `AppLogo`, `isWideLayout`, `StoreShell` | ✅ |
+| `T1-F2` | ID-01 Đăng nhập, ID-02 Đăng ký, ID-03 Xác minh email, ID-05 Chưa thuộc tổ chức | ✅ |
+| `T1-F3` | ID-04 / ID-23 Đặt lại mật khẩu, ID-06 Nhập mã lời mời, ID-07 Kích hoạt tài khoản theo lời mời | ✅ |
+| `T1-F4` | ID-11 Hồ sơ tổ chức, ID-12 Chỉnh thông tin tổ chức, ID-13 Hồ sơ pháp lý | ✅ |
+| `T1-F5` | ID-14 Người dùng, ID-15 Mời thành viên, ID-16 Chi tiết lời mời, ID-17 Chi tiết thành viên, ID-18 Chọn vai trò | ✅ |
+| `T1-F6` | ID-19 Vai trò, ID-20 Lịch sử quản trị | ✅ |
+| `T1-F7` | ID-21 Tài khoản của tôi, ID-22 Chỉnh sửa thông tin | ✅ |
 
 ## Chạy
 
@@ -77,7 +77,7 @@ Màn trần không có tương tác: mỗi trạng thái là một ca.
 
 | Màn | Flutter (`apps/erp/lib/features/iam/presentation/…`) |
 |---|---|
-| Route / khung | `core/router/app_router.dart`: `/more/organization-profile…`, `/more/users/invite` là GoRoute gốc; `/more/users`, `/more/roles`, `/more/audit-logs` là ShellRoute riêng (`users_area_shell`, `roles/roles_area_shell`, `audit_logs/audit_area_shell`; chỉ cấp cubit, web bảng toàn màn từ 10-8h / 10-8i), đều nằm **trong** `ShellRoute(StoreShell)` (`app_router.dart:468`; web ≥ 1024 có thanh bên 84, ảnh không vẽ thanh vì vẽ trang trần) |
+| Route / khung | `core/router/app_router.dart`: `/more/organization-profile…`, `/more/users/invite` là GoRoute gốc; `/more/users`, `/more/roles`, `/more/audit-logs` là ShellRoute riêng (`users_area_shell`, `roles/roles_area_shell`, `audit_logs/audit_area_shell`; chỉ cấp cubit, web bảng toàn màn từ T1-F5 / T1-F6), đều nằm **trong** `ShellRoute(StoreShell)` (`app_router.dart:468`; web ≥ 1024 có thanh bên 84, ảnh không vẽ thanh vì vẽ trang trần) |
 | ID-11…13 | `organization_profile/views/{organization_profile_page, organization_edit_profile_page, organization_legal_profile_form_page}.dart`, `organization_profile/widgets/{organization_profile_actions_bottom_sheet, tax_code_duplicate_warning_bottom_sheet}.dart`, `organizations/widgets/organization_empty_view.dart`, `logic/organization_profile_cubit.dart` |
 | ID-14 | `users/views/organization_users_page.dart`, `users/widgets/{organization_users_body, member_list_section, invitation_list_section, member_card, invitation_card, users_empty_state, member_filter_bottom_sheet, invitation_filter_bottom_sheet}.dart`, `logic/{member_ui_mapper, invitation_ui_mapper, iam_date_formatter}.dart` |
 | ID-15 | `users/views/organization_invite_member_page.dart`, `logic/organization_invite_member_cubit.dart` |
@@ -123,7 +123,7 @@ Màn trần không có tương tác: mỗi trạng thái là một ca.
 
 **Xác minh email / ô mã (ID-03, bước 3)**
 
-16. **Sai mã: gần như không thấy ô nào đỏ.** *Đã sửa ở prototype + Flutter 10-8d:* mọi ô viền `danger`, vòng đỏ nhạt chỉ ở ô đang focus, chữ số không đỏ. Áp cho mọi ô mã (OTP, mã lời mời).
+16. **Sai mã: gần như không thấy ô nào đỏ.** *Đã sửa ở prototype + Flutter T1-F1:* mọi ô viền `danger`, vòng đỏ nhạt chỉ ở ô đang focus, chữ số không đỏ. Áp cho mọi ô mã (OTP, mã lời mời).
 17. Bấm "Xác minh" khi chưa đủ 6 số vẫn báo "Mã xác minh không đúng hoặc đã hết hạn." (cubit dùng một câu cho cả hai).
 18. Vòng focus của ô (3 px `successBg` #EBF4EE trên nền trắng) gần như không thấy.
 19. **Đủ mã là tự gửi** (`onCompleted` → xác minh / xác nhận mã / kiểm mã lời mời) ở cả ba ô mã → nút "Xác minh", "Xác nhận mã", "Tiếp tục" hầu như không bao giờ phải bấm, nhưng vẫn là nút chính to nhất màn. Gửi lại mã lỗi: câu lỗi mạng hiện đúng chỗ lỗi mã.
@@ -131,8 +131,8 @@ Màn trần không có tương tác: mỗi trạng thái là một ca.
 **Đặt lại mật khẩu (ID-04 / ID-23)**
 
 20. Gửi mã lỗi: thân màn ghi lỗi **và** toast đỏ cùng câu (báo hai lần).
-21. **Sai mã không báo tại ô**: `errorText` của bước 1 không được truyền → chỉ có toast. Đã sửa 10-8f.
-22. Thẻ "Xác minh email" dính sát nhãn "Mã xác nhận" (không khe). Nút gửi lại là nút viền đầy ngang (Đăng ký / Xác minh dùng link nhỏ); nhãn luôn "00:ss" nên lúc vừa gửi lại có thể hiện "00:60". Đã sửa 10-8f.
+21. **Sai mã không báo tại ô**: `errorText` của bước 1 không được truyền → chỉ có toast. Đã sửa T1-F3.
+22. Thẻ "Xác minh email" dính sát nhãn "Mã xác nhận" (không khe). Nút gửi lại là nút viền đầy ngang (Đăng ký / Xác minh dùng link nhỏ); nhãn luôn "00:ss" nên lúc vừa gửi lại có thể hiện "00:60". Đã sửa T1-F3.
 23. Thanh dưới bước 2 (`_PasswordBottomBar`) tự vẽ nền + gạch trên + đệm 16 bên trong bottomBar của VPageScaffold (đã có nền + gạch) → hai gạch / đệm chồng (khó thấy, cùng màu).
 24. Đang xử lý: lớp phủ trắng 50% + vòng tải che cả màn (gồm app bar), trong khi nơi khác dùng vòng xoay trong nút.
 25. Hai lối vào (quên mật khẩu / đổi mật khẩu khi đã đăng nhập) chung một màn, không có chữ nào cho biết đang ở trường hợp nào; ID-23 nằm trong khung StoreShell (web có thanh bên 84; ảnh vẽ trang trần).
@@ -162,41 +162,41 @@ Màn trần không có tương tác: mỗi trạng thái là một ca.
 **Hồ sơ tổ chức (ID-11…13)**
 
 37. Banner "Bổ sung hồ sơ pháp lý" và hộp vàng "Chưa có hồ sơ pháp lý" nói cùng một việc trên một màn; thẻ đầu chỉ lặp tên tổ chức (đã có ở dòng "Tên hiển thị").
-38. Trang hồ sơ chỉ hiện địa chỉ chi tiết, không hiện tỉnh / xã dù form có hai ô này. (Đã sửa 10-8g)
-39. "Loại chủ thể" bắt buộc (lỗi "Vui lòng chọn loại chủ thể") nhưng nhãn không có *. Lưu thiếu: vừa lỗi dưới ô vừa toast "Thiếu thông tin"; sai dạng mã số thuế cũng ra toast "Thiếu thông tin". (Đã sửa 10-8g)
-40. Màn không quyền: câu "…quản lý tổ chức nền tảng" sót từ phần quản trị nền tảng đã bỏ. (Đã sửa 10-8g)
+38. Trang hồ sơ chỉ hiện địa chỉ chi tiết, không hiện tỉnh / xã dù form có hai ô này. (Đã sửa T1-F4)
+39. "Loại chủ thể" bắt buộc (lỗi "Vui lòng chọn loại chủ thể") nhưng nhãn không có *. Lưu thiếu: vừa lỗi dưới ô vừa toast "Thiếu thông tin"; sai dạng mã số thuế cũng ra toast "Thiếu thông tin". (Đã sửa T1-F4)
+40. Màn không quyền: câu "…quản lý tổ chức nền tảng" sót từ phần quản trị nền tảng đã bỏ. (Đã sửa T1-F4)
 
 **Người dùng (ID-14…18)**
 
 41. Dưới tab có hai gạch chồng (gạch của VTabs + Divider); ô tìm nền trắng nhưng hàng tab / chip nền xám.
 42. Thẻ thành viên: tên + "Chủ sở hữu" xuống dòng trong cột 360; "email · vai trò" xuống dòng. Bộ lọc đã áp dụng chỉ báo bằng chấm 8 px, chip nhanh vẫn "Tất cả".
 43. Chi tiết lời mời: in giá trị thô "Giao nhận: sent", "Trạng thái: expired"; thanh "Thao tác" có hai gạch trên (Container tự vẽ thêm). Lời mời hết hạn không có thao tác nào (không mời lại được từ đây).
-44. Chi tiết thành viên: "Danh tính: Chỉ đọc" cho mọi người không phải chủ — đọc như quyền chỉ đọc. Chủ sở hữu duy nhất không có thanh thao tác và không có câu giải thích vì sao. (Đã sửa 10-8h)
-45. Sheet thu hồi: ô lý do dính sát câu mô tả (không khe); lý do bắt buộc nhưng nhãn không có *. Nút xác nhận nguy hiểm là nút viền đỏ đặt dưới "Quay lại" (thứ tự ngược hộp thoại "Bỏ thay đổi?" nơi nút đỏ đặc bên phải). (Đã sửa 10-8h)
-46. Mời thành viên: bấm gửi khi trống chỉ ô Email báo "Vui lòng nhập email và chọn vai trò."; thiếu vai trò thì câu đó hiện dưới VSelect nhưng viền không đỏ; nút đang gửi đổi chữ "Đang gửi..." không vòng xoay (các màn khác dùng vòng xoay). Gợi ý "nhanvien@minhphat.vn" là tên cửa hàng khác. (Đã sửa 10-8h)
-47. Chọn vai trò: không có bước "Xem trước thay đổi" (TH-01 ID-18 có) — chọn xong bấm Tiếp tục là đổi ngay; mô tả vai trò ở màn này khác mô tả ở màn Vai trò. (Đã sửa 10-8h)
+44. Chi tiết thành viên: "Danh tính: Chỉ đọc" cho mọi người không phải chủ — đọc như quyền chỉ đọc. Chủ sở hữu duy nhất không có thanh thao tác và không có câu giải thích vì sao. (Đã sửa T1-F5)
+45. Sheet thu hồi: ô lý do dính sát câu mô tả (không khe); lý do bắt buộc nhưng nhãn không có *. Nút xác nhận nguy hiểm là nút viền đỏ đặt dưới "Quay lại" (thứ tự ngược hộp thoại "Bỏ thay đổi?" nơi nút đỏ đặc bên phải). (Đã sửa T1-F5)
+46. Mời thành viên: bấm gửi khi trống chỉ ô Email báo "Vui lòng nhập email và chọn vai trò."; thiếu vai trò thì câu đó hiện dưới VSelect nhưng viền không đỏ; nút đang gửi đổi chữ "Đang gửi..." không vòng xoay (các màn khác dùng vòng xoay). Gợi ý "nhanvien@minhphat.vn" là tên cửa hàng khác. (Đã sửa T1-F5)
+47. Chọn vai trò: không có bước "Xem trước thay đổi" (TH-01 ID-18 có) — chọn xong bấm Tiếp tục là đổi ngay; mô tả vai trò ở màn này khác mô tả ở màn Vai trò. (Đã sửa T1-F5)
 
 **Vai trò (ID-19)**
 
-48. Thẻ có người giữ hiện nhãn "Đang dùng" thay mũi tên → trông như không bấm được; mô tả "Chủ cửa hàng" lộ ghi chú kỹ thuật "(gán mặc định cho Owner…, BR-36)". (Đã sửa 10-8i)
-49. Không có trạng thái đang tải: hiện "0 vai trò hệ thống" + danh sách trống tới khi có dữ liệu. Chi tiết vai trò liệt kê tên trần, không bấm sang thành viên được. (Đã sửa 10-8i)
+48. Thẻ có người giữ hiện nhãn "Đang dùng" thay mũi tên → trông như không bấm được; mô tả "Chủ cửa hàng" lộ ghi chú kỹ thuật "(gán mặc định cho Owner…, BR-36)". (Đã sửa T1-F6)
+49. Không có trạng thái đang tải: hiện "0 vai trò hệ thống" + danh sách trống tới khi có dữ liệu. Chi tiết vai trò liệt kê tên trần, không bấm sang thành viên được. (Đã sửa T1-F6)
 
 **Lịch sử quản trị (ID-20)**
 
-50. Dòng 3 mỗi thẻ "Loại đối tượng: Trần Văn Minh" — nhãn là loại nhưng giá trị là tên; chi tiết có dòng "Loại chủ thể: Chủ cửa hàng" thực ra là vai trò người thực hiện. (Đã sửa 10-8i)
-51. Chi tiết in mã sự kiện thô ("iam.membership.role_changed"); khối thay đổi không có tiêu đề ("Dữ liệu thay đổi" có trong model nhưng không vẽ); AppBar Material tiêu đề 14 px, không gạch dưới, khác mọi màn khác (18 px + gạch). (Đã sửa 10-8i: có tiêu đề "Dữ liệu thay đổi", `VAppBar` chung; mã sự kiện giữ chữ nhỏ cuối phần truy vết theo prototype)
-52. Bộ lọc: tiêu đề "Bộ lọc nhật ký nền tảng"; nhóm "Loại chủ thể" chọn được nhưng không áp dụng; chip nhanh thiếu "Lời mời" dù có sự kiện lời mời. (Đã sửa 10-8i: tiêu đề, bỏ nhóm "Loại chủ thể"; chip nhanh giữ 4 nhóm theo TH-01 US-07.2 FR-01)
+50. Dòng 3 mỗi thẻ "Loại đối tượng: Trần Văn Minh" — nhãn là loại nhưng giá trị là tên; chi tiết có dòng "Loại chủ thể: Chủ cửa hàng" thực ra là vai trò người thực hiện. (Đã sửa T1-F6)
+51. Chi tiết in mã sự kiện thô ("iam.membership.role_changed"); khối thay đổi không có tiêu đề ("Dữ liệu thay đổi" có trong model nhưng không vẽ); AppBar Material tiêu đề 14 px, không gạch dưới, khác mọi màn khác (18 px + gạch). (Đã sửa T1-F6: có tiêu đề "Dữ liệu thay đổi", `VAppBar` chung; mã sự kiện giữ chữ nhỏ cuối phần truy vết theo prototype)
+52. Bộ lọc: tiêu đề "Bộ lọc nhật ký nền tảng"; nhóm "Loại chủ thể" chọn được nhưng không áp dụng; chip nhanh thiếu "Lời mời" dù có sự kiện lời mời. (Đã sửa T1-F6: tiêu đề, bỏ nhóm "Loại chủ thể"; chip nhanh giữ 4 nhóm theo TH-01 US-07.2 FR-01)
 
 ## Hiện trạng Flutter (để rà) — đợt 3
 
 **Tài khoản của tôi (ID-21 / ID-22)**
 
-53. Web: toàn màn (route nằm trong StoreShell, thanh bên 84 ở ≥ 1024; ảnh vẽ trang trần). Màn không cho biết đang ở tổ chức nào, vai trò gì — chỉ có nhãn "Chủ sở hữu" theo tổ chức đang dùng. (Đã sửa 10-8k: hai cột 1040)
-54. Thẻ đầu ở ID-21 là hộp icon người trống, còn ID-22 lại có avatar chữ "NL"; thẻ "Ảnh đại diện" có mũi tên và câu "Chạm để thay hoặc xóa ảnh" nhưng không bấm được. (Đã sửa 10-8k: ID-21 dùng avatar chữ viết tắt, ID-22 bỏ mũi tên và câu phụ)
-55. Thanh "Thao tác" có hai gạch trên (Container tự vẽ thêm); mọi việc (sửa, đổi mật khẩu, đăng xuất) đều phải mở sheet, không có nút trực tiếp. "Đăng xuất" lặp với mục Đăng xuất ở Menu Thêm. (Đã sửa 10-8k: bỏ thanh/sheet Thao tác, đưa ba thao tác vào màn)
-56. Sheet đăng xuất dùng hai nút large 52 chia đôi; các sheet xác nhận khác (tạm ngừng, loại, thu hồi) dùng nút 44 xếp dọc. (Giữ 10-8k Q13: sheet xác nhận đăng xuất theo prototype, hai nút 52.)
-57. Sửa thông tin: "Lưu thay đổi" mờ tới khi có thay đổi mà không nói vì sao; đang lưu chỉ đổi chữ "Đang lưu..." (không vòng xoay); số điện thoại sai chỉ có dòng lỗi, viền ô không đỏ (VField bọc ngoài không đánh dấu invalid); Email khoá mờ không có câu giải thích. (Đã sửa 10-8k: SĐT lỗi viền đỏ, bỏ gạch chồng thanh dưới)
-58. Đặt lại mật khẩu từ tài khoản mở bằng `Navigator.push`, trong khi router cũng khai báo `/more/my-account/reset-password` → hai lối vào cùng màn (ca reset/from-account ở đợt 1). (Giữ 10-8k: vẫn `Navigator.push` để quay về đúng trang; route giữ cho lối vào trực tiếp.)
+53. Web: toàn màn (route nằm trong StoreShell, thanh bên 84 ở ≥ 1024; ảnh vẽ trang trần). Màn không cho biết đang ở tổ chức nào, vai trò gì — chỉ có nhãn "Chủ sở hữu" theo tổ chức đang dùng. (Đã sửa T1-F7: hai cột 1040)
+54. Thẻ đầu ở ID-21 là hộp icon người trống, còn ID-22 lại có avatar chữ "NL"; thẻ "Ảnh đại diện" có mũi tên và câu "Chạm để thay hoặc xóa ảnh" nhưng không bấm được. (Đã sửa T1-F7: ID-21 dùng avatar chữ viết tắt, ID-22 bỏ mũi tên và câu phụ)
+55. Thanh "Thao tác" có hai gạch trên (Container tự vẽ thêm); mọi việc (sửa, đổi mật khẩu, đăng xuất) đều phải mở sheet, không có nút trực tiếp. "Đăng xuất" lặp với mục Đăng xuất ở Menu Thêm. (Đã sửa T1-F7: bỏ thanh/sheet Thao tác, đưa ba thao tác vào màn)
+56. Sheet đăng xuất dùng hai nút large 52 chia đôi; các sheet xác nhận khác (tạm ngừng, loại, thu hồi) dùng nút 44 xếp dọc. (Giữ T1-F7 Q13: sheet xác nhận đăng xuất theo prototype, hai nút 52.)
+57. Sửa thông tin: "Lưu thay đổi" mờ tới khi có thay đổi mà không nói vì sao; đang lưu chỉ đổi chữ "Đang lưu..." (không vòng xoay); số điện thoại sai chỉ có dòng lỗi, viền ô không đỏ (VField bọc ngoài không đánh dấu invalid); Email khoá mờ không có câu giải thích. (Đã sửa T1-F7: SĐT lỗi viền đỏ, bỏ gạch chồng thanh dưới)
+58. Đặt lại mật khẩu từ tài khoản mở bằng `Navigator.push`, trong khi router cũng khai báo `/more/my-account/reset-password` → hai lối vào cùng màn (ca reset/from-account ở đợt 1). (Giữ T1-F7: vẫn `Navigator.push` để quay về đúng trang; route giữ cho lối vào trực tiếp.)
 
 ## Khác biệt có chủ đích với Flutter
 

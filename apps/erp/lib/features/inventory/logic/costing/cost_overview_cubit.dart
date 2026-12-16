@@ -2,23 +2,46 @@ import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
 import 'package:erp/features/inventory/data/costing/costing_repository.dart';
 import 'package:erp/features/inventory/data/stock/stock_models.dart';
+import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
+import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
 import 'package:erp/features/inventory/logic/costing/cost_overview_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
 class CostOverviewCubit extends Cubit<CostOverviewState> {
-  CostOverviewCubit(this._repo) : super(const CostOverviewState());
+  CostOverviewCubit(
+    this._repo, {
+    SupplierProgramRepository? programs,
+  })  : _programsRepo = programs,
+        super(const CostOverviewState());
 
   final CostingRepository _repo;
+  final SupplierProgramRepository? _programsRepo;
   static const _uuid = Uuid();
 
   Future<void> load() async {
-    emit(state.copyWith(status: CostOverviewStatus.loading, clearMessage: true));
+    emit(
+      state.copyWith(
+        status: CostOverviewStatus.loading,
+        programsStatus: _programsRepo != null ? CostProgramsStatus.loading : null,
+        clearMessage: true,
+      ),
+    );
+    final programsFuture = _fetchPrograms();
     try {
       final data = await _repo.overview();
+      final programsResult = await programsFuture;
       if (isClosed) return;
-      emit(state.copyWith(status: CostOverviewStatus.ready, data: data));
+      emit(
+        state.copyWith(
+          status: CostOverviewStatus.ready,
+          data: data,
+          programs: programsResult.rows,
+          programsStatus: programsResult.status,
+        ),
+      );
     } catch (e) {
+      await programsFuture;
       if (isClosed) return;
       final appEx = AppException.from(e);
       if (appEx.code == InventoryErrorCode.permissionDenied) {
@@ -34,6 +57,33 @@ class CostOverviewCubit extends Cubit<CostOverviewState> {
           ),
         ),
       );
+    }
+  }
+
+  Future<void> reloadPrograms() async {
+    if (_programsRepo == null) return;
+    emit(state.copyWith(programsStatus: CostProgramsStatus.loading));
+    final result = await _fetchPrograms();
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        programs: result.rows,
+        programsStatus: result.status,
+      ),
+    );
+  }
+
+  Future<({List<ProgramRow> rows, CostProgramsStatus status})>
+      _fetchPrograms() async {
+    final repo = _programsRepo;
+    if (repo == null) {
+      return (rows: const <ProgramRow>[], status: CostProgramsStatus.ready);
+    }
+    try {
+      final rows = await repo.list();
+      return (rows: rows, status: CostProgramsStatus.ready);
+    } catch (_) {
+      return (rows: const <ProgramRow>[], status: CostProgramsStatus.error);
     }
   }
 
@@ -91,4 +141,3 @@ class CostOverviewCubit extends Cubit<CostOverviewState> {
     }
   }
 }
-

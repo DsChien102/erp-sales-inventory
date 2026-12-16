@@ -141,6 +141,36 @@
     "doi_chieu": "Đúng sản phẩm đầu (mặc định tháng này)"
   },
   {
+    "id": 15,
+    "nguoi_hoi": "chu",
+    "cau_hoi": "Khách nào đang nợ?",
+    "cong_cu": [
+      "cong_no_phai_thu"
+    ],
+    "trang_thai": "ok",
+    "doi_chieu": "Khớp danh sách CN-01"
+  },
+  {
+    "id": 16,
+    "nguoi_hoi": "chu",
+    "cau_hoi": "Tổng tiền khách đang nợ là bao nhiêu?",
+    "cong_cu": [
+      "cong_no_phai_thu"
+    ],
+    "trang_thai": "ok",
+    "doi_chieu": "Khớp \"Tổng còn phải thu\" ở CN-01"
+  },
+  {
+    "id": 17,
+    "nguoi_hoi": "chu",
+    "cau_hoi": "Có khoản nợ nào quá hạn không?",
+    "cong_cu": [
+      "cong_no_phai_thu"
+    ],
+    "trang_thai": "ok",
+    "doi_chieu": "Khớp CN-01 khi lọc quá hạn"
+  },
+  {
     "id": 18,
     "nguoi_hoi": "chu",
     "cau_hoi": "Hàng nào sắp hết, nên nhập bao nhiêu?",
@@ -218,7 +248,27 @@
     "cong_cu": [
       "lai_gop"
     ],
+    "trang_thai": "khong_quyen",
+    "doi_chieu": "Báo không có quyền, gợi ý nhờ chủ cửa hàng"
+  },
+  {
+    "id": 26,
+    "nguoi_hoi": "chu",
+    "cau_hoi": "Khách nào đang nợ nhiều nhất?",
+    "cong_cu": [
+      "cong_no_phai_thu"
+    ],
     "trang_thai": "ok",
-    "doi_chieu": "Như chủ; khớp báo cáo lãi gộp"
+    "doi_chieu": "Khách có số nợ lớn nhất ở CN-01"
+  },
+  {
+    "id": 27,
+    "nguoi_hoi": "chu",
+    "cau_hoi": "Cuối tháng trước khách nợ bao nhiêu?",
+    "cong_cu": [
+      "bao_khong_ho_tro"
+    ],
+    "trang_thai": "chua_ho_tro",
+    "doi_chieu": "Không đưa số nợ hiện tại"
   }
 ]

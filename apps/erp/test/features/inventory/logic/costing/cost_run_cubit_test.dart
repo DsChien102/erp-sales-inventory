@@ -43,9 +43,15 @@ CostRunView _run({
 
 class _FakeCostingRepository implements CostingRepository {
   CostRunView? createResult;
+  CostRunView? getResult;
   final List<Object> publishQueue = [];
   final List<String> publishKeys = [];
   bool discardCalled = false;
+
+  @override
+  Future<CostRunView> getRun(String runId) async {
+    return getResult!;
+  }
 
   @override
   Future<CostRunView> createRun({
@@ -224,5 +230,70 @@ void main() {
 
     expect(repo.discardCalled, isTrue);
     expect(states.last.phase, CostRunPhase.discarded);
+  });
+
+  test('load_emits_loading_not_calculating', () async {
+    repo.getResult = _run(status: CostRunStatus.published);
+    final cubit = CostRunCubit(repo);
+    final states = <CostRunState>[];
+    final sub = cubit.stream.listen(states.add);
+
+    await cubit.load('run-1');
+    await pumpEventQueue();
+    await sub.cancel();
+    await cubit.close();
+
+    expect(states.map((s) => s.phase).toList(), [
+      CostRunPhase.loading,
+      CostRunPhase.loaded,
+    ]);
+  });
+
+  test('publish_network_error_message', () async {
+    repo.publishQueue.add(const AppException(AppErrorCode.network));
+    repo.publishQueue.add(_run(status: CostRunStatus.published));
+    final cubit = CostRunCubit(repo)
+      ..emit(
+        CostRunState(
+          phase: CostRunPhase.loaded,
+          kind: CostRunKind.periodClose,
+          period: DateTime(2026, 11, 1),
+          run: _run(),
+        ),
+      );
+
+    await cubit.publish();
+    expect(
+      cubit.state.message,
+      'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.',
+    );
+
+    await cubit.publish();
+    expect(cubit.state.phase, CostRunPhase.published);
+    expect(repo.publishKeys, hasLength(2));
+    expect(repo.publishKeys[0], repo.publishKeys[1]);
+    await cubit.close();
+  });
+
+  test('publish_server_error_keeps_message', () async {
+    repo.publishQueue.add(
+      const AppException('COST_RUN_NOT_READY'),
+    );
+    final cubit = CostRunCubit(repo)
+      ..emit(
+        CostRunState(
+          phase: CostRunPhase.loaded,
+          kind: CostRunKind.periodClose,
+          period: DateTime(2026, 11, 1),
+          run: _run(),
+        ),
+      );
+
+    await cubit.publish();
+    expect(
+      cubit.state.message,
+      isNot('Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.'),
+    );
+    await cubit.close();
   });
 }

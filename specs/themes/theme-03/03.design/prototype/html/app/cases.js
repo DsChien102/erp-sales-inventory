@@ -19,7 +19,7 @@ export const SCREENS = [
       ['more', 'Đang tải thêm', 'Cuộn tới cuối: thêm khối xám dưới thẻ cuối (Flutter thêm 20 khối = pageSize).'],
       ['empty', 'Trống (L-03)', 'Hộp trắng (không viền) ở đầu vùng danh sách, không canh giữa dọc: "Chưa có KH & NCC" + mô tả + nút chữ "Thêm KH & NCC". Nút + nổi vẫn hiện.'],
       ['empty-no-create', 'Trống, không có quyền tạo', 'Không nút "Thêm KH & NCC", không nút +.'],
-      ['filter-empty', 'Lọc không ra kết quả', 'Đang lọc (không từ khoá) mà rỗng. Flutter cũ: hiện "Chưa có KH & NCC / Thêm đối tác để bắt đầu…" như chưa có đối tác nào. Web + iPhone (sửa lỗi 5, 10-8l): "Không tìm thấy kết quả" + "Không có KH & NCC khớp bộ lọc đang chọn." + nút chữ "Xóa lọc".'],
+      ['filter-empty', 'Lọc không ra kết quả', 'Đang lọc (không từ khoá) mà rỗng. Flutter cũ: hiện "Chưa có KH & NCC / Thêm đối tác để bắt đầu…" như chưa có đối tác nào. Web + iPhone (sửa lỗi 5, T3-F1): "Không tìm thấy kết quả" + "Không có KH & NCC khớp bộ lọc đang chọn." + nút chữ "Xóa lọc".'],
       ['no-result', 'Không kết quả (L-04)', '"Không tìm thấy kết quả" + câu có từ khoá + "Xóa từ khóa" (nút chữ).'],
       ['error', 'Lỗi tải (L-06)', 'Biểu tượng mây gạch nền đỏ nhạt, tiêu đề chữ đỏ, mô tả, "Thử lại" (nút chính) canh giữa vùng còn lại; ô tìm / chip / "Sắp xếp" vẫn bấm được. iPhone (thiết kế lại): ô tìm / lọc / chip mờ 40%; giữa màn vòng đỏ nhạt 72 + tiêu đề + câu + nút chính "Thử lại" có icon tải lại.'],
       ['view-only', 'Chỉ có quyền xem', 'Không có partner.create: không có nút +.'],
@@ -28,7 +28,7 @@ export const SCREENS = [
   },
   {
     id: 'filter', group: 'list', code: 'PT-02', title: 'Bộ lọc / Sắp xếp', route: '/partner', states: [
-      ['filter', 'Bộ lọc', 'Sheet không tiêu đề: "Bộ lọc KH & NCC" (H4), 4 nhóm chip; "Thời gian cập nhật" là 3 chip chia đều (iPhone: chữ bị cắt "…", chữ canh trái). "Tùy chọn" bấm không làm gì. Vai trò không có chip "Tất cả" (Trạng thái thì có). "Đặt lại" | "Áp dụng". iPhone: sheet mở trong vùng tab nên thanh dưới vẫn hiện, không bị phủ tối. Web (thiết kế lại, filterDialogWeb): hộp 520, mỗi nhóm có "Tất cả", chip chọn có ✓, đầu hộp "N đang chọn", bỏ chip "Tùy chọn" (10-8l: RPC chỉ nhận số ngày), chân cố định "Đặt lại" | "Áp dụng". iPhone (thiết kế lại, filterSheetMobile): tiêu đề 18 + "Đặt lại" góc phải; nhóm kẻ mảnh; mỗi nhóm có chip "Tất cả"; chip chọn có ✓; chip thời gian tự xuống dòng (không cắt chữ), không có "Tùy chọn"; chân một nút "Áp dụng".'],
+      ['filter', 'Bộ lọc', 'Sheet không tiêu đề: "Bộ lọc KH & NCC" (H4), 4 nhóm chip; "Thời gian cập nhật" là 3 chip chia đều (iPhone: chữ bị cắt "…", chữ canh trái). "Tùy chọn" bấm không làm gì. Vai trò không có chip "Tất cả" (Trạng thái thì có). "Đặt lại" | "Áp dụng". iPhone: sheet mở trong vùng tab nên thanh dưới vẫn hiện, không bị phủ tối. Web (thiết kế lại, filterDialogWeb): hộp 520, mỗi nhóm có "Tất cả", chip chọn có ✓, đầu hộp "N đang chọn", bỏ chip "Tùy chọn" (T3-F1: RPC chỉ nhận số ngày), chân cố định "Đặt lại" | "Áp dụng". iPhone (thiết kế lại, filterSheetMobile): tiêu đề 18 + "Đặt lại" góc phải; nhóm kẻ mảnh; mỗi nhóm có chip "Tất cả"; chip chọn có ✓; chip thời gian tự xuống dòng (không cắt chữ), không có "Tùy chọn"; chân một nút "Áp dụng".'],
       ['filter-selected', 'Bộ lọc đã chọn', 'Khách hàng + Tổ chức + Đang hoạt động + 7 ngày.'],
       ['sort', 'Sắp xếp', 'Web (thiết kế lại): menu thả xuống dưới nút sắp xếp của bảng, 4 lựa chọn, dấu ✓ ở lựa chọn đang dùng, chọn là áp (không "Áp dụng"). iPhone: Nhãn "Sắp xếp danh sách" + 4 radio (mỗi dòng cao 64 + khe 12) + "Áp dụng".'],
     ],
@@ -51,7 +51,7 @@ export const SCREENS = [
       ['org-main', 'Thông tin tổ chức', 'Ô chọn "Loại tổ chức" (VSelect, mũi tên xám) + 5 ô cách nhau 8 (cá nhân cách 16).'],
       ['org-contact-off', 'Người liên hệ chính · tắt', 'Mục mở có chữ phụ "Tùy chọn"; chỉ một ô tick "Thêm người liên hệ chính".'],
       ['org-contact', 'Người liên hệ chính · bật', 'Tick bật → 5 ô (khe 16).'],
-      ['org-invoice', 'Hóa đơn / thuế (tổ chức) · đã bấm lưu', 'MST, tên HĐ, địa chỉ HĐ có dấu * nhưng không chặn lưu; banner vàng "Thiếu MST, tên xuất hóa đơn và địa chỉ hóa đơn. Vui lòng kiểm tra lại trước khi lưu." chỉ hiện khi đã nhập 1 trong 3 ô hoặc đã bấm lưu (sửa ở 10-8m).'],
+      ['org-invoice', 'Hóa đơn / thuế (tổ chức) · đã bấm lưu', 'MST, tên HĐ, địa chỉ HĐ có dấu * nhưng không chặn lưu; banner vàng "Thiếu MST, tên xuất hóa đơn và địa chỉ hóa đơn. Vui lòng kiểm tra lại trước khi lưu." chỉ hiện khi đã nhập 1 trong 3 ô hoặc đã bấm lưu (sửa ở T3-F2).'],
       ['org-invoice-partial', 'Hóa đơn / thuế · thiếu 2', 'Banner "Thiếu tên xuất hóa đơn và địa chỉ hóa đơn…".'],
       ['delivery-empty', 'Địa chỉ giao hàng · trống', 'Nhãn kiểu khác (bodySmall đậm 13) so với nhãn ô khác (H4 14); ô tỉnh viền borderStrong (ô nhập khác borderInput đậm hơn); ô xã tắt "Chọn tỉnh / thành phố trước".'],
       ['delivery', 'Địa chỉ giao hàng · đã chọn', 'Tên tỉnh / xã chữ đậm + nút × thay mũi tên.'],
@@ -59,7 +59,7 @@ export const SCREENS = [
       ['submitting', 'Đang lưu', '"Lưu & Xem" có vòng xoay, "Hủy" mờ.'],
       ['general-error', 'Lỗi lưu', 'Banner đỏ chỉ có tiêu đề ngay dưới mục 1.'],
       ['blocked', 'Không có quyền tạo', 'Banner đỏ "Bạn chưa có quyền tạo KH & NCC."; form vẫn sửa được nhưng "Lưu & Xem" tắt.'],
-      ['edit-loading', 'Sửa · đang tải', 'Mở sửa một tổ chức: tiêu đề ghi "Chỉnh sửa tổ chức" (hoặc "Chỉnh sửa KH & NCC" nếu mở thẳng URL không có extra, sửa ở 10-8m); vòng xoay VLoading.'],
+      ['edit-loading', 'Sửa · đang tải', 'Mở sửa một tổ chức: tiêu đề ghi "Chỉnh sửa tổ chức" (hoặc "Chỉnh sửa KH & NCC" nếu mở thẳng URL không có extra, sửa ở T3-F2); vòng xoay VLoading.'],
       ['edit', 'Sửa tổ chức', '"Chỉnh sửa tổ chức"; 6 mục (không có người liên hệ chính) nên số mục 4 / 5 / 6; "Lưu thay đổi" tắt tới khi sửa gì đó; mục đóng không có ✓ dù đã có dữ liệu.'],
       ['edit-dirty', 'Sửa · đã đổi', 'Đổi SĐT → "Lưu thay đổi" bật.'],
       ['edit-conflict', 'Sửa · xung đột phiên bản', 'Banner đỏ "Hồ sơ đã được cập nhật bởi người khác. Vui lòng tải lại rồi thử lại." — không có nút tải lại.'],
@@ -69,12 +69,12 @@ export const SCREENS = [
   {
     id: 'duplicate', group: 'list', code: 'PT-04', title: 'Trùng hồ sơ', route: '/partner/new', states: [
       ['exact', 'Trùng khớp hoàn toàn', 'Vòng đỏ 48 + "Trùng khớp hoàn toàn" (H3 w600) + câu + thẻ hồ sơ "SĐT: …" + "Đi đến hồ sơ" | "Quay lại". Web (thiết kế lại, duplicateDialogWeb): hộp 600 so sánh "Bạn đang nhập" | "Hồ sơ đã có", trường trùng tô đỏ + nhãn "Trùng", nút canh phải.'],
-      ['possible', 'Có thể trùng', 'Vòng vàng; 2 thẻ; "Tiếp tục tạo mới" | "Xem chi tiết" — mỗi thẻ / khối hồ sơ bấm được để mở đúng hồ sơ đó (có ›, sửa ở 10-8m); "Xem chi tiết" mở hồ sơ đầu tiên.'],
+      ['possible', 'Có thể trùng', 'Vòng vàng; 2 thẻ; "Tiếp tục tạo mới" | "Xem chi tiết" — mỗi thẻ / khối hồ sơ bấm được để mở đúng hồ sơ đó (có ›, sửa ở T3-F2); "Xem chi tiết" mở hồ sơ đầu tiên.'],
     ],
   },
   {
     id: 'picker', group: 'list', code: 'PT-06', title: 'Chọn khu vực hành chính', route: '/partner/new', states: [
-      ['province', 'Chọn tỉnh', 'Cao 75% màn; tiêu đề + nút Đóng; ô tìm; 2 bước; danh sách 34 tỉnh sắp theo tiếng Việt (bỏ dấu, sửa ở 10-8m); mỗi dòng có "N xã/phường". Web (thiết kế lại, pickerDialogWeb): hộp 640 × 600, một nút Đóng, ô tìm + hai bước trên cùng, tỉnh / xã xếp lưới 2 cột. iPhone (thiết kế lại, pickerSheetMobile): tiêu đề 18 + X; hai tab gạch chân thay hai bước (tab đã chọn hiện tên); danh sách dòng 52 không icon, "N xã/phường" canh phải; dòng chọn nền brand + ✓.'],
+      ['province', 'Chọn tỉnh', 'Cao 75% màn; tiêu đề + nút Đóng; ô tìm; 2 bước; danh sách 34 tỉnh sắp theo tiếng Việt (bỏ dấu, sửa ở T3-F2); mỗi dòng có "N xã/phường". Web (thiết kế lại, pickerDialogWeb): hộp 640 × 600, một nút Đóng, ô tìm + hai bước trên cùng, tỉnh / xã xếp lưới 2 cột. iPhone (thiết kế lại, pickerSheetMobile): tiêu đề 18 + X; hai tab gạch chân thay hai bước (tab đã chọn hiện tên); danh sách dòng 52 không icon, "N xã/phường" canh phải; dòng chọn nền brand + ✓.'],
       ['province-selected', 'Tỉnh đã chọn', 'Mở lại khi đã có tỉnh: dòng "Thành phố Cần Thơ" nền xanh nhạt + ✓; bước 1 hiện tên tỉnh dưới nhãn.'],
       ['province-empty', 'Tìm không thấy', '"Không tìm thấy tỉnh / thành phố" + câu có từ khoá.'],
       ['ward', 'Chọn xã', 'Bước 1 dấu ✓ + tên tỉnh, bước 2 đang chọn; ô tìm "Tìm kiếm xã, phường tại Thành phố Cần Thơ..."; dòng xã không có số đếm.'],

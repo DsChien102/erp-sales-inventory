@@ -103,6 +103,7 @@ class CostRunRow extends Equatable {
     required this.status,
     required this.productCount,
     required this.blockerCount,
+    this.blockers = const [],
     this.valueAdjustVnd,
     this.publishedAt,
     required this.createdAt,
@@ -115,11 +116,13 @@ class CostRunRow extends Equatable {
   final CostRunStatus status;
   final int productCount;
   final int blockerCount;
+  final List<CostBlocker> blockers;
   final int? valueAdjustVnd;
   final DateTime? publishedAt;
   final DateTime createdAt;
 
   factory CostRunRow.fromJson(Map<String, dynamic> json) {
+    final rawBlockers = json['blockers'] as List<dynamic>? ?? const [];
     return CostRunRow(
       runId: json['run_id'] as String? ?? '',
       code: json['code'] as String? ?? '',
@@ -128,6 +131,10 @@ class CostRunRow extends Equatable {
       status: CostRunStatus.fromWire(json['status'] as String?),
       productCount: (json['product_count'] as num?)?.toInt() ?? 0,
       blockerCount: (json['blocker_count'] as num?)?.toInt() ?? 0,
+      blockers: rawBlockers
+          .whereType<Map<String, dynamic>>()
+          .map(CostBlocker.fromJson)
+          .toList(growable: false),
       valueAdjustVnd: (json['value_adjust_vnd'] as num?)?.toInt(),
       publishedAt: _parseDateTime(json['published_at']),
       createdAt: _parseDateTime(json['created_at']) ?? DateTime.now(),
@@ -143,6 +150,7 @@ class CostRunRow extends Equatable {
         status,
         productCount,
         blockerCount,
+        blockers,
         valueAdjustVnd,
         publishedAt,
         createdAt,
@@ -486,6 +494,9 @@ class CostVersion extends Equatable {
     required this.versionId,
     required this.unitCost,
     required this.method,
+    this.runId,
+    this.runKind,
+    this.periodMonth,
     required this.runCode,
     required this.publishedAt,
   });
@@ -493,21 +504,39 @@ class CostVersion extends Equatable {
   final String versionId;
   final num unitCost;
   final CostMethod method;
+  final String? runId;
+  final CostRunKind? runKind;
+  final DateTime? periodMonth;
   final String runCode;
   final DateTime publishedAt;
 
   factory CostVersion.fromJson(Map<String, dynamic> json) {
+    final rawKind = json['run_kind'] as String?;
     return CostVersion(
       versionId: json['version_id'] as String? ?? '',
       unitCost: (json['unit_cost'] as num?) ?? 0,
       method: costMethodFromWire(json['method'] as String?),
+      runId: json['run_id'] as String?,
+      runKind: rawKind != null && rawKind.isNotEmpty
+          ? CostRunKind.fromWire(rawKind)
+          : null,
+      periodMonth: _parseDateOnlyNullable(json['period_month']),
       runCode: json['run_code'] as String? ?? '',
       publishedAt: _parseDateTime(json['published_at']) ?? DateTime.now(),
     );
   }
 
   @override
-  List<Object?> get props => [versionId, unitCost, method, runCode, publishedAt];
+  List<Object?> get props => [
+        versionId,
+        unitCost,
+        method,
+        runId,
+        runKind,
+        periodMonth,
+        runCode,
+        publishedAt,
+      ];
 }
 
 class CostVersionList extends Equatable {

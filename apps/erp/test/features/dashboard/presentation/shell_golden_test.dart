@@ -15,7 +15,7 @@ import '../../receivable/presentation/receivable_test_harness.dart' show repoRoo
 import 'fake_default_pair_repository.dart';
 
 String _goldenPath(String name) =>
-    '${repoRoot()}/docs/refactor/plans/P10/img/10-8a/flutter-shell-$name.png';
+    '${repoRoot()}/apps/erp/test/goldens/P10/10-8a/flutter-shell-$name.png';
 
 Widget _placeholder(String title, String path) => Builder(
   builder: (context) => Scaffold(

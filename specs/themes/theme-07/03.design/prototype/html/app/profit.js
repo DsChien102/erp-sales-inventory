@@ -17,6 +17,8 @@ export function unitCostText(v) {
   const r = Math.round(v * 100) / 100; const whole = Math.trunc(r); const cents = Math.round(Math.abs(r - whole) * 100);
   return cents === 0 ? `${groupPlain(whole)} đ` : `${groupPlain(whole)},${String(cents).padStart(2, '0').replace(/0$/, '')} đ`;
 }
+/** signedMoneyNoSpace: D3 — "+4.569.500đ", "−368.000đ", "0đ". */
+const signedMoneyNoSpace = (v) => (v === 0 ? '0đ' : `${v > 0 ? '+' : '−'}${groupPlain(Math.abs(v))}đ`);
 /** rebateText: > 0 → "−x đ"; không → "—". */
 export const rebateText = (v) => (v > 0 ? signedMoney(-v) : '—');
 
@@ -70,18 +72,18 @@ function mobileGrossProfit(state) {
     <div class="t7gpm-seg" role="tablist"><button type="button" role="tab" aria-selected="${isProduct}"${isProduct ? ' class="is-on"' : ''}>Theo sản phẩm</button><button type="button" role="tab" aria-selected="${!isProduct}"${isProduct ? '' : ' class="is-on"'}>Theo đơn</button></div></div>`;
   const pageOf = (inner) => `<div class="t7-page t7gpm">${appBar('Báo cáo', { leading: back('Quay về Kho') })}${mobileSwitch(REPORT_TABS, 1)}${top}<div class="t7-scroll t7gpm-scroll">${inner}</div></div>`;
   if (state === 'empty') return pageOf(`<div class="t7gpm-empty">${invEmpty({ title: 'Chưa có đơn bán trong kỳ', desc: 'Đổi khoảng ngày để xem dữ liệu khác.', fill: false })}</div>`);
-  const hero = (label, big, rows) => `<div class="t7gpm-hero"><small>${label}</small><b class="t7-mono">${big}</b><dl class="t7gpm-calc">${rows.map(([k, val, sum]) => `<div${sum ? ' class="is-sum"' : ''}><dt>${k}</dt><dd class="t7-mono">${val}</dd></div>`).join('')}</dl></div>`;
+  const hero = (label, big, rows, neg = false) => `<div class="t7gpm-hero"><small>${label}</small><b class="t7-mono${neg ? ' is-neg' : ''}">${big}</b><dl class="t7gpm-calc">${rows.map(([k, val, sum]) => `<div${sum ? ' class="is-sum"' : ''}><dt>${k}</dt><dd class="t7-mono">${val}</dd></div>`).join('')}</dl></div>`;
   const pct = (gp, net) => `<span class="t7gpm-pct">${marginText(Math.round(gp / net * 1000) / 10)}</span>`;
   const sec = (t, n) => `<h3 class="t7gpm-sec">${t} <span>${n}</span></h3>`;
-  const row = (title, subs, gp, margin) => `<li role="button"><div class="t7gpm-t">${title}${subs.map((x) => `<span class="t7-mono">${x}</span>`).join('')}</div><div class="t7gpm-n"><b class="t7-mono">${signedMoney(gp)}</b><small class="t7-mono">${marginText(margin)}</small></div>${icon('chevronRight')}</li>`;
+  const row = (title, subs, gp, margin) => `<li role="button"><div class="t7gpm-t">${title}${subs.map((x) => `<span class="t7-mono">${x}</span>`).join('')}</div><div class="t7gpm-n"><b class="t7-mono${gp < 0 ? ' is-neg' : ''}">${signedMoneyNoSpace(gp)}</b><small class="t7-mono">${marginText(margin)}</small></div>${icon('chevronRight')}</li>`;
   if (isProduct) {
     const T = GP_TOTALS;
-    return pageOf(`${hero('Lãi sau hao hụt', signedMoney(T.after), [['Doanh thu thuần', money(T.net)], ['− Giá vốn', money(T.cogs)], [`= Lãi gộp ${pct(T.gp, T.net)}`, signedMoney(T.gp), true], ['− Hao hụt / huỷ', money(T.loss)]])}
+    return pageOf(`${hero('Lãi sau hao hụt', signedMoneyNoSpace(T.after), [['Doanh thu thuần', money(T.net)], ['− Giá vốn', money(T.cogs)], [`= Lãi gộp ${pct(T.gp, T.net)}`, signedMoneyNoSpace(T.gp), true], ['− Hao hụt / huỷ', money(T.loss)]], T.after < 0)}
       ${sec('Theo sản phẩm', GP_ROWS.length)}<ul class="t7gpm-group">${GP_ROWS.map((r) => row(`<b>${esc(r.name)}</b>`, [`DT ${money(r.net)}`, `GV ${money(r.cogsAfter)}`], r.gp, r.margin)).join('')}</ul>`);
   }
   const t = { r: ORDER_ROWS.reduce((x, o) => x + o.revenue, 0), c: ORDER_ROWS.reduce((x, o) => x + o.cogs, 0) };
   const prov = badge('Giá tạm', { tone: 'warning' });
-  return pageOf(`${hero('Lãi gộp', signedMoney(t.r - t.c), [['Doanh thu', money(t.r)], ['− Giá vốn', money(t.c)], [`= Lãi gộp ${pct(t.r - t.c, t.r)}`, signedMoney(t.r - t.c), true]])}
+  return pageOf(`${hero('Lãi gộp', signedMoneyNoSpace(t.r - t.c), [['Doanh thu', money(t.r)], ['− Giá vốn', money(t.c)], [`= Lãi gộp ${pct(t.r - t.c, t.r)}`, signedMoneyNoSpace(t.r - t.c), true]], (t.r - t.c) < 0)}
     ${sec('Theo đơn', ORDER_ROWS.length)}<ul class="t7gpm-group">${ORDER_ROWS.map((o) => row(`<b class="t7gpm-order"><span class="t7-mono">${o.code}</span>${o.prov ? prov : ''}</b>`, [`${o.date.slice(0, 5)} · DT ${money(o.revenue)}`, `GV ${money(o.cogs)}`], o.gp, o.margin)).join('')}</ul>
     <p class="t7gpm-foot">Điều chỉnh giá vốn không chia xuống từng đơn.</p>`);
 }

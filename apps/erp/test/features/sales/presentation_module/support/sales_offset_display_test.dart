@@ -1,8 +1,6 @@
 import 'package:erp/features/sales/data/models.dart' as app;
 import 'package:erp/features/sales/presentation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
 app.MoneyDto _m(int v) => app.MoneyDto(amountMinor: v, currencyCode: 'VND');
 
@@ -97,51 +95,57 @@ void main() {
     expect(history.timeline[1].title, 'Ghi nhận thu nợ theo khách');
   });
 
-  testWidgets('debt page shows Đã cấn trừ only when offset > 0 and opens counterpart', (
-    tester,
-  ) async {
-    String? opened;
-    final router = GoRouter(
-      routes: [
-        GoRoute(
-          path: '/',
-          builder: (_, _) => SalesOrderPaymentDebtPage(
-            orderNumber: 'DH-001',
-            customerName: 'Anh Tuấn',
-            payment: _vm(
-              [_tx('t1', app.SalesPaymentTransactionType.refund, 'DH-002', 'o2')],
-              refundedOffset: 500000,
-            ),
+  test('return slip difference + completedAt', () {
+    final completedAt = DateTime.utc(2026, 11, 26, 7, 2);
+    final history = SalesOrderDetailMapper.toHistoryVm(
+      timeline: app.SalesOrderTimelineDto(salesOrderId: 'o1', entries: const []),
+      returns: app.SalesOrderReturnSummaryDto(
+        salesOrderId: 'o1',
+        returns: [
+          app.ReturnExchangeSummaryDto(
+            returnExchangeId: 'r2',
+            referenceNumber: 'DT-000014',
+            completedAt: completedAt,
+            status: app.ReturnExchangeStatus.completed,
+            settlementDifference: _m(23000),
           ),
-        ),
-        GoRoute(
-          path: '/sales/orders/:id',
-          builder: (_, s) {
-            opened = s.pathParameters['id'];
-            return const Scaffold(body: Text('order'));
-          },
-        ),
-      ],
-    );
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
-    expect(find.text('Đã cấn trừ'), findsOneWidget);
-    expect(find.text('Cấn trừ · sang DH-002'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('wgt_sg09b_offset_tx_t1')));
-    await tester.pumpAndSettle();
-    expect(opened, 'o2');
-  });
-
-  testWidgets('debt page hides Đã cấn trừ when 0', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SalesOrderPaymentDebtPage(
-          orderNumber: 'DH-001',
-          customerName: 'A',
-          payment: _vm(const []),
-        ),
+        ],
       ),
     );
-    expect(find.text('Đã cấn trừ'), findsNothing);
+    final slip = history.returns.single;
+    expect(slip.differenceMinor, 23000);
+    expect(slip.completedAt, completedAt);
+    expect(slip.completedAt?.isUtc, isTrue);
+  });
+
+  test('timeline eventCode + kind', () {
+    app.SalesOrderTimelineEntryDto e(String id, String type) =>
+        app.SalesOrderTimelineEntryDto(
+          eventId: id,
+          eventType: type,
+          occurredAt: DateTime.utc(2026, 11, 22),
+          sourceVersion: 1,
+        );
+    final history = SalesOrderDetailMapper.toHistoryVm(
+      timeline: app.SalesOrderTimelineDto(
+        salesOrderId: 'o1',
+        entries: [
+          e('1', 'sales_order_finalized.v1'),
+          e('2', 'sales_payment_recorded.v1'),
+          e('3', 'sales_refund_recorded.v1'),
+          e('4', 'return_exchange_completed.v1'),
+          e('5', 'sales_order_cancelled.v1'),
+          e('6', 'sales_reporting_cancellation_recorded.v1'),
+        ],
+      ),
+      returns: app.SalesOrderReturnSummaryDto(salesOrderId: 'o1', returns: const []),
+    );
+    expect(history.timeline[0].eventCode, 'SALES_ORDER_FINALIZED');
+    expect(history.timeline[0].kind, SalesTimelineKind.finalized);
+    expect(history.timeline[1].kind, SalesTimelineKind.payment);
+    expect(history.timeline[2].kind, SalesTimelineKind.refund);
+    expect(history.timeline[3].kind, SalesTimelineKind.returnExchange);
+    expect(history.timeline[4].kind, SalesTimelineKind.cancelled);
+    expect(history.timeline[5].kind, SalesTimelineKind.other);
   });
 }

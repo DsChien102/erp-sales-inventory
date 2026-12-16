@@ -14,6 +14,8 @@ void main() {
           body: SalesCustomerPickerCard(
             title: 'Khách lẻ',
             subtitle: 'Không phát sinh công nợ',
+            wide: false,
+            walkIn: true,
             selected: true,
             onTap: () => tapped = true,
           ),
@@ -35,6 +37,7 @@ void main() {
           body: SalesCustomerPickerCard(
             title: 'Nguyễn Văn An',
             subtitle: '0912 345 678 · KH-0124',
+            wide: false,
             selected: false,
             onTap: () {},
           ),

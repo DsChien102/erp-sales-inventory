@@ -23,29 +23,53 @@ class FakeCustomerPriceRuleRepository extends CustomerPriceRuleRepository {
     this.searchScenario = FakePricingScenario.searchRulesDefault,
     this.searchAvailableActions,
     this.detailScenario = FakePricingScenario.ruleDetailActive,
+    this.detailResolver,
     this.historyScenario = FakePricingScenario.historyMixedSources,
+    this.historyLongCount = 230,
+    this.historyResolver,
     this.createScenario = FakePricingScenario.createRuleOk,
     this.updateScenario = FakePricingScenario.updateRuleOk,
     this.disableScenario = FakePricingScenario.disableRuleOk,
     this.reenableScenario = FakePricingScenario.reenableOk,
     this.reenablePrecheckScenario = FakePricingScenario.reenablePrecheckValid,
     this.resolveScenario = FakePricingScenario.resolveApplicableOk,
+    this.productOptions = const [],
+    this.productOptionsError,
   }) : super(rpc: _unusedRpc, tenantId: () async => 'tenant-test');
 
   FakePricingScenario searchScenario;
   List<String>? searchAvailableActions;
   FakePricingScenario detailScenario;
+  Future<CustomerPriceRuleDetailDto> Function(String ruleId)? detailResolver;
   FakePricingScenario historyScenario;
+  int historyLongCount;
+  Future<CursorPageDto<CustomerPriceRuleActivityDto>> Function({
+    required String ruleId,
+    String? cursor,
+    int limit,
+  })?
+  historyResolver;
   FakePricingScenario createScenario;
   FakePricingScenario updateScenario;
   FakePricingScenario disableScenario;
   FakePricingScenario reenableScenario;
   FakePricingScenario reenablePrecheckScenario;
   FakePricingScenario resolveScenario;
+  List<PriceRuleProductOption> productOptions;
+  Object? productOptionsError;
+  Future<List<PriceRuleProductOption>> Function({
+    String? keyword,
+    String? productId,
+    int limit,
+  })?
+  productOptionsResolver;
 
   final List<FakePricingCall> calls = [];
 
   int get searchCalls => calls.where((c) => c.method == 'search').length;
+  int get getDetailCalls => calls.where((c) => c.method == 'getDetail').length;
+  List<FakePricingCall> get productOptionCalls =>
+      calls.where((c) => c.method == 'searchProductsForRule').toList();
 
   @override
   Future<CustomerPriceRuleSearchResultDto> search({
@@ -111,6 +135,9 @@ class FakeCustomerPriceRuleRepository extends CustomerPriceRuleRepository {
         'businessDate': businessDate,
       }),
     );
+    if (detailResolver != null) {
+      return detailResolver!(ruleId);
+    }
     return FakePricingBackend(
       scenario: detailScenario,
     ).getDetail(ruleId: ruleId, businessDate: businessDate);
@@ -129,8 +156,12 @@ class FakeCustomerPriceRuleRepository extends CustomerPriceRuleRepository {
         'limit': limit,
       }),
     );
+    if (historyResolver != null) {
+      return historyResolver!(ruleId: ruleId, cursor: cursor, limit: limit);
+    }
     return FakePricingBackend(
       scenario: historyScenario,
+      historyLongCount: historyLongCount,
     ).getHistory(ruleId: ruleId, cursor: cursor, limit: limit);
   }
 
@@ -308,6 +339,43 @@ class FakeCustomerPriceRuleRepository extends CustomerPriceRuleRepository {
       productUnitId: productUnitId,
       businessDate: businessDate,
     );
+  }
+
+  @override
+  Future<List<PriceRuleProductOption>> searchProductsForRule({
+    String? keyword,
+    String? productId,
+    int limit = 30,
+  }) async {
+    calls.add(
+      FakePricingCall('searchProductsForRule', {
+        'keyword': keyword,
+        'productId': productId,
+        'limit': limit,
+      }),
+    );
+    if (productOptionsError != null) {
+      throw productOptionsError!;
+    }
+    if (productOptionsResolver != null) {
+      return productOptionsResolver!(
+        keyword: keyword,
+        productId: productId,
+        limit: limit,
+      );
+    }
+    var items = productOptions;
+    if (productId != null && productId.trim().isNotEmpty) {
+      final pid = productId.trim();
+      items = items.where((p) => p.productId == pid).toList(growable: false);
+    }
+    if (keyword != null && keyword.trim().isNotEmpty) {
+      final q = keyword.trim().toLowerCase();
+      items = items
+          .where((p) => p.productName.toLowerCase().contains(q))
+          .toList(growable: false);
+    }
+    return items.take(limit).toList(growable: false);
   }
 }
 

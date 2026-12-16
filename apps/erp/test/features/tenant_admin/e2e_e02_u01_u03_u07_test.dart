@@ -369,22 +369,18 @@ void main() {
 
       expect(find.text('Chi tiết hoạt động'), findsOneWidget);
       expect(find.text('Kích hoạt tổ chức'), findsOneWidget);
-      expect(
-        find.text('iam.tenant.activated · AUD-T-ACTIVATE-042'),
-        findsOneWidget,
-      );
+      // T1-F6: mã sự kiện đứng riêng ở cuối phần truy vết; không hiện mã người dùng / vai trò thô.
+      expect(find.text('iam.tenant.activated'), findsOneWidget);
       expect(find.text('Thành công'), findsOneWidget);
 
       expect(find.text('Lê Thị Lan'), findsOneWidget);
-      expect(find.text('user-owner-042'), findsOneWidget);
-      expect(find.text('user'), findsOneWidget);
+      expect(find.text('Vai trò'), findsOneWidget);
       expect(find.text('Chủ sở hữu'), findsOneWidget);
-      expect(find.text('store_owner'), findsOneWidget);
+      expect(find.text('user-owner-042'), findsNothing);
+      expect(find.text('store_owner'), findsNothing);
 
-      expect(find.text('Loại đối tượng'), findsOneWidget);
       expect(find.text('Tổ chức'), findsOneWidget);
       expect(find.text('Phòng khám Vet 45'), findsOneWidget);
-      expect(find.text('C45-HCM'), findsOneWidget);
       expect(find.text('org-001'), findsOneWidget);
       expect(find.text('Thông tin hiện tại'), findsNothing);
       expect(find.text('Không còn dữ liệu'), findsNothing);
@@ -393,12 +389,15 @@ void main() {
       expect(find.text('tenant-app'), findsOneWidget);
       expect(find.text('TRK-ACTIVATE-042'), findsOneWidget);
 
+      // TH-01 KI-05: bỏ nhãn "Đang khởi tạo", `provisioning` cũ hiện là "Đang hoạt động".
+      expect(find.text('Dữ liệu thay đổi'), findsOneWidget);
       expect(find.text('Trạng thái'), findsOneWidget);
-      expect(find.text('Đang khởi tạo'), findsOneWidget);
-      expect(find.text('Đang hoạt động'), findsOneWidget);
+      expect(find.textContaining('Đang khởi tạo'), findsNothing);
+      expect(find.text('Trước: Đang hoạt động'), findsOneWidget);
+      expect(find.text('Sau: Đang hoạt động'), findsOneWidget);
       expect(find.text('Thời gian cập nhật'), findsOneWidget);
-      expect(find.text('2026-08-20T02:29:00Z'), findsOneWidget);
-      expect(find.text('2026-08-20T02:30:00Z'), findsOneWidget);
+      expect(find.text('Trước: 2026-08-20T02:29:00Z'), findsOneWidget);
+      expect(find.text('Sau: 2026-08-20T02:30:00Z'), findsOneWidget);
       expect(find.text('Business Timezone'), findsNothing);
     },
   );

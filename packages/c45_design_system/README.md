@@ -30,14 +30,9 @@ cd packages/c45_design_system/example
 flutter run
 ```
 
-Or from repo root:
+Thêm `-d chrome` để chạy trên web.
 
-```bash
-melos run design-system:example
-melos run design-system:example:web
-```
-
-VS Code: **Run and Debug** → `Design system · example` (hoặc `melos · design-system:example`).
+VS Code: **Run and Debug** → `Design system · example`.
 
 **Agent rule:** khi thêm/đổi public UI trong package này, phải cover example catalog (mọi state API hiện có) — xem [`.cursor/rules/c45-design-system-example.mdc`](../../.cursor/rules/c45-design-system-example.mdc).
 

@@ -1,28 +1,207 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/einvoice/logic/provider_connection_copy.dart';
-import 'package:erp/features/einvoice/logic/provider_connection_cubit.dart';
-import 'package:erp/features/einvoice/logic/provider_connection_state.dart';
-import 'package:erp/features/einvoice/presentation/support/einvoice_datetime_copy.dart';
-import 'package:erp/features/einvoice/presentation/widgets/configuration_editor_bottom_bar.dart';
-import 'package:erp/features/einvoice/presentation/widgets/configuration_query_failure_view.dart';
-import 'package:erp/features/einvoice/presentation/widgets/disconnect_provider_sheet.dart';
-import 'package:erp/features/einvoice/presentation/widgets/settings_info_row.dart';
 
-class ProviderConnectionView extends StatelessWidget {
+import '../../logic/einvoice_configuration_overview_cubit.dart';
+import '../../logic/provider_connection_copy.dart';
+import '../../logic/provider_connection_cubit.dart';
+import '../../logic/provider_connection_state.dart';
+import '../support/einvoice_settings_toast.dart';
+import 'configuration_editor_bottom_bar.dart';
+import 'configuration_query_failure_view.dart';
+import 'settings/einvoice_confirm.dart';
+import 'settings/provider_connection_narrow.dart';
+
+/// Thanh dưới cho HD-02 iPhone (Q15, Q19).
+class ProviderConnectionBottomBar extends StatelessWidget {
+  const ProviderConnectionBottomBar({
+    super.key,
+    required this.state,
+    required this.onSubmit,
+    required this.onCancel,
+    required this.onDisconnect,
+    required this.onReconnect,
+  });
+
+  final ProviderConnectionLoaded state;
+  final VoidCallback onSubmit;
+  final VoidCallback? onCancel;
+  final VoidCallback onDisconnect;
+  final VoidCallback onReconnect;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.showsForm) {
+      final submitLabel = state.reconnectMode
+          ? ProviderConnectionCopy.reconnectSubmitLabel
+          : ProviderConnectionCopy.connectLabel;
+      return ConfigurationEditorBottomBar(
+        cancelKey: const Key('btn_provider_connection_cancel'),
+        submitKey: const Key('provider_connection_submit'),
+        cancelLabel: ProviderConnectionCopy.cancelLabel,
+        submitLabel: submitLabel,
+        isLoading: state.isSubmitting,
+        cancelEnabled: !state.isSubmitting,
+        onCancel: onCancel,
+        onSubmit: onSubmit,
+      );
+    }
+
+    final showReconnect = state.infoKind == ProviderConnectionInfoKind.error;
+    return Padding(
+      padding: const EdgeInsets.all(VSpacing.space4), // t8.css:284
+      child: showReconnect
+          ? Row(
+              children: [
+                Expanded(
+                  child: VButton(
+                    key: const Key('provider_connection_disconnect'),
+                    label: ProviderConnectionCopy.disconnectLabel,
+                    variant: VButtonVariant.secondary,
+                    tone: VComponentTone.danger,
+                    size: VButtonSize.medium,
+                    onPressed: state.isSubmitting ? null : onDisconnect,
+                  ),
+                ),
+                const SizedBox(width: 16), // t8.css:278
+                Expanded(
+                  child: VButton(
+                    key: const Key('provider_connection_reconnect'),
+                    label: ProviderConnectionCopy.reconnectSubmitLabel,
+                    size: VButtonSize.medium,
+                    onPressed: state.isSubmitting ? null : onReconnect,
+                  ),
+                ),
+              ],
+            )
+          : SizedBox(
+              width: double.infinity,
+              child: VButton(
+                key: const Key('provider_connection_disconnect'),
+                label: ProviderConnectionCopy.disconnectLabel,
+                variant: VButtonVariant.secondary,
+                tone: VComponentTone.danger,
+                size: VButtonSize.medium,
+                fullWidth: true,
+                onPressed: state.isSubmitting ? null : onDisconnect,
+              ),
+            ),
+    );
+  }
+}
+
+/// View HD-02 (hẹp). Khi dùng trong [ProviderConnectionPage], page gắn
+/// `bottomBar` vào `VPageScaffold.bottomBar` để toast nổi trên thanh nút (Q14).
+class ProviderConnectionView extends StatefulWidget {
   const ProviderConnectionView({
     super.key,
     this.onCancel,
     this.onBack,
+    this.accountController,
+    this.passwordController,
+    this.includeBottomBar = true,
   });
 
   final VoidCallback? onCancel;
   final VoidCallback? onBack;
+  final TextEditingController? accountController;
+  final TextEditingController? passwordController;
+  final bool includeBottomBar;
+
+  @override
+  State<ProviderConnectionView> createState() => _ProviderConnectionViewState();
+}
+
+class _ProviderConnectionViewState extends State<ProviderConnectionView> {
+  TextEditingController? _ownedAccount;
+  TextEditingController? _ownedPassword;
+
+  TextEditingController get _account =>
+      widget.accountController ?? (_ownedAccount ??= TextEditingController());
+  TextEditingController get _password =>
+      widget.passwordController ?? (_ownedPassword ??= TextEditingController());
+
+  @override
+  void dispose() {
+    _ownedAccount?.dispose();
+    _ownedPassword?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(ProviderConnectionLoaded state) async {
+    final cubit = context.read<ProviderConnectionCubit>();
+    final result = state.reconnectMode
+        ? await cubit.reconnect(
+            account: _account.text,
+            password: _password.text,
+          )
+        : await cubit.connect(
+            account: _account.text,
+            password: _password.text,
+          );
+    if (!mounted) return;
+    if (result == ProviderConnectionSubmitResult.failed) {
+      showEInvoiceSettingsToast(
+        context,
+        message: ProviderConnectionCopy.genericErrorMessage,
+        type: VToastType.danger,
+      );
+    }
+  }
+
+  Future<void> _disconnect(ProviderConnectionLoaded state) async {
+    final cubit = context.read<ProviderConnectionCubit>();
+    final confirmed = await showDisconnectProviderConfirm(
+      context,
+      state.screen.connection.status,
+    );
+    if (!confirmed || !mounted) return;
+    final result = await cubit.disconnect();
+    if (!mounted) return;
+    if (result == ProviderConnectionSubmitResult.failed) {
+      showEInvoiceSettingsToast(
+        context,
+        message: ProviderConnectionCopy.genericErrorMessage,
+        type: VToastType.danger,
+      );
+    }
+  }
+
+  void _handleNotice(BuildContext context, ProviderConnectionState state) {
+    if (state is! ProviderConnectionLoaded || state.notice == null) return;
+    final notice = state.notice!;
+    context.read<ProviderConnectionCubit>().clearNotice();
+    final (message, type) = switch (notice) {
+      ProviderConnectionNotice.becameConnected => (
+          ProviderConnectionCopy.becameConnectedMessage,
+          VToastType.success,
+        ),
+      ProviderConnectionNotice.becameError => (
+          ProviderConnectionCopy.becameErrorMessage,
+          VToastType.danger,
+        ),
+    };
+    showEInvoiceSettingsToast(context, message: message, type: type);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ProviderConnectionCubit, ProviderConnectionState>(
+    return BlocConsumer<ProviderConnectionCubit, ProviderConnectionState>(
+      listenWhen: (prev, curr) {
+        final noticeChanged = curr is ProviderConnectionLoaded &&
+            curr.notice != null &&
+            (prev is! ProviderConnectionLoaded || prev.notice != curr.notice);
+        final statusChanged = prev is ProviderConnectionLoaded &&
+            curr is ProviderConnectionLoaded &&
+            prev.screen.connection.status != curr.screen.connection.status;
+        return noticeChanged || statusChanged;
+      },
+      listener: (context, state) {
+        if (state is ProviderConnectionLoaded) {
+          context.read<EInvoiceConfigurationOverviewCubit?>()?.refresh();
+        }
+        _handleNotice(context, state);
+      },
       builder: (context, state) {
         return switch (state) {
           ProviderConnectionInitial() ||
@@ -31,370 +210,37 @@ class ProviderConnectionView extends StatelessWidget {
           ProviderConnectionError(:final failure) =>
             ConfigurationQueryFailureView(
               failure: failure,
-              onBack: onBack,
+              onBack: widget.onBack,
               onRetry: () => context.read<ProviderConnectionCubit>().load(),
             ),
-          ProviderConnectionLoaded() => _ProviderConnectionBody(
-              state: state,
-              onCancel: onCancel,
-            ),
+          ProviderConnectionLoaded() => _buildLoaded(context, state),
         };
       },
     );
   }
-}
 
-class _ProviderConnectionBody extends StatelessWidget {
-  const _ProviderConnectionBody({
-    required this.state,
-    this.onCancel,
-  });
-
-  final ProviderConnectionLoaded state;
-  final VoidCallback? onCancel;
-
-  @override
-  Widget build(BuildContext context) {
-    if (state.showsForm) {
-      return _ProviderConnectionForm(
-        state: state,
-        onCancel: onCancel,
-      );
-    }
-    return _ProviderConnectionInfo(
-      state: state,
-      kind: state.infoKind ?? ProviderConnectionInfoKind.connected,
-    );
-  }
-}
-
-class _ProviderConnectionForm extends StatefulWidget {
-  const _ProviderConnectionForm({
-    required this.state,
-    this.onCancel,
-  });
-
-  final ProviderConnectionLoaded state;
-  final VoidCallback? onCancel;
-
-  @override
-  State<_ProviderConnectionForm> createState() => _ProviderConnectionFormState();
-}
-
-class _ProviderConnectionFormState extends State<_ProviderConnectionForm> {
-  late final TextEditingController _accountController;
-  late final TextEditingController _passwordController;
-
-  @override
-  void initState() {
-    super.initState();
-    _accountController = TextEditingController();
-    _passwordController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _accountController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final cubit = context.read<ProviderConnectionCubit>();
-    final result = widget.state.reconnectMode
-        ? await cubit.reconnect(
-            account: _accountController.text,
-            password: _passwordController.text,
+  Widget _buildLoaded(BuildContext context, ProviderConnectionLoaded state) {
+    final body = state.showsForm
+        ? ProviderConnectionFormNarrow(
+            state: state,
+            accountController: _account,
+            passwordController: _password,
           )
-        : await cubit.connect(
-            account: _accountController.text,
-            password: _passwordController.text,
+        : ProviderConnectionInfoNarrow(
+            state: state,
+            kind: state.infoKind ?? ProviderConnectionInfoKind.connected,
           );
-    if (!mounted) {
-      return;
-    }
-    switch (result) {
-      case ProviderConnectionSubmitResult.verificationPending:
-        break;
-      case ProviderConnectionSubmitResult.connected:
-        VToast.show(
-          context,
-          title: ProviderConnectionCopy.connectSuccessTitle,
-          message: ProviderConnectionCopy.connectSuccessMessage,
-          type: VToastType.success,
-        );
-      case ProviderConnectionSubmitResult.reconnected:
-        VToast.show(
-          context,
-          title: ProviderConnectionCopy.reconnectSuccessTitle,
-          message: ProviderConnectionCopy.reconnectSuccessMessage,
-          type: VToastType.success,
-        );
-      case ProviderConnectionSubmitResult.authFailed:
-        VToast.show(
-          context,
-          title: ProviderConnectionCopy.authFailedTitle,
-          message: ProviderConnectionCopy.authFailedMessage,
-          type: VToastType.danger,
-        );
-      case ProviderConnectionSubmitResult.failed:
-        VToast.show(
-          context,
-          title: ProviderConnectionCopy.genericErrorTitle,
-          message: ProviderConnectionCopy.genericErrorMessage,
-          type: VToastType.danger,
-        );
-      case ProviderConnectionSubmitResult.validationFailed:
-      case ProviderConnectionSubmitResult.disconnected:
-      case ProviderConnectionSubmitResult.verified:
-      case ProviderConnectionSubmitResult.unavailable:
-        break;
-    }
-  }
 
-  @override
-  Widget build(BuildContext context) {
+    if (!widget.includeBottomBar) {
+      return body;
+    }
+
     final colors = context.vColors;
-    final taxCode = widget.state.screen.legalProfile.taxCode;
-    final submitLabel = widget.state.reconnectMode
-        ? ProviderConnectionCopy.reconnectSubmitLabel
-        : ProviderConnectionCopy.connectLabel;
-
     return Column(
       children: [
-        Expanded(
-          child: VPagePadding(
-            vertical: VSpacing.space4,
-            child: ListView(
-              children: [
-                VText(
-                  ProviderConnectionCopy.sectionTitle,
-                  variant: VTextVariant.headingH4,
-                  color: colors.textPrimary,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const VGap.md(),
-                VCard(
-                  key: const Key('wgt_e01_u01_fr03_01'),
-                  padding: const EdgeInsets.all(VSpacing.space4),
-                  child: Column(
-                    children: [
-                      const SettingsInfoRow(
-                        label: ProviderConnectionCopy.providerLabel,
-                        value: ProviderConnectionCopy.providerValue,
-                      ),
-                      const VDivider(),
-                      SettingsInfoRow(
-                        label: ProviderConnectionCopy.taxCodeLabel,
-                        value: taxCode,
-                      ),
-                    ],
-                  ),
-                ),
-                const VGap.sm(),
-                VText(
-                  ProviderConnectionCopy.taxCodeCaption,
-                  variant: VTextVariant.bodySmall,
-                  color: colors.textSecondary,
-                ),
-                const VGap.md(),
-                VField(
-                  invalid: widget.state.accountError != null,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const VFieldLabel(
-                        ProviderConnectionCopy.accountLabel,
-                        isRequired: true,
-                      ),
-                      VTextField(
-                        controller: _accountController,
-                        hintText: ProviderConnectionCopy.accountHint,
-                        enabled: !widget.state.isSubmitting,
-                      ),
-                      if (widget.state.accountError != null)
-                        VFieldError(widget.state.accountError!),
-                    ],
-                  ),
-                ),
-                const VGap.md(),
-                VField(
-                  invalid: widget.state.passwordError != null,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const VFieldLabel(
-                        ProviderConnectionCopy.passwordLabel,
-                        isRequired: true,
-                      ),
-                      VPasswordField(
-                        controller: _passwordController,
-                        hintText: ProviderConnectionCopy.passwordHint,
-                        minLength: 1,
-                        enabled: !widget.state.isSubmitting,
-                      ),
-                      if (widget.state.passwordError != null)
-                        VFieldError(widget.state.passwordError!),
-                    ],
-                  ),
-                ),
-                const VGap.sm(),
-                VText(
-                  ProviderConnectionCopy.passwordCaption,
-                  variant: VTextVariant.bodySmall,
-                  color: colors.textSecondary,
-                ),
-              ],
-            ),
-          ),
-        ),
-        ConfigurationEditorBottomBar(
-          cancelLabel: ProviderConnectionCopy.cancelLabel,
-          submitLabel: submitLabel,
-          isLoading: widget.state.isSubmitting,
-          onCancel: widget.onCancel,
-          onSubmit: _submit,
-          submitKey: const Key('provider_connection_submit'),
-        ),
-      ],
-    );
-  }
-}
-
-/// D04-B / D04-C / D04-D — connected / pending / error info surfaces.
-class _ProviderConnectionInfo extends StatelessWidget {
-  const _ProviderConnectionInfo({
-    required this.state,
-    required this.kind,
-  });
-
-  final ProviderConnectionLoaded state;
-  final ProviderConnectionInfoKind kind;
-
-  Color? _statusColor(BuildContext context) {
-    final colors = context.vColors;
-    return switch (kind) {
-      ProviderConnectionInfoKind.connected => colors.success,
-      ProviderConnectionInfoKind.pending => colors.info,
-      ProviderConnectionInfoKind.error => colors.danger,
-    };
-  }
-
-  Future<void> _disconnect(BuildContext context) async {
-    final cubit = context.read<ProviderConnectionCubit>();
-    final confirmed = await showDisconnectProviderSheet(context);
-    if (!confirmed || !context.mounted) {
-      return;
-    }
-    final result = await cubit.disconnect();
-    if (!context.mounted) {
-      return;
-    }
-    if (result == ProviderConnectionSubmitResult.failed) {
-      VToast.show(
-        context,
-        title: ProviderConnectionCopy.genericErrorTitle,
-        message: ProviderConnectionCopy.genericErrorMessage,
-        type: VToastType.danger,
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.vColors;
-    final connection = state.screen.connection;
-    final lastChecked = connection.lastCheckedAt;
-    final showReconnect = kind == ProviderConnectionInfoKind.error;
-
-    return Column(
-      children: [
-        Expanded(
-          child: VPagePadding(
-            vertical: VSpacing.space4,
-            child: ListView(
-              children: [
-                VText(
-                  ProviderConnectionCopy.sectionTitle,
-                  variant: VTextVariant.headingH4,
-                  color: colors.textPrimary,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const VGap.md(),
-                VCard(
-                  key: Key(
-                    kind == ProviderConnectionInfoKind.connected
-                        ? 'wgt_e01_u01_fr02_01'
-                        : 'wgt_e01_u01_fr02_${kind.name}',
-                  ),
-                  padding: const EdgeInsets.all(VSpacing.space4),
-                  child: Column(
-                    children: [
-                      SettingsInfoRow(
-                        label: ProviderConnectionCopy.statusLabel,
-                        value: ProviderConnectionCopy.statusValue(
-                          connection.status,
-                        ),
-                        valueColor: _statusColor(context),
-                        trailing: kind == ProviderConnectionInfoKind.pending
-                            ? VLoading(
-                                size: 14.0,
-                                strokeWidth: 2.0,
-                                color: _statusColor(context),
-                              )
-                            : null,
-                      ),
-                      const VDivider(),
-                      const SettingsInfoRow(
-                        label: ProviderConnectionCopy.providerLabel,
-                        value: ProviderConnectionCopy.providerValue,
-                      ),
-                      if (connection.maskedAccount case final account?) ...[
-                        const VDivider(),
-                        SettingsInfoRow(
-                          label: ProviderConnectionCopy.accountInfoLabel,
-                          value: account,
-                        ),
-                      ],
-                      const VDivider(),
-                      SettingsInfoRow(
-                        label: ProviderConnectionCopy.taxCodeShortLabel,
-                        value: state.screen.legalProfile.taxCode,
-                      ),
-                    ],
-                  ),
-                ),
-                if (kind == ProviderConnectionInfoKind.pending) ...[
-                  const VGap.md(),
-                  const VBanner(
-                    status: VBannerStatus.info,
-                    title: ProviderConnectionCopy.pendingBannerTitle,
-                    description: ProviderConnectionCopy.pendingBannerDescription,
-                  ),
-                ],
-                if (kind == ProviderConnectionInfoKind.error) ...[
-                  const VGap.md(),
-                  const VBanner(
-                    status: VBannerStatus.error,
-                    title: ProviderConnectionCopy.errorBannerTitle,
-                    description: ProviderConnectionCopy.errorBannerDescription,
-                  ),
-                ],
-                if (lastChecked != null) ...[
-                  const VGap.md(),
-                  VText(
-                    EInvoiceDateTimeCopy.updatedAt(lastChecked),
-                    variant: VTextVariant.bodySmall,
-                    color: colors.textSecondary,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+        Expanded(child: body),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(VSpacing.space4),
           decoration: BoxDecoration(
             color: colors.surface,
             border: Border(
@@ -403,38 +249,20 @@ class _ProviderConnectionInfo extends StatelessWidget {
           ),
           child: SafeArea(
             top: false,
-            child: showReconnect
-                ? Row(
-                    children: [
-                      Expanded(
-                        child: VButton(
-                          key: const Key('provider_connection_disconnect'),
-                          label: ProviderConnectionCopy.disconnectLabel,
-                          variant: VButtonVariant.secondary,
-                          tone: VComponentTone.danger,
-                          onPressed: state.isSubmitting ? null : () => _disconnect(context),
-                        ),
-                      ),
-                      const VGap.horizontalMd(),
-                      Expanded(
-                        child: VButton(
-                          key: const Key('provider_connection_reconnect'),
-                          label: ProviderConnectionCopy.reconnectSubmitLabel,
-                          onPressed: state.isSubmitting
-                              ? null
-                              : () => context.read<ProviderConnectionCubit>().enterReconnectMode(),
-                        ),
-                      ),
-                    ],
-                  )
-                : VButton(
-                    key: const Key('provider_connection_disconnect'),
-                    label: ProviderConnectionCopy.disconnectLabel,
-                    variant: VButtonVariant.secondary,
-                    tone: VComponentTone.danger,
-                    fullWidth: true,
-                    onPressed: state.isSubmitting ? null : () => _disconnect(context),
-                  ),
+            child: ProviderConnectionBottomBar(
+              state: state,
+              onSubmit: () => _submit(state),
+              onCancel: () {
+                if (state.reconnectMode) {
+                  context.read<ProviderConnectionCubit>().exitReconnectMode();
+                } else {
+                  widget.onCancel?.call();
+                }
+              },
+              onDisconnect: () => _disconnect(state),
+              onReconnect: () =>
+                  context.read<ProviderConnectionCubit>().enterReconnectMode(),
+            ),
           ),
         ),
       ],

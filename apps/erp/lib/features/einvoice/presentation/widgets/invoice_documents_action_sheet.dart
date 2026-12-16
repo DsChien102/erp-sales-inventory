@@ -1,70 +1,65 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:flutter/material.dart';
 
+import '../../logic/order_einvoice_view.dart';
 import '../support/order_einvoice_post_issue_copy.dart';
 import 'einvoice_action_item.dart';
+import 'einvoice_inline_error.dart';
+
+export '../../logic/order_einvoice_view.dart' show InvoiceDocumentsSheetState;
 
 /// Document action selected from [InvoiceDocumentsActionSheet].
 enum InvoiceDocumentsAction { pdf, xml }
 
-/// Presentation state for SG-06 document sheet variants.
-enum InvoiceDocumentsSheetState {
-  idle,
-  loadingPdf,
-  loadingXml,
-}
-
 /// Async handler for PDF/XML actions; `true` means native handoff completed.
 typedef InvoiceDocumentActionHandler = Future<bool> Function();
 
-/// Shows the SG-06 invoice documents action sheet.
-///
-/// Opening the sheet alone does not start a document request.
-/// [onSelectPdf] / [onSelectXml] keep this sheet open until handoff succeeds
-/// (`true`) or the caller returns `false` (sheet stays open).
+/// Shows the SG-06 / HD-10 invoice documents action sheet (narrow only — Q13).
 Future<InvoiceDocumentsAction?> showInvoiceDocumentsActionSheet(
   BuildContext context, {
   InvoiceDocumentsSheetState state = InvoiceDocumentsSheetState.idle,
   Stream<InvoiceDocumentsSheetState>? states,
   InvoiceDocumentActionHandler? onSelectPdf,
   InvoiceDocumentActionHandler? onSelectXml,
+  String? inlineError,
+  Stream<String?>? inlineErrors,
 }) {
-  return showVAdaptiveSheet<InvoiceDocumentsAction>(
+  return showVBottomSheet<InvoiceDocumentsAction>(
     context: context,
     title: OrderEInvoicePostIssueCopy.documentsSheetTitle,
     semanticLabel: OrderEInvoicePostIssueCopy.documentsSheetTitle,
     child: StreamBuilder<InvoiceDocumentsSheetState>(
       initialData: state,
       stream: states,
-      builder: (context, snapshot) => InvoiceDocumentsActionSheet(
-        state: snapshot.data ?? state,
-        onSelectPdf: onSelectPdf,
-        onSelectXml: onSelectXml,
+      builder: (context, snapshot) => StreamBuilder<String?>(
+        initialData: inlineError,
+        stream: inlineErrors,
+        builder: (context, errSnap) => InvoiceDocumentsActionSheet(
+          state: snapshot.data ?? state,
+          inlineError: errSnap.data,
+          onSelectPdf: onSelectPdf,
+          onSelectXml: onSelectXml,
+        ),
       ),
     ),
   );
 }
 
 /// Action sheet to choose PDF or XML document retrieval (SG06-O01/O02/O03).
-///
-/// Loading is action-specific: the selected row shows a spinner; the sibling
-/// is disabled until the request finishes. Copy stays stable on both rows.
 class InvoiceDocumentsActionSheet extends StatelessWidget {
   const InvoiceDocumentsActionSheet({
     super.key,
     this.state = InvoiceDocumentsSheetState.idle,
+    this.inlineError,
     this.onSelectPdf,
     this.onSelectXml,
   });
 
   final InvoiceDocumentsSheetState state;
-
-  /// When null, pops the host route with [InvoiceDocumentsAction.pdf].
+  final String? inlineError;
   final InvoiceDocumentActionHandler? onSelectPdf;
-
-  /// When null, pops the host route with [InvoiceDocumentsAction.xml].
   final InvoiceDocumentActionHandler? onSelectXml;
 
   @override
@@ -74,6 +69,7 @@ class InvoiceDocumentsActionSheet extends StatelessWidget {
     final isPdfLoading = state == InvoiceDocumentsSheetState.loadingPdf;
     final isXmlLoading = state == InvoiceDocumentsSheetState.loadingXml;
     final isBusy = isPdfLoading || isXmlLoading;
+    final hasError = inlineError != null && inlineError!.trim().isNotEmpty;
 
     Future<void> selectPdf() async {
       final handler = onSelectPdf;
@@ -102,12 +98,21 @@ class InvoiceDocumentsActionSheet extends StatelessWidget {
     }
 
     return Material(
+      key: const Key('wgt_einvoice_documents'),
       color: colors.surface.withValues(alpha: 0),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (hasError)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: EInvoiceInlineError(
+                  wide: false,
+                  message: inlineError!.trim(),
+                ),
+              ),
             EInvoiceActionItem(
               key: const Key('action_save_pdf'),
               icon: VIcons.file,

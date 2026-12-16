@@ -131,6 +131,7 @@ abstract final class SalesOrderInquiryJson {
       lines: _list(json['lines']).map(_line).toList(growable: false),
       orderNote: json['orderNote'] as String?,
       currentReceiptId: json['currentReceiptId'] as String?,
+      returnStatus: _optionalOrderReturnStatus(json['returnStatus']),
       currentLines: _list(json['currentLines']).map(_currentLine).toList(growable: false),
     );
   }
@@ -346,6 +347,14 @@ abstract final class SalesOrderInquiryJson {
       'no_balance' => SalesSettlementStatus.noBalance,
       _ => throw FormatException('Unknown settlement status: $value.'),
     };
+  }
+
+  static SalesOrderReturnProjectionStatus? _optionalOrderReturnStatus(Object? value) {
+    if (value is! String) return null;
+    for (final status in SalesOrderReturnProjectionStatus.values) {
+      if (status.name == value) return status;
+    }
+    return null;
   }
 
   static ReturnExchangeStatus _returnStatus(String value) {

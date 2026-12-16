@@ -35,11 +35,9 @@ List<String> hintLines(
         );
       }
     case ProgramKind.volumeRebate:
-      final r = h.rebate;
-      if (r != null) {
-        final suffix = r.wouldReach ? ' — đạt mốc khi ghi phiếu' : '';
+      if (h.rebate != null) {
         lines.add(
-          'Tính vào chương trình "${h.programName}": ${formatProgramQuantity(r.progress)} + ${formatProgramQuantity(paidQty)} / ${formatProgramQuantity(r.target)} $uom$suffix',
+          'Số lượng nhập lần này được tính vào tiến độ chương trình; giá mua không đổi.',
         );
       }
   }

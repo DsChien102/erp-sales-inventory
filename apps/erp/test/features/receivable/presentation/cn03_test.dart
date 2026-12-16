@@ -3,6 +3,7 @@ import 'package:erp/features/receivable/data/receivable_models.dart';
 import 'package:erp/features/receivable/logic/receivable_list_cubit.dart';
 import 'package:erp/features/receivable/presentation/pages/customer_receivable_page.dart';
 import 'package:erp/features/receivable/presentation/receivable_area_shell.dart';
+import 'package:erp/features/receivable/presentation/widgets/customer_collection_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
@@ -198,5 +199,70 @@ void main() {
     // Cột trái: Anh Tuấn chỉ còn trong tiêu đề CN-02, không còn dòng khách.
     expect(find.text('0901 234 567 · 3 đơn'), findsNothing);
     expect(find.text('Trại Hưng Phát'), findsOneWidget);
+  });
+
+  testWidgets('390: hai nút chia 1 : 1,3', (tester) async {
+    await openSheet(tester);
+    final back = tester.getSize(find.widgetWithText(VButton, 'Quay lại')).width;
+    final ok = tester.getSize(find.widgetWithText(VButton, 'Xác nhận thu')).width;
+    expect(ok / back, closeTo(1.3, 0.02));
+  });
+
+  testWidgets('1280: nút rộng theo chữ, dồn phải, cách mép hộp 20', (tester) async {
+    await openSheet(tester, size: web);
+    final ok = tester.getRect(find.widgetWithText(VButton, 'Xác nhận thu'));
+    final box = tester.getRect(find.byType(CustomerCollectionSheet));
+    expect(ok.width, lessThan(200));
+    expect(box.right - ok.right, closeTo(20, 0.5));
+  });
+
+  testWidgets('chữ đ nằm ngoài ô Số tiền (D4)', (tester) async {
+    await openSheet(tester);
+    expect(find.text('đ'), findsOneWidget);
+    expect(find.descendant(of: find.byType(VTextField), matching: find.text('đ')), findsNothing);
+  });
+
+  testWidgets('900: hai cột nhưng thu tiền bằng sheet, không tràn', (tester) async {
+    final listCubit = ReceivableListCubit(repository: repo);
+    addTearDown(listCubit.close);
+    await listCubit.load();
+    await pumpReceivable(
+      tester,
+      ReceivableAreaShell(cubit: listCubit, selectedId: fx.tuanId, today: fx.today, child: page()),
+      size: const Size(900, 800),
+    );
+    await tester.tap(find.widgetWithText(VButton, 'Thu tiền'));
+    await tester.pumpAndSettle();
+    await tickAllAndType(tester, '10000000');
+    await tester.tap(find.widgetWithText(VButton, 'Xác nhận thu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Xác nhận thu tiền?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tên khách 80 ký tự: xác nhận không tràn, gửi được', (tester) async {
+    repo.enqueueCustomer(
+      CustomerReceivableDetail(
+        customer: ReceivableCustomer(
+          customerId: fx.tuanId,
+          displayName: List.filled(10, 'Công ty').join(' ').padRight(80, 'x'),
+          phone: null,
+          isActive: true,
+        ),
+        outstandingMinor: fx.tuanDetail.outstandingMinor,
+        openOrderCount: fx.tuanDetail.openOrderCount,
+        overdueOrderCount: fx.tuanDetail.overdueOrderCount,
+        maxOverdueDays: fx.tuanDetail.maxOverdueDays,
+        openOrders: fx.tuanDetail.openOrders,
+      ),
+    );
+    await openSheet(tester);
+    await tickAllAndType(tester, '10000000');
+    await tester.tap(find.widgetWithText(VButton, 'Xác nhận thu'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.widgetWithText(VButton, 'Xác nhận'));
+    await tester.pumpAndSettle();
+    expect(repo.collectionCalls, hasLength(1));
   });
 }

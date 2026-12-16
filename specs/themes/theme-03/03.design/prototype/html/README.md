@@ -72,7 +72,7 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 2. App bar ghi **"0 đối tác"** khi đang tải lần đầu và khi lỗi tải lần đầu (`_lastTotal ?? 0`).
 3. **Không thấy bộ lọc đang áp.** `PartnerActiveFilters` (chip + "Xóa lọc") có code nhưng không trang nào dùng. Lọc trong sheet xong chỉ còn số trên nút lọc. Muốn bỏ lọc phải mở sheet và bấm "Đặt lại".
 4. Vai trò có ở hai chỗ (chip nhanh và sheet), và chip nhanh cũng **đếm vào số trên nút lọc**: chọn "Khách hàng" là nút lọc hiện "1" và viền xanh, dù chưa mở bộ lọc.
-5. *(Đã sửa 10-8l.)* **Lọc ra rỗng mà không có từ khoá** → hiện "Chưa có KH & NCC / Thêm đối tác để bắt đầu bán hàng…" như cửa hàng chưa có đối tác nào. Đầu danh sách lại ghi "0 kết quả phù hợp". Không có lối xoá lọc.
+5. *(Đã sửa T3-F1.)* **Lọc ra rỗng mà không có từ khoá** → hiện "Chưa có KH & NCC / Thêm đối tác để bắt đầu bán hàng…" như cửa hàng chưa có đối tác nào. Đầu danh sách lại ghi "0 kết quả phù hợp". Không có lối xoá lọc.
 6. Hai kiểu trạng thái trống trong cùng màn. Trống / không kết quả: hộp trắng nằm ở đầu vùng danh sách, nút chữ. Lỗi tải: không nền, canh giữa vùng còn lại, nút chính, tiêu đề chữ đỏ.
 7. Nhãn trạng thái **hai cỡ**: "Đang hoạt động" cỡ thường (xanh), "Ngừng hoạt động" cỡ nhỏ (vàng). Nhãn chiếm ~120 px bên phải thẻ nên tên dài xuống dòng. Web (cột 360): "Tổ chức · KH & NCC", "MST 0312345678", "Cập nhật 21/11/2026" đều gãy hai dòng.
 8. **"Mua lẻ / khác"** (đối tác hệ thống của Kho, G5-2b) nằm lẫn trong danh sách như mọi đối tác: avatar "MK", không SĐT. Theo SQL đọc được, `search_partners` không lọc `is_system`.
@@ -82,7 +82,7 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 **Bộ lọc / Sắp xếp / Thêm mới (PT-02, PT-03)**
 
 11. **iPhone: sheet mở từ danh sách chỉ phủ vùng tab.** `showModalBottomSheet` (useRootNavigator false) đẩy route vào navigator lồng của ShellRoute, nên thanh dưới vẫn hiện, không bị phủ tối. Sheet mở từ form (ngoài khung) thì phủ cả màn.
-12. *(Đã sửa 10-8l.)* Hàng "Thời gian cập nhật" gồm 3 chip chia đều. Trên iPhone chữ bị cắt ("7 ngày gần …", "30 ngày gầ…") và canh trái trong chip. Chip **"Tùy chọn" bấm không làm gì** (`onTap: () {}`).
+12. *(Đã sửa T3-F1.)* Hàng "Thời gian cập nhật" gồm 3 chip chia đều. Trên iPhone chữ bị cắt ("7 ngày gần …", "30 ngày gầ…") và canh trái trong chip. Chip **"Tùy chọn" bấm không làm gì** (`onTap: () {}`).
 13. "Vai trò giao dịch" không có chip "Tất cả", bấm lại để bỏ chọn. "Trạng thái" có "Tất cả", bấm lại không bỏ được. Hai cách chọn khác nhau trong một sheet.
 14. Ba kiểu đầu sheet. Bộ lọc: không tiêu đề sheet, chữ "Bộ lọc KH & NCC" là H4 trong nội dung. Sắp xếp: nhãn ô "Sắp xếp danh sách". Thêm mới: tiêu đề sheet H3 + gạch. Web: sheet không tiêu đề cộng hai lớp đệm (hộp thoại 16 / 24 + nội dung 16), nên chữ cách mép 32.
 15. Sắp xếp: mỗi lựa chọn cao 64 + khe 12, nên 4 lựa chọn chiếm ~300 px.
@@ -95,23 +95,23 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 19. **"Lưu & Xem" tắt mà không nói thiếu gì** (cần vai trò + tên + SĐT). Lỗi chỉ hiện trong mục đang mở. Lưu lỗi sẽ mở mục lỗi đầu tiên, lỗi ở mục khác không thấy.
 20. Viền mục là `borderDefault` (#E5E8EB), nhạt hơn `VCard` (`borderStrong`) ở danh sách và sheet.
 21. **Khe giữa các ô không đều**: cá nhân 8 rồi 16; tổ chức toàn 8; hoá đơn 8 / 16 / 8; người liên hệ chính toàn 16.
-22. Tổ chức: MST, tên HĐ, địa chỉ HĐ có dấu * nhưng **không chặn lưu**. Banner vàng "Thiếu MST, tên xuất hóa đơn và địa chỉ hóa đơn…" (sửa ở 10-8m: chỉ hiện khi đã nhập 1 trong 3 ô hoặc đã bấm lưu).
+22. Tổ chức: MST, tên HĐ, địa chỉ HĐ có dấu * nhưng **không chặn lưu**. Banner vàng "Thiếu MST, tên xuất hóa đơn và địa chỉ hóa đơn…" (sửa ở T3-F2: chỉ hiện khi đã nhập 1 trong 3 ô hoặc đã bấm lưu).
 23. Địa chỉ giao hàng: nhãn bodySmall w700 13 khác nhãn ô khác (14 w600). Ô tỉnh / xã viền `borderStrong`, nhạt hơn ô nhập (`borderInput`). Ô xã khi tắt mờ 50% (kiểu riêng, không phải mờ 0.4 của DS).
 24. Ô nhiều dòng (`VTextArea`) đệm ngang 8, ô một dòng đệm 12, nên chữ lệch nhau 4 px. Ô ghi chú dày đặc, đệm 4.
 25. Chữ phụ khi mục đóng không thống nhất. Vai trò / Thông tin / Hoá đơn để trống khi chưa nhập, còn Địa chỉ / Ghi chú ghi "Tùy chọn". Chế độ sửa: mọi mục đã có dữ liệu nhưng không có ✓.
 26. Hàng "Bỏ qua | Tiếp": "Tiếp" là nút nhỏ 36 rộng 112, nhỏ hơn mọi nút khác. Chữ "Bỏ qua" (tertiary) lùi vào 32 so với mép ô 16.
-27. Sửa tổ chức: lúc đang tải tiêu đề ghi **"Chỉnh sửa cá nhân"** (loại mặc định của `PartnerCreatePage.edit`). Vòng tải là `CircularProgressIndicator` Material, không phải VLoading. (sửa ở 10-8m: truyền `PartnerType` qua `extra`, fallback "Chỉnh sửa KH & NCC", dùng `VLoading`).
+27. Sửa tổ chức: lúc đang tải tiêu đề ghi **"Chỉnh sửa cá nhân"** (loại mặc định của `PartnerCreatePage.edit`). Vòng tải là `CircularProgressIndicator` Material, không phải VLoading. (sửa ở T3-F2: truyền `PartnerType` qua `extra`, fallback "Chỉnh sửa KH & NCC", dùng `VLoading`).
 28. Lỗi chung chỉ là banner một dòng tiêu đề. Xung đột phiên bản ("đã được cập nhật bởi người khác…") không có nút tải lại.
 29. Không có quyền tạo: form vẫn nhập được hết, chỉ nút lưu tắt.
 
 **Trùng hồ sơ (PT-04)**
 
-30. Tiêu đề H3 w600, còn tiêu đề sheet khác w700. "Có thể trùng" **không có nút Quay lại** (chỉ vuốt / Đóng). (sửa ở 10-8m: mỗi thẻ/khối khớp bấm được, có `›`). Web: hộp thoại không tiêu đề, đệm đôi.
+30. Tiêu đề H3 w600, còn tiêu đề sheet khác w700. "Có thể trùng" **không có nút Quay lại** (chỉ vuốt / Đóng). (sửa ở T3-F2: mỗi thẻ/khối khớp bấm được, có `›`). Web: hộp thoại không tiêu đề, đệm đôi.
 
 **Chọn khu vực (PT-06)**
 
-31. Danh sách sắp theo mã ký tự (`compareTo`): "Thành phố Đà Nẵng", "Thành phố Đồng Nai" nằm sau "Hồ Chí Minh"; "Tỉnh Điện Biên", "Tỉnh Đắk Lắk", "Tỉnh Đồng Tháp" ở cuối (sửa ở 10-8m: sắp theo tiếng Việt bỏ dấu).
-32. Web: **hai nút Đóng** chồng ở góc phải (của hộp thoại + của sheet). Sheet cao cố định 75% màn. (sửa ở 10-8m: web chỉ còn một nút Đóng).
+31. Danh sách sắp theo mã ký tự (`compareTo`): "Thành phố Đà Nẵng", "Thành phố Đồng Nai" nằm sau "Hồ Chí Minh"; "Tỉnh Điện Biên", "Tỉnh Đắk Lắk", "Tỉnh Đồng Tháp" ở cuối (sửa ở T3-F2: sắp theo tiếng Việt bỏ dấu).
+32. Web: **hai nút Đóng** chồng ở góc phải (của hộp thoại + của sheet). Sheet cao cố định 75% màn. (sửa ở T3-F2: web chỉ còn một nút Đóng).
 33. Đây là **bản riêng của đối tác**, khác bản `core` ở Đăng ký (Theme 1): bước có số tròn, mỗi tỉnh có "N xã/phường". Cùng việc chọn khu vực nhưng có hai giao diện.
 
 **Mã chết (không vẽ)**
@@ -122,24 +122,24 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 
 **Bố cục hồ sơ (PT-07)**
 
-35. **Web: hàng nút "Chỉnh sửa | Thao tác" không chạm hai mép cột.** Hàng nút nằm trong thân `VPageScaffold`, mà thân bị giới hạn cột 640 trong cột phải rộng 679, nên hai bên hở ~20 px nền xám. App bar thì kéo hết cột. *(sửa ở 10-8n: web bỏ hàng nút đáy)*
-36. **Toast đè lên hàng nút đáy.** Web: khung không có Scaffold, nên SnackBar hiện ở Scaffold của hồ sơ, sát đáy cột phải. iPhone: SnackBar hiện ở `ErpTabScaffold`, ngay trên thanh dưới. Cả hai đều che "Chỉnh sửa | Thao tác". *(sửa ở 10-8n: messenger riêng, iPhone nổi trên hàng nút, web góc dưới phải)*
+35. **Web: hàng nút "Chỉnh sửa | Thao tác" không chạm hai mép cột.** Hàng nút nằm trong thân `VPageScaffold`, mà thân bị giới hạn cột 640 trong cột phải rộng 679, nên hai bên hở ~20 px nền xám. App bar thì kéo hết cột. *(sửa ở T3-F3: web bỏ hàng nút đáy)*
+36. **Toast đè lên hàng nút đáy.** Web: khung không có Scaffold, nên SnackBar hiện ở Scaffold của hồ sơ, sát đáy cột phải. iPhone: SnackBar hiện ở `ErpTabScaffold`, ngay trên thanh dưới. Cả hai đều che "Chỉnh sửa | Thao tác". *(sửa ở T3-F3: messenger riêng, iPhone nổi trên hàng nút, web góc dưới phải)*
 37. Ba kiểu nhãn trạng thái cho cùng một việc. Danh sách: `VBadge` bo tròn, cỡ thường / nhỏ. Đầu hồ sơ: `_StatusTag` bo 4, 11 px, nền 10%. Người liên hệ: "Chính" cùng kiểu `_StatusTag`. Nhãn nhỏ trên thẻ đóng: bo 8, 10 px.
-38. **Mọi thẻ thông tin đều đóng khi mở hồ sơ**, nên muốn xem SĐT phụ, email, địa chỉ… phải bấm từng thẻ. Thẻ đóng dùng mũi tên ›, giống thẻ điều hướng (Công nợ, Lịch sử thao tác). *(sửa ở 10-8n: mọi mục mở sẵn)*
+38. **Mọi thẻ thông tin đều đóng khi mở hồ sơ**, nên muốn xem SĐT phụ, email, địa chỉ… phải bấm từng thẻ. Thẻ đóng dùng mũi tên ›, giống thẻ điều hướng (Công nợ, Lịch sử thao tác). *(sửa ở T3-F3: mọi mục mở sẵn)*
 39. "Lịch sử thao tác " (thừa dấu cách cuối) dùng icon bánh răng (`VIcons.settings`).
 40. Thứ tự khối trộn lẫn: Công nợ (Theme 6) chen giữa "Thông tin" và "Người liên hệ"; khối NCC (Theme 7) nằm sau "Ghi chú". Ba khối ngoài mỗi khối một kiểu: Công nợ là thẻ viền nhạt có chevron; Chương trình ưu đãi là `VCard` viền đậm có đầu "Xem tất cả ›"; Lịch sử nhập hàng không có thẻ bọc, đầu H4 + nút link 44, mỗi phiếu một `VCard`.
-41. Lịch sử nhập hàng: ngày là chuỗi thô "2026-11-18", tiền "12.500.000 đ" (Công nợ "₫"). Chữ không màu DS (Text + VTypography không màu). Rỗng: một dòng `Text` mặc định đệm 8, không tiêu đề. **Lỗi tải hiện như rỗng.** Đang tải: vòng Material. *(sửa ở 10-8n: ngày dd/MM/yyyy, tiền ₫, lỗi có Thử lại)*
-42. Công nợ đang tải / lỗi → không vẽ gì, nhưng khe 8 phía sau vẫn còn (hai khe liền nhau). Lỗi không báo. *(sửa ở 10-8n: khe nằm trong ProfileBlock)*
-43. Hai câu thiếu hoá đơn khác nhau: banner "Thiếu MST và địa chỉ hóa đơn. " (có dấu cách cuối), nhãn thẻ "Thiếu MST và địa chỉ" / "Thiếu MST, tên HĐ và địa chỉ". Hồ sơ ngừng hoạt động không hiện banner thiếu thông tin dù vẫn thiếu. *(sửa ở 10-8n: bỏ dấu cách cuối)*
-44. Đối tác hệ thống "Mua lẻ / khác": không có hàng nút đáy (không có lối "Thao tác"), không có khối NCC dù có vai trò NCC. Thẻ Người liên hệ vẫn cho "Thêm người liên hệ". Nhãn đỏ "Thiếu MST, tên HĐ và địa chỉ" trên hồ sơ không sửa được. *(sửa ở 10-8n: ẩn "Thêm người liên hệ" khi đối tác hệ thống)*
+41. Lịch sử nhập hàng: ngày là chuỗi thô "2026-11-18", tiền "12.500.000 đ" (Công nợ "₫"). Chữ không màu DS (Text + VTypography không màu). Rỗng: một dòng `Text` mặc định đệm 8, không tiêu đề. **Lỗi tải hiện như rỗng.** Đang tải: vòng Material. *(sửa ở T3-F3: ngày dd/MM/yyyy, tiền ₫, lỗi có Thử lại)*
+42. Công nợ đang tải / lỗi → không vẽ gì, nhưng khe 8 phía sau vẫn còn (hai khe liền nhau). Lỗi không báo. *(sửa ở T3-F3: khe nằm trong ProfileBlock)*
+43. Hai câu thiếu hoá đơn khác nhau: banner "Thiếu MST và địa chỉ hóa đơn. " (có dấu cách cuối), nhãn thẻ "Thiếu MST và địa chỉ" / "Thiếu MST, tên HĐ và địa chỉ". Hồ sơ ngừng hoạt động không hiện banner thiếu thông tin dù vẫn thiếu. *(sửa ở T3-F3: bỏ dấu cách cuối)*
+44. Đối tác hệ thống "Mua lẻ / khác": không có hàng nút đáy (không có lối "Thao tác"), không có khối NCC dù có vai trò NCC. Thẻ Người liên hệ vẫn cho "Thêm người liên hệ". Nhãn đỏ "Thiếu MST, tên HĐ và địa chỉ" trên hồ sơ không sửa được. *(sửa ở T3-F3: ẩn "Thêm người liên hệ" khi đối tác hệ thống)*
 45. Trạng thái lỗi của hồ sơ dùng `PartnerDetailErrorState` riêng (hình ghép khiên + "?", tài liệu + kính lúp; nút viền rộng cố định 220). Danh sách dùng `VEmptyState` (nút chính, tiêu đề đỏ). Hai kiểu lỗi trong cùng khu.
 
 **Sheet thao tác (PT-07)**
 
 46. Sheet thao tác không có tiêu đề sheet; "Thao tác hồ sơ" là chữ H3 trong nội dung. Web: hộp thoại không tiêu đề nên có nút Đóng góc và đệm đôi. Mỗi thao tác là một thẻ có ›, thêm "Hủy" đầy ngang.
 47. **Xác nhận "Ngừng hoạt động" là nút xanh chính** (không cảnh báo màu); "Xóa hồ sơ" đỏ. Nút "Hủy" lúc chữ xanh (ngừng / kích hoạt), lúc chữ đen (xoá).
-48. Banner cảnh báo "đang là liên hệ chính" dùng `VBanner(title: '')`: hàng đầu chỉ có icon, câu thụt 32 xuống dòng dưới. *(sửa ở 10-8n: câu cùng hàng icon)*
-49. Bốn kiểu đầu sheet xác nhận. Vòng tròn 64 (ngừng / kích hoạt / xoá). Icon cảnh báo trơ 56 (không xoá được vì có giao dịch). Icon thùng rác trơ 44 + **tay kéo tự vẽ 40 × 4** (không xoá được vì là liên hệ chính) → iPhone hiện hai tay kéo. Sheet xoá / chặn xoá có nút × riêng 32 → web thêm nút Đóng của hộp thoại thành hai ×. *(sửa ở 10-8n: bỏ tay kéo tự vẽ và nút × riêng 32)*
+48. Banner cảnh báo "đang là liên hệ chính" dùng `VBanner(title: '')`: hàng đầu chỉ có icon, câu thụt 32 xuống dòng dưới. *(sửa ở T3-F3: câu cùng hàng icon)*
+49. Bốn kiểu đầu sheet xác nhận. Vòng tròn 64 (ngừng / kích hoạt / xoá). Icon cảnh báo trơ 56 (không xoá được vì có giao dịch). Icon thùng rác trơ 44 + **tay kéo tự vẽ 40 × 4** (không xoá được vì là liên hệ chính) → iPhone hiện hai tay kéo. Sheet xoá / chặn xoá có nút × riêng 32 → web thêm nút Đóng của hộp thoại thành hai ×. *(sửa ở T3-F3: bỏ tay kéo tự vẽ và nút × riêng 32)*
 50. Hai sheet cùng tiêu đề "Không thể xóa hồ sơ" khác icon, khe, màu.
 
 **Toast**
@@ -157,7 +157,7 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 
 **Người liên hệ (PT-08)**
 
-56. Route ngoài khung: web mất thanh bên. Tiêu đề **canh giữa** (danh sách, hồ sơ canh trái). Nút "⋯" góc phải **bấm không làm gì** (`onPressed: () {}`). *(sửa ở 10-8o)*
+56. Route ngoài khung: web mất thanh bên. Tiêu đề **canh giữa** (danh sách, hồ sơ canh trái). Nút "⋯" góc phải **bấm không làm gì** (`onPressed: () {}`). *(sửa ở T3-F4)*
 57. Dòng người liên hệ là danh sách có gạch ngăn (danh sách đối tác dùng thẻ). Thẻ "Chính" caption 12 bo 4; trên hồ sơ (PT-07) cùng thẻ là 11 px.
 58. Trống: hình ghép 3 vòng người tự vẽ; nút viền "**Gợi ý** thêm người liên hệ" (chữ lạ, mở cùng sheet với nút +). Nút + vẫn hiện, nên có hai lối cùng việc.
 59. Lỗi: icon `error_outline` 48 + tiêu đề H3 w600. Đây là kiểu lỗi thứ ba trong theme (danh sách `VEmptyState`, hồ sơ `PartnerDetailErrorState`).
@@ -165,31 +165,31 @@ Các điểm dưới đây rút ra từ việc đọc code, chưa đối chiếu
 
 **Sheet người liên hệ**
 
-61. **"Đổi người liên hệ chính?" tự bọc `VBottomSheet` bên trong `showVAdaptiveSheet`**: iPhone sheet lồng sheet, hai tay kéo; web hộp thoại có tay kéo và bo trên bên trong. *(sửa ở 10-8o)*
+61. **"Đổi người liên hệ chính?" tự bọc `VBottomSheet` bên trong `showVAdaptiveSheet`**: iPhone sheet lồng sheet, hai tay kéo; web hộp thoại có tay kéo và bo trên bên trong. *(sửa ở T3-F4)*
 62. Sheet thao tác người liên hệ (ListTile 56 + gạch, "Gỡ khỏi tổ chức" đỏ) khác hẳn sheet thao tác hồ sơ (thẻ có vòng icon).
 63. "Gỡ người liên hệ?" không có icon đầu, khe giữa hai nút 8 (các sheet khác 12).
 64. Sheet "Thêm người liên hệ": khe chữ → › thẻ 1 là 8, thẻ 2 là 16. Mở từ hồ sơ (trong vùng tab, iPhone) thì "Hủy" sát mép dưới sheet; mở từ PT-08 (ngoài khung) thì có khoảng an toàn đáy.
 
 **Thêm / sửa người liên hệ (PT-09)**
 
-65. "Hủy" / "Lưu" là **nút chữ trên app bar**; form hồ sơ (PT-05) dùng hàng nút đáy. Hàng nút đáy của `PartnerContactForm` có code nhưng không bao giờ hiện (trang luôn truyền `onFormCreated`). *(sửa ở 10-8o)*
-66. **Đang lưu không có vòng xoay**: các ô mờ đi nhưng "Lưu" trên app bar vẫn bấm được. *(sửa ở 10-8o)*
+65. "Hủy" / "Lưu" là **nút chữ trên app bar**; form hồ sơ (PT-05) dùng hàng nút đáy. Hàng nút đáy của `PartnerContactForm` có code nhưng không bao giờ hiện (trang luôn truyền `onFormCreated`). *(sửa ở T3-F4)*
+66. **Đang lưu không có vòng xoay**: các ô mờ đi nhưng "Lưu" trên app bar vẫn bấm được. *(sửa ở T3-F4)*
 67. Lỗi máy chủ là hộp đỏ nhạt tự vẽ, không phải VBanner. Câu lỗi "Vui lòng nhập họ tên" khác form hồ sơ ("Vui lòng nhập họ và tên").
 68. Thứ tự vai trò khác TH-03 US-04.2 (Kế toán trước Nhân viên mua hàng, Giao nhận trước Phụ trách công nợ). Công tắc ghi "Người liên hệ chính" + câu phụ; TH-03 ghi "Là người liên hệ chính cho tổ chức".
 
 **Chọn từ cá nhân (PT-10)**
 
-69. Chọn nhiều nhưng ô chọn là **vòng tròn 22** (trông như radio). Trống / lỗi chỉ là một dòng chữ giữa màn; lỗi không có nút thử lại. *(sửa ở 10-8o)*
+69. Chọn nhiều nhưng ô chọn là **vòng tròn 22** (trông như radio). Trống / lỗi chỉ là một dòng chữ giữa màn; lỗi không có nút thử lại. *(sửa ở T3-F4)*
 70. Hàng "Hủy | Chọn (n)" nằm trong thân, nên web hẹp theo cột 720.
 
 **Chuyển thành tổ chức (PT-11)**
 
-71. Đệm thân 12 (màn khác 16). Dưới thanh bước có **vạch 96 × 4 trông như tay kéo sheet**; bước 2 vạch rộng 44. Bước 3 "Xác nhận" trên thanh không bao giờ sáng, vì xác nhận là hộp thoại. *(sửa ở 10-8o)*
-72. Nhãn ô là chữ xám 13 (`PartnerTransformFieldLabel`), không phải `VFieldLabel` 14 đậm như form tạo tổ chức (PT-05), dù cùng là "Thông tin tổ chức". *(nhãn sửa ở 10-8o)* Ô cách 8. **Không điền sẵn** SĐT / email của cá nhân. Nút "Huỷ" viết "uỷ".
+71. Đệm thân 12 (màn khác 16). Dưới thanh bước có **vạch 96 × 4 trông như tay kéo sheet**; bước 2 vạch rộng 44. Bước 3 "Xác nhận" trên thanh không bao giờ sáng, vì xác nhận là hộp thoại. *(sửa ở T3-F4)*
+72. Nhãn ô là chữ xám 13 (`PartnerTransformFieldLabel`), không phải `VFieldLabel` 14 đậm như form tạo tổ chức (PT-05), dù cùng là "Thông tin tổ chức". *(nhãn sửa ở T3-F4)* Ô cách 8. **Không điền sẵn** SĐT / email của cá nhân. Nút "Huỷ" viết "uỷ".
 73. Xác nhận là `Dialog` Material (cả iPhone), không phải sheet như mọi xác nhận khác. Tiêu đề canh giữa nhưng 3 câu canh trái.
-74. **Đang chuyển: lớp phủ màu `textPrimary` (gần đen, đặc)** che toàn thân, kèm vòng xoay xanh. *(sửa ở 10-8o)*
+74. **Đang chuyển: lớp phủ màu `textPrimary` (gần đen, đặc)** che toàn thân, kèm vòng xoay xanh. *(sửa ở T3-F4)*
 75. Trùng SĐT từ máy chủ: quay về bước 1, lỗi dưới ô, không có banner, "Tiếp" vẫn bật. Lỗi ô thiếu: banner vàng + "Tiếp" mờ.
-76. Sheet "Không thể chuyển thành tổ chức" (mở từ PT-07) tự vẽ tay kéo 40 × 4 giống sheet chặn xoá, nên iPhone có hai tay kéo. *(sửa ở 10-8n: bỏ tay kéo tự vẽ)*
+76. Sheet "Không thể chuyển thành tổ chức" (mở từ PT-07) tự vẽ tay kéo 40 × 4 giống sheet chặn xoá, nên iPhone có hai tay kéo. *(sửa ở T3-F3: bỏ tay kéo tự vẽ)*
 77. Bước 2: hai khối "Trước / Sau khi chuyển" nền `surfaceAlt`, trùng màu nền trang (`background`), nên khối không thấy, chỉ còn tiêu đề trôi; thẻ "Người liên hệ chính" bên dưới không nằm trong khối nên lệch vào trái 12 px so với hai thẻ trên.
 
 ## Khác biệt có chủ đích với Flutter

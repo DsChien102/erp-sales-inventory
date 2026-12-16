@@ -18,7 +18,7 @@ import '../support/receivable_fixtures.dart' as fx;
 import 'receivable_test_harness.dart';
 
 String _goldenPath(String name) =>
-    '${repoRoot()}/docs/refactor/plans/T6/img/T6-2b/$name.png';
+    '${repoRoot()}/apps/erp/test/goldens/T6/T6-F1/$name.png';
 
 CustomerReceivableRow _row(
   String id,
@@ -139,12 +139,16 @@ Widget _cn01Page(ReceivableListCubit cubit, Size size) {
   if (size.width < 840) return ReceivableListPage(cubit: cubit, today: fx.today);
   return ReceivableAreaShell(
     cubit: cubit,
+    today: fx.today,
     child: const ReceivablePickPlaceholder(),
   );
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(() async {
+    await loadInterFont();
+    await loadLucideFont();
+  });
 
   group('CN-01', () {
     Future<void> run(
@@ -200,7 +204,7 @@ void main() {
         unawaited(c.load());
       },
       'loading-more': (r, c) async {
-        r.enqueueList(CustomerReceivablePage(summary: _many.summary, items: _many.items, nextCursor: 'c'));
+        r.enqueueList(CustomerReceivablePage(summary: fx.summaryBefore, items: fx.rowsBefore, nextCursor: 'c'));
         await c.load();
         r.enqueueList(Completer<CustomerReceivablePage>());
         unawaited(c.loadMore());
@@ -269,7 +273,8 @@ void main() {
       returnExchangeReference: '#DT-0001',
     );
     final dh3 = order('DH-003', '2026-11-12T09:00:00', 6000000, 6000000, '2026-11-30', 0);
-    ReceivableHistoryPage page(List<ReceivableHistoryItem> i) => ReceivableHistoryPage(items: i, nextCursor: null);
+    ReceivableHistoryPage page(List<ReceivableHistoryItem> i) =>
+        ReceivableHistoryPage(items: i, nextCursor: i.isEmpty ? null : 'h1');
     const hoa = ReceivableCustomer(
       customerId: 'c-hoa',
       displayName: 'Cô Hoa',
@@ -339,7 +344,7 @@ void main() {
             size: size,
             page: size.width < 840
                 ? detailPage
-                : ReceivableAreaShell(cubit: cubit, selectedId: id, child: detailPage),
+                : ReceivableAreaShell(cubit: cubit, selectedId: id, today: fx.today, child: detailPage),
             name: 'flutter-CN-02-${entry.key}-${size.width.toInt()}',
           );
           expect(tester.takeException(), isNull);
@@ -471,7 +476,7 @@ void main() {
       'success': () async {
         repo
           ..enqueueCustomer(afterCollect)
-          ..enqueueHistory(ReceivableHistoryPage(items: [c10, c2], nextCursor: null));
+          ..enqueueHistory(ReceivableHistoryPage(items: [c10, c2], nextCursor: 'h1'));
         await toConfirm('10000000');
         await tapButton('Xác nhận');
         await t.pump(const Duration(milliseconds: 600));
@@ -483,7 +488,7 @@ void main() {
         testWidgets('${entry.key} ${size.width.toInt()}', (tester) async {
           t = tester;
           repo = FakeReceivableRepository()
-            ..enqueueHistory(ReceivableHistoryPage(items: [c2], nextCursor: null));
+            ..enqueueHistory(ReceivableHistoryPage(items: [c2], nextCursor: 'h1'));
           final cubit = ReceivableListCubit(repository: repo);
           addTearDown(cubit.close);
           await tester.runAsync(cubit.load);
@@ -499,7 +504,7 @@ void main() {
             size: size,
             page: size.width < 840
                 ? detailPage
-                : ReceivableAreaShell(cubit: cubit, selectedId: fx.tuanId, child: detailPage),
+                : ReceivableAreaShell(cubit: cubit, selectedId: fx.tuanId, today: fx.today, child: detailPage),
             name: 'flutter-CN-03-${entry.key}-${size.width.toInt()}',
             interact: () async {
               await open();

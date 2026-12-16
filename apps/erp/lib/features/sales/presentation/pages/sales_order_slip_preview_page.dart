@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/sales/data/models.dart';
+import 'package:flutter/material.dart';
 
 import '../models/sales_order/sales_order_detail_vm.dart';
 import '../models/sales_receipt/sales_receipt_device_action.dart';
@@ -29,16 +29,61 @@ class SalesOrderSlipPreviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.vColors;
     final resolvedReceipt = receipt;
     if (resolvedReceipt == null) {
-      return VPageScaffold(
+      return Scaffold(
         key: const Key('wgt_sales_order_slip_invalid_entry'),
-        title: 'Phiếu bán hàng',
-        showBackButton: true,
-        body: const Center(
-          child: VText(
-            'Thiếu dữ liệu phiếu bán hàng hợp lệ để xem trước.',
-            variant: VTextVariant.bodyDefault,
+        backgroundColor: colors.background,
+        appBar: AppBar(
+          backgroundColor: colors.surface,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            tooltip: 'Quay lại',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: VIcon(icon: VIcons.chevronLeft, color: colors.textPrimary),
+          ),
+          title: Text(
+            'Phiếu bán hàng',
+            style: VTypography.headingH4.copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
+            ),
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Divider(height: 1, thickness: 1, color: colors.borderDefault),
+          ),
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: VEmptyState(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const VEmptyHeader(
+                    children: [
+                      VEmptyMedia(child: VIcon(icon: VIcons.receiptText, size: 32)),
+                      VEmptyTitle('Không xem trước được phiếu'),
+                      VEmptyDescription('Thiếu dữ liệu phiếu bán hàng hợp lệ.'),
+                    ],
+                  ),
+                  VEmptyContent(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: VButton(
+                        label: 'Quay lại',
+                        variant: VButtonVariant.secondary,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       );

@@ -21,18 +21,15 @@ final class PriceRuleDetailLoaded extends PriceRuleDetailState {
   const PriceRuleDetailLoaded({
     required this.rule,
     this.recentActivities = const [],
+    this.recentFailed = false,
   });
 
   final CustomerPriceRuleDetailDto rule;
   final List<CustomerPriceRuleActivityDto> recentActivities;
+  final bool recentFailed;
 
   @override
-  List<Object?> get props => [
-        rule.id,
-        rule.version,
-        rule.persistedStatus,
-        recentActivities.length,
-      ];
+  List<Object?> get props => [rule, recentActivities, recentFailed];
 }
 
 final class PriceRuleDetailNotFound extends PriceRuleDetailState {
@@ -50,18 +47,4 @@ final class PriceRuleDetailError extends PriceRuleDetailState {
 
   @override
   List<Object?> get props => [message];
-}
-
-/// Sub-states sau khi thực hiện action (disable/reenable).
-final class PriceRuleDetailActionSuccess extends PriceRuleDetailState {
-  const PriceRuleDetailActionSuccess({
-    required this.rule,
-    this.recentActivities = const [],
-  });
-
-  final CustomerPriceRuleDetailDto rule;
-  final List<CustomerPriceRuleActivityDto> recentActivities;
-
-  @override
-  List<Object?> get props => [rule.id, rule.version, recentActivities.length];
 }

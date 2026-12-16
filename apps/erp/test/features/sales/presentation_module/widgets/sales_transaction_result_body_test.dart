@@ -11,9 +11,8 @@ import 'package:erp/features/einvoice/data/einvoice_configuration_repository.dar
 import 'package:erp/features/einvoice/data/einvoice_repository.dart';
 import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/presentation/support/order_einvoice_copy.dart';
-import 'package:erp/features/einvoice/presentation/widgets/order_einvoice_row.dart';
 import 'package:erp/features/sales/data/models.dart';
-import 'package:erp/features/sales/presentation/widgets/sales_einvoice_entry_card.dart';
+import 'package:erp/features/sales/presentation/widgets/result/sales_result_link_row.dart';
 
 import '../../../einvoice/support/fake_einvoice_configuration_repository.dart';
 import '../../../einvoice/support/fake_einvoice_repository.dart';
@@ -103,7 +102,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.byType(OrderEInvoiceRow), findsOneWidget);
+    expect(find.byType(SalesResultLinkRow), findsOneWidget);
     expect(find.text(OrderEInvoiceCopy.badgeProcessing), findsOneWidget);
     expect(find.text('Chưa phát hành'), findsNothing);
   });
@@ -134,9 +133,9 @@ void main() {
       expect(find.byType(SalesTransactionResultBody), findsOneWidget);
       expect(find.text(OrderEInvoiceCopy.badgeIssued), findsOneWidget);
 
-      await tester.ensureVisible(find.byType(OrderEInvoiceRow));
+      await tester.ensureVisible(find.byType(SalesResultLinkRow));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.byType(SalesResultLinkRow));
       await tester.pumpAndSettle();
       expect(find.byType(PostIssueEInvoiceActionSheet), findsOneWidget);
 
@@ -222,15 +221,15 @@ void main() {
       await tester.pump();
 
       expect(find.byType(SalesTransactionResultBody), findsOneWidget);
-      await tester.ensureVisible(find.byType(OrderEInvoiceRow));
+      await tester.ensureVisible(find.byType(SalesResultLinkRow));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(OrderEInvoiceRow));
+      await tester.tap(find.byType(SalesResultLinkRow));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('action_send')));
       await tester.pumpAndSettle();
 
       expect(find.byType(OrderInvoiceResendSheet), findsOneWidget);
-      expect(find.text(OrderInvoiceDeliveryCopy.viewHistory), findsOneWidget);
+      expect(find.text('Lịch sử'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('action_view_delivery_history')));
       await tester.pumpAndSettle();
@@ -243,14 +242,9 @@ void main() {
       expect(find.textContaining('newer@example.com'), findsOneWidget);
       expect(find.textContaining('older@example.com'), findsOneWidget);
 
-      final texts = tester
-          .widgetList<VText>(find.byType(VText))
-          .map((w) => w.data)
-          .whereType<String>()
-          .toList();
-      final newerIndex = texts.indexWhere((t) => t.contains('newer@example.com'));
-      final olderIndex = texts.indexWhere((t) => t.contains('older@example.com'));
-      expect(newerIndex, lessThan(olderIndex));
+      final newerY = tester.getTopLeft(find.textContaining('newer@example.com')).dy;
+      final olderY = tester.getTopLeft(find.textContaining('older@example.com')).dy;
+      expect(newerY, lessThan(olderY));
 
       await tester.tap(
         find.byWidgetPredicate(
@@ -285,7 +279,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.byType(SalesEInvoiceEntryCard), findsOneWidget);
+    expect(find.byType(SalesResultLinkRow), findsOneWidget);
     expect(find.text('Chưa tải được'), findsOneWidget);
   });
 }

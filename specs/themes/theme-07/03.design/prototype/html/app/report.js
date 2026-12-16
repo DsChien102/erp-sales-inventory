@@ -36,6 +36,7 @@ export const reportPeriodLabel = (p) => (p.from[2] === 1 && p.from[0] === p.to[0
 export const THIS_MONTH = { from: [2026, 12, 1], to: [2026, 12, 1] };
 export const LAST_MONTH = { from: [2026, 11, 1], to: [2026, 11, 30] };
 const AS_OF = '01/12/2026 · 09:41';
+const asOfShort = (p) => (p === LAST_MONTH ? '01/12' : '09:41');
 
 // ---------------------------------------------------------------- khung
 const back = (label = 'Quay lại') => `<button type="button" class="t7-appbar__back" aria-label="${esc(label)}">${icon('arrowLeft')}</button>`;
@@ -123,7 +124,7 @@ function mobileStockReport(state, month, p) {
   const moved = rows.filter((r) => r.in || r.out).length;
   const total = rows.reduce((t, r) => t + (r.value || 0), 0);
   const period = `<button type="button" class="t7nxm-period">${icon('calendar')}<span>${esc(reportPeriodLabel(p))}</span>${icon('chevronDown')}</button>`;
-  const asof = `<span class="t7nxm-asof">${esc(reportPeriodRange(p))} · đến ${AS_OF.split(' · ')[1]}</span>`;
+  const asof = `<span class="t7nxm-asof">${esc(reportPeriodRange(p))} · đến ${asOfShort(p)}</span>`;
   const search = state === 'empty' ? '' : `<div class="t7nxm-search">${icon('search')}${state === 'search-empty' ? '<span class="is-val">Bravecto</span><button type="button" aria-label="Xoá">' + icon('close') + '</button>' : '<span>Tìm sản phẩm</span>'}</div>`;
   const io = (r) => `<span class="t7nxm-io"><span>Đầu ${formatQuantity(r.opening)}</span><span class="${r.in ? 'is-in' : 'is-zero'}">+${formatQuantity(r.in)}</span><span class="${r.out ? 'is-out' : 'is-zero'}">−${formatQuantity(r.out)}</span></span>`;
   let content;
@@ -209,13 +210,13 @@ function mobileStockCard(state, id, p, subtitle) {
   if (state === 'empty') Object.assign(c, { in: 0, out: 0, closing: c.opening, rows: [] });
   const tracked = p.lotTracked; const lots = CARD_LINES[id].lots;
   const period = `<button type="button" class="t7skm-period">${icon('calendar')}<span>${esc(reportPeriodLabel(LAST_MONTH))}</span>${icon('chevronDown')}</button>`;
-  const asof = `<span class="t7skm-asof">${esc(reportPeriodRange(LAST_MONTH))} · đến ${AS_OF.slice(0, 5)}</span>`;
+  const asof = `<span class="t7skm-asof">${esc(reportPeriodRange(LAST_MONTH))} · đến ${asOfShort(LAST_MONTH)}</span>`;
   const chips = tracked ? `<div class="t7skm-chips">${[['ALL', 'Tất cả lô', lots.reduce((t, l) => t + l[2], 0)], ...lots.map(([k, , n]) => [k, `Lô ${k}`, n])].map(([k, t, n]) => `<button type="button" aria-pressed="${(lot || 'ALL') === k}"${(lot || 'ALL') === k ? ' class="is-on"' : ''}>${esc(t)} <b>${formatQuantity(n)}</b></button>`).join('')}</div>`
     : '<p class="t7skm-nolot">Sản phẩm không quản lý theo lô.</p>';
-  const showVal = state !== 'staff' && state !== 'empty';
+  const showVal = state !== 'staff' && state !== 'empty' && !lot;
   const cell = (k, val, cls = '', pre = '') => `<div><dt>${k}</dt><dd class="t7-mono${val ? cls : ''}">${val ? pre : ''}${formatQuantity(val)}</dd></div>`;
   const strip = `<dl class="t7skm-strip${showVal ? '' : ' is-solo'}">${cell('Đầu kỳ', c.opening)}${cell('Nhập', c.in, ' is-in', '+')}${cell('Xuất', c.out, ' is-out', '−')}${cell('Cuối kỳ', c.closing)}</dl>`;
-  const value = showVal ? `<p class="t7skm-val"><span>Giá trị cuối kỳ</span><b class="t7-mono">${money(lot ? 70 * 185000 : CARD_LINES[id].value)}</b></p>` : '';
+  const value = showVal ? `<p class="t7skm-val"><span>Giá trị cuối kỳ</span><b class="t7-mono">${money(CARD_LINES[id].value)}</b></p>` : '';
   const edge = (t, n) => `<li class="t7skm-edge"><span>${t}</span><b class="t7-mono">${esc(qty(n, p.uom))}</b></li>`;
   const row = (r) => `<li role="button"><div class="t7skm-t"><b>${esc(cardTitle(r))}</b><span><span class="t7-mono">${r.date.slice(0, 5)}</span> · ${esc(r.doc)}</span><span>${esc([tracked && r.lotCode ? `Lô ${r.lotCode}` : '', r.actor].filter(Boolean).join(' · '))}</span></div>
     <div class="t7skm-n"><b class="t7-mono ${r.delta > 0 ? 'is-in' : 'is-out'}">${signedQty(r.delta)}</b><small class="t7-mono">Tồn ${formatQuantity(r.balance)}</small></div>${icon('chevronRight')}</li>`;
@@ -244,7 +245,7 @@ export function stockCardPage(state, v) {
     const chips = tracked ? filterChips([['ALL', 'Tất cả lô', CARD_LINES[id].lots.reduce((s, l) => s + l[2], 0)], ...CARD_LINES[id].lots.map(([code, , close]) => [code, `Lô ${code}`, close])], lot || 'ALL')
       : note('Sản phẩm không quản lý theo lô.');
     const strip = `<div class="t7rp-strip">${[['Đầu kỳ', c.opening], ['Nhập', c.in], ['Xuất', c.out], ['Cuối kỳ', c.closing]].map(([k, val]) => `<div><small>${k}</small><b class="t7-mono">${formatQuantity(val)}</b></div>`).join('')}</div>`;
-    const value = state === 'staff' || state === 'empty' ? '' : `${gap(12)}${totalLine('Giá trị cuối kỳ', money(lot ? 70 * 185000 : CARD_LINES[id].value))}`;
+    const value = state === 'staff' || state === 'empty' || lot ? '' : `${gap(12)}${totalLine('Giá trị cuối kỳ', money(CARD_LINES[id].value))}`;
     const head = `${chips}${gap(12)}${strip}${value}${gap(12)}`;
     let list;
     if (!c.rows.length) list = invEmpty({ title: 'Không có biến động trong kỳ', desc: 'Đổi khoảng ngày hoặc sản phẩm để xem dữ liệu khác.', action: lot ? 'Xem tất cả' : 'Xem tháng trước', fill: false });

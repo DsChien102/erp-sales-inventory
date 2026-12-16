@@ -1,18 +1,27 @@
 import 'package:erp/core/di/injection.dart';
+import 'package:erp/core/errors/app_exception.dart';
+import 'package:erp/core/router/app_router.dart';
 import 'package:erp/features/inventory/data/core/inventory_command_result.dart';
+import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
+import 'package:erp/features/inventory/data/hub/warehouse_hub_summary.dart';
+import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
+import 'package:erp/features/inventory/data/models/lot_date.dart';
+import 'package:erp/features/inventory/data/stock/stock_models.dart';
+import 'package:erp/features/inventory/data/stock/stock_repository.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_models.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_repository.dart';
-import 'package:erp/features/inventory/presentation/patterns/k7_edit_cell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
 
 import '../../support/inventory_router_harness.dart';
+import '../../support/t7f6_samples.dart';
 
 class _FlowStocktakeRepository extends Fake implements StocktakeRepository {
   final Map<String, StocktakeSession> _sessions = {};
   final Map<String, Map<String, num>> _bookBySession = {};
   int _seq = 1;
+  bool throwLockLostOnSubmit = false;
 
   void seedSession(
     StocktakeSession session, {
@@ -179,6 +188,24 @@ class _FlowStocktakeRepository extends Fake implements StocktakeRepository {
     required String sessionId,
     required List<StocktakeCountInput> counts,
   }) async {
+    if (throwLockLostOnSubmit) {
+      final cur = _sessions[sessionId]!;
+      _sessions[sessionId] = StocktakeSession(
+        id: cur.id,
+        code: cur.code,
+        scopeKind: cur.scopeKind,
+        scopeLabel: cur.scopeLabel,
+        counterName: cur.counterName,
+        reason: cur.reason,
+        status: StocktakeStatus.cancelled,
+        openedAt: cur.openedAt,
+        lines: cur.lines,
+      );
+      throw const AppException(
+        InventoryErrorCode.stocktakeStateChanged,
+        serverMessage: 'Phiên đã bị người khác hủy',
+      );
+    }
     final current = _sessions[sessionId]!;
     final books = _bookBySession[sessionId]!;
     final countById = {for (final c in counts) c.lineId: c.quantity};
@@ -303,6 +330,30 @@ class _FlowStocktakeRepository extends Fake implements StocktakeRepository {
       resultKind: resultKind,
     );
   }
+
+  @override
+  Future<StocktakeStatus> cancel({
+    required String idempotencyKey,
+    required String sessionId,
+    required String reason,
+  }) async {
+    final current = _sessions[sessionId]!;
+    _sessions[sessionId] = StocktakeSession(
+      id: current.id,
+      code: current.code,
+      scopeKind: current.scopeKind,
+      scopeLabel: current.scopeLabel,
+      counterName: current.counterName,
+      reason: current.reason,
+      status: StocktakeStatus.cancelled,
+      openedAt: current.openedAt,
+      completedAt: DateTime(2026, 11, 12, 20, 10),
+      completedByName: 'Chủ cửa hàng',
+      cancelReason: reason,
+      lines: current.lines,
+    );
+    return StocktakeStatus.cancelled;
+  }
 }
 
 void main() {
@@ -319,63 +370,249 @@ void main() {
 
   tearDown(tearDownInventoryRouterTest);
 
-  testWidgets(
-    'stocktake_flow_test traverses Hub -> 042 -> 043 -> 044 -> 045 -> 047 -> 042',
-    (tester) async {
-      await pumpInventoryApp(tester, location: '/warehouse');
+  Future<void> openCountingSession(
+    WidgetTester tester,
+    Size size, {
+    bool narrow = false,
+  }) async {
+    final hubRepo = _FlowHubRepository(repo);
+    getIt.unregister<WarehouseHubRepository>();
+    getIt.registerSingleton<WarehouseHubRepository>(hubRepo);
 
-      await tester.tap(find.text('Kiểm kê'));
-      await tester.pumpAndSettle();
+    await pumpInventoryApp(
+      tester,
+      size: size,
+      location: '/warehouse/stocktakes',
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Chưa có phiên kiểm kê'), findsOneWidget);
+    await tester.tap(find.text('Tạo phiên kiểm kê'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(
+        VButton,
+        narrow ? 'Mở phiên · 2 mặt hàng' : 'Mở phiên kiểm kê',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(VButton, 'Mở phiên'));
+    await tester.pumpAndSettle();
+  }
 
-      await tester.tap(find.widgetWithText(VButton, 'Tạo phiên kiểm kê'));
-      await tester.pumpAndSettle();
+  Future<void> enterCountsAndSubmit(
+    WidgetTester tester, {
+    required String qty1,
+    required String qty2,
+  }) async {
+    final inputs = find.byWidgetPredicate(
+      (w) =>
+          w is TextField &&
+          w.keyboardType ==
+              const TextInputType.numberWithOptions(decimal: true),
+    );
+    await tester.enterText(inputs.at(0), qty1);
+    await tester.pump();
+    await tester.enterText(inputs.at(1), qty2);
+    await tester.pump(const Duration(milliseconds: 500));
 
-      await tester.tap(find.widgetWithText(VButton, 'Mở phiên kiểm kê'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(VButton, 'Mở phiên'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(VButton, 'Nộp kết quả đếm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(VButton, 'Nộp kết quả'));
+    await tester.pumpAndSettle();
+  }
 
-      // 044 Đếm mù: 2 dòng (Oxy lệch 10 vs 12, Tylosin khớp 5 vs 5)
-      expect(find.text('Đếm mù'), findsOneWidget);
-      final cells = find.descendant(
-        of: find.byType(K7EditCell),
-        matching: find.byType(TextField),
-      );
-      await tester.enterText(cells.at(0), '10');
-      await tester.pump();
-      await tester.enterText(cells.at(1), '5');
-      await tester.pump(const Duration(milliseconds: 500));
+  testWidgets('flow_count_to_recount_wide', (tester) async {
+    await openCountingSession(tester, const Size(1280, 800));
+    expect(find.text('Đếm mù · KK-261112-01'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(VButton, 'Nộp kết quả đếm'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(VButton, 'Nộp kết quả'));
-      await tester.pumpAndSettle();
+    await enterCountsAndSubmit(tester, qty1: '10', qty2: '5');
 
-      // 045 Chênh lệch và đếm lại
-      expect(find.text('Chênh lệch và đếm lại'), findsOneWidget);
-      await tester.tap(find.widgetWithText(VButton, 'Vẫn 10 chai'));
-      await tester.pump();
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes/st-1/recount',
+    );
+    expect(find.text('Đếm lại · KK-261112-01'), findsOneWidget);
+    expect(find.text('Đếm lại'), findsAtLeastNWidgets(1));
+  });
 
-      await tester.tap(find.widgetWithText(VButton, 'Ghi nhận điều chỉnh'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(VButton, 'Ghi nhận'));
-      await tester.pumpAndSettle();
+  testWidgets('flow_record_wide_lands_on_tab_dialog', (tester) async {
+    await openCountingSession(tester, const Size(1280, 800));
+    await enterCountsAndSubmit(tester, qty1: '10', qty2: '5');
 
-      // 047 Kết quả kiểm kê
-      expect(find.text('Đã hoàn tất kiểm kê'), findsOneWidget);
-      final backToListBtn = find.widgetWithText(VButton, 'Về kiểm kê');
-      await tester.ensureVisible(backToListBtn);
-      await tester.tap(backToListBtn);
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Vẫn 10'));
+    await tester.pump();
 
-      // 042 có phiên 'Đã xong'
-      expect(find.text('Kiểm kê kho'), findsOneWidget);
-      expect(find.text('KK-261112-01'), findsOneWidget);
-      expect(find.text('Đã xong'), findsAtLeastNWidgets(1));
-    },
-  );
+    await tester.tap(find.widgetWithText(VButton, 'Ghi nhận điều chỉnh'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(VButton, 'Ghi nhận'));
+    await tester.pumpAndSettle();
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes/st-1/result',
+    );
+    expect(
+      find.text('Đã ghi nhận kiểm kê KK-261112-01 · tồn kho đã điều chỉnh'),
+      findsOneWidget,
+    );
+    expect(find.text('Phiên '), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(VButton, 'Đóng'));
+    await tester.pumpAndSettle();
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes',
+    );
+    expect(find.text('Đã xong'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('KK-261112-01'), findsOneWidget);
+    final tabFinder = find.byKey(const Key('warehouse_tab_stocktakes'));
+    expect(find.descendant(of: tabFinder, matching: find.text('1')), findsNothing);
+  });
+
+  testWidgets('flow_cancel_wide_warning_toast', (tester) async {
+    await openCountingSession(tester, const Size(1280, 800));
+
+    await tester.tap(find.text('Hủy phiên'));
+    await tester.pumpAndSettle();
+    final reasonField = find.byType(TextField).last;
+    await tester.enterText(reasonField, 'Kiểm kê nhầm');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(VButton, 'Hủy phiên'));
+    await tester.pumpAndSettle();
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes/st-1/result',
+    );
+    expect(
+      find.text('Đã hủy phiên KK-261112-01 · không tạo điều chỉnh'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Phiên đã hủy, không tạo điều chỉnh.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('result_from_list_no_toast', (tester) async {
+    final hubRepo = _FlowHubRepository(repo);
+    getIt.unregister<WarehouseHubRepository>();
+    getIt.registerSingleton<WarehouseHubRepository>(hubRepo);
+    repo.seedSession(
+      StocktakeSession(
+        id: 'st-done',
+        code: 'KK-261112-88',
+        scopeKind: StocktakeScopeKind.all,
+        scopeLabel: 'Toàn kho',
+        counterName: 'Nguyễn Văn An',
+        reason: 'Kiểm kê định kỳ',
+        status: StocktakeStatus.completed,
+        resultKind: StocktakeResultKind.matched,
+        openedAt: DateTime(2026, 11, 12, 18, 30),
+        completedAt: DateTime(2026, 11, 12, 19, 0),
+        completedByName: 'Chủ cửa hàng',
+        lines: const [
+          StocktakeLine(
+            lineId: 'l1',
+            productId: 'p1',
+            productName: 'Oxytetracycline LA',
+            productCode: 'SP-000147',
+            isExpired: false,
+            uom: 'chai',
+            isUnexpected: false,
+            needsRecount: false,
+            bookQty: 12,
+            firstQty: 12,
+            variance: 0,
+          ),
+        ],
+      ),
+    );
+
+    await pumpInventoryApp(
+      tester,
+      size: const Size(1280, 800),
+      location: '/warehouse/stocktakes',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Xem kết quả'));
+    await tester.pumpAndSettle();
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes/st-done/result',
+    );
+    expect(find.text('Kết quả thực tế khớp số sổ.'), findsOneWidget);
+    expect(find.textContaining('Đã ghi nhận kiểm kê'), findsNothing);
+    expect(find.textContaining('Đã hủy phiên'), findsNothing);
+  });
+
+  testWidgets('flow_count_matched_direct_result', (tester) async {
+    await openCountingSession(tester, const Size(1280, 800));
+    await enterCountsAndSubmit(tester, qty1: '12', qty2: '5');
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes/st-1/result',
+    );
+    expect(find.text('Kết quả thực tế khớp số sổ.'), findsOneWidget);
+  });
+
+  testWidgets('flow_narrow_count_recount_result', (tester) async {
+    await openCountingSession(tester, const Size(390, 844), narrow: true);
+    expect(find.text('Đếm mù'), findsOneWidget);
+
+    await enterCountsAndSubmit(tester, qty1: '10', qty2: '5');
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes/st-1/recount',
+    );
+    expect(find.text('Chênh lệch và đếm lại'), findsOneWidget);
+
+    await tester.tap(find.text('Vẫn 10 chai'));
+    await tester.pump();
+
+    await tester.tap(find.widgetWithText(VButton, 'Ghi nhận điều chỉnh'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(VButton, 'Ghi nhận'));
+    await tester.pumpAndSettle();
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes/st-1/result',
+    );
+    expect(find.text('Đã hoàn tất kiểm kê'), findsOneWidget);
+
+    final backToListBtn = find.widgetWithText(VButton, 'Về kiểm kê');
+    await tester.ensureVisible(backToListBtn);
+    await tester.tap(backToListBtn);
+    await tester.pumpAndSettle();
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes',
+    );
+    expect(find.textContaining('KK-261112-01'), findsOneWidget);
+  });
+
+  testWidgets('flow_lock_lost_back', (tester) async {
+    await openCountingSession(tester, const Size(1280, 800));
+    repo.throwLockLostOnSubmit = true;
+
+    await enterCountsAndSubmit(tester, qty1: '10', qty2: '5');
+
+    expect(find.widgetWithText(VButton, 'Về kiểm kê'), findsOneWidget);
+    await tester.tap(find.widgetWithText(VButton, 'Về kiểm kê'));
+    await tester.pumpAndSettle();
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes',
+    );
+  });
 
   testWidgets(
     'deep_link_wrong_step redirects /count to /recount when session status is RECOUNT',
@@ -413,6 +650,211 @@ void main() {
       expect(find.text('Chênh lệch và đếm lại'), findsOneWidget);
       expect(find.text('Thiếu 2 chai'), findsOneWidget);
     },
+  );
+
+  testWidgets('flow_tab_create_count_wide', (tester) async {
+    final hubRepo = _FlowHubRepository(repo);
+    getIt.unregister<WarehouseHubRepository>();
+    getIt.registerSingleton<WarehouseHubRepository>(hubRepo);
+
+    await pumpInventoryApp(
+      tester,
+      size: const Size(1280, 800),
+      location: '/warehouse/stocktakes',
+    );
+    await tester.pumpAndSettle();
+
+    final tabFinder = find.byKey(const Key('warehouse_tab_stocktakes'));
+    expect(find.descendant(of: tabFinder, matching: find.text('1')), findsNothing);
+
+    await tester.tap(find.text('Tạo phiên kiểm kê'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(VButton, 'Mở phiên kiểm kê'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(VButton, 'Mở phiên'));
+    await tester.pumpAndSettle();
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes/st-1/count',
+    );
+
+    await tester.tap(find.text('Kho · Kiểm kê'));
+    await tester.pumpAndSettle();
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes',
+    );
+    expect(
+      find.descendant(of: tabFinder, matching: find.text('1')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('flow_hub_create_narrow', (tester) async {
+    await pumpInventoryApp(
+      tester,
+      size: const Size(390, 844),
+      location: '/warehouse',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('hub_tile_stocktakes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tạo phiên kiểm kê'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes',
+    );
+  });
+
+  testWidgets('from_stock_detail_wide_cancel_returns_dialog', (tester) async {
+    getIt.unregister<StockRepository>();
+    getIt.registerSingleton<StockRepository>(_FlowTylosinStockRepo());
+    getIt.unregister<StocktakeRepository>();
+    getIt.registerSingleton<StocktakeRepository>(FakeStocktakeRepository());
+
+    await pumpInventoryApp(
+      tester,
+      size: const Size(1280, 800),
+      location: '/warehouse/stock',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('stock_row_$kT7F6ProdTylosin')));
+    await tester.pumpAndSettle();
+    expect(find.text('Điều chỉnh lô hết hạn'), findsOneWidget);
+
+    await tester.tap(find.text('Điều chỉnh lô hết hạn'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tạo phiên kiểm kê'), findsOneWidget);
+    expect(
+      find.text('Hết hạn 31/10/2026 · mở từ Chi tiết tồn · 1 mặt hàng'),
+      findsOneWidget,
+    );
+    expect(find.text('Điều chỉnh lô hết hạn'), findsNothing);
+
+    await tester.tap(find.text('Huỷ'));
+    await tester.pumpAndSettle();
+    expect(find.text('Điều chỉnh lô hết hạn'), findsOneWidget);
+
+    await tester.tap(find.text('Điều chỉnh lô hết hạn'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kho · Kiểm kê'));
+    await tester.pumpAndSettle();
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stocktakes',
+    );
+  });
+
+  testWidgets('from_stock_detail_narrow', (tester) async {
+    getIt.unregister<StockRepository>();
+    getIt.registerSingleton<StockRepository>(_FlowTylosinStockRepo());
+    getIt.unregister<StocktakeRepository>();
+    getIt.registerSingleton<StocktakeRepository>(FakeStocktakeRepository());
+
+    await pumpInventoryApp(
+      tester,
+      size: const Size(390, 844),
+      location: '/warehouse/stock/$kT7F6ProdTylosin',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Điều chỉnh lô hết hạn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tạo phiên kiểm kê'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    expect(
+      appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/warehouse/stock/$kT7F6ProdTylosin',
+    );
+  });
+}
+
+class _FlowHubRepository extends Fake implements WarehouseHubRepository {
+  _FlowHubRepository(this.stocktakeRepo);
+
+  final _FlowStocktakeRepository stocktakeRepo;
+  WarehouseHubSummary? _last;
+
+  @override
+  WarehouseHubSummary? get lastSummary => _last;
+
+  @override
+  Future<WarehouseHubSummary> getSummary() async {
+    final openCount = stocktakeRepo._sessions.values
+        .where(
+          (s) =>
+              s.status == StocktakeStatus.counting ||
+              s.status == StocktakeStatus.recount,
+        )
+        .length;
+    final summary = WarehouseHubSummary(
+      activated: true,
+      warehouseName: 'Kho chính',
+      productCount: 8,
+      openStocktakes: openCount,
+    );
+    _last = summary;
+    return summary;
+  }
+}
+
+class _FlowTylosinStockRepo extends Fake implements StockRepository {
+  @override
+  Future<StockOverview> loadOverview() async => StockOverview(
+    asOf: DateTime(2026, 12, 1, 9, 41),
+    warehouseName: 'Kho chính',
+    products: const [
+      StockOverviewItem(
+        productId: kT7F6ProdTylosin,
+        name: 'Tylosin 20%',
+        code: 'SP-000122',
+        uom: 'lọ',
+        isLotTracked: true,
+        physical: 14,
+        available: 3,
+        hasExpired: true,
+        hasNearExpiry: false,
+        threshold: 5,
+      ),
+    ],
+  );
+
+  @override
+  Future<StockDetail> loadDetail(String productId) async => StockDetail(
+    asOf: DateTime(2026, 12, 1, 9, 41),
+    warehouseName: 'Kho chính',
+    isOwner: true,
+    productId: kT7F6ProdTylosin,
+    name: 'Tylosin 20%',
+    code: 'SP-000122',
+    uom: 'lọ',
+    isLotTracked: true,
+    physical: 14,
+    available: 3,
+    expiredQuantity: 11,
+    threshold: 5,
+    target: 20,
+    lots: [
+      StockLot(
+        lotId: kT7F6LotTY2408,
+        code: 'TY2408',
+        expiry: LotDate(year: 2026, month: 10, day: 31),
+        physical: 11,
+        isExpired: true,
+        isNearExpiry: false,
+        daysToExpiry: -31,
+      ),
+    ],
   );
 }
 

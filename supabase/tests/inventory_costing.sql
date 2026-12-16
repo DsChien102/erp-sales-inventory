@@ -233,6 +233,33 @@ begin
      or not exists (select 1 from jsonb_array_elements(v_res2->'blockers') b where b->>'code' = 'RUN_PENDING_REVIEW') then
     raise exception 'FAIL: blockers_misc STOCKTAKE_OPEN: got %', v_res2;
   end if;
+
+  -- T7-F8 Q2: get_cost_overview trả blockers cho lần BLOCKED, [] cho lần READY
+  declare
+    v_ov jsonb := inventory.get_cost_overview(v_t1);
+    v_blk_run jsonb;
+    v_rdy_run jsonb;
+  begin
+    select r into v_blk_run
+    from jsonb_array_elements(v_ov->'runs') r
+    where (r->>'run_id')::uuid = (v_res2->>'run_id')::uuid;
+    select r into v_rdy_run
+    from jsonb_array_elements(v_ov->'runs') r
+    where (r->>'run_id')::uuid = v_run_id;
+    if v_blk_run->'blockers' is null
+       or not exists (select 1 from jsonb_array_elements(v_blk_run->'blockers') b where b->>'code' = 'STOCKTAKE_OPEN') then
+      raise exception 'FAIL: T7-F8 get_cost_overview blocked run missing blockers: %', v_blk_run;
+    end if;
+    if coalesce(v_rdy_run->'blockers', 'null'::jsonb) <> '[]'::jsonb then
+      raise exception 'FAIL: T7-F8 get_cost_overview ready run blockers <> []: %', v_rdy_run;
+    end if;
+    if (inventory.get_warehouse_hub_summary(v_t1)->'problems'->>'cost_runs_todo')::int <> (
+      select count(*)::int from jsonb_array_elements(v_ov->'runs') r
+      where r->>'status' in ('READY_FOR_REVIEW', 'BLOCKED', 'STALE')
+    ) then
+      raise exception 'FAIL: T7-F8 cost_runs_todo mismatch overview (BLOCKED + READY): %', v_ov;
+    end if;
+  end;
   delete from inventory.stocktake_sessions where id = v_st_id;
 
   -- =========================================================================
@@ -814,6 +841,14 @@ begin
   perform set_config('request.jwt.claim.sub', v_oc::text, true);
 
   perform inventory.publish_cost_run(v_tc, v_run_id, 'g56-c-close-pub');
+
+  -- T7-F2 Q17: list_cost_versions returns run_id, run_kind, period_month
+  v_res2 := inventory.list_cost_versions(v_tc, v_pc);
+  if (v_res2->'versions'->0->>'run_kind') <> 'PERIOD_CLOSE'
+     or (v_res2->'versions'->0->>'run_id')::uuid <> v_run_id
+     or (v_res2->'versions'->0->>'period_month') <> to_char(v_prev_month, 'YYYY-MM-DD') then
+    raise exception 'FAIL: list_cost_versions run fields: %', v_res2->'versions'->0;
+  end if;
   if not exists (
     select 1 from inventory.value_movements
     where tenant_id = v_tc and product_id = v_pc and kind = 'COGS_TRUE_UP'
@@ -908,6 +943,13 @@ begin
   if v_res2->>'status' <> 'STALE' then
     raise exception 'FAIL: case9_stale_after_policy_change status <> STALE: %', v_res2;
   end if;
+  -- T7-F8 Q2: cost_runs_todo khớp get_cost_overview khi có lần STALE
+  if (inventory.get_warehouse_hub_summary(v_td)->'problems'->>'cost_runs_todo')::int <> (
+    select count(*)::int from jsonb_array_elements(inventory.get_cost_overview(v_td)->'runs') r
+    where r->>'status' in ('READY_FOR_REVIEW', 'BLOCKED', 'STALE')
+  ) then
+    raise exception 'FAIL: T7-F8 cost_runs_todo mismatch overview (STALE)';
+  end if;
   perform pg_temp.expect_err(
     format('select inventory.publish_cost_run(%L::uuid, %L::uuid, %L)', v_td, v_run_id, 'g56-d-pub-a'),
     'COST_RUN_STALE',
@@ -923,6 +965,9 @@ begin
   v_res2 := inventory.discard_cost_run(v_td, v_run_id2, 'g56-d-disc-b');
   if v_res2->>'status' <> 'SUPERSEDED' then
     raise exception 'FAIL: discard_and_supersede READY';
+  end if;
+  if (inventory.get_warehouse_hub_summary(v_td)->'problems'->>'cost_runs_todo')::int <> 0 then
+    raise exception 'FAIL: T7-F8 cost_runs_todo should be 0 after discard';
   end if;
 
   v_res := inventory.create_cost_run(v_td, 'MID_PERIOD', 'g56-d-b2');

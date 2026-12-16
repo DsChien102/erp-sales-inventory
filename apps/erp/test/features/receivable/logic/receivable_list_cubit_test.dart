@@ -152,4 +152,17 @@ void main() {
     expect([for (final r in cubit.state.items) r.displayName], ['Chị Lan']);
     expect(cubit.state.loadingMore, isFalse);
   });
+
+  test('refresh lỗi: giữ danh sách đang hiện, không kẹt loadingMore', () async {
+    repo
+      ..enqueueList(_page([fx.rowsBefore[0]], cursor: 'c1'))
+      ..enqueueList(Completer<CustomerReceivablePage>())
+      ..enqueueList(const AppException(AppErrorCode.network));
+    await cubit.load();
+    unawaited(cubit.loadMore());
+    await cubit.refresh();
+    expect(cubit.state.status, ReceivableListStatus.ready);
+    expect(cubit.state.items, [fx.rowsBefore[0]]);
+    expect(cubit.state.loadingMore, isFalse);
+  });
 }

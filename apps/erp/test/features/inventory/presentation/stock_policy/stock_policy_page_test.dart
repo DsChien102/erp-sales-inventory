@@ -1,632 +1,505 @@
+import 'dart:async';
+
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/core/errors/app_exception.dart';
+import 'package:erp/core/router/app_router.dart';
 import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
 import 'package:erp/features/inventory/data/stock_policy/stock_policy_models.dart';
 import 'package:erp/features/inventory/data/stock_policy/stock_policy_repository.dart';
-import 'package:erp/features/inventory/presentation/stock_policy/stock_policy_page.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_states.dart';
+import 'package:erp/features/inventory/presentation/patterns/k7_edit_cell.dart';
+import 'package:erp/features/inventory/presentation/stock_policy/stock_policy_wide.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
-import 'package:c45_design_system/design_system.dart';
 
-class MockStockPolicyRepository extends Mock implements StockPolicyRepository {}
+import '../../support/inventory_router_harness.dart';
+import '../../support/t7f1_samples.dart';
+import '../../support/t7f3_fake_repo.dart';
 
 void main() {
-  late MockStockPolicyRepository mockRepo;
+  late FakeT7F3PolicyRepository repo;
 
-  final sampleProducts = [
-    const StockPolicyProduct(
-      productId: 'p_nobivac',
-      name: 'Nobivac DHPPi',
-      code: 'NOBI',
-      uom: 'hộp',
-      isLotTracked: true,
-      available: 30,
-      hasExpired: false,
-      hasNearExpiry: false,
-      threshold: 30,
-      target: 80,
-    ),
-    const StockPolicyProduct(
-      productId: 'p_amox',
-      name: 'Amoxicillin 500',
-      code: 'AMOX',
-      uom: 'vỉ',
-      isLotTracked: false,
-      available: 120,
-      hasExpired: false,
-      hasNearExpiry: false,
-      threshold: 50,
-      target: 80,
-    ),
-    const StockPolicyProduct(
-      productId: 'p_enro',
-      name: 'Enrofloxacin 10%',
-      code: 'ENRO',
-      uom: 'chai',
-      isLotTracked: true,
-      available: 0,
-      hasExpired: false,
-      hasNearExpiry: false,
-      threshold: 10,
-      target: 30,
-    ),
-    const StockPolicyProduct(
-      productId: 'p_tylo',
-      name: 'Tylosin 200',
-      code: 'TYLO',
-      uom: 'lọ',
-      isLotTracked: true,
-      available: 24,
-      hasExpired: true,
-      hasNearExpiry: false,
-      threshold: 8,
-      target: 24,
-    ),
-    const StockPolicyProduct(
-      productId: 'p_oxy',
-      name: 'Oxytetracycline LA',
-      code: 'OXY',
-      uom: 'chai',
-      isLotTracked: true,
-      available: 25,
-      hasExpired: false,
-      hasNearExpiry: false,
-      threshold: null,
-      target: null,
-    ),
-  ];
-
-  StockPolicySnapshot defaultSnapshot({bool isOwner = true}) {
-    return StockPolicySnapshot(
-      revision: 5,
-      isOwner: isOwner,
-      nearExpiryDays: null,
-      products: sampleProducts,
-    );
-  }
-
-  setUp(() {
-    mockRepo = MockStockPolicyRepository();
-    if (getIt.isRegistered<StockPolicyRepository>()) {
-      getIt.unregister<StockPolicyRepository>();
-    }
-    getIt.registerSingleton<StockPolicyRepository>(mockRepo);
+  setUp(() async {
+    await setUpInventoryRouterTest();
+    repo = FakeT7F3PolicyRepository();
+    getIt.unregister<StockPolicyRepository>();
+    getIt.registerSingleton<StockPolicyRepository>(repo);
   });
 
-  tearDown(() {
-    getIt.reset();
+  tearDown(() async {
+    await tearDownInventoryRouterTest();
   });
 
-  Widget buildScreen({
-    Size size = const Size(1280, 800),
-    String? initialTab,
-    Key? key,
-  }) {
-    return MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(size: size),
-        child: StockPolicyPage(
-          key: key ?? UniqueKey(),
-          initialTab: initialTab,
+  group('StockPolicyWide (1280x800)', () {
+    testWidgets('web_tool_row', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 800),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ngưỡng tồn'), findsOneWidget);
+      expect(find.text('Cận hạn'), findsOneWidget);
+      expect(find.text('Tất cả'), findsOneWidget);
+      expect(find.text('8'), findsOneWidget);
+      expect(find.text('Chưa có ngưỡng'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('Thay đổi chính sách không làm đổi số tồn.'), findsOneWidget);
+      expect(find.text('Bấm một dòng để sửa ngưỡng'), findsOneWidget);
+      expect(find.byKey(const Key('expiry_search_field')), findsNothing);
+    });
+
+    testWidgets('web_threshold_table', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 800),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: find.byType(StockPolicyWide), matching: find.text('Sản phẩm')), findsOneWidget);
+      expect(find.text('Khả dụng'), findsOneWidget);
+      expect(find.text('Ngưỡng cảnh báo'), findsOneWidget);
+      expect(find.text('Mức tồn mục tiêu'), findsOneWidget);
+      expect(find.text('Chỉ báo'), findsOneWidget);
+
+      expect(find.text('120 hộp'), findsOneWidget);
+      expect(find.text('30 hộp'), findsOneWidget);
+      expect(find.text('80 hộp'), findsWidgets);
+      expect(find.text('Có lô cận hạn'), findsOneWidget);
+      expect(find.text('Chưa đặt'), findsNWidgets(2));
+      expect(find.text('Chưa có ngưỡng tồn'), findsOneWidget);
+      expect(find.text('Hết hàng'), findsOneWidget);
+    });
+
+    testWidgets('web_unset_filter', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 800),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Chưa có ngưỡng'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('policy_row_oxy')), findsOneWidget);
+      expect(find.byKey(const Key('policy_row_amx')), findsNothing);
+    });
+
+    testWidgets('web_unset_empty', (tester) async {
+      repo.snapshot = t7PolicySnapshot(allConfigured: true);
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 800),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Chưa có ngưỡng'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Không còn sản phẩm nào chưa có ngưỡng'), findsOneWidget);
+      expect(find.text('Xem tất cả'), findsOneWidget);
+
+      await tester.tap(find.text('Xem tất cả'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('policy_row_oxy')), findsOneWidget);
+      expect(find.byKey(const Key('policy_row_amx')), findsOneWidget);
+    });
+
+    testWidgets('web_row_opens_dialog_and_saves', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 800),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('policy_row_amx')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('threshold_dialog_threshold_field')),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('threshold_dialog_threshold_field')),
+          matching: find.byType(TextField),
         ),
-      ),
-    );
-  }
+        '20',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('threshold_dialog_target_field')),
+          matching: find.byType(TextField),
+        ),
+        '60',
+      );
+      await tester.pumpAndSettle();
 
-  group('StockPolicyPage UI', () {
-    testWidgets('table_ready_1280', (tester) async {
+      await tester.tap(find.byKey(const Key('threshold_dialog_save_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Đã lưu chính sách · Lần 8'), findsOneWidget);
+      expect(find.text('20 hộp'), findsOneWidget);
+      expect(find.text('60 hộp'), findsOneWidget);
+    });
+
+    testWidgets('web_no_inline_edit_no_save_bar', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 800),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: find.byType(StockPolicyWide), matching: find.byType(K7EditCell)), findsNothing);
+      expect(find.textContaining('Lưu thay đổi'), findsNothing);
+    });
+
+    testWidgets('web_expiry_tab', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 800),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Cận hạn'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Số ngày cận hạn mặc định'), findsOneWidget);
+      expect(find.text('30 ngày'), findsOneWidget);
+      expect(find.text('Sửa'), findsOneWidget);
+      expect(find.text('60 ngày'), findsOneWidget);
+      expect(find.text('Riêng'), findsOneWidget);
+      expect(find.text('DH2509'), findsOneWidget);
+      expect(find.text('HSD 30/12/2026'), findsOneWidget);
+      expect(find.text('29 ngày'), findsOneWidget);
+      expect(find.text('Cận hạn'), findsWidgets);
+      expect(find.text('+1 lô'), findsNWidgets(2));
+      expect(find.text('TY2408'), findsOneWidget);
+      expect(find.text('quá 31 ngày'), findsOneWidget);
+      expect(find.text('Đã hết hạn'), findsOneWidget);
+      expect(find.text('577 ngày'), findsOneWidget);
+      expect(find.text('Còn xa'), findsNWidgets(2));
+      expect(find.text('Bấm một dòng để đặt số ngày riêng cho sản phẩm'), findsOneWidget);
+    });
+
+    testWidgets('web_expiry_filters_and_search', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 800),
+        location: '/warehouse/stock-policy?tab=expiry',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Số ngày riêng'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('expiry_row_nob')), findsOneWidget);
+      expect(find.byKey(const Key('expiry_row_tylo')), findsNothing);
+
+      await tester.tap(find.text('Có lô cận hạn / hết hạn'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('expiry_row_nob')), findsOneWidget);
+      expect(find.byKey(const Key('expiry_row_tylo')), findsOneWidget);
+      expect(find.byKey(const Key('expiry_row_fro')), findsNothing);
+
+      await tester.tap(find.text('Tất cả'));
+      await tester.pumpAndSettle();
+
+      // '/' focuses search field
+      await tester.sendKeyEvent(LogicalKeyboardKey.slash);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expiry_search_field')), 'WK26');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('expiry_row_wk')), findsOneWidget);
+      expect(find.byKey(const Key('expiry_row_nob')), findsNothing);
+
+      await tester.enterText(find.byKey(const Key('expiry_search_field')), 'khongco');
+      await tester.pumpAndSettle();
+      expect(find.text('Không có kết quả phù hợp'), findsOneWidget);
+      await tester.tap(find.text('Xóa tìm kiếm và bộ lọc'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('expiry_row_nob')), findsOneWidget);
+    });
+
+    testWidgets('web_expiry_empty_overrides', (tester) async {
+      repo.snapshot = t7PolicySnapshot(overrides: const {});
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 800),
+        location: '/warehouse/stock-policy?tab=expiry',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Riêng'), findsNothing);
+      expect(find.text('30 ngày · mặc định'), findsNWidgets(4));
+    });
+
+    testWidgets('web_loading_card', (tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
+      final completer = Completer<StockPolicySnapshot>();
+      repo.loadCompleter = completer;
 
-      await tester.pumpWidget(buildScreen(size: const Size(1280, 800)));
+      appRouter.go('/warehouse/stock-policy');
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: VTheme.lightTheme,
+          routerConfig: appRouter,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('Ngưỡng tồn'), findsOneWidget);
+      expect(find.byType(VSkeleton), findsNWidgets(4));
+      completer.complete(t7PolicySnapshot());
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('web_error_retry', (tester) async {
+      repo.loadError = const AppException(
+        AppErrorCode.network,
+        serverMessage: 'offline',
+      );
+
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 800),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Không thể tải chính sách'), findsOneWidget);
+      repo.loadError = null;
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+
+      expect(repo.loadCalls, 2);
+      expect(find.byKey(const Key('policy_row_nob')), findsOneWidget);
+    });
+
+    testWidgets('web_threshold_wide_1024', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1024, 800),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('StockPolicyNarrow (390x844)', () {
+    testWidgets('narrow_app_bar_segment_and_chips', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(390, 844),
+        location: '/warehouse/stock-policy',
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Chính sách tồn & cận hạn'), findsOneWidget);
-      expect(find.text('SẢN PHẨM'), findsOneWidget);
-      expect(find.text('ĐVT'), findsOneWidget);
-      expect(find.text('KHẢ DỤNG'), findsOneWidget);
-      expect(find.text('NGƯỠNG CẢNH BÁO'), findsOneWidget);
-      expect(find.text('MỨC TỒN MỤC TIÊU'), findsOneWidget);
-      expect(find.text('CHỈ BÁO'), findsOneWidget);
-
+      expect(find.byTooltip('Quay về Kho'), findsOneWidget);
       expect(find.text('Tất cả'), findsOneWidget);
       expect(find.text('Chưa có ngưỡng'), findsOneWidget);
-
-      expect(find.text('Lưu thay đổi (0)'), findsOneWidget);
-      final saveBtn = tester.widget<VButton>(
-        find.widgetWithText(VButton, 'Lưu thay đổi (0)'),
-      );
-      expect(saveBtn.onPressed, isNull);
+      expect(find.text('Lưu thay đổi'), findsNothing);
     });
 
-    testWidgets('edit_row_marks_dirty_and_recomputes_badge_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-
-      await tester.pumpWidget(buildScreen(size: const Size(1280, 800)));
-      await tester.pumpAndSettle();
-
-      // Enter threshold 20, target 40 for Oxy
-      final oxyThresholdField = find.bySemanticsLabel('Ngưỡng cảnh báo — Oxytetracycline LA');
-      final oxyTargetField = find.bySemanticsLabel('Mức tồn mục tiêu — Oxytetracycline LA');
-
-      await tester.enterText(oxyThresholdField, '20');
-      await tester.enterText(oxyTargetField, '40');
-      await tester.pumpAndSettle();
-
-      expect(find.bySemanticsLabel('Đã sửa'), findsOneWidget);
-      expect(find.text('Lưu thay đổi (1)'), findsOneWidget);
-      final saveBtn = tester.widget<VButton>(
-        find.widgetWithText(VButton, 'Lưu thay đổi (1)'),
+    testWidgets('narrow_threshold_rows_and_note', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(390, 844),
+        location: '/warehouse/stock-policy',
       );
-      expect(saveBtn.onPressed, isNotNull);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nobivac DHPPi'), findsOneWidget);
+      expect(find.text('Có lô cận hạn'), findsOneWidget);
+      expect(find.textContaining('Ngưỡng 30 · Mục tiêu 80 hộp'), findsOneWidget);
+      expect(find.textContaining('Đặt ngưỡng'), findsOneWidget);
+      expect(find.text('Thay đổi chính sách không làm đổi số tồn.'), findsOneWidget);
     });
 
-    testWidgets('row_error_disables_save_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-
-      await tester.pumpWidget(buildScreen(size: const Size(1280, 800)));
+    testWidgets('narrow_unset_empty', (tester) async {
+      repo.snapshot = t7PolicySnapshot(allConfigured: true);
+      await pumpInventoryApp(
+        tester,
+        size: const Size(390, 844),
+        location: '/warehouse/stock-policy',
+      );
       await tester.pumpAndSettle();
 
-      final oxyThresholdField = find.bySemanticsLabel('Ngưỡng cảnh báo — Oxytetracycline LA');
-      final oxyTargetField = find.bySemanticsLabel('Mức tồn mục tiêu — Oxytetracycline LA');
-
-      // target 5 < threshold 10
-      await tester.enterText(oxyThresholdField, '10');
-      await tester.enterText(oxyTargetField, '5');
+      await tester.tap(find.text('Chưa có ngưỡng'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Mục tiêu phải lớn hơn hoặc bằng ngưỡng.'),
-        findsOneWidget,
-      );
-      final saveBtn = tester.widget<VButton>(
-        find.widgetWithText(VButton, 'Lưu thay đổi (1)'),
-      );
-      expect(saveBtn.onPressed, isNull);
+      expect(find.byType(InventoryEmpty), findsOneWidget);
+      expect(find.text('Không còn sản phẩm nào chưa có ngưỡng'), findsOneWidget);
+      await tester.tap(find.text('Xem tất cả'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('policy_row_oxy')), findsOneWidget);
     });
 
-    testWidgets('list_ready_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-
-      await tester.pumpWidget(buildScreen(size: const Size(390, 844)));
+    testWidgets('narrow_loading_and_error', (tester) async {
+      repo.loadError = const AppException(
+        AppErrorCode.network,
+        serverMessage: 'offline',
+      );
+      await pumpInventoryApp(
+        tester,
+        size: const Size(390, 844),
+        location: '/warehouse/stock-policy',
+      );
       await tester.pumpAndSettle();
 
-      expect(find.byType(VTable), findsNothing);
-      expect(find.text('Lưu thay đổi (0)'), findsNothing);
-
-      expect(find.text('Chưa có ngưỡng'), findsNWidgets(2));
-      expect(find.text('Ngưỡng 30 · Mục tiêu 80 hộp'), findsOneWidget);
+      expect(find.text('Không thể tải chính sách'), findsOneWidget);
+      repo.loadError = null;
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('policy_row_nob')), findsOneWidget);
     });
 
-    testWidgets('staff_read_only_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot(isOwner: false));
-
-      await tester.pumpWidget(buildScreen(size: const Size(390, 844)));
+    testWidgets('narrow_conflict_banner_and_save_error_retry', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(390, 844),
+        location: '/warehouse/stock-policy?tab=expiry',
+      );
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Chỉ chủ cửa hàng thay đổi được chính sách.'),
-        findsOneWidget,
-      );
-
-      final row = tester.widget<VListRow>(
-        find.widgetWithText(VListRow, 'Nobivac DHPPi'),
-      );
-      expect(row.type, VListRowType.plain);
-      expect(row.onTap, isNull);
-    });
-
-    testWidgets('conflict_shows_reload_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-      when(
-        () => mockRepo.saveThresholds(
-          idempotencyKey: any(named: 'idempotencyKey'),
-          expectedRevision: any(named: 'expectedRevision'),
-          changes: any(named: 'changes'),
-        ),
-      ).thenThrow(
-        const AppException(
-          InventoryErrorCode.versionConflict,
-          serverMessage: 'Stale revision',
-        ),
-      );
-
-      await tester.pumpWidget(buildScreen(size: const Size(1280, 800)));
-      await tester.pumpAndSettle();
-
-      // Make dirty
       await tester.enterText(
-        find.bySemanticsLabel('Ngưỡng cảnh báo — Oxytetracycline LA'),
-        '20',
-      );
-      await tester.enterText(
-        find.bySemanticsLabel('Mức tồn mục tiêu — Oxytetracycline LA'),
-        '40',
+        find.byKey(const Key('expiry_default_inline_field')),
+        '45',
       );
       await tester.pumpAndSettle();
 
-      // Open impact sheet and save
-      await tester.tap(find.widgetWithText(VButton, 'Lưu thay đổi (1)'));
+      repo.saveError = const AppException(
+        InventoryErrorCode.versionConflict,
+        serverMessage: 'conflict',
+      );
+      await tester.tap(find.widgetWithText(VButton, 'Lưu thay đổi'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(VButton, 'Lưu chính sách'));
-      await tester.pumpAndSettle();
-
+      expect(find.byType(InventoryStale), findsOneWidget);
       expect(find.text('Chính sách vừa được cập nhật'), findsOneWidget);
-      expect(find.text('Tải lại'), findsOneWidget);
-    });
 
-    testWidgets('save_error_shows_retry_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-      when(
-        () => mockRepo.saveThresholds(
-          idempotencyKey: any(named: 'idempotencyKey'),
-          expectedRevision: any(named: 'expectedRevision'),
-          changes: any(named: 'changes'),
-        ),
-      ).thenThrow(
-        const AppException(AppErrorCode.network, serverMessage: 'Network fail'),
-      );
-
-      await tester.pumpWidget(buildScreen(size: const Size(1280, 800)));
+      repo.saveError = null;
+      await tester.tap(find.text('Tải lại'));
       await tester.pumpAndSettle();
+      expect(find.byType(InventoryStale), findsNothing);
 
+      // Network error -> retry
       await tester.enterText(
-        find.bySemanticsLabel('Ngưỡng cảnh báo — Oxytetracycline LA'),
-        '20',
-      );
-      await tester.enterText(
-        find.bySemanticsLabel('Mức tồn mục tiêu — Oxytetracycline LA'),
-        '40',
+        find.byKey(const Key('expiry_default_inline_field')),
+        '50',
       );
       await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(VButton, 'Lưu thay đổi (1)'));
+      repo.saveError = const AppException(
+        AppErrorCode.network,
+        serverMessage: 'offline',
+      );
+      await tester.tap(find.widgetWithText(VButton, 'Lưu thay đổi'));
       await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(VButton, 'Lưu chính sách'));
-      await tester.pumpAndSettle();
-
       expect(find.text('Chưa lưu được chính sách'), findsOneWidget);
-      expect(find.widgetWithText(VButton, 'Thử lại'), findsOneWidget);
+
+      repo.saveError = null;
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã lưu chính sách · Lần 8'), findsOneWidget);
     });
 
-    testWidgets('expiry_tab_ready_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-
-      await tester.pumpWidget(
-        buildScreen(size: const Size(1280, 800), initialTab: 'expiry'),
+    testWidgets('narrow_expiry_groups_dirty_error_unset_empty', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(390, 844),
+        location: '/warehouse/stock-policy?tab=expiry',
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Hành động'), findsNothing);
-      expect(find.text('Chặn bán'), findsNothing);
-      expect(find.text('Chưa đặt: không đánh dấu lô cận hạn.'), findsOneWidget);
-      expect(
-        find.text('Chưa có sản phẩm nào có chính sách riêng.'),
-        findsOneWidget,
-      );
-    });
+      expect(find.text('Mặc định cho mọi sản phẩm'), findsOneWidget);
+      expect(find.text('Lô còn ≤ 30 ngày tới hạn dùng sẽ được đánh dấu cận hạn.'), findsOneWidget);
+      expect(find.text('Sản phẩm có số ngày riêng'), findsOneWidget);
+      expect(find.text('SP-000184 · mặc định 30 ngày'), findsOneWidget);
+      expect(find.text('60 ngày'), findsOneWidget);
+      expect(find.text('Thêm sản phẩm'), findsOneWidget);
 
-    testWidgets('expiry_zero_days_error_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-
-      await tester.pumpWidget(
-        buildScreen(size: const Size(390, 844), initialTab: 'expiry'),
-      );
-      await tester.pumpAndSettle();
-
-      final daysField = find.bySemanticsLabel('Số ngày cận hạn');
-      await tester.enterText(daysField, '0');
-      await tester.pumpAndSettle();
-
-      expect(find.text('Số ngày cận hạn phải lớn hơn 0.'), findsOneWidget);
-
-      final saveBtn = tester.widget<VButton>(
-        find.widgetWithText(VButton, 'Lưu thay đổi'),
-      );
-      expect(saveBtn.onPressed, isNull);
-    });
-
-    testWidgets('switch_tab_keeps_draft', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-
-      await tester.pumpWidget(buildScreen(size: const Size(1280, 800)));
-      await tester.pumpAndSettle();
-
-      // Edit Oxy in threshold tab
+      // Dirty 45
       await tester.enterText(
-        find.bySemanticsLabel('Ngưỡng cảnh báo — Oxytetracycline LA'),
-        '27',
+        find.byKey(const Key('expiry_default_inline_field')),
+        '45',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Lô còn ≤ 45 ngày tới hạn dùng sẽ được đánh dấu cận hạn.'), findsOneWidget);
+      expect(find.text('SP-000184 · mặc định 45 ngày'), findsOneWidget);
+
+      // Error 0
+      await tester.enterText(
+        find.byKey(const Key('expiry_default_inline_field')),
+        '0',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Số ngày cận hạn phải lớn hơn 0.'), findsOneWidget);
+      expect(find.text('SP-000184'), findsOneWidget);
+
+      // Unset empty string
+      await tester.enterText(
+        find.byKey(const Key('expiry_default_inline_field')),
+        '',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa đặt: không đánh dấu lô cận hạn.'), findsOneWidget);
+    });
+
+    testWidgets('leave_with_draft_confirms_and_clean_no_confirm', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(390, 844),
+        location: '/warehouse',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('hub_tile_policy')));
+      await tester.pumpAndSettle();
+
+      // Clean back -> no confirm
+      await tester.tap(find.byTooltip('Quay về Kho'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bỏ thay đổi chưa lưu?'), findsNothing);
+
+      // Dirty back -> confirm
+      await tester.tap(find.byKey(const Key('hub_tile_policy')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cận hạn'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('expiry_default_inline_field')),
+        '45',
       );
       await tester.pumpAndSettle();
 
-      // Switch to Expiry tab
-      await tester.ensureVisible(find.text('Cận hạn'));
-      await tester.tap(find.text('Cận hạn'));
+      await tester.tap(find.byTooltip('Quay về Kho'));
       await tester.pumpAndSettle();
-
-      // Switch back to Ngưỡng tồn
-      await tester.ensureVisible(find.text('Ngưỡng tồn'));
-      await tester.tap(find.text('Ngưỡng tồn'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('27'), findsOneWidget);
-    });
-
-    testWidgets('leave_with_draft_asks_confirm', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-
-      await tester.pumpWidget(buildScreen(size: const Size(390, 844)));
-      await tester.pumpAndSettle();
-
-      // In Expiry tab: edit default days
-      await tester.tap(find.text('Cận hạn'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.bySemanticsLabel('Số ngày cận hạn'), '45');
-      await tester.pumpAndSettle();
-
-      // Press back button
-      await tester.tap(find.byIcon(Icons.arrow_back));
-      await tester.pumpAndSettle();
-
       expect(find.text('Bỏ thay đổi chưa lưu?'), findsOneWidget);
-      expect(find.text('Ở lại'), findsOneWidget);
-      expect(find.text('Bỏ thay đổi'), findsOneWidget);
 
-      // Tap 'Ở lại' keeps screen
       await tester.tap(find.text('Ở lại'));
       await tester.pumpAndSettle();
+      expect(find.text('Cận hạn'), findsOneWidget);
 
-      expect(find.text('Chính sách tồn & cận hạn'), findsOneWidget);
-    });
-
-    testWidgets('discard_pops_once', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (ctx) => Scaffold(
-              body: ElevatedButton(
-                onPressed: () {
-                  Navigator.of(ctx).push(
-                    MaterialPageRoute(
-                      builder: (_) => const StockPolicyPage(),
-                    ),
-                  );
-                },
-                child: const Text('Go'),
-              ),
-            ),
-          ),
-        ),
-      );
+      await tester.tap(find.byTooltip('Quay về Kho'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Go'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(StockPolicyPage), findsOneWidget);
-
-      await tester.tap(find.text('Cận hạn'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.bySemanticsLabel('Số ngày cận hạn'), '45');
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byIcon(Icons.arrow_back));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Bỏ thay đổi chưa lưu?'), findsOneWidget);
-
       await tester.tap(find.text('Bỏ thay đổi'));
       await tester.pumpAndSettle();
-
-      expect(find.text('Go'), findsOneWidget);
-      expect(find.byType(StockPolicyPage), findsNothing);
-    });
-
-    testWidgets('impact_sheet_lists_changes_and_low_delta_1280', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-
-      await tester.pumpWidget(buildScreen(size: const Size(1280, 800)));
-      await tester.pumpAndSettle();
-
-      // Edit Oxy to 20/40
-      await tester.enterText(
-        find.bySemanticsLabel('Ngưỡng cảnh báo — Oxytetracycline LA'),
-        '20',
-      );
-      await tester.enterText(
-        find.bySemanticsLabel('Mức tồn mục tiêu — Oxytetracycline LA'),
-        '40',
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(VButton, 'Lưu thay đổi (1)'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Lưu 1 thay đổi?'), findsOneWidget);
-      expect(
-        find.textContaining('Oxytetracycline LA: chưa có → 20 / 40 chai'),
-        findsOneWidget,
-      );
-      expect(find.text('Tồn thấp: 1 → 1 sản phẩm'), findsOneWidget);
-    });
-
-    testWidgets('edit_sheet_saves_directly_390', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-      when(
-        () => mockRepo.saveThresholds(
-          idempotencyKey: any(named: 'idempotencyKey'),
-          expectedRevision: any(named: 'expectedRevision'),
-          changes: any(named: 'changes'),
-        ),
-      ).thenAnswer((_) async => 6);
-
-      await tester.pumpWidget(buildScreen(size: const Size(390, 844)));
-      await tester.pumpAndSettle();
-
-      final nobiRow = find.widgetWithText(VListRow, 'Nobivac DHPPi');
-      await tester.tap(nobiRow);
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.bySemanticsLabel('Ngưỡng cảnh báo — Nobivac DHPPi'),
-        '20',
-      );
-      await tester.enterText(
-        find.bySemanticsLabel('Mức tồn mục tiêu — Nobivac DHPPi'),
-        '40',
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(VButton, 'Lưu'));
-      await tester.pumpAndSettle();
-
-      verify(
-        () => mockRepo.saveThresholds(
-          idempotencyKey: any(named: 'idempotencyKey'),
-          expectedRevision: 5,
-          changes: any(named: 'changes'),
-        ),
-      ).called(1);
-    });
-
-    testWidgets('retry_after_sheet_error_resends_single', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-      final capturedKeys = <String>[];
-      var callCount = 0;
-      when(
-        () => mockRepo.saveThresholds(
-          idempotencyKey: any(named: 'idempotencyKey'),
-          expectedRevision: any(named: 'expectedRevision'),
-          changes: any(named: 'changes'),
-        ),
-      ).thenAnswer((inv) async {
-        capturedKeys.add(inv.namedArguments[#idempotencyKey] as String);
-        callCount++;
-        if (callCount == 1) {
-          throw const AppException(
-            AppErrorCode.network,
-            serverMessage: 'Network fail',
-          );
-        }
-        return 6;
-      });
-
-      await tester.pumpWidget(buildScreen(size: const Size(390, 844)));
-      await tester.pumpAndSettle();
-
-      final nobiRow = find.widgetWithText(VListRow, 'Nobivac DHPPi');
-      await tester.tap(nobiRow);
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.bySemanticsLabel('Ngưỡng cảnh báo — Nobivac DHPPi'),
-        '20',
-      );
-      await tester.enterText(
-        find.bySemanticsLabel('Mức tồn mục tiêu — Nobivac DHPPi'),
-        '40',
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(VButton, 'Lưu'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Chưa lưu được chính sách'), findsOneWidget);
-      expect(find.widgetWithText(VButton, 'Thử lại'), findsOneWidget);
-
-      await tester.tap(find.widgetWithText(VButton, 'Thử lại'));
-      await tester.pumpAndSettle();
-
-      expect(capturedKeys.length, 2);
-      expect(capturedKeys[0], equals(capturedKeys[1]));
-      expect(find.text('Chưa lưu được chính sách'), findsNothing);
-    });
-
-    testWidgets('add_sheet_lists_only_lot_products', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      when(() => mockRepo.load()).thenAnswer((_) async => defaultSnapshot());
-
-      await tester.pumpWidget(
-        buildScreen(size: const Size(1280, 800), initialTab: 'expiry'),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(find.widgetWithText(VButton, 'Thêm sản phẩm'));
-      await tester.tap(find.widgetWithText(VButton, 'Thêm sản phẩm'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Thêm sản phẩm'), findsNWidgets(2));
-      // Nobivac, Enro, Tylo, Oxy are lot-tracked -> visible
-      expect(find.text('Nobivac DHPPi'), findsOneWidget);
-      expect(find.text('Tylosin 200'), findsOneWidget);
-      // Amox is not lot-tracked -> not in sheet
-      expect(find.text('Amoxicillin 500'), findsNothing);
+      expect(find.text('Bỏ thay đổi chưa lưu?'), findsNothing);
     });
   });
 }

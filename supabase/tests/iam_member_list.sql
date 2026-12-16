@@ -1,4 +1,4 @@
--- Test suite for iam.list_tenant_members last_activity_at (10-8h Task 1)
+-- Test suite for iam.list_tenant_members last_activity_at (T1-F5 Task 1)
 -- Run via: tools/db_check.sh iam_member_list
 -- Cases: m1_owner_sees_last_activity, m2_staff_denied, m3_cursor_and_search_unchanged
 

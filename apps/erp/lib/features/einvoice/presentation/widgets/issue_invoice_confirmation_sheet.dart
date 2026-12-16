@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:flutter/material.dart';
 
+import '../../logic/order_einvoice_view.dart';
 import '../support/order_einvoice_copy.dart';
+import 'web/einvoice_dialog_frame.dart';
 
-/// Summary fields shown on the issue confirmation sheet (preview/DTO-shaped).
+/// Summary fields shown on the issue confirmation sheet / dialog (HD-08).
 class IssueInvoiceConfirmationSummary {
   const IssueInvoiceConfirmationSummary({
     required this.orderReference,
@@ -18,36 +20,31 @@ class IssueInvoiceConfirmationSummary {
   final String templateNumber;
   final String templateSymbol;
   final String authorityMode;
-
-  /// Preview fixture from approved design (not a business constant).
-  static const previewFixture = IssueInvoiceConfirmationSummary(
-    orderReference: '#DH-000129',
-    orderTotal: '4.445.238đ',
-    templateNumber: '1/001',
-    templateSymbol: 'C26TAA',
-    authorityMode: 'Có mã CQT',
-  );
 }
 
-/// Shows the SG-03 issue confirmation sheet.
-///
-/// Returns `true` when the user confirms, `false` when cancelled/dismissed.
+const _confirmSubtitle = 'Hóa đơn sẽ được gửi sang MISA để phát hành.';
+
+/// Shows the SG-03 / HD-08 issue confirmation sheet (narrow) or 520px dialog (wide).
 Future<bool> showIssueInvoiceConfirmationSheet(
   BuildContext context, {
   required IssueInvoiceConfirmationSummary summary,
 }) async {
-  final result = await showVAdaptiveSheet<bool>(
-    context: context,
-    title: OrderEInvoiceCopy.issueConfirmationTitle,
-    semanticLabel: OrderEInvoiceCopy.issueConfirmationTitle,
-    child: IssueInvoiceConfirmationSheet(summary: summary),
-  );
+  final wide = einvoiceUsesWebLayout(MediaQuery.sizeOf(context));
+  final result = wide
+      ? await showEInvoiceDialog<bool>(
+          context,
+          maxWidth: 520, // einvoice.css:66
+          builder: (_) => IssueInvoiceConfirmationDialogBody(summary: summary),
+        )
+      : await showVBottomSheet<bool>(
+          context: context,
+          semanticLabel: OrderEInvoiceCopy.issueConfirmationTitle,
+          child: IssueInvoiceConfirmationSheet(summary: summary),
+        );
   return result ?? false;
 }
 
-/// Confirmation sheet before submitting a manual E-Invoice issue command.
-///
-/// Implements SG03-O01-A / SG03-O02. SG03-O01-B remains unresolved (GAP-01).
+/// Narrow HD-08 "lưới 2×2" (`.t5fn.t5ic`, t5.css:1813-1818, 2266-2273).
 class IssueInvoiceConfirmationSheet extends StatelessWidget {
   const IssueInvoiceConfirmationSheet({
     super.key,
@@ -57,82 +54,229 @@ class IssueInvoiceConfirmationSheet extends StatelessWidget {
   });
 
   final IssueInvoiceConfirmationSummary summary;
-
-  /// When null, pops the host route with `true` (sheet presentation).
   final VoidCallback? onConfirm;
-
-  /// When null, pops the host route with `false` (sheet presentation).
   final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
 
-    void confirm() {
-      if (onConfirm != null) {
-        onConfirm!();
-      } else {
-        Navigator.of(context).pop(true);
-      }
-    }
-
-    void cancel() {
-      if (onCancel != null) {
-        onCancel!();
-      } else {
-        Navigator.of(context).pop(false);
-      }
-    }
-
-    final line1 = OrderEInvoiceCopy.issueConfirmationSummaryLine1(
-      orderReference: summary.orderReference,
-      orderTotal: summary.orderTotal,
-    );
-    final line2 = OrderEInvoiceCopy.issueConfirmationSummaryLine2(
-      templateNumber: summary.templateNumber,
-      templateSymbol: summary.templateSymbol,
-      authorityMode: summary.authorityMode,
-    );
+    void confirm() =>
+        onConfirm != null ? onConfirm!() : Navigator.of(context).pop(true);
+    void cancel() =>
+        onCancel != null ? onCancel!() : Navigator.of(context).pop(false);
 
     return Material(
-      color: colors.surface.withValues(alpha: 0),
+      key: const Key('wgt_einvoice_confirm'),
+      color: colors.surface,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          VSpacing.space4,
-          VSpacing.space3,
-          VSpacing.space4,
-          VSpacing.space4,
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), // t5.css:1813
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            VText(
-              line1,
-              variant: VTextVariant.bodyDefault,
-              color: colors.textSecondary,
+            Text(
+              OrderEInvoiceCopy.issueConfirmationTitle,
+              style: VTypography.headingH2.copyWith(
+                fontSize: 20,
+                height: 26 / 20,
+                fontWeight: FontWeight.w700, // t5.css:1815
+                color: colors.textPrimary,
+              ),
             ),
-            const VGap.xs(),
-            VText(
-              line2,
-              variant: VTextVariant.bodyDefault,
-              color: colors.textSecondary,
+            const SizedBox(height: 12), // t5.css:1816
+            Text(
+              _confirmSubtitle,
+              style: VTypography.bodySmall.copyWith(
+                fontSize: 13,
+                height: 20 / 13,
+                fontWeight: FontWeight.w400, // t5.css:1816
+                color: colors.textSecondary,
+              ),
             ),
-            const VGap.lg(),
-            VButton(
-              key: const Key('action_confirm_issue'),
-              label: OrderEInvoiceCopy.issueConfirmationConfirm,
-              variant: VButtonVariant.primary,
-              fullWidth: true,
-              onPressed: confirm,
+            const SizedBox(height: 14), // t5.css:2267
+            _ConfirmSummaryGrid(summary: summary, wide: false),
+            const SizedBox(height: 20), // t5.css:2271
+            SizedBox(
+              height: 48, // t5.css:2272
+              child: VButton(
+                key: const Key('action_confirm_issue'),
+                label: OrderEInvoiceCopy.issueConfirmationConfirm,
+                variant: VButtonVariant.primary,
+                onPressed: confirm,
+              ),
             ),
-            const VGap.sm(),
-            VButton(
+            const SizedBox(height: 8), // t5.css:2271
+            SizedBox(
+              height: 48, // t5.css:2272
+              child: VButton(
+                key: const Key('action_cancel_issue'),
+                label: OrderEInvoiceCopy.issueConfirmationCancel,
+                variant: VButtonVariant.secondary,
+                onPressed: cancel,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Web HD-08 dialog body (520px, `.t5hdw--confirm`, einvoice-web.js:71-78).
+class IssueInvoiceConfirmationDialogBody extends StatelessWidget {
+  const IssueInvoiceConfirmationDialogBody({
+    super.key,
+    required this.summary,
+    this.onConfirm,
+    this.onCancel,
+  });
+
+  final IssueInvoiceConfirmationSummary summary;
+  final VoidCallback? onConfirm;
+  final VoidCallback? onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.vColors;
+
+    void confirm() =>
+        onConfirm != null ? onConfirm!() : Navigator.of(context).pop(true);
+    void cancel() =>
+        onCancel != null ? onCancel!() : Navigator.of(context).pop(false);
+
+    return KeyedSubtree(
+      key: const Key('wgt_einvoice_confirm'),
+      child: EInvoiceDialogFrame(
+        title: OrderEInvoiceCopy.issueConfirmationTitle,
+        maxWidth: 520, // einvoice.css:66
+        onClose: cancel,
+        subtitle: Text(
+          _confirmSubtitle,
+          style: VTypography.bodySmall.copyWith(
+            fontSize: 13,
+            height: 20 / 13,
+            fontWeight: FontWeight.w400, // einvoice.css:67
+            color: colors.textSecondary,
+          ),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 20,
+          ), // einvoice.css:68
+          child: _ConfirmSummaryGrid(summary: summary, wide: true),
+        ),
+        footer: Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8, // einvoice.css:74
+          runSpacing: 8,
+          children: [
+            EInvoiceWebButton(
               key: const Key('action_cancel_issue'),
               label: OrderEInvoiceCopy.issueConfirmationCancel,
               variant: VButtonVariant.secondary,
-              fullWidth: true,
               onPressed: cancel,
+            ),
+            EInvoiceWebButton(
+              key: const Key('action_confirm_issue'),
+              label: OrderEInvoiceCopy.issueConfirmationConfirm,
+              variant: VButtonVariant.primary,
+              icon: VIcons.receipt,
+              onPressed: confirm,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ConfirmSummaryGrid extends StatelessWidget {
+  const _ConfirmSummaryGrid({
+    required this.summary,
+    required this.wide,
+  });
+
+  final IssueInvoiceConfirmationSummary summary;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.vColors;
+    final ref = orderRef(summary.orderReference);
+    final tpl = '${summary.templateNumber} · ${summary.templateSymbol}';
+
+    Widget cell(String label, String value, {bool mono = false}) {
+      return Container(
+        color: colors.surface,
+        padding: EdgeInsets.symmetric(
+          horizontal: wide ? 14 : 12,
+          vertical: wide ? 12 : 10,
+        ), // einvoice.css:70 / t5.css:2268
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: VTypography.caption.copyWith(
+                fontSize: 12,
+                height: (wide ? 18 : 16) / 12,
+                fontWeight: wide ? FontWeight.w600 : FontWeight.w400, // einvoice.css:71 / t5.css:2269
+                color: colors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: VTypography.bodyDefault.copyWith(
+                fontSize: 14,
+                height: (wide ? 22 : 20) / 14,
+                fontWeight: FontWeight.w600, // einvoice.css:72 / t5.css:2270
+                color: colors.textPrimary,
+                fontFamily: (wide && mono)
+                    ? VTypography.bodyDefaultMono.fontFamily
+                    : null,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.borderDefault,
+        border: Border.all(color: colors.borderDefault),
+        borderRadius: BorderRadius.circular(VRadius.card),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(VRadius.card - 1),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: cell('Đơn hàng', ref, mono: true)),
+                  const SizedBox(width: 1),
+                  Expanded(child: cell('Tổng tiền', summary.orderTotal, mono: true)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 1),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: cell('Mẫu · Ký hiệu', tpl, mono: true)),
+                  const SizedBox(width: 1),
+                  Expanded(child: cell('Hình thức', summary.authorityMode)),
+                ],
+              ),
             ),
           ],
         ),

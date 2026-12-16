@@ -6,8 +6,6 @@ import 'package:erp/features/inventory/data/hub/warehouse_hub_summary.dart';
 import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
 import 'package:erp/features/inventory/logic/hub/warehouse_hub_cubit.dart';
 import 'package:erp/features/inventory/logic/hub/warehouse_hub_state.dart';
-import 'package:erp/features/inventory/presentation/hub/warehouse_entries.dart';
-import 'package:c45_design_system/design_system.dart';
 
 class _MockInventoryRpc extends Mock implements InventoryRpc {}
 
@@ -45,59 +43,10 @@ void main() {
     });
   });
 
-  group('WarehouseEntries', () {
-    test('area_entries_filter_owner_only', () {
-      final valuationEntriesNonOwner = warehouseAreaEntries(WarehouseArea.valuation)
-          .where((e) => !e.ownerOnly)
-          .toList();
-      expect(
-        valuationEntriesNonOwner.any((e) => e.title == 'Giá vốn'),
-        isFalse,
-      );
-    });
-
-    test('entries_copy_matches_contract', () {
-      // 6 khu vực (đã thêm lại setup theo G5-2a)
-      expect(WarehouseArea.values.length, 6);
-      expect(WarehouseArea.inventory.title, 'Tồn kho');
-      expect(WarehouseArea.movement.title, 'Nhập, xuất & hoàn trả');
-      expect(WarehouseArea.control.title, 'Kiểm kê & xử lý');
-      expect(WarehouseArea.valuation.title, 'Giá trị kho');
-      expect(WarehouseArea.history.title, 'Báo cáo & lịch sử');
-      expect(WarehouseArea.setup.title, 'Thiết lập kho');
-      expect(WarehouseArea.setup.subtitle, 'Các việc thiết lập ít dùng');
-      expect(WarehouseArea.setup.icon, VIcons.inbox);
-
-      final stockPolicyEntry = warehouseAreaEntries(WarehouseArea.setup)
-          .firstWhere((e) => e.id == 'stock_policy');
-      expect(stockPolicyEntry.route, '/warehouse/stock-policy');
-      expect(stockPolicyEntry.subtitle, 'Thiết lập ngưỡng tồn và chính sách cảnh báo');
-      expect(stockPolicyEntry.icon, VIcons.shield);
-
-      // receipts.route đã bật ở Task 6
-      final receiptsEntry = warehouseAreaEntries(WarehouseArea.movement)
-          .firstWhere((e) => e.id == 'receipts');
-      expect(receiptsEntry.route, '/warehouse/receipts');
-
-      // valuation_queue đã gỡ ở G5-3
-      expect(
-        warehouseAreaEntries(WarehouseArea.valuation).any((e) => e.id == 'valuation_queue'),
-        isFalse,
-      );
-
-      // Quick action (3 nút: Nhận hàng, Kiểm kê, Tra cứu tồn — đã bỏ Lấy hàng)
-      expect(warehouseQuickActions.length, 3);
-      expect(warehouseQuickActions.first.label, 'Nhận hàng');
-      expect(warehouseQuickActions.first.route, '/warehouse/receipts/new');
-      expect(warehouseQuickActions.any((a) => a.label == 'Lấy hàng'), isFalse);
-    });
-  });
-
   group('WarehouseHubCubit', () {
-    test('cubit_loads_summary_and_owner', () async {
+    test('cubit_loads_summary', () async {
       final cubit = WarehouseHubCubit(
         repository: _SuccessHubRepo(const WarehouseHubSummary(activated: true)),
-        isOwner: () => true,
       );
 
       expect(cubit.state, isA<WarehouseHubLoading>());
@@ -105,7 +54,6 @@ void main() {
 
       expect(cubit.state, isA<WarehouseHubLoaded>());
       final loaded = cubit.state as WarehouseHubLoaded;
-      expect(loaded.isOwner, isTrue);
       expect(loaded.summary.activated, isTrue);
     });
 
@@ -114,7 +62,6 @@ void main() {
         repository: _ThrowingHubRepo(
           const AppException(AppErrorCode.network),
         ),
-        isOwner: () => false,
       );
 
       await cubit.load();

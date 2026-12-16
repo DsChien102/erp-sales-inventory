@@ -9,7 +9,9 @@ class ConfigurationEditorBottomBar extends StatelessWidget {
     this.cancelLabel = 'Hủy',
     this.submitLabel = 'Lưu',
     this.isLoading = false,
+    this.cancelEnabled = true,
     this.submitEnabled = true,
+    this.cancelKey,
     this.submitKey,
   });
 
@@ -18,44 +20,39 @@ class ConfigurationEditorBottomBar extends StatelessWidget {
   final String cancelLabel;
   final String submitLabel;
   final bool isLoading;
+  final bool cancelEnabled;
   final bool submitEnabled;
+  final Key? cancelKey;
   final Key? submitKey;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.vColors;
-
-    return Container(
+    // VPageScaffold.bottomBar đã vẽ nền surface, vạch trên và SafeArea (Q15).
+    return Padding(
       padding: const EdgeInsets.all(VSpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(
-          top: BorderSide(color: colors.borderDefault),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            Expanded(
-              child: VButton(
-                label: cancelLabel,
-                variant: VButtonVariant.secondary,
-                onPressed: isLoading ? null : onCancel,
-              ),
+      child: Row(
+        children: [
+          Expanded(
+            child: VButton(
+              key: cancelKey,
+              label: cancelLabel,
+              variant: VButtonVariant.secondary,
+              size: VButtonSize.medium,
+              onPressed: cancelEnabled && !isLoading ? onCancel : null,
             ),
-            const VGap.horizontalMd(),
-            Expanded(
-              child: VButton(
-                key: submitKey,
-                label: submitLabel,
-                variant: VButtonVariant.primary,
-                isLoading: isLoading,
-                onPressed: submitEnabled && !isLoading ? onSubmit : null,
-              ),
+          ),
+          const VGap.horizontalMd(),
+          Expanded(
+            child: VButton(
+              key: submitKey,
+              label: submitLabel,
+              variant: VButtonVariant.primary,
+              size: VButtonSize.medium,
+              isLoading: isLoading,
+              onPressed: submitEnabled && !isLoading ? onSubmit : null,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

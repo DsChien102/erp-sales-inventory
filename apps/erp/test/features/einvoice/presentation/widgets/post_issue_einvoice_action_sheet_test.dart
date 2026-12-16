@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/einvoice/data/models.dart';
+import 'package:erp/features/einvoice/logic/order_einvoice_view.dart';
 import 'package:erp/features/einvoice/presentation/support/order_einvoice_post_issue_copy.dart';
 import 'package:erp/features/einvoice/presentation/widgets/einvoice_action_item.dart';
 import 'package:erp/features/einvoice/presentation/widgets/post_issue_einvoice_action_sheet.dart';
@@ -137,7 +138,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text(OrderEInvoicePostIssueCopy.deliverySecondaryAttention),
+          find.text('Kiểm tra lần gửi gần nhất trong lịch sử'),
           findsOneWidget,
         );
         expect(
@@ -160,10 +161,7 @@ void main() {
           ),
         );
 
-        expect(
-          find.text(OrderEInvoicePostIssueCopy.deliveryUnknown),
-          findsOneWidget,
-        );
+        expect(find.text('Chưa rõ'), findsOneWidget);
         final badge = tester.widget<VBadge>(
           find.descendant(
             of: find.byKey(const Key('action_send')),
@@ -175,9 +173,138 @@ void main() {
           tester.widget<EInvoiceActionItem>(find.byKey(const Key('action_send'))).enabled,
           isTrue,
         );
-        expect(find.textContaining('Kiểm tra'), findsNothing);
+        expect(
+          find.text('Kiểm tra lần gửi gần nhất trong lịch sử'),
+          findsOneWidget,
+        );
         expect(find.byType(AlertDialog), findsNothing);
       },
     );
+
+    testWidgets('pending shows Đang chờ gửi', (tester) async {
+      await tester.pumpWidget(
+        buildSubject(
+          state: const PostIssueSheetState(
+            deliveryStatus: DeliveryDisplayState.sent,
+            isDeliveryPending: true,
+          ),
+        ),
+      );
+      expect(find.text('Đang chờ gửi'), findsOneWidget);
+      expect(
+        find.text('Hệ thống đang tự gửi hóa đơn cho khách'),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<EInvoiceActionItem>(find.byKey(const Key('action_send'))).enabled,
+        isFalse,
+      );
+    });
+
+    testWidgets('official view failure shows inline error narrow', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightTheme,
+          home: const Scaffold(
+            body: PostIssueEInvoiceActionSheet(
+              inlineError: 'Không mở được hóa đơn chính thức.',
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('wgt_einvoice_inline_error')).hitTestable(), findsOneWidget);
+      expect(find.text('Không mở được hóa đơn chính thức.'), findsOneWidget);
+    });
+  });
+
+  group('PostIssueEInvoiceDialogBody (wide)', () {
+    testWidgets('wide meta shows number series date and no documents row', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightTheme,
+          home: Scaffold(
+            body: Center(
+              child: PostIssueEInvoiceDialogBody(
+                orderCode: 'DH-000130',
+                orderTotalFormatted: '441.000đ',
+                customerLabel: 'Nguyễn Văn Hùng',
+                invoiceNumber: '00000057',
+                invoiceSeries: '1C26TAA',
+                issuedAt: DateTime(2026, 11, 22, 10, 0),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('00000057'), findsOneWidget);
+      expect(find.textContaining('1C26TAA'), findsOneWidget);
+      expect(find.textContaining('22/11/2026'), findsOneWidget);
+      expect(find.byKey(const Key('action_documents')), findsNothing);
+    });
+
+    testWidgets('wide pdf button downloads and keeps dialog', (tester) async {
+      var pdfCalls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightTheme,
+          home: Scaffold(
+            body: Center(
+              child: PostIssueEInvoiceDialogBody(
+                onDownloadPdf: () => pdfCalls++,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('action_save_pdf')));
+      await tester.pump();
+      expect(pdfCalls, 1);
+      expect(find.byType(PostIssueEInvoiceDialogBody), findsOneWidget);
+    });
+
+    testWidgets('wide downloading disables other buttons', (tester) async {
+      var viewCalls = 0;
+      var xmlCalls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightTheme,
+          home: Scaffold(
+            body: Center(
+              child: PostIssueEInvoiceDialogBody(
+                documentsState: InvoiceDocumentsSheetState.loadingPdf,
+                onViewOfficial: () => viewCalls++,
+                onDownloadXml: () => xmlCalls++,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('action_view_official')));
+      await tester.tap(find.byKey(const Key('action_save_xml')));
+      expect(viewCalls, 0);
+      expect(xmlCalls, 0);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets('wide send label Gửi lại when sent and inline error hitTestable', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightTheme,
+          home: const Scaffold(
+            body: Center(
+              child: PostIssueEInvoiceDialogBody(
+                state: PostIssueSheetState(
+                  deliveryStatus: DeliveryDisplayState.sent,
+                ),
+                inlineError: 'Không thực hiện được yêu cầu.',
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Gửi lại'), findsOneWidget);
+      expect(find.byKey(const Key('wgt_einvoice_inline_error')).hitTestable(), findsOneWidget);
+      expect(find.text('Không thực hiện được'), findsOneWidget);
+    });
   });
 }

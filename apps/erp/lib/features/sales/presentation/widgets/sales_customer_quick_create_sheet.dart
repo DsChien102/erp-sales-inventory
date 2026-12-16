@@ -1,9 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
-import 'package:erp/core/validation/tax_code_input_formatter.dart';
+import 'package:erp/features/sales/logic/sales_compose_view.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/shared/sales_customer_selection.dart';
 import '../support/sales_external_lookups.dart';
+import 'common/sales_stacked_prompt.dart';
+import 'sales_customer_quick_create_form.dart';
+import 'web/sales_form_dialog_frame.dart';
 
 abstract final class SalesCustomerQuickCreateSheet {
   static Future<SalesCustomerSelection?> show(
@@ -11,12 +15,38 @@ abstract final class SalesCustomerQuickCreateSheet {
     required SalesCustomerDuplicateCheckFn checkDuplicate,
     required SalesCustomerCreateFn createCustomer,
   }) {
+    final wide = composeUsesWebLayout(MediaQuery.sizeOf(context));
+    if (wide) {
+      return showDialog<SalesCustomerSelection>(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: false,
+        barrierColor: VColors.neutral900.withValues(alpha: 0.48),
+        builder: (dialogContext) => Semantics(
+          label: 'Tạo nhanh khách hàng',
+          scopesRoute: true,
+          explicitChildNodes: true,
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            insetPadding: const EdgeInsets.all(16),
+            child: _QuickCreateCustomerSheet(
+              wide: true,
+              checkDuplicate: checkDuplicate,
+              createCustomer: createCustomer,
+              maxBodyHeight: MediaQuery.sizeOf(dialogContext).height * 0.92,
+            ),
+          ),
+        ),
+      );
+    }
+
     return showModalBottomSheet<SalesCustomerSelection>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       isDismissible: false,
-      enableDrag: true,
+      enableDrag: false, // Q14: vuốt xuống không bỏ qua PopScope
       useSafeArea: true,
       builder: (sheetContext) {
         final media = MediaQuery.of(sheetContext);
@@ -35,6 +65,7 @@ abstract final class SalesCustomerQuickCreateSheet {
               child: SafeArea(
                 top: false,
                 child: _QuickCreateCustomerSheet(
+                  wide: false,
                   checkDuplicate: checkDuplicate,
                   createCustomer: createCustomer,
                   maxBodyHeight: maxBodyHeight,
@@ -48,15 +79,15 @@ abstract final class SalesCustomerQuickCreateSheet {
   }
 }
 
-enum _QuickCustomerType { person, organization }
-
 class _QuickCreateCustomerSheet extends StatefulWidget {
   const _QuickCreateCustomerSheet({
+    required this.wide,
     required this.checkDuplicate,
     required this.createCustomer,
     required this.maxBodyHeight,
   });
 
+  final bool wide;
   final SalesCustomerDuplicateCheckFn checkDuplicate;
   final SalesCustomerCreateFn createCustomer;
   final double maxBodyHeight;
@@ -71,10 +102,11 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
   final _taxCodeController = TextEditingController();
   final _addressController = TextEditingController();
 
-  _QuickCustomerType _type = _QuickCustomerType.person;
+  QuickCustomerType _type = QuickCustomerType.person;
   String? _nameError;
   String? _phoneError;
   String? _operationError;
+  bool _moreOpen = false;
   bool _submitting = false;
   bool _leaveConfirmOpen = false;
 
@@ -83,6 +115,9 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
       _phoneController.text.trim().isNotEmpty ||
       _taxCodeController.text.trim().isNotEmpty ||
       _addressController.text.trim().isNotEmpty;
+
+  bool get _hasMoreContent =>
+      _taxCodeController.text.trim().isNotEmpty || _addressController.text.trim().isNotEmpty;
 
   @override
   void initState() {
@@ -106,15 +141,15 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
     super.dispose();
   }
 
-  /// O-05 — Danger confirmation khi đóng form có thay đổi chưa lưu.
   Future<bool> _confirmDiscard() async {
     if (_leaveConfirmOpen) return false;
     _leaveConfirmOpen = true;
-    final discard = await showVBottomSheet<bool>(
-      context: context,
+    final discard = await showSalesStackedPrompt<bool>(
+      context,
+      wide: widget.wide,
       tone: VComponentTone.danger,
       semanticLabel: 'Bỏ thay đổi chưa lưu',
-      child: VPagePadding(
+      builder: (promptContext) => VPagePadding(
         child: Column(
           key: const Key('wgt_sg04_discard_unsaved_sheet'),
           mainAxisSize: MainAxisSize.min,
@@ -123,14 +158,14 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
             VText(
               'Bỏ thay đổi chưa lưu?',
               variant: VTextVariant.headingH4,
-              color: context.vColors.danger,
+              color: promptContext.vColors.danger,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             const VGap.sm(),
             VText(
               'Thông tin khách hàng đang nhập sẽ không được lưu.',
               variant: VTextVariant.bodySmall,
-              color: context.vColors.textSecondary,
+              color: promptContext.vColors.textSecondary,
             ),
             const VGap.md(),
             VButton(
@@ -139,7 +174,7 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
               variant: VButtonVariant.secondary,
               tone: VComponentTone.danger,
               fullWidth: true,
-              onPressed: () => Navigator.of(context).pop(true),
+              onPressed: () => Navigator.of(promptContext).pop(true),
             ),
             const VGap.sm(),
             VButton(
@@ -147,7 +182,7 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
               label: 'Tiếp tục nhập',
               variant: VButtonVariant.secondary,
               fullWidth: true,
-              onPressed: () => Navigator.of(context).pop(false),
+              onPressed: () => Navigator.of(promptContext).pop(false),
             ),
             const VGap.sm(),
           ],
@@ -159,6 +194,7 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
   }
 
   Future<void> _requestClose() async {
+    if (_submitting) return; // Q14
     FocusManager.instance.primaryFocus?.unfocus();
     if (!_isDirty) {
       if (mounted) Navigator.of(context).pop();
@@ -166,6 +202,11 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
     }
     final discard = await _confirmDiscard();
     if (discard && mounted) Navigator.of(context).pop();
+  }
+
+  void _toggleMore() {
+    if (_moreOpen && _hasMoreContent) return; // Q12
+    setState(() => _moreOpen = !_moreOpen);
   }
 
   bool _validate() {
@@ -177,10 +218,17 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
     return _nameError == null && _phoneError == null;
   }
 
-  Future<bool> _confirmDuplicate(SalesCustomerListItemVm duplicate) async {
-    final useExisting = await showVBottomSheet<bool>(
-      context: context,
-      child: VPagePadding(
+  /// `true` = chọn khách này, `false` = "Vẫn tạo mới", `null` = hộp bị đóng
+  /// ngang (Esc / chạm nền / vuốt) → huỷ, không tạo khách.
+  Future<bool?> _confirmDuplicate(SalesCustomerListItemVm duplicate) async {
+    final byTax = duplicate.matchedByTaxCode;
+    final bannerTitle = byTax ? 'Trùng mã số thuế' : 'Trùng số điện thoại';
+    final bannerValue = byTax ? duplicate.taxCode : duplicate.phone;
+    final useExisting = await showSalesStackedPrompt<bool>(
+      context,
+      wide: widget.wide,
+      semanticLabel: 'Có thể khách hàng đã tồn tại',
+      builder: (promptContext) => VPagePadding(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -193,32 +241,42 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
             const VGap.sm(),
             VBanner(
               status: VBannerStatus.warning,
-              title: 'Trùng số điện thoại',
-              description: '${duplicate.phone} trùng với ${duplicate.displayName}.',
+              title: bannerTitle,
+              description: '$bannerValue trùng với ${duplicate.displayName}.',
             ),
+            if (duplicate.isBlocked) ...[
+              const VGap.sm(),
+              VText(
+                'Khách này không còn hoạt động hoặc không có vai trò khách hàng.',
+                variant: VTextVariant.bodySmall,
+                color: promptContext.vColors.danger,
+              ),
+            ],
             const VGap.md(),
-            VButton(
-              key: const Key('btn_sg04_duplicate_choose_existing'),
-              label: 'Chọn khách hàng này',
-              onPressed: () => Navigator.of(context).pop(true),
-            ),
-            const VGap.sm(),
+            if (!duplicate.isBlocked) ...[
+              VButton(
+                key: const Key('btn_sg04_duplicate_choose_existing'),
+                label: 'Chọn khách hàng này',
+                onPressed: () => Navigator.of(promptContext).pop(true),
+              ),
+              const VGap.sm(),
+            ],
             VButton(
               key: const Key('btn_sg04_duplicate_force_create'),
               label: 'Vẫn tạo mới',
               variant: VButtonVariant.secondary,
-              onPressed: () => Navigator.of(context).pop(false),
+              onPressed: () => Navigator.of(promptContext).pop(false),
             ),
           ],
         ),
       ),
     );
-    return useExisting == true;
+    return useExisting;
   }
 
   SalesQuickCustomerDraft _buildDraft() {
     return SalesQuickCustomerDraft(
-      type: _type == _QuickCustomerType.person
+      type: _type == QuickCustomerType.person
           ? SalesQuickCustomerType.person
           : SalesQuickCustomerType.organization,
       displayName: _nameController.text.trim(),
@@ -234,6 +292,7 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     if (!_validate()) return;
     setState(() {
       _operationError = null;
@@ -247,8 +306,8 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
 
       if (duplicate != null) {
         final chooseExisting = await _confirmDuplicate(duplicate);
-        if (!mounted) return;
-        if (chooseExisting) {
+        if (!mounted || chooseExisting == null) return;
+        if (chooseExisting && !duplicate.isBlocked) {
           Navigator.of(context).pop(duplicate.toSelection());
           return;
         }
@@ -275,199 +334,170 @@ class _QuickCreateCustomerSheetState extends State<_QuickCreateCustomerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final form = SalesCustomerQuickCreateForm(
+      wide: widget.wide,
+      type: _type,
+      onTypeChanged: (val) => setState(() => _type = val),
+      nameController: _nameController,
+      phoneController: _phoneController,
+      taxCodeController: _taxCodeController,
+      addressController: _addressController,
+      nameError: _nameError,
+      phoneError: _phoneError,
+      operationError: _operationError,
+      moreOpen: _moreOpen,
+      onToggleMore: _toggleMore,
+      onNameChanged: () => setState(() => _nameError = null),
+      onPhoneChanged: () => setState(() => _phoneError = null),
+      submitting: _submitting,
+    );
+
+    final content = widget.wide
+        ? CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.escape): _requestClose,
+            },
+            child: Focus(
+              autofocus: true,
+              child: _buildWideDialog(context, form),
+            ),
+          )
+        : _buildNarrowSheet(context, form);
+
     return PopScope(
-      canPop: !_isDirty,
+      canPop: !_isDirty && !_submitting,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         await _requestClose();
       },
-      // Chỉ đặt TRẦN chiều cao; sheet co theo nội dung (không ép cứng) nên khi ít
-      // field thì thấp, đỉnh không đẩy lên sát status bar. Khi nội dung/bàn phím
-      // vượt trần thì phần danh sách tự cuộn.
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: widget.maxBodyHeight),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            VPagePadding(
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: VText(
-                      'Tạo nhanh khách hàng',
-                      variant: VTextVariant.headingH3,
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  VIconBox(
-                    key: const Key('btn_sg04_quick_create_close'),
-                    icon: VIcons.close,
-                    semanticLabel: 'Đóng',
-                    size: 40,
-                    iconSize: 20,
-                    backgroundColor: Colors.transparent,
-                    onTap: _requestClose,
-                  ),
-                ],
-              ),
+      child: content,
+    );
+  }
+
+  Widget _buildWideDialog(BuildContext context, Widget form) {
+    return SalesFormDialogFrame(
+      width: 600, // t5.css:1068
+      title: 'Tạo nhanh khách hàng',
+      subtitle: 'Chỉ nhập thông tin cần thiết để tiếp tục bán hàng.',
+      headerDivider: true,
+      onClose: _submitting ? null : _requestClose,
+      closeKey: const Key('btn_sg04_quick_create_close'),
+      body: form,
+      footer: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          SizedBox(
+            height: 40, // t5.css:1079
+            child: VButton(
+              key: const Key('btn_sg04_quick_create_cancel'),
+              label: 'Hủy',
+              variant: VButtonVariant.secondary,
+              onPressed: _submitting ? null : _requestClose,
             ),
-            const VPagePadding(
-              child: VText(
-                'Chỉ nhập thông tin cần thiết để tiếp tục bán hàng.',
-                variant: VTextVariant.bodySmall,
-              ),
+          ),
+          const SizedBox(width: 8), // t5.css:1078
+          SizedBox(
+            height: 40, // t5.css:1079
+            child: VButton(
+              key: const Key('btn_sg04_quick_create_submit'),
+              label: 'Tạo & chọn khách hàng',
+              isLoading: _submitting,
+              onPressed: _submitting ? null : _submit,
             ),
-            const VGap.md(),
-            const VPagePadding(child: VDivider()),
-            const VGap.md(),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.only(bottom: VSpacing.space3),
-                children: [
-                  VPagePadding(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RichText(
-                          text: TextSpan(
-                            children: [
-                              TextSpan(
-                                text: 'Loại khách hàng',
-                                style: VTypography.headingH4.copyWith(
-                                  color: context.vColors.textPrimary,
-                                ),
-                              ),
-                              TextSpan(
-                                text: ' *',
-                                style: TextStyle(color: context.vColors.danger),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const VGap.sm(),
-                        RadioGroup<_QuickCustomerType>(
-                          groupValue: _type,
-                          onChanged: (val) {
-                            if (val != null) setState(() => _type = val);
-                          },
-                          child: Row(
-                            children: [
-                              VRadio<_QuickCustomerType>(
-                                value: _QuickCustomerType.person,
-                                onChanged: null,
-                                label: 'Cá nhân',
-                              ),
-                              const VGap.horizontalLg(),
-                              VRadio<_QuickCustomerType>(
-                                value: _QuickCustomerType.organization,
-                                onChanged: null,
-                                label: 'Tổ chức',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNarrowSheet(BuildContext context, Widget form) {
+    final colors = context.vColors;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: widget.maxBodyHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0), // t5.css:1698
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Tạo nhanh khách hàng',
+                    style: VTypography.headingH3.copyWith(
+                      height: 26 / 18, // t5.css:1699
+                      fontWeight: FontWeight.w700,
+                      color: colors.textPrimary,
                     ),
                   ),
-                  const VGap.sm(),
-                  VPagePadding(
-                    child: VField(
-                      invalid: _nameError != null,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const VFieldLabel('Tên khách hàng', isRequired: true),
-                          VTextField(
-                            key: const Key('input_sg04_quick_name'),
-                            controller: _nameController,
-                            hintText: _type == _QuickCustomerType.person
-                                ? 'Ví dụ: Nguyễn Văn Bình'
-                                : 'Ví dụ: Công ty Minh Phát',
-                            onChanged: (_) => setState(() => _nameError = null),
-                          ),
-                          if (_nameError != null) VFieldError(_nameError!),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const VGap.sm(),
-                  VPagePadding(
-                    child: VPhoneField(
-                      key: const Key('input_sg04_quick_phone'),
-                      controller: _phoneController,
-                      validateOnChanged: false,
-                      label: 'Số điện thoại',
-                      isRequired: true,
-                      hintText: 'Ví dụ: 0988123456',
-                      errorText: _phoneError,
-                      onChanged: (_) => setState(() => _phoneError = null),
-                    ),
-                  ),
-                  const VGap.sm(),
-                  VPagePadding(
-                    child: VField(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const VFieldLabel('Mã số thuế', isRequired: false),
-                          VTextField(
-                            controller: _taxCodeController,
-                            hintText: 'Ví dụ: 0101234567',
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [TaxCodeInputFormatter()],
-                          ),
-                          const VFieldDescription('Không bắt buộc'),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const VGap.sm(),
-                  VPagePadding(
-                    child: VField(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const VFieldLabel('Địa chỉ', isRequired: false),
-                          VTextArea(
-                            controller: _addressController,
-                            hintText: 'Ví dụ: 123 Đường ABC, Quận XYZ, TP. HCM',
-                            minLines: 3,
-                          ),
-                          const VFieldDescription('Không bắt buộc'),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (_operationError != null)
-              VPagePadding(
-                vertical: VSpacing.space2,
-                child: VBanner(
-                  key: const Key('banner_sg04_quick_create_error'),
-                  status: VBannerStatus.error,
-                  title: 'Không thể tạo khách hàng',
-                  description: _operationError!,
                 ),
+                Semantics(
+                  button: true,
+                  label: 'Đóng',
+                  enabled: !_submitting,
+                  child: Opacity(
+                    opacity: _submitting ? 0.45 : 1.0,
+                    child: Material(
+                      color: Colors.transparent,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        key: const Key('btn_sg04_quick_create_close'),
+                        customBorder: const CircleBorder(),
+                        onTap: _submitting ? null : _requestClose,
+                        child: SizedBox(
+                          width: 44, // t5.css:1700
+                          height: 44,
+                          child: Center(
+                            child: VIcon(
+                              icon: VIcons.close,
+                              size: 20, // t5.css:1700
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14), // t5.css:1701
+            child: Text(
+              'Chỉ nhập thông tin cần thiết để tiếp tục bán hàng.',
+              style: VTypography.bodySmall.copyWith(
+                height: 20 / 13,
+                color: colors.textSecondary,
               ),
-            VPagePadding(
-              vertical: VSpacing.space3,
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: form,
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), // t5.css:1712
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: colors.borderDefault),
+              ),
+            ),
+            child: SizedBox(
+              height: 48, // t5.css:1713
               child: VButton(
                 key: const Key('btn_sg04_quick_create_submit'),
                 label: 'Tạo & chọn khách hàng',
+                fullWidth: true,
                 isLoading: _submitting,
                 onPressed: _submitting ? null : _submit,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

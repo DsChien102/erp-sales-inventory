@@ -57,22 +57,18 @@ class RebateRecordCubit extends Cubit<RebateRecordState> {
     final ProgramDetail detail;
     try {
       detail = await _programs.get(_programId);
-    } catch (_) {
+    } catch (e) {
       if (isClosed) return;
-      emit(state.copyWith(status: RebateRecordStatus.loadError));
-      return;
-    }
-    if (isClosed) return;
-
-    if (!detail.viewerIsOwner) {
+      final appEx = AppException.from(e);
       emit(
         state.copyWith(
-          status: RebateRecordStatus.notOwner,
-          program: detail,
+          status: RebateRecordStatus.loadError,
+          errorCode: appEx.code,
         ),
       );
       return;
     }
+    if (isClosed) return;
 
     if (detail.row.kind != ProgramKind.volumeRebate ||
         detail.row.status != ProgramStatus.reached) {
@@ -113,18 +109,12 @@ class RebateRecordCubit extends Cubit<RebateRecordState> {
             program: detail,
           ),
         );
-      } else if (appEx.code == InventoryErrorCode.permissionDenied) {
-        emit(
-          state.copyWith(
-            status: RebateRecordStatus.notOwner,
-            program: detail,
-          ),
-        );
       } else {
         emit(
           state.copyWith(
             status: RebateRecordStatus.loadError,
             program: detail,
+            errorCode: appEx.code,
           ),
         );
       }
@@ -192,14 +182,6 @@ class RebateRecordCubit extends Cubit<RebateRecordState> {
         emit(
           state.copyWith(
             status: RebateRecordStatus.stale,
-            previewLoading: false,
-            errorCode: appEx.code,
-          ),
-        );
-      } else if (appEx.code == InventoryErrorCode.permissionDenied) {
-        emit(
-          state.copyWith(
-            status: RebateRecordStatus.notOwner,
             previewLoading: false,
             errorCode: appEx.code,
           ),
@@ -315,14 +297,6 @@ class RebateRecordCubit extends Cubit<RebateRecordState> {
         emit(
           state.copyWith(
             status: RebateRecordStatus.stale,
-            errorCode: appEx.code,
-          ),
-        );
-      } else if (appEx.code == InventoryErrorCode.permissionDenied) {
-        _pendingIdempotencyKey = null;
-        emit(
-          state.copyWith(
-            status: RebateRecordStatus.notOwner,
             errorCode: appEx.code,
           ),
         );

@@ -216,6 +216,7 @@ as $$
     'supplier_id', sp.supplier_id,
     'supplier_name', coalesce(pt.display_name, ''),
     'started_on', sp.started_on,
+    'ended_at', sp.ended_at,
     'product_ids', coalesce((
       select jsonb_agg(spp.product_id order by spp.product_id)
       from inventory.supplier_program_products spp
@@ -414,7 +415,7 @@ begin
   select coalesce(
     jsonb_agg(
       inventory._program_row_json(p_tenant_id, sp.id)
-      order by array_position(array['ACTIVE','REACHED','RECORDED','ENDED'], sp.status), sp.created_at desc
+      order by array_position(array['REACHED','ACTIVE','RECORDED','ENDED'], sp.status), sp.created_at desc
     ),
     '[]'::jsonb
   )

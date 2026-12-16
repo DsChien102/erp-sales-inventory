@@ -31,6 +31,15 @@ class ReceiptDraftState extends Equatable {
   final RecordReceiptResult? result;
   final String? idempotencyKey;
 
+  ReceiptLineDraft? get editingLine {
+    final key = selectedLineKey;
+    if (key == null) return null;
+    for (final line in draft.lines) {
+      if (line.key == key) return line;
+    }
+    return null;
+  }
+
   ReceiptDraftState copyWith({
     ReceiptDraftStatus? status,
     ReceiptFormOptions? options,

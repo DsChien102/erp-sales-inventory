@@ -417,7 +417,7 @@ void main() {
     await _settleRequest(tester);
   });
 
-  group('10-8f Task 1', () {
+  group('T1-F3 Task 1', () {
     test('wrong, expired, exceeded codes set codeError without failure', () async {
       for (final code in [
         IamBlockedCodes.resetCodeInvalid,

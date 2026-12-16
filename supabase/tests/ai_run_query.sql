@@ -1,6 +1,6 @@
 -- Test suite for ai.run_query / ai._validate_sql (AI-4 Task 2)
 -- Run via: tools/db_check.sh --no-reset ai_run_query
--- Cases: q1_basic_select, q2_cut_at_50, q3_cte_and_join, q4_member_sees_cost, q5_timeout (heavy query),
+-- Cases: q1_basic_select, q2_cut_at_50, q3_cte_and_join, q4_owner_only_cost, q5_timeout (heavy query),
 --        q6_other_tenant, q7_syntax_error_message, r1..r16 (rejected statements)
 
 begin;
@@ -231,7 +231,6 @@ declare
   v_o4 uuid;
   v_line3 uuid;
   v_cost_owner bigint;
-  v_cost_staff bigint;
   v_before text := current_user;
   v_t0 timestamptz;
   v_msg text;
@@ -347,15 +346,22 @@ begin
     raise exception 'FAIL: q3_cte_and_join expected 1 row, got %', v_res;
   end if;
 
-  -- q4_member_sees_cost ------------------------------------------------------
+  -- q4_owner_only_cost: chủ thấy giá vốn; nhân viên bị từ chối, select * trả null ---
   v_res := pg_temp.run_q(v_t, 'select sum(gia_von_vnd) as c from ai_read.ban_hang_thuan');
   v_cost_owner := (v_res->'dong'->0->>'c')::bigint;
+  if v_cost_owner is null or v_cost_owner <= 0 then
+    raise exception 'FAIL: q4_owner_only_cost owner must see cost, got %', v_cost_owner;
+  end if;
   perform set_config('request.jwt.claims', json_build_object('sub', v_staff::text, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', v_staff::text, true);
-  v_res := pg_temp.run_q(v_t, 'select sum(gia_von_vnd) as c from ai_read.ban_hang_thuan');
-  v_cost_staff := (v_res->'dong'->0->>'c')::bigint;
-  if v_cost_owner is null or v_cost_owner <= 0 or v_cost_owner <> v_cost_staff then
-    raise exception 'FAIL: q4_member_sees_cost owner % vs staff %', v_cost_owner, v_cost_staff;
+  perform pg_temp.expect_err(
+    format('select ai.run_query(%L, %L)', v_t, 'select sum(GIA_VON_VND) as c from ai_read.ban_hang_thuan'),
+    'PERMISSION_DENIED', 'q4_owner_only_cost staff asks for cost');
+  v_res := pg_temp.run_q(v_t, 'select * from ai_read.ban_hang_thuan');
+  if jsonb_array_length(v_res->'dong') < 1
+     or exists (select 1 from jsonb_array_elements(v_res->'dong') e where e->>'gia_von_vnd' is not null)
+     or not exists (select 1 from jsonb_array_elements(v_res->'dong') e where e->>'doanh_thu_vnd' is not null) then
+    raise exception 'FAIL: q4_owner_only_cost staff select * must hide cost only';
   end if;
 
   -- q6_other_tenant ----------------------------------------------------------

@@ -6,6 +6,7 @@ import '../data/customer_price_rule_repository.dart';
 import '../data/models.dart';
 import '../data/pricing_errors.dart';
 import 'price_rule_list_filters.dart';
+import 'price_rule_list_query.dart';
 import 'price_rule_list_state.dart';
 import 'pricing_error_messages.dart';
 
@@ -74,16 +75,22 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
         ),
       );
 
+      final params = priceRuleSearchParams(
+        query: _query,
+        quick: _quickFilter,
+        advanced: _advancedFilter,
+        sort: _sortOption,
+      );
       final result = await _repository.search(
-        q: _query,
-        quickFilter: _resolveQuickFilter(),
-        statuses: _resolveStatuses(),
-        sources: _resolveSources(),
+        q: params.q,
+        quickFilter: params.quickFilter,
+        statuses: params.statuses,
+        sources: params.sources,
         businessDate: VDateTime.currentBusinessDate(),
         cursor: _nextCursor,
         limit: _pageSize,
-        sort: _sortOption,
-        updatedWithin: _advancedFilter.updatedWithin,
+        sort: params.sort,
+        updatedWithin: params.updatedWithin,
       );
       if (isClosed || seq != _requestSeq) return;
 
@@ -179,20 +186,19 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
   }
 
   void applyAdvancedFilter(PriceRuleAdvancedFilter filter) {
-    final hadBelowFloorWarning =
-        _advancedFilter.warning == PriceRuleWarningFilter.belowFloor;
+    if (filter == _advancedFilter) return;
+    _quickFilter = quickAfterAdvanced(
+      quick: _quickFilter,
+      previous: _advancedFilter,
+      next: filter,
+    );
     _advancedFilter = filter;
-    if (filter.warning == PriceRuleWarningFilter.belowFloor) {
-      _quickFilter = CustomerPriceRuleQuickFilter.belowFloor;
-    } else if (hadBelowFloorWarning &&
-        _quickFilter == CustomerPriceRuleQuickFilter.belowFloor) {
-      _quickFilter = CustomerPriceRuleQuickFilter.all;
-    }
 
     fetchRules(isRefresh: true);
   }
 
   void applySort(PriceRuleSortOption sort) {
+    if (sort == _sortOption) return;
     _sortOption = sort;
     fetchRules(isRefresh: true);
   }
@@ -207,25 +213,4 @@ final class PriceRuleListCubit extends Cubit<PriceRuleListState> {
       PricingErrorCodes.systemError: 'Không thể tải dữ liệu. Vui lòng thử lại.',
     },
   );
-
-  CustomerPriceRuleQuickFilter _resolveQuickFilter() {
-    if (_advancedFilter.warning == PriceRuleWarningFilter.belowFloor) {
-      return CustomerPriceRuleQuickFilter.belowFloor;
-    }
-    return _quickFilter;
-  }
-
-  List<CustomerPriceRuleDerivedStatus> _resolveStatuses() {
-    final advancedStatus = _advancedFilter.status;
-    if (advancedStatus == null) return const [];
-    return [advancedStatus];
-  }
-
-  List<CustomerPriceRuleSourceType> _resolveSources() {
-    final source = _advancedFilter.source;
-    if (source == null) {
-      return const [];
-    }
-    return [source];
-  }
 }

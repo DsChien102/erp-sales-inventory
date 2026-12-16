@@ -5,7 +5,7 @@ import 'package:erp/features/sales/data/sales_draft_errors.dart';
 import 'package:erp/features/sales/data/sales_draft_repository.dart';
 import 'package:erp/features/sales/logic/sales_draft_error_messages.dart';
 import 'package:erp/features/sales/logic/sales_draft_list_state.dart';
-import 'package:erp/features/sales/presentation/models/sales_order_draft/sales_draft_list_item_vm.dart';
+import 'sales_draft_list_item_vm.dart';
 import 'package:erp/features/sales/presentation/support/i_sales_active_store_context.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -81,6 +81,7 @@ final class SalesDraftListCubit extends Cubit<SalesDraftListState> {
         needsReload: false,
         actionMessage: null,
         totalCount: current.totalCount,
+        counts: current.counts,
         scope: _scope,
       ),
     );
@@ -99,6 +100,13 @@ final class SalesDraftListCubit extends Cubit<SalesDraftListState> {
       if (isClosed || gen != _generation) return;
 
       final items = _mapEntries(page.items, currentUserId: actorId);
+      final counts = (page.mineCount != null && page.filteredCount != null)
+          ? SalesDraftCounts(
+              mine: page.mineCount!,
+              all: page.totalCount,
+              filtered: page.filteredCount!,
+            )
+          : null;
 
       emit(
         SalesDraftListLoaded(
@@ -110,6 +118,7 @@ final class SalesDraftListCubit extends Cubit<SalesDraftListState> {
           needsReload: false,
           actionMessage: null,
           totalCount: page.totalCount,
+          counts: counts,
           scope: _scope,
           hasMore: page.hasMore,
           nextCursor: page.nextCursor,
@@ -281,6 +290,7 @@ final class SalesDraftListCubit extends Cubit<SalesDraftListState> {
           needsReload: false,
           clearActionMessage: true,
           totalCount: (current.totalCount - 1).clamp(0, 1 << 30),
+          counts: current.counts?.afterDiscard(ownedByMe: row.isOwnedByMe),
         ),
       );
       return true;

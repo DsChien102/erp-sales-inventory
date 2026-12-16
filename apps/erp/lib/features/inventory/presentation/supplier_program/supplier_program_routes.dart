@@ -1,6 +1,10 @@
+import 'package:c45_design_system/design_system.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/supplier_program/supplier_program_models.dart';
+import '../../logic/supplier_rebate/rebate_view.dart';
+import '../patterns/inventory_subroute_page.dart';
 import '../supplier_rebate/rebate_record_page.dart';
 import '../supplier_rebate/rebate_result_page.dart';
 import 'program_detail_page.dart';
@@ -57,13 +61,29 @@ List<RouteBase> supplierProgramRoutes() => [
               GoRoute(
                 path: 'rebate/result',
                 name: 'warehouse.supplier_programs.rebate_result',
-                builder: (context, state) {
+                pageBuilder: (context, state) {
                   final programId = state.pathParameters['programId']!;
-                  final previewInventoryTotal =
-                      state.extra is int ? state.extra as int : null;
-                  return RebateResultPage(
-                    programId: programId,
-                    previewInventoryTotal: previewInventoryTotal,
+                  final recorded = state.extra is RebateRecorded
+                      ? state.extra as RebateRecorded
+                      : null;
+                  return InventorySubroutePage<void>(
+                    key: state.pageKey,
+                    name: state.name,
+                    maxWidth: 600,
+                    topInset: 72, // shell.css:112 (16) + t7.css:1427 (56)
+                    centerWithinBounds: true,
+                    background: context.vColors.background,
+                    shadow: const [
+                      BoxShadow(
+                        offset: Offset(0, 8),
+                        blurRadius: 24,
+                        color: Color(0x1F0E1116),
+                      ),
+                    ],
+                    child: RebateResultPage(
+                      programId: programId,
+                      recorded: recorded,
+                    ),
                   );
                 },
               ),

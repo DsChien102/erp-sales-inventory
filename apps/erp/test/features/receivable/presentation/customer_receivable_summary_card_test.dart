@@ -74,7 +74,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('wgt_pt07_receivable_card')));
     await tester.pumpAndSettle();
-    expect(log.locations, ['/more/receivables/c1']);
+    expect(log.locations, ['/more/receivables/c1/view']);
   });
 
   testWidgets('returning from CN-02 reloads the summary', (tester) async {
@@ -201,7 +201,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('wgt_pt07_receivable_card')));
     await tester.pumpAndSettle();
-    expect(log.locations, ['/more/receivables/c1']);
+    expect(log.locations, ['/more/receivables/c1/view']);
   });
 }
 

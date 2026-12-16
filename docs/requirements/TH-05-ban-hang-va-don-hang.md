@@ -235,7 +235,7 @@ Bảng đầy đủ. Các user story ở mục 4 dẫn lại mã này. Mã giữ
 | Mã | Quy tắc | Ở đâu |
 |---|---|---|
 | BR-04 | Chỉ lưu nháp khi có ≥ 1 dòng; mỗi dòng có sản phẩm, SKU, tên, đơn vị, số lượng > 0, đơn giá, thành tiền. Lưu lại thay toàn bộ dòng | `_write_draft_lines` |
-| BR-05 | Danh sách nháp: mọi nháp `active` **của cửa hàng đang chọn**, mới tạo trước, 25/trang. Lọc "Đơn của tôi / Tất cả đơn nháp" và tìm theo khách, SĐT, ghi chú làm trên app | `list_sales_order_drafts` |
+| BR-05 | Danh sách nháp: mọi nháp `active` **của cửa hàng đang chọn**, mới tạo trước, 25/trang. Lọc "Đơn của tôi / Tất cả đơn nháp" và tìm theo khách, SĐT, ghi chú **làm ở máy chủ** (từ 8-B2); `list_sales_order_drafts` trả thêm `mine_count` và `filtered_count` (T5-F1 Q4) | `list_sales_order_drafts` |
 | BR-06 | Mở nháp chỉ khi còn `active`. Nháp đã bị xoá/đổi ở nơi khác → báo "Đơn nháp này đã bị xoá hoặc thay đổi ở nơi khác" | `get_sales_order_draft_for_restore` |
 | BR-07 | Xoá nháp = chuyển `cancelled`, không xoá cứng. Hỏi xác nhận | `cancel_sales_order_draft` |
 | BR-08 | Rời màn soạn khi có thay đổi chưa lưu: hỏi "Lưu nháp và đóng / Bỏ thay đổi và đóng / Tiếp tục soạn đơn" | compose leave sheet |
@@ -284,7 +284,7 @@ Bảng đầy đủ. Các user story ở mục 4 dẫn lại mã này. Mã giữ
 |---|---|---|
 | BR-32 | Danh sách chỉ có đơn chính thức, mới nhất trước, phân trang cursor 50 dòng, có "Tải thêm". Thẻ: mã đơn, thời gian, khách ("Khách Lẻ" nếu không có), SĐT, tổng, trạng thái đơn, thanh toán, có đổi/trả, HĐĐT | `list_sales_orders` |
 | BR-33 | Tìm theo mã đơn, tên khách, SĐT **trong snapshot** của đơn. Bỏ dấu, không phân biệt hoa thường (`unaccent_immutable` + `ilike`) | `search_sales_orders` |
-| BR-34 | Nhóm nhanh (kèm đếm): Tất cả / Còn phải thu / Chưa phát hành HĐĐT. Bộ lọc: Thời gian (Tất cả / Hôm nay / 7 ngày / 30 ngày), Trạng thái đơn (Hoàn tất / Đã huỷ), Thanh toán (Đã thanh toán / Còn phải thu / Chưa thu), Sau bán (Có đổi/trả), HĐĐT (Đã / Chưa phát hành). Lọc ở server; "Đặt lại" xoá hết | list cubit, `list_sales_orders` |
+| BR-34 | Nhóm nhanh (tab web kèm đếm theo từ khoá + bộ lọc sheet; chip iPhone không kèm số): Tất cả / Còn phải thu / Chưa phát hành HĐĐT. Bộ lọc: Thời gian (Tất cả / Hôm nay / 7 ngày / 30 ngày), Trạng thái đơn (Hoàn tất / Đã huỷ), Thanh toán (Đã thanh toán / Còn phải thu / Chưa thu), Sau bán (Có đổi/trả), HĐĐT (Đã / Chưa phát hành). Lọc ở server; tab và bộ lọc kết hợp kiểu VÀ; huy hiệu bộ lọc không tính tab; "Đặt lại" chỉ bỏ chọn trong sheet/bảng lọc (không đóng) | list cubit, `list_sales_orders` |
 | BR-35 | Chi tiết đơn gồm các khối tải độc lập: thông tin đơn; sản phẩm (bản **Đơn gốc** và **Sau đổi/trả**); thanh toán & công nợ; phiếu đổi/trả; lịch sử; chứng từ & hoá đơn; lý do huỷ (đơn đã huỷ). Khối nào lỗi báo khối đó, có "Thử lại" | `get_sales_order_detail` + RPC con |
 | BR-36 | Lịch sử đơn tổng hợp từ sự kiện của đơn, giao dịch tiền, huỷ, đổi/trả, phiếu; mỗi mục có loại, người làm, thời gian, mới nhất trước | `get_sales_order_timeline` |
 | BR-37 | Nút "Thao tác" hiện theo server (`get_available_post_sale_actions`): Hủy đơn, Đổi/trả hàng. Đơn đã thu tiền: "Hủy đơn" bị vô hiệu kèm "Đơn đã có thanh toán, vui lòng đổi/trả" | detail page |
@@ -521,9 +521,9 @@ Dùng làm truy vấn kiểm thử sau mỗi kịch bản:
 **Yêu cầu chức năng**
 
 - FR-01: "Tạo đơn" mở màn soạn đơn trống (SG-02), tiêu đề "Tạo đơn hàng", khách = Khách lẻ.
-- FR-02: Header có nút "Đơn nháp (N)" hiện số nháp đang có của cửa hàng ("Đang tải số đơn nháp" khi đang tải).
+- FR-02: Header có nút "Đơn nháp (N)" hiện số nháp của tôi ("Đang tải số đơn nháp" khi đang tải).
 - FR-03: Mở với `draftId` → tải nháp (US-01.7); nháp không còn → báo "Đơn nháp không còn" và chuyển sang đơn mới.
-- FR-04: Đơn trống: "Chưa có sản phẩm trong đơn — Tìm hoặc quét mã để thêm sản phẩm."; nút "Thanh toán" vô hiệu.
+- FR-04: Đơn trống: "Chưa có sản phẩm trong đơn — Tìm theo tên, SKU hoặc quét barcode bằng máy quét."; nút "Thanh toán" vô hiệu.
 - FR-05: Rời màn khi đã có thay đổi → BR-08.
 
 **Quy tắc:** BR-01, BR-08, BR-09.
@@ -556,7 +556,7 @@ Scenario: SC-02 — Rời đơn đã có dữ liệu
   Given đơn đang soạn có 1 dòng chưa lưu
   When tôi bấm quay lại
   Then tôi thấy "Đơn có thay đổi chưa lưu" với 3 lựa chọn
-    | Lưu nháp và đóng | Bỏ thay đổi và đóng | Tiếp tục soạn đơn |
+    | Lưu nháp và đóng | Tiếp tục soạn đơn | Bỏ thay đổi và đóng |
 ```
 
 #### US-01.2 — Xác định khách hàng
@@ -570,9 +570,9 @@ Scenario: SC-02 — Rời đơn đã có dữ liệu
 **Yêu cầu chức năng**
 
 - FR-01: Thẻ khách trên SG-02: Khách lẻ ("Không bắt buộc thông tin", nút "Chọn KH" / "Tạo KH") hoặc tên + SĐT ("Chưa có số điện thoại" nếu không có), nút "Đổi KH".
-- FR-02: "Chọn KH" mở SG-04: ô tìm, danh sách khách, mục "Khách lẻ — Không phát sinh công nợ", nút "Tạo nhanh khách hàng".
-- FR-03: Khách không còn hoạt động hiện mờ, chạm → "Không thể chọn — Khách hàng không còn hoạt động."
-- FR-04: "Tạo nhanh khách hàng": Loại khách (Cá nhân / Tổ chức), Tên (bắt buộc), SĐT (bắt buộc), MST, Địa chỉ; "Tạo & chọn khách hàng". Trùng SĐT → "Có thể khách hàng đã tồn tại — <SĐT> trùng với <tên>." với "Chọn khách hàng này" / "Vẫn tạo mới". Rời form khi đã nhập → "Bỏ thay đổi chưa lưu?".
+- FR-02: "Chọn KH" mở SG-04: ô tìm, danh sách khách, mục "Khách lẻ — Không phát sinh công nợ", nút tạo nhanh (iPhone: "+ Tạo nhanh" ở đầu sheet; web: "Tạo nhanh khách hàng" ở chân hộp 560).
+- FR-03: Khách không còn hoạt động hiện mờ và không chạm được (đã bỏ toast khi chạm).
+- FR-04: "Tạo nhanh khách hàng": Loại khách (Cá nhân / Tổ chức), Tên (bắt buộc), SĐT (bắt buộc), MST, Địa chỉ (iPhone gập sau hàng "Mã số thuế, địa chỉ · Không bắt buộc"); web hộp 600 có nút "Hủy" ở chân; "Tạo & chọn khách hàng". Trùng SĐT → "Trùng số điện thoại" / "<SĐT> trùng với <tên>.", trùng MST → "Trùng mã số thuế" / "<MST> trùng với <tên>." với "Chọn khách hàng này" (ẩn nếu khách trùng không còn hoạt động hoặc không có vai trò khách hàng, hiện câu cảnh báo) / "Vẫn tạo mới". Rời form khi đã nhập → "Bỏ thay đổi chưa lưu?".
 - FR-05: Chọn / tạo xong → quay về SG-02, giữ nguyên các dòng, làm mới giá cả đơn.
 - FR-06: Khách tổ chức chưa MST → banner "Khách tổ chức chưa có mã số thuế — Vẫn có thể bán hàng nhưng chưa thể phát hành hóa đơn điện tử."
 
@@ -618,11 +618,11 @@ Scenario: SC-02 — Tạo nhanh khách trùng SĐT
 
 **Yêu cầu chức năng**
 
-- FR-01: Ô "Tìm tên, SKU hoặc barcode" trên SG-02; gợi ý chỉ gồm sản phẩm sẵn sàng bán. Không thấy → "Không tìm thấy sản phẩm — Thử tên, SKU hoặc barcode khác."; lỗi mạng → "Không thể tìm sản phẩm — Kiểm tra kết nối và thử lại." + "Thử lại".
+- FR-01: Ô "Tìm tên, SKU hoặc barcode" trên SG-02; gợi ý chỉ gồm sản phẩm sẵn sàng bán. Không thấy → "Không tìm thấy sản phẩm — Thử tên, SKU hoặc barcode khác."; lỗi mạng → "Không thể tìm sản phẩm — Không tải được danh sách sản phẩm. Vui lòng thử lại." + "Thử lại".
 - FR-02: Quét barcode khớp đúng một sản phẩm–đơn vị → thêm ngay; khớp nhiều → cho chọn.
 - FR-03: Sản phẩm nhiều đơn vị → sheet "Chọn đơn vị bán" (SG-03), mỗi đơn vị hiện "<giá> · Tồn <N>"; "Xác nhận".
 - FR-04: Thêm lại cùng sản phẩm–đơn vị → cộng 1 vào dòng có sẵn.
-- FR-05: Mỗi dòng: tên, "Đơn vị: <đv>" (chạm để đổi đơn vị), đơn giá, ô số lượng (bàn phím số "Nhập số lượng"), "Thành tiền", nút "Giảm giá", nút xoá.
+- FR-05: Mỗi dòng: tên, "Đơn vị: <đv>" (chạm để đổi đơn vị), đơn giá, ô số lượng (iPhone: bàn phím số "Nhập số lượng"; web: gõ thẳng, − / +), "Thành tiền", nút "Chiết khấu", nút xoá (iPhone: vuốt trái; web: hiện sẵn, chạm tên để đổi đơn vị).
 - FR-06: Đổi số lượng / đơn vị → làm mới giá dòng, cập nhật "Tóm tắt thanh toán": "Tổng tiền hàng (N sản phẩm)", giảm giá, "Khách phải trả".
 - FR-07: Số lượng vượt tồn hiển thị → không nhận, toast "Số lượng vượt quá tồn khả dụng" (BR-13).
 
@@ -667,9 +667,9 @@ Scenario: SC-02 — Vượt tồn
 **Yêu cầu chức năng**
 
 - FR-01: Dòng hiện đơn giá đang áp; dòng dùng giá riêng có banner giá riêng.
-- FR-02: "Giảm giá" mở SG-05 "Điều chỉnh giá": "Giá niêm yết", "Giá riêng áp dụng" (nếu có), "Giá sàn hiện tại" (nếu được xem), "Cách điều chỉnh": Đơn giá / Giảm tiền / Giảm %; ô nhập; "Áp dụng cho 1 <đv>"; tuỳ chọn "Lưu làm giá riêng" (US-01.5).
+- FR-02: "Giảm giá" mở SG-05 "Điều chỉnh giá": "Giá niêm yết", "Giá riêng áp dụng" (chỉ khi dòng đang dùng `CUSTOMER_PRIVATE_RULE`, kèm ghi chú bật **Lưu làm giá riêng** nếu chưa bật), "Giá sàn hiện tại" (chỉ khi được xem), "Cách điều chỉnh": Đơn giá / Giảm tiền / Giảm %; ô nhập; "Áp dụng cho 1 <đv>"; xem trước "Giá áp dụng" / "Giá sau điều chỉnh" khớp máy chủ (`evaluate_sales_manual_price`); tuỳ chọn "Lưu làm giá riêng" (US-01.5).
 - FR-03: "Áp dụng" → server kiểm (`evaluate_sales_manual_price`). Dưới sàn → hộp thoại "Xác nhận giá dưới sàn?" ("Giá này cần quyền ghi đè và sẽ được lưu kèm cảnh báo."), "Xác nhận áp dụng" / "Quay lại".
-- FR-04: Thành công → toast "Đã áp dụng điều chỉnh giá", tổng cập nhật. Không hợp lệ → "Giá không hợp lệ" / "Vui lòng nhập giá trị hợp lệ."; bị từ chối → "Không thể áp dụng giá".
+- FR-04: Thành công → đóng hộp rồi toast "Đã áp dụng điều chỉnh giá", tổng cập nhật. Không hợp lệ → lỗi dưới ô "Vui lòng nhập giá trị hợp lệ." (không toast trong hộp); bị từ chối → đóng hộp rồi toast "Không thể áp dụng giá" với câu tiếng Việt theo mã lỗi.
 - FR-05: Trong lúc làm mới giá, thanh tổng hiện "Đang làm mới giá" và chặn "Thanh toán".
 
 **Quy tắc:** BR-14, BR-15, BR-16 (giá riêng luôn thắng); TH-04 mục 4.9.
@@ -679,7 +679,7 @@ Scenario: SC-02 — Vượt tồn
 - AC-01: Giảm 10% một dòng 120.000 → đơn giá 108.000.
 - AC-02: Đơn giá thấp hơn giá sàn → phải xác nhận; huỷ xác nhận thì giá không đổi.
 - AC-03: Dòng có giá riêng: điều chỉnh mà không chọn "Lưu làm giá riêng" thì giá riêng vẫn được áp (BR-16).
-- AC-04: Giảm vượt đơn giá → bị từ chối (thành tiền không âm).
+- AC-04: "Giảm tiền" vượt giá niêm yết hoặc giảm quá đơn giá → bị từ chối (không kẹp về 0đ, thành tiền không âm).
 
 **Trường hợp biên**
 
@@ -708,10 +708,10 @@ Scenario: SC-01 — Giảm giá dưới sàn
 
 **Yêu cầu chức năng**
 
-- FR-01: Trong SG-05, công tắc "Lưu làm giá riêng — Lưu ngay làm giá riêng cho khách hàng này."; Khách lẻ → vô hiệu, "Chọn khách hàng để lưu giá riêng."
+- FR-01: Trong SG-05, iPhone dùng công tắc / web dùng ô tích "Lưu làm giá riêng — Lưu ngay làm giá riêng cho khách hàng này."; Khách lẻ → vô hiệu, "Chọn khách hàng để lưu giá riêng."
 - FR-02: Bấm áp dụng → kiểm giá (US-01.4) → tìm giá riêng đang áp dụng cho khách–sản phẩm–đơn vị (`resolve_applicable_customer_price_rule`).
 - FR-03: Chưa có → tạo giá riêng nguồn thủ công, hiệu lực từ hôm nay, không giới hạn (`create_customer_price_rule`).
-- FR-04: Đã có → "Ghi đè giá riêng hiện có? — Giá riêng đang áp dụng sẽ được cập nhật ngay." ("Ghi đè và áp dụng" / "Hủy") → cập nhật giá đó (`update_customer_price_rule`).
+- FR-04: Đã có → "Ghi đè giá riêng hiện có? — Giá riêng đang áp dụng sẽ được cập nhật ngay." ("Ghi đè và áp dụng" / "Quay lại") → cập nhật giá đó (`update_customer_price_rule`).
 - FR-05: Thành công → toast "Đã lưu và áp dụng giá riêng"; dòng dùng giá riêng mới. Giá riêng đổi giữa chừng → "Giá riêng đã thay đổi. Vui lòng thử lại."
 
 **Quy tắc:** BR-16; TH-04 BR-04…BR-15 (dưới sàn, trùng hiệu lực).
@@ -817,7 +817,7 @@ Scenario: SC-01 — Lưu và mở lại
 - FR-01: "Thanh toán" trên SG-02 → lấy ngữ cảnh cửa hàng (mã, tên) và tên người bán (họ tên, hoặc email) → gọi `precheck_sales_order_checkout` với giả định trả đủ tiền mặt.
 - FR-02: Có blocker → toast "Chưa thể thanh toán" kèm thông điệp blocker đầu tiên; ở lại SG-02.
 - FR-03: Lỗi xác thực / mạng → "Không thể xác thực hoặc kiểm tra điều kiện thanh toán. Vui lòng thử lại."
-- FR-04: Hợp lệ → mở SG-06. Trên SG-06, mỗi lần đổi khoản thanh toán / ngày hẹn và trước khi hoàn tất đều chạy lại precheck với dữ liệu thật.
+- FR-04: Hợp lệ → mở SG-06. Trên SG-06, đổi khoản thanh toán / ngày hẹn không gọi máy chủ; precheck chạy lại với dữ liệu thật khi người bán xác nhận hoàn tất (finalize kiểm lại lần nữa).
 
 **Quy tắc:** BR-19, BR-20, BR-21; precheck không ghi gì.
 
@@ -1031,7 +1031,7 @@ Scenario: SC-02 — Nháp bị sửa ở máy khác
 - FR-02: Bộ lọc (sheet): Thời gian (Tất cả, Hôm nay, 7 ngày, 30 ngày), Trạng thái đơn (Tất cả, Hoàn tất, Đã hủy), Thanh toán (Tất cả, Đã thanh toán, Còn phải thu, Chưa thu), Sau bán (Tất cả, Có đổi/trả), Hóa đơn điện tử (Tất cả, Đã phát hành, Chưa phát hành); "Áp dụng", "Đặt lại".
 - FR-03: Thẻ đơn: mã, thời gian hoàn tất, khách + SĐT, tổng, nhãn trạng thái đơn, thanh toán, có đổi/trả, HĐĐT.
 - FR-04: Cuộn cuối danh sách → tải thêm 50; lỗi tải thêm hiện tại chỗ, không xoá danh sách đã có; không lặp đơn.
-- FR-05: Trạng thái: đang tải; rỗng ("Chưa có đơn hàng — Đơn hàng hoàn tất sẽ xuất hiện tại đây." + "Tạo đơn bán hàng"); không kết quả ("Không tìm thấy đơn hàng — Không có đơn phù hợp với “<từ khoá>” trong phạm vi hiện tại." + "Xóa tìm kiếm"); lỗi ("Không thể tải danh sách" + "Thử lại"); không quyền ("Không có quyền xem đơn hàng").
+- FR-05: Trạng thái: đang tải; rỗng ("Chưa có đơn hàng — Đơn hàng hoàn tất sẽ xuất hiện tại đây." — không nút trùng FAB / nút đầu trang); không kết quả ("Không tìm thấy đơn hàng — Không có đơn phù hợp với “<từ khoá>” trong phạm vi hiện tại." + "Xóa tìm kiếm" khi có từ khoá / "Xóa bộ lọc" khi chỉ lọc); lỗi ("Không thể tải danh sách" + "Thử lại"); không quyền ("Không có quyền xem đơn hàng").
 
 **Quy tắc:** BR-32, BR-33 🔧, BR-34.
 
@@ -1040,7 +1040,7 @@ Scenario: SC-02 — Nháp bị sửa ở máy khác
 - AC-01: Tìm "an binh" thấy đơn của "Đại lý An Bình" (bỏ dấu).
 - AC-02: Tìm theo 4 số cuối SĐT thấy đơn của khách đó.
 - AC-03: Đổi tên khách trong TH-03 sau khi bán → tìm theo tên **cũ** vẫn thấy đơn (tìm trên snapshot).
-- AC-04: "Còn phải thu" chỉ gồm đơn `completed` có `outstanding > 0`.
+- AC-04: "Còn phải thu" và "Chưa phát hành HĐĐT" chỉ gồm đơn `completed` (đã sửa migration `20261123001_receivable_move_money_tables.sql` — T5-F5 Q6).
 - AC-05: Chỉ thấy đơn của các cửa hàng mình được truy cập.
 
 **Trường hợp biên**
@@ -1063,7 +1063,7 @@ Scenario: SC-02 — Nháp bị sửa ở máy khác
 - FR-05: Khối "Lịch sử — Xem thanh toán và các hoạt động của đơn" → SG-09c.
 - FR-06: Khối "Chứng từ & hóa đơn — Thanh toán, chứng từ và nghiệp vụ sau bán": phiếu bán hàng (US-03.6), HĐĐT ([TH-08](TH-08-hoa-don-dien-tu.md) HD-06: Chưa phát hành / Đang xử lý / Đã phát hành / Phát hành lỗi, phụ đề "Quản lý HĐĐT").
 - FR-07: Đơn đã huỷ: khối "Lý do hủy".
-- FR-08: Nút "Thao tác" → sheet: "Đổi/trả hàng — Chọn hàng khách trả hoặc đổi", "Hủy đơn — Kiểm tra điều kiện và tác động trước khi hủy" (BR-37). Không có "Thu tiền" (BR-30); khối thanh toán có dòng "Xem công nợ của khách ›" (TH-06).
+- FR-08: iPhone: nút "Thao tác" → sheet: "Đổi/trả hàng — Chọn hàng khách trả hoặc đổi", "Hủy đơn — Kiểm tra điều kiện và tác động trước khi hủy" (BR-37). Web: hai nút "Đổi/trả hàng" | "Hủy đơn" hiện sẵn ở chân hộp, "Hủy đơn" tắt kèm câu "Hủy đơn: Đơn đã có thanh toán, vui lòng đổi/trả" khi đơn đã thu tiền; không có sheet. Không có "Thu tiền" (BR-30); đơn có khách thì có lối xem công nợ của khách (TH-06): iPhone nút "Công nợ ›" ở thẻ khách, web dòng "Xem công nợ của khách ›" dưới khối thanh toán (T5-F6, 2026-12-13).
 - FR-09: Mỗi khối tải riêng: "Đang tải …", lỗi "Không tải được …" + "Thử lại", không quyền "Bạn không có quyền xem …", chưa sẵn sàng "… đang đồng bộ. Thử lại sau." (`PROJECTION_PENDING`).
 - FR-10: Toàn trang: không tìm thấy ("Đơn hàng không tồn tại hoặc đã bị xóa."), không quyền ("Tài khoản của bạn không có quyền xem đơn hàng này."), lỗi ("Không thể tải chi tiết đơn hàng"), đơn đang cập nhật ("Dữ liệu đơn hàng chưa sẵn sàng. Vui lòng thử lại.").
 
@@ -1085,7 +1085,7 @@ Scenario: SC-02 — Nháp bị sửa ở máy khác
 
 - FR-01: SG-09b "Thanh toán & công nợ": "Tình trạng hiện tại" (Tổng đơn, Đã thanh toán, Còn phải thu, Hẹn thanh toán, Trạng thái).
 - FR-02: "Từ đơn hàng gốc": tổng gốc, "Đã thanh toán (TM)", "Đã thanh toán (CK)".
-- FR-03: Mỗi phiếu đổi/trả: "Từ phiếu đổi/trả #<số>": "Khách trả thêm" / hoàn / giảm nợ, "Đã thu thêm (TM/CK)".
+- FR-03: Mỗi phiếu đổi/trả (mới nhất trước): "Từ phiếu đổi/trả <số>" một dòng ghi đúng chiều tiền theo `netDifference` của máy chủ: "Khách trả thêm +23.000đ" / "Hoàn cho khách −95.000đ" / "Không chênh lệch 0đ"; máy chủ cũ chưa trả `netDifference` thì dùng `customerPaysExtra` (T5-F6, 2026-12-13).
 - FR-04: "Giao dịch": danh sách thu / hoàn (loại, phương thức, số tiền, thời gian, mã giao dịch).
 - FR-05: Bỏ thẻ "Xem công nợ — Mở sổ công nợ của khách hàng" (hiện chỉ hiện toast, không có sổ công nợ — KI-07).
 
@@ -1104,7 +1104,7 @@ Scenario: SC-02 — Nháp bị sửa ở máy khác
 
 **Yêu cầu chức năng**
 
-- FR-01: SG-09c "Lịch sử": mới nhất trước; mỗi mục: tên hoạt động, người làm ("Nhân viên" + tên), thời gian.
+- FR-01: SG-09c "Lịch sử": mới nhất trước (RPC trả cũ → mới, app đảo); mỗi mục: tên hoạt động, người làm ("Nhân viên" + tên), thời gian. Gộp mốc trùng (cùng tên, số tiền, phút); bỏ mốc nội bộ (`SALES_REPORTING_CANCELLATION_RECORDED`…) và mọi mốc chỉ có mã thô (T5-F6, 2026-12-13).
 - FR-02: Tên hoạt động: Tạo đơn hàng, Hoàn tất đơn hàng, Ghi nhận thanh toán tiền mặt / chuyển khoản, Ghi nhận hoàn tiền, Cập nhật quyết toán, Tạo / In / Chia sẻ / Lưu trữ phiếu bán hàng, Xác nhận hủy đơn hàng, Hủy đơn hàng, Xác nhận đổi/trả, Hoàn tất đổi/trả; không nhận ra → "Không rõ".
 
 **Quy tắc:** BR-36.
@@ -1115,7 +1115,7 @@ Scenario: SC-02 — Nháp bị sửa ở máy khác
 
 #### US-03.5 — Xem các phiếu đổi/trả của đơn
 
-- FR-01: SG-09d "Phiếu đổi/trả": "Đơn <mã> · <khách>", "Các lần đổi/trả (N)"; mỗi phiếu: số phiếu, thời gian, trạng thái, chênh lệch; chạm → SG-15.
+- FR-01: SG-09d "Phiếu đổi/trả": "Đơn <mã> · <khách>", "Các lần đổi/trả (N)" (iPhone thêm hai ô "Số lần đổi/trả" | "Chênh lệch cộng dồn"); mỗi phiếu (mới nhất trước): số phiếu, thời gian, trạng thái, chênh lệch đúng chiều ("Khách trả thêm" / "Hoàn lại khách"); chạm → SG-15. Phiếu thiếu mã: mờ, không ›, không bấm được (T5-F6, 2026-12-13).
 - AC-01: Chỉ hiện phiếu đã xác nhận / hoàn tất; phiếu nháp đã bỏ không hiện.
 
 #### US-03.6 — Xem lại, in lại phiếu bán hàng
@@ -1135,7 +1135,7 @@ Scenario: SC-02 — Nháp bị sửa ở máy khác
 Thay bằng TH-06 US-02.1. Còn lại ở TH-05:
 
 - FR-01: Chi tiết đơn (SG-09) và sheet "Thao tác" không có mục "Thu tiền", kể cả khi đơn `completed` còn `outstanding > 0`.
-- FR-02: Khối thanh toán của SG-09 có dòng "Xem công nợ của khách ›" (TH-06, mục 5.1) khi đơn còn nợ và có khách.
+- FR-02: SG-09 có lối "Xem công nợ của khách ›" (TH-06, mục 5.1; iPhone là nút "Công nợ ›") khi đơn **có khách**, kể cả còn phải thu 0đ — công nợ là của khách, không của đơn (T5-F6, 2026-12-13).
 - FR-03: RPC `record_sales_payment`, nguồn giao dịch `additional_collection`, `idempotency_key`, `OVERPAYMENT_NOT_ALLOWED`, `ORDER_CANCELLED` giữ nguyên vì TH-06 gọi lại (`record_customer_collection`); không còn màn nào gọi trực tiếp.
 
 **Quy tắc:** BR-02, BR-30, BR-31.
@@ -1144,7 +1144,7 @@ Thay bằng TH-06 US-02.1. Còn lại ở TH-05:
 
 - AC-01: Đơn `completed` còn phải thu 600.000 → SG-09 và sheet "Thao tác" không có "Thu tiền"; có "Xem công nợ của khách ›".
 - AC-02: Thu 600.000 cho đơn đó ở TH-06 CN-03 (chọn đơn) → "Đã thanh toán", còn phải thu 0, 1 giao dịch (TH-06 US-02.1 AC-07).
-- AC-03: Đơn không còn nợ → không có dòng "Xem công nợ của khách" ở khối thanh toán.
+- AC-03: Khách lẻ → không có lối "Xem công nợ của khách"; đơn có khách đã trả đủ vẫn có (T5-F6, 2026-12-13).
 - AC-04: Khách lẻ: đơn chỉ hoàn tất khi thanh toán đủ 100%, nên không có công nợ.
 
 ---
@@ -1178,10 +1178,10 @@ Thay bằng TH-06 US-02.1. Còn lại ở TH-05:
 
 **Yêu cầu chức năng**
 
-- FR-01: SG-10 "Hủy đơn hàng?": "Đơn <mã> sẽ chuyển sang Đã hủy và không thể mở lại."; "Điều chỉnh dự kiến": "Công nợ — Giảm <còn phải thu>", "Tồn kho — Hoàn lại N mặt hàng" (chỉ hiện khi Theme 7 có, KI-01); "Lý do hủy" (chip danh mục, "Khách hủy"… + ô "Nhập lý do nếu cần", "Không bắt buộc"); "Hủy đơn hàng" / "Quay lại".
+- FR-01: SG-10 "Hủy đơn hàng?": "Đơn <mã> sẽ chuyển sang Đã hủy và không thể mở lại."; "Điều chỉnh dự kiến": "Tồn kho — Hoàn lại <tổng số lượng> đơn vị · <số dòng> mặt hàng" (luôn hiện) và "Công nợ — Giảm <tổng đơn>" (huỷ chỉ được khi chưa thu ròng — BR-40 — nên bằng còn phải thu); "Lý do hủy · Không bắt buộc": 3 chip "Khách yêu cầu hủy" / "Tạo trùng đơn" / "Lý do khác" (chọn "Lý do khác" mới hiện ô "Nhập lý do khác"); lý do gửi máy chủ là nhãn chip, hoặc chữ đã nhập với "Lý do khác", không chọn → rỗng; "Hủy đơn hàng" / "Quay lại". iPhone: sheet; web: hộp 480 (T5-F6, 2026-12-13).
 - FR-02: Xác nhận → `confirm_sales_order_cancellation` kèm version đơn, version settlement, lý do (nhãn danh mục + ghi chú), `idempotency_key`. Nút hiện "Đang hủy...".
 - FR-03: Thành công → SG-09 tải lại ở trạng thái "Đã hủy", khối "Lý do hủy".
-- FR-04: Thất bại → "Không thể huỷ đơn" + lý do; version lệch → yêu cầu tải lại.
+- FR-04: Thất bại → banner vàng "Không thể hủy đơn" + lý do **trong hộp / sheet**, hộp vẫn mở để thử lại hoặc "Quay lại" (không toast); version lệch → yêu cầu tải lại (T5-F6, 2026-12-13).
 
 **Quy tắc:** BR-02, BR-03, BR-42, BR-43.
 
@@ -1246,9 +1246,9 @@ Scenario: SC-02 — Đơn đã thu tiền
 
 **Yêu cầu chức năng**
 
-- FR-01: Danh sách "Chọn hàng trả và số lượng.": mỗi dòng có thể trả: tên, đơn vị, "<giá>/<đv>" (giá **sau giảm** lúc bán), số đã bán, bộ chỉnh số lượng trả (0 → số có thể trả).
+- FR-01: Danh sách "Hàng trả": mỗi dòng có thể trả: tên, đơn vị, "<giá>/<đv>" (giá **sau giảm** lúc bán), "Mua n · Còn trả n" (hoặc "Mua n · Đã trả hết"), bộ chỉnh số lượng trả (0 → số còn trả).
 - FR-02: Gồm cả hàng đã nhận đổi ở phiếu trước (giá = giá lúc đổi).
-- FR-03: Dòng có thể trả = 0 không hiện.
+- FR-03: Dòng có thể trả = 0 vẫn hiện, mờ, ghi "Mua n · Đã trả hết", không chọn được (T5-F7 Q3, KI-24 (6)).
 - FR-04: Tóm tắt dự kiến cập nhật theo lựa chọn.
 
 **Quy tắc:** BR-45, BR-46, BR-48.
@@ -1308,8 +1308,8 @@ Scenario: SC-02 — Đơn đã thu tiền
 **Yêu cầu chức năng**
 
 - FR-01: SG-13 "Quyết toán đổi/trả" → `evaluate_return_exchange_valuation`: giá trị hàng trả, giá trị hàng đổi, "Chênh lệch <±số>".
-- FR-02: Tiêu đề kết luận: "Phải thu thêm" / "Cần hoàn tiền" / "Không chênh lệch" ("Không cần thu thêm, hoàn tiền hoặc ghi nhận công nợ.").
-- FR-03: Lỗi: giá đổi đã thay đổi → báo và yêu cầu quay lại bước 1; bị chặn → "Không thể quyết toán" + lý do; khác → "Không tải được quyết toán".
+- FR-02: Tiêu đề kết luận: "Phải thu thêm" / "Khách được hưởng" (theo TH-06) / "Không chênh lệch" ("Không cần thu thêm, hoàn tiền hoặc ghi nhận công nợ.").
+- FR-03: Lỗi: giá đổi đã thay đổi → banner cảnh báo + nút "Quay lại đổi/trả", nút "Xác nhận đổi/trả" mờ cho tới khi cập nhật giá (T5-F7 Q16); bị chặn → "Không thể quyết toán" + lý do; khác → "Không tải được quyết toán".
 
 **Quy tắc:** BR-48, BR-49.
 
@@ -1331,7 +1331,7 @@ Scenario: SC-02 — Đơn đã thu tiền
 - FR-01: **Khách trả thêm** (chênh lệch > 0): "Phương thức thu" (Tiền mặt / Chuyển khoản; mặc định Tiền mặt), "Khách thanh toán ngay" (0 → toàn bộ). Trả thiếu → "Công nợ phát sinh" + "Ngày hẹn thanh toán" (từ hôm nay đến 2 năm), bắt buộc. Trả đủ → "Thu đủ, không phát sinh công nợ." Khách lẻ không được trả thiếu.
 - FR-02: 🔧 **Khách được hưởng** (chênh lệch < 0): thứ tự **giảm nợ đơn này → cấn trừ đơn khác → hoàn** ([TH-06 mục 2.2](TH-06-cong-no.md)); "Phương thức hoàn" chỉ áp cho phần hoàn tiền. (Bản cũ: số hoàn = min(|chênh lệch|, đã thu ròng), phần còn lại "Giảm nợ đơn này" ("Phần khách chưa thanh toán cho hàng trả được trừ khỏi nợ của đơn, không hoàn tiền."))
 - FR-03: Bỏ lựa chọn "Cấn trừ công nợ hiện tại" đang bị khoá ("Sẽ áp dụng khi có module công nợ.") và khối QR mẫu ("QR cửa hàng · ACB", "Nguyễn Văn A", "Số tiền trên QR") — KI-08. Chuyển khoản chỉ cần chọn phương thức.
-- FR-04: "Xác nhận đổi/trả" → sheet "Xác nhận đổi/trả?" tóm tắt: "Thu thêm <số> từ khách", "Hoàn <số> cho khách", "ghi nhận công nợ <số>", "ghi giảm công nợ <số>", hoặc "Xác nhận đổi/trả hàng không phát sinh chênh lệch." ("Xác nhận" / "Quay lại").
+- FR-04: "Xác nhận đổi/trả" → hộp/sheet "Xác nhận đổi/trả?" tóm tắt theo số thu ngay + công nợ + ngày hẹn: ví dụ "Thu thêm 10.000đ từ khách và ghi nhận công nợ 13.000đ." + dòng "Thu ngay 10.000đ (Tiền mặt) · Ghi nợ 13.000đ, hẹn 30/11/2026" (web: 3 ô tóm tắt), nhánh khách được hưởng liệt kê các dòng giảm nợ / cấn trừ / hoàn, hoặc "Xác nhận đổi/trả hàng không phát sinh chênh lệch." ("Xác nhận đổi/trả" / "Quay lại") (T5-F7 Q20, Q21).
 - FR-05: Xác nhận → `confirm_return_exchange` kèm version phiếu, số trả ngay, phương thức, ngày hẹn, `idempotency_key`. Nút hiện "Đang xử lý...".
 - FR-06: Thành công → SG-14.
 
@@ -1373,9 +1373,9 @@ Scenario: SC-02 — Trả hàng của đơn còn nợ
 
 **Yêu cầu chức năng**
 
-- FR-01: SG-14 "Kết quả đổi/trả": "Đã hoàn tất đổi/trả", "Phiếu #<số>", các dòng: "Thu thêm từ khách", "Hoàn cho khách", "Ghi nợ khách", "Giảm nợ khách", hoặc "Không phát sinh thu hoặc hoàn tiền" / "Không phát sinh công nợ"; nút "Xem phiếu đổi/trả", "Xem chi tiết đơn", "Về trang chủ".
+- FR-01: SG-14 "Kết quả đổi/trả" bỏ ← trên cả hai khổ (T5-F8 Q5, KI-24 (8)): iPhone thanh trên 56 tiêu đề h3 w700 canh trái, vuốt lùi về trang chủ; dải trạng thái ("Đã hoàn tất đổi/trả" xanh / "Đang xử lý đổi/trả" vàng) + "DT-… · dd/MM/yyyy · HH:mm"; khung biên lai khách, giá trị hàng trả / đổi, "Chênh lệch" (âm "−"), các dòng quyết toán theo khổ (iPhone nhãn/số, cấn trừ hết: "Thu/hoàn tiền · Không phát sinh"; web: "Hoàn cho khách: 0đ", "Không phát sinh công nợ" không vàng); khi có cấn trừ: iPhone hàng "Xem công nợ của khách" ›, web nút chân trái; iPhone có nhãn "Phiếu đổi/trả" + "Xem phiếu" (mở SG-16) và hai ô "In phiếu" / "Gửi phiếu"; web "Xem phiếu đổi/trả" (mở SG-15). Phiếu đang xử lý → nút phiếu mờ. Thanh đáy iPhone / chân thẻ web: "Về trang chủ" | "Xem chi tiết đơn".
 - FR-02: Trạng thái khác của phiếu (nháp / huỷ / bị chặn / thất bại) hiện nhãn tương ứng; bỏ nút "Hoàn tất phiếu" vì xác nhận đã hoàn tất ngay (KI-17).
-- FR-03: SG-15 "Chi tiết phiếu đổi/trả": header (số phiếu, trạng thái, "Khách trả thêm" / "Hoàn trả khách"), "Hàng trả", "Hàng đổi", "Tóm tắt đổi/trả" (giá trị hàng trả, giá trị hàng đổi, chênh lệch); "Thao tác" → xem / in / chia sẻ phiếu (SG-16). Thiếu dữ liệu → "Không thể in/chia sẻ khi thiếu chi tiết."
+- FR-03: SG-15 "Chi tiết phiếu đổi/trả" bỏ "Thao tác" (T5-F8 Q13, Q19, Q23): iPhone khối giữa nhãn trạng thái + "Khách trả thêm" / "Hoàn trả khách" / "Khách được hưởng" (cấn trừ hết) / "Không chênh lệch" + hai ô Trả | Đổi, nhóm "Hàng · N mặt hàng", hàng khách › (công nợ; khách lẻ không ›) + đơn nguồn › (dòng phụ "Đã trả một phần" / "Đã trả hết" theo `returnStatus`), thanh đáy "Xem phiếu" | "Chia sẻ phiếu"; web hộp 640 chồng lên màn mở nó (khách | khung số tiền, thẻ đơn nguồn, bảng hàng Trả / Đổi, chân "Chia sẻ phiếu" · "In phiếu" · "Xem trước phiếu" mở hộp 900). Thiếu dữ liệu → "Không thể in/chia sẻ khi thiếu chi tiết."
 - FR-04: Phiếu đổi/trả PDF dựng trên máy từ chi tiết phiếu.
 
 **Quy tắc:** BR-54.
@@ -1401,7 +1401,7 @@ Scenario: SC-02 — Trả hàng của đơn còn nợ
 | SG-06 | Thanh toán | Màn | `/sales/checkout` | US-02.2…02.4 |
 | SG-07 | Kết quả bán hàng | Màn | `/sales/result/:orderId` | US-02.5, 02.6 |
 | SG-08 | Đơn hàng | Tab | `/orders` | US-03.1 |
-| SG-09 | Chi tiết đơn hàng | Màn | `/sales/orders/:orderId` | US-03.2 |
+| SG-09 | Chi tiết đơn hàng | Màn (iPhone) / hộp 900 trên bảng Đơn hàng (web) | `/orders/:orderId` (đường cũ `/sales/orders/:orderId` chuyển hướng) | US-03.2 |
 | SG-09b | Thanh toán & công nợ | Màn con | từ SG-09 | US-03.3 |
 | SG-09c | Lịch sử | Màn con | từ SG-09 | US-03.4 |
 | SG-09d | Phiếu đổi/trả của đơn | Màn con | từ SG-09 | US-03.5 |
@@ -1410,7 +1410,7 @@ Scenario: SC-02 — Trả hàng của đơn còn nợ
 | SG-12 | Lập phiếu đổi/trả | Màn | `/sales/orders/:orderId/returns/new` | US-06.1…06.4 |
 | SG-13 | Quyết toán đổi/trả | Màn | `…/returns/:id/settle` | US-06.5, 06.6 |
 | SG-14 | Kết quả đổi/trả | Màn | `…/returns/:id/result` | US-06.7 |
-| SG-15 | Chi tiết phiếu đổi/trả | Màn | `…/returns/:id/detail` | US-06.7 |
+| SG-15 | Chi tiết phiếu đổi/trả | Màn (iPhone) / hộp 640 trên màn mở nó (web) | `…/returns/:id/detail` | US-06.7 |
 | SG-16 | Xem trước phiếu (PDF) | Màn | `/sales/orders/:orderId/preview`, `…/returns/:id/preview` | US-02.6, 03.6, 06.7 |
 
 Mọi màn dùng `c45_design_system` (`VAppBar`, `VCard`, `VButton`, `VChip`, `VToast`, `VBanner`, `VBottomSheet`, `VEmptyState`, `VSkeleton`, bàn phím số `showVNumericKeypadSheet`). Quy ước chung:
@@ -1426,7 +1426,7 @@ Mọi màn dùng `c45_design_system` (`VAppBar`, `VCard`, `VButton`, `VChip`, `V
 |---|---|---|
 | D-01 Đang tải | mở màn | skeleton thẻ |
 | D-02 Có dữ liệu | ≥ 1 nháp | danh sách thẻ |
-| D-03 Rỗng | 0 nháp | "Chưa có đơn nháp" + "Tải lại" |
+| D-03 Rỗng | 0 nháp | "Chưa có đơn nháp" (không có nút — lối tạo đơn là "Tạo đơn mới" / nút +; T5-F1 Q16) |
 | D-04 Không kết quả | tìm không thấy | "Không tìm thấy đơn nháp" + "Xóa tìm kiếm" |
 | D-05 Lỗi | lỗi tải | "Không thể tải đơn nháp — Kiểm tra kết nối và thử lại danh sách." + "Thử lại" |
 | D-06 Không quyền | không vào được cửa hàng | "Anh/chị không có quyền truy cập khu vực bán hàng." |
@@ -1434,8 +1434,8 @@ Mọi màn dùng `c45_design_system` (`VAppBar`, `VCard`, `VButton`, `VChip`, `V
 | ID | Thành phần | Hành vi |
 |---|---|---|
 | SG01-E01 | App bar "Đơn nháp" | Back |
-| SG01-E02 | Ô tìm "Tìm theo khách hàng, SĐT, ghi chú" | lọc trên app |
-| SG01-E03 | "Phạm vi đơn nháp": Đơn của tôi / Tất cả đơn nháp | lọc trên app |
+| SG01-E02 | Ô tìm "Tìm theo khách hàng, SĐT, ghi chú" | lọc ở máy chủ (debounce 400 ms) |
+| SG01-E03 | "Phạm vi đơn nháp": Đơn của tôi / Tất cả đơn nháp | lọc ở máy chủ; tab web hiện số `mine_count` / `total_count`; đầu trang hiện số của tab đang chọn; chân bảng web hiện "Hiển thị n / `filtered_count` đơn nháp" |
 | SG01-E04 | Thẻ nháp | chạm → SG-02 |
 | SG01-E05 | Nút xoá trên thẻ | hộp thoại "Xóa đơn nháp?" |
 | SG01-E06 | "Tạo đơn mới" | SG-02 trống |
@@ -1480,12 +1480,12 @@ Mọi màn dùng `c45_design_system` (`VAppBar`, `VCard`, `VButton`, `VChip`, `V
 | SG02-E01 | App bar | "Tạo đơn hàng"; nút "Đơn nháp (N)" | mở SG-01 |
 | SG02-E02 | Thẻ khách | Khách lẻ / tên + SĐT; "Chọn KH", "Tạo KH", "Đổi KH" | mở SG-04 |
 | SG02-E03 | Banner MST | "Khách tổ chức chưa có mã số thuế…" | khi khách tổ chức không MST |
-| SG02-E04 | Ô tìm sản phẩm | "Tìm tên, SKU hoặc barcode" + nút quét | gợi ý → thêm dòng / SG-03 |
-| SG02-E05 | Dòng hàng | tên, "Đơn vị: …", đơn giá, số lượng, "Thành tiền", "Giảm giá", xoá; banner giá riêng | chạm tên → SG-03; "Giảm giá" → SG-05 |
+| SG02-E04 | Ô tìm sản phẩm | "Tìm tên, SKU hoặc barcode" (máy quét gõ thẳng vào ô, bỏ nút quét camera) | gợi ý → thêm dòng / SG-03 |
+| SG02-E05 | Dòng hàng | tên, "Đơn vị: …", đơn giá, số lượng, "Thành tiền", "Chiết khấu", xoá; banner giá riêng (web: giá niêm yết gạch ngang) | chạm tên → SG-03; "Chiết khấu" → SG-05 |
 | SG02-E06 | Ghi chú đơn | "Ghi chú đơn hàng" / "Chưa có ghi chú"; gợi ý "VD: Giao trước 16:00" | sửa inline |
-| SG02-E07 | Tóm tắt thanh toán | "Tổng tiền hàng (N sản phẩm)", giảm giá, "Khách phải trả" | — |
-| SG02-E08 | Thanh dưới | "Khách phải trả", "Lưu nháp", "Thanh toán" | US-01.6, US-02.1 |
-| SG02-E09 | Sheet rời màn | "Lưu nháp và đóng — Lưu thay đổi rồi thoát", "Bỏ thay đổi và đóng — Không lưu các thay đổi", "Tiếp tục soạn đơn — Giữ nguyên dữ liệu và quay lại đơn" | BR-08 |
+| SG02-E07 | Tóm tắt thanh toán | "Tổng tiền hàng (N sản phẩm)" (N = số dòng), giảm giá, "Thành tiền" (web: gộp "Khách phải trả" vào cột phải) | — |
+| SG02-E08 | Thanh dưới (iPhone) / cột phải (web) | "Khách phải trả", "Lưu nháp", "Thanh toán" | US-01.6, US-02.1 |
+| SG02-E09 | Sheet / hộp rời màn | "Lưu nháp và đóng — Lưu thay đổi rồi thoát", "Tiếp tục soạn đơn — Giữ nguyên dữ liệu và quay lại đơn", "Bỏ thay đổi và đóng — Không lưu các thay đổi" | BR-08 |
 
 ```text
 ┌──────────────────────────────────┐
@@ -1521,6 +1521,8 @@ Mọi màn dùng `c45_design_system` (`VAppBar`, `VCard`, `VButton`, `VChip`, `V
 
 ### 5.4 SG-03 — Chọn đơn vị bán
 
+iPhone: sheet đáy cao 1/3 màn. Web (≥ 1024): hộp giữa màn rộng 440, hiện thêm tên sản phẩm dưới tiêu đề.
+
 ```text
 ┌──────────────────────────────────┐
 │ Chọn đơn vị bán                  │
@@ -1540,9 +1542,9 @@ Lỗi: "Không thể tải đơn vị bán"; không có đơn vị: "Không có 
 | Đang tải | skeleton |
 | Có kết quả | mục "Khách lẻ — Không phát sinh công nợ" + danh sách khách |
 | Không kết quả | trạng thái không kết quả + "Tạo nhanh khách hàng" |
-| Lỗi | trạng thái lỗi + thử lại |
-| Form tạo nhanh | "Tạo nhanh khách hàng — Chỉ nhập thông tin cần thiết để tiếp tục bán hàng." |
-| Trùng SĐT | "Có thể khách hàng đã tồn tại" + "Chọn khách hàng này" / "Vẫn tạo mới" |
+| Lỗi | trạng thái lỗi + nút "Thử lại" |
+| Form tạo nhanh | "Tạo nhanh khách hàng — Chỉ nhập thông tin cần thiết để tiếp tục bán hàng." (iPhone gập MST/địa chỉ; web hộp 600 có "Hủy") |
+| Trùng SĐT / MST | "Có thể khách hàng đã tồn tại" ("Trùng số điện thoại" hoặc "Trùng mã số thuế") + "Chọn khách hàng này" (ẩn nếu khách trùng không bán được) / "Vẫn tạo mới" |
 
 ```text
 ┌──────────────────────────────────┐
@@ -1578,10 +1580,10 @@ Lỗi: "Không thể tải đơn vị bán"; không có đơn vị: "Không có 
 | SG05-E01 | Thông tin giá | "Giá niêm yết: …", "Giá riêng áp dụng: …" (nếu có), "Giá sàn hiện tại: …/<đv>" (nếu được xem) |
 | SG05-E02 | Cách điều chỉnh | chip "Đơn giá" / "Giảm tiền" / "Giảm %" |
 | SG05-E03 | Ô nhập | "Nhập số tiền" / "Nhập số tiền giảm" / "Nhập phần trăm"; đơn vị "VND" / "%"; "Áp dụng cho 1 <đv>" |
-| SG05-E04 | Lưu làm giá riêng | công tắc; Khách lẻ → vô hiệu "Chọn khách hàng để lưu giá riêng." |
+| SG05-E04 | Lưu làm giá riêng | iPhone: công tắc; web: ô tích; Khách lẻ → vô hiệu "Chọn khách hàng để lưu giá riêng." |
 | SG05-E05 | Nút | "Hủy" / "Áp dụng" |
 | SG05-E06 | Hộp thoại dưới sàn | "Xác nhận giá dưới sàn?" → "Xác nhận áp dụng" / "Quay lại" |
-| SG05-E07 | Hộp thoại ghi đè | "Ghi đè giá riêng hiện có?" → "Ghi đè và áp dụng" / "Hủy" |
+| SG05-E07 | Hộp thoại ghi đè | "Ghi đè giá riêng hiện có?" → "Ghi đè và áp dụng" / "Quay lại" |
 
 ```text
 ┌──────────────────────────────────┐
@@ -1612,7 +1614,7 @@ Lỗi: "Không thể tải đơn vị bán"; không có đơn vị: "Không có 
 | D-05 Xác nhận | bấm Tiếp tục | sheet "Hoàn tất đơn?" |
 | D-06 Đang hoàn tất | gửi finalize | khoá toàn màn |
 | D-07 Đang khôi phục | mất kết nối / processing | "Đang kiểm tra kết quả…" |
-| D-08 Chưa xác định | khôi phục hết lượt | "Chưa xác định được kết quả…" + "Kiểm tra lại" / "Thử lại" |
+| D-08 Chưa xác định | khôi phục hết lượt | "Chưa xác định được kết quả…" + "Kiểm tra lại" / "Thử lại"; nút quay lại mở danh sách Đơn hàng, không về giỏ (tránh thanh toán lại thành đơn trùng, BR-27) |
 | D-09 Bị chặn khi hoàn tất | `blocked` | "Đơn bị chặn khi hoàn tất" + lý do + quay lại đơn |
 | D-10 Vào không hợp lệ | mở URL thiếu dữ liệu | trang không hợp lệ |
 
@@ -1693,10 +1695,15 @@ Sheet phiếu: "Phiếu bán hàng — Kiểm tra phiếu trước khi in hoặc
 |---|---|
 | Đang tải | "Đang tải…" + skeleton |
 | Có dữ liệu | "<N> đơn hàng" + danh sách |
-| Rỗng | "Chưa có đơn hàng — Đơn hàng hoàn tất sẽ xuất hiện tại đây." + "Tạo đơn bán hàng" |
-| Không kết quả | "Không tìm thấy đơn hàng" + "Xóa tìm kiếm" |
+| Rỗng | "Chưa có đơn hàng — Đơn hàng hoàn tất sẽ xuất hiện tại đây." (iPhone thêm "Bấm + để tạo đơn."; không nút trùng FAB / nút đầu trang) |
+| Không kết quả | "Không tìm thấy đơn hàng" + "Xóa tìm kiếm" (có từ khoá) / "Xóa bộ lọc" (chỉ lọc) |
 | Lỗi | "Không thể tải danh sách" + "Thử lại" |
 | Không quyền | "Không có quyền xem đơn hàng — Tài khoản của bạn không có quyền truy cập danh sách đơn hàng trong phạm vi này." + "Quay lại" |
+
+Ghi chú T5-F5 (đã đồng bộ prototype 2026-12-13):
+- Dòng đơn iPhone hai dòng: tên khách \| tổng (đơn huỷ gạch ngang, xám); `DH-… · HH:mm` (khác ngày cùng năm: `HH:mm dd/MM`, khác năm: `HH:mm dd/MM/yyyy`) \| nhãn thanh toán (`Đã hủy` đỏ, `Chưa thu` / `Còn phải thu` vàng; đã thu đủ không nhãn).
+- Bảng web 5 cột (≥ 1024): Số đơn (số mono + giờ) · Khách hàng (avatar + tên + SĐT) · Tổng tiền · Thanh toán (chữ) · Trạng thái (badge) · ›. Tab kèm số đếm theo từ khoá + bộ lọc sheet.
+- Sheet lọc iPhone: nút đáy "Xem N đơn hàng" (đếm trước debounce 300 ms); "Đặt lại" chỉ bỏ chọn, không đóng sheet.
 
 ```text
 ┌──────────────────────────────────┐
@@ -1729,6 +1736,11 @@ Bộ lọc (sheet)
 ```
 
 ### 5.10 SG-09 — Chi tiết đơn hàng
+
+> **Bố cục T5-F6 (2026-12-13, theo prototype Theme 5 đã chốt; route `/orders/:orderId`, đường cũ `/sales/orders/:orderId` chuyển hướng).**
+> - **iPhone (< 1024):** trang toàn màn: thanh trên ← "Chi tiết đơn hàng"; [thanh "Đơn gốc | Sau đổi/trả" ghim khi có phiếu đổi/trả, mặc định "Sau đổi/trả"]; dòng số đơn + nhãn + ngày "dd/MM/yyyy · HH:mm"; [thẻ "Lý do hủy"]; thẻ khách (nút "Công nợ ›" khi có khách) ┄ "Tổng đơn" / "Đã thanh toán" / "Còn phải thu" + "Chi tiết thanh toán & công nợ ›"; "Sản phẩm · N mặt hàng"; một khối "Chứng từ & hóa đơn" (Phiếu bán hàng, HĐĐT, [Phiếu đổi/trả], Lịch sử); thanh đáy "Thao tác" (đơn huỷ không có).
+> - **Web (≥ 1024):** hộp 900 chồng lên bảng Đơn hàng (bảng mờ phía sau; tải lại trang vẫn vậy): đầu "#DH-…" + ngày + nhãn [+ tab] + ×; trái bảng sản phẩm + "Chứng từ & hóa đơn" (phần cuộn duy nhất), phải 300 khách + [Lý do hủy] + "Thanh toán & công nợ" (Xem ›) + "Xem công nợ của khách ›"; chân "Đổi/trả hàng" | "Hủy đơn" hiện sẵn (không sheet). Hộp co theo nội dung, cao tối đa 92% cửa sổ.
+> - **SG-09b / c / d:** iPhone là trang con (← về chi tiết); web là hộp 600 chồng lên hộp chi tiết: ← về chi tiết, × đóng cả hai. URL không đổi.
 
 | Khối | Nội dung | Trạng thái riêng |
 |---|---|---|
@@ -1793,9 +1805,9 @@ Sheet "Thao tác"
 └──────────────────────────────────┘
 ```
 
-**SG-09c Lịch sử**: danh sách mục "<hoạt động> · <người> · <thời gian>", mới nhất trước.
+**SG-09c Lịch sử**: danh sách mục "<hoạt động> · <người> · <thời gian>", mới nhất trước; không mốc trùng, không mốc nội bộ / mã thô (US-03.4 FR-01).
 
-**SG-09d Phiếu đổi/trả**: "Đơn <mã> · <khách>", "Các lần đổi/trả (N)", thẻ phiếu → SG-15.
+**SG-09d Phiếu đổi/trả**: "Đơn <mã> · <khách>", "Các lần đổi/trả (N)", iPhone thêm ô "Chênh lệch cộng dồn"; thẻ phiếu → SG-15 (US-03.5 FR-01).
 
 ### 5.11 SG-10 — Huỷ đơn
 
@@ -1815,7 +1827,7 @@ Sheet "Thao tác"
 └──────────────────────────────────┘
 ```
 
-Dòng "Tồn kho — Hoàn lại N mặt hàng" chỉ hiện khi Theme 7 đã làm (KI-01). Đang gửi: "Đang hủy...". Bị chặn: hộp thoại "Không thể huỷ đơn" + lý do.
+Dòng "Tồn kho — Hoàn lại N đơn vị · M mặt hàng" luôn hiện; "Công nợ — Giảm <tổng đơn>" (US-05.2 FR-01, T5-F6). Đang gửi: "Đang hủy...", hai nút tắt, không đóng được bằng chạm nền / Esc. Bị chặn: banner "Không thể hủy đơn" + lý do trong hộp, hộp vẫn mở. iPhone: sheet không tiêu đề; web: hộp 480.
 
 ### 5.12 SG-11 — (đã gỡ)
 
@@ -1827,36 +1839,29 @@ Màn "Thu tiền" ở chi tiết đơn đã gỡ ngày 2026-11-18. Thu sau bán:
 
 | Trạng thái | Nội dung |
 |---|---|
-| Đang tải | skeleton |
-| Sẵn sàng | thẻ đơn nguồn, hàng trả, hàng đổi, tóm tắt dự kiến |
-| Bị chặn | "Không thể đổi/trả đơn <mã>" + lý do |
-| Lỗi | "Không thể tải phiên đổi/trả" + "Tải lại" |
+| Đang tải | vòng xoay 36 giữa |
+| Sẵn sàng | dòng "**DH-…** · khách", Hàng trả ("Mua n · Còn trả n" / "Mua n · Đã trả hết"), Hàng đổi, thanh đáy "Trả … · Đổi … · Chênh lệch ±…" (web: 2 cột bảng + thẻ "Tóm tắt dự kiến") |
+| Bị chặn | "Không thể đổi/trả đơn <mã>" + lý do + "Tải lại" |
+| Lỗi | "Không thể tải phiên đổi/trả" + "Thử lại" (web: "Tải lại") |
 | Đang lưu | "Đang lưu..." |
-| Rời màn có thay đổi | "Bỏ thay đổi?" |
+| Rời màn có thay đổi | "Bỏ thay đổi?" (web: hộp 420) |
 
 ```text
 ┌──────────────────────────────────┐
 │ ←  Đổi/trả hàng                  │
 ├──────────────────────────────────┤
-│ Đơn hàng nguồn DH202610060003    │
-│ Đại lý An Bình   [Đã trả một phần]│
-│ HÀNG TRẢ                         │
-│ Chọn hàng trả và số lượng.       │
-│ Amoxicillin 500mg · Hộp          │
-│   90.000/Hộp · còn trả 2         │
-│                 [ − ]  1  [ + ]  │
-│ Vitamin ADE 100ml · Chai         │
-│   140.000/Chai · còn trả 5       │
-│                 [ − ]  0  [ + ]  │
-│ HÀNG ĐỔI                         │
-│ Men tiêu hoá Bio · Gói           │
-│   120.000/Gói   [ − ]  1  [ + ]  │
+│ DH-000130 · Nguyễn Văn Hùng      │
+│ Hàng trả · chọn số lượng trả     │
+│ Amoxicillin 500mg                │
+│   125.000đ/Hộp · Mua 2 · Còn trả 1│
+│                        (− 0 +)   │
+│ Dầu tắm 250ml (mờ, tắt)          │
+│   95.000đ/Chai · Mua 1 · Đã trả hết│
+│ Hàng đổi · không bắt buộc        │
 │ [ + Chọn hàng đổi ]              │
-│ TÓM TẮT DỰ KIẾN                  │
-│ Hàng trả                90.000 ₫ │
-│ Hàng đổi               120.000 ₫ │
-│ Chênh lệch             +30.000 ₫ │
 ├──────────────────────────────────┤
+│ Trả … · Đổi …        Chênh lệch  │
+│                       +23.000đ   │
 │ [           Tiếp tục           ] │
 └──────────────────────────────────┘
 ```
@@ -1865,14 +1870,14 @@ Màn "Thu tiền" ở chi tiết đơn đã gỡ ngày 2026-11-18. Thu sau bán:
 
 | Trạng thái | Nội dung |
 |---|---|
-| Đang tải | skeleton |
-| Phải thu thêm | phương thức thu, khách thanh toán ngay, công nợ + ngày hẹn |
-| Cần hoàn tiền | phương thức hoàn, số hoàn, "Giảm nợ đơn này" (nếu có) |
-| Không chênh lệch | "Không phát sinh chênh lệch — Không cần thu thêm, hoàn tiền hoặc ghi nhận công nợ." |
-| Giá đã đổi | thông báo + quay lại SG-12 |
-| Bị chặn | "Không thể quyết toán" + lý do |
-| Lỗi | "Không tải được quyết toán" + thử lại |
-| Đang xác nhận | "Đang xử lý..." |
+| Đang tải | vòng xoay 36 giữa |
+| Phải thu thêm | khối kết quả "Phải thu thêm" (vàng) + 2 dòng giá trị + thẻ "Thu tiền" (phương thức, khách trả ngay, công nợ + ngày hẹn) |
+| Khách được hưởng | khối kết quả "Khách được hưởng" (xanh) + 2 dòng giá trị + thẻ "Hoàn tiền"/"Phân bổ" + đơn cấn trừ (mặc định tick hết) |
+| Không chênh lệch | khối kết quả ✓ "Chênh lệch 0đ" + "Không cần thu thêm, hoàn tiền hoặc ghi nhận công nợ." |
+| Giá đã đổi | banner cảnh báo + "Quay lại đổi/trả", nút xác nhận mờ |
+| Bị chặn | "Không thể quyết toán" + lý do (không nút) |
+| Lỗi | "Không tải được quyết toán" + "Thử lại" |
+| Đang xác nhận | "Đang xử lý...", khoá ← và vuốt lùi |
 
 ```text
 ┌──────────────────────────────────┐
@@ -1908,47 +1913,64 @@ Trường hợp hoàn tiền
 ### 5.15 SG-14 — Kết quả đổi/trả
 
 ```text
+iPhone (< 1024, không ←, vuốt lùi về trang chủ):
 ┌──────────────────────────────────┐
 │ Kết quả đổi/trả                  │
 ├──────────────────────────────────┤
-│      ✓ Đã hoàn tất đổi/trả       │
-│          Phiếu #DT0001           │
-│ Thu thêm từ khách:     10.000 ₫  │
-│ Ghi nợ khách:          20.000 ₫  │
-│ [ Xem phiếu đổi/trả ]            │
+│ ✓ Đã hoàn tất đổi/trả            │
+│   DT-000014 · 26/11/2026 · 14:02 │
+│ ┌──────────────────────────────┐ │
+│ │ (NH) Nguyễn Văn Hùng / SĐT   │ │
+│ │ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  │ │
+│ │ Giá trị hàng trả    125.000đ │ │
+│ │ Giá trị hàng đổi    148.000đ │ │
+│ │ Chênh lệch           23.000đ │ │
+│ │ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  │ │
+│ │ Thu thêm từ khách    23.000đ │ │
+│ │ Công nợ      Không phát sinh │ │
+│ └──────────────────────────────┘ │
+│ [Xem công nợ của khách ›]        │ (khi cấn trừ)
+│ Phiếu đổi/trả          Xem phiếu │ (→ SG-16; mờ khi processing)
+│ [ In phiếu ]  [ Gửi phiếu ]      │
 ├──────────────────────────────────┤
-│ [ Về trang chủ ] [Xem chi tiết đơn]│
+│ [ Về trang chủ ] [Xem chi tiết…] │
 └──────────────────────────────────┘
+Web (≥ 1024): thẻ 600 giữa trang — đầu ✓ + #DT-… + "Xem phiếu đổi/trả" (→ SG-15),
+khách, dòng hàng Trả/Đổi + tóm tắt, "Quyết toán phiếu", chân [Xem công nợ] "Về trang chủ" | "Xem chi tiết đơn".
 ```
 
-Trạng thái khác: "Đang xử lý đổi/trả", "Phiếu nháp đổi/trả", "Phiếu đổi/trả đã hủy", "Phiếu đổi/trả bị chặn", "Phiếu đổi/trả thất bại", "Không tìm thấy phiếu đổi/trả", "Không tải được kết quả đổi/trả", "Đang đồng bộ dữ liệu".
+Trạng thái khác: "Đang xử lý đổi/trả" (dải vàng, nút phiếu mờ), "Phiếu nháp đổi/trả", "Phiếu đổi/trả đã hủy", "Phiếu đổi/trả bị chặn", "Phiếu đổi/trả thất bại", "Không tìm thấy phiếu đổi/trả" (không "Thử lại"), "Không tải được kết quả đổi/trả", "Đang đồng bộ dữ liệu" (chỉ mã `PROJECTION_PENDING`).
 
 ### 5.16 SG-15 — Chi tiết phiếu đổi/trả
 
 ```text
+iPhone (< 1024):
 ┌──────────────────────────────────┐
 │ ←  Chi tiết phiếu đổi/trả        │
 ├──────────────────────────────────┤
-│ Phiếu #DT0001          [Hoàn tất]│
-│ Khách trả thêm 30.000 ₫          │
-│ HÀNG TRẢ                         │
-│ Amoxicillin 500mg · 1 Hộp  90.000│
-│ HÀNG ĐỔI                         │
-│ Men tiêu hoá Bio · 1 Gói  120.000│
-│ TÓM TẮT ĐỔI/TRẢ                  │
-│ Giá trị hàng trả        90.000 ₫ │
-│ Giá trị hàng đổi       120.000 ₫ │
-│ Chênh lệch             +30.000 ₫ │
+│   [Hoàn tất]                     │
+│   Khách trả thêm                 │ (hoặc "Hoàn trả khách" / "Khách được hưởng")
+│   23.000đ                        │
+│   DT-000014 · 26/11/2026 · 14:02 │
+│   Trả 125.000đ  │  Đổi 148.000đ  │
+│ Hàng · 2 mặt hàng                │
+│ [Trả] Amoxicillin 500mg 125.000đ │
+│ [Đổi] Ceftriaxone 1g    148.000đ │
+│ (NH) Nguyễn Văn Hùng           › │ (khách lẻ: không ›)
+│ Đơn hàng nguồn DH-000130       › │ ("Đã trả một phần" / "Đã trả hết")
 ├──────────────────────────────────┤
-│ [            Thao tác          ] │
+│ [ Xem phiếu ]  [ Chia sẻ phiếu ] │ (thay sheet "Thao tác")
 └──────────────────────────────────┘
+Web (≥ 1024): hộp 640 chồng lên màn mở nó (← về màn dưới, × về chi tiết đơn nếu có trong stack),
+khách | khung số tiền, thẻ đơn nguồn, bảng hàng Trả/Đổi, chân "Chia sẻ phiếu" · "In phiếu" · "Xem trước phiếu" (→ hộp 900).
 ```
 
 ### 5.17 SG-16 — Xem trước phiếu (PDF)
 
-- Tải dữ liệu phiếu → dựng PDF trên máy ("Đang tạo bản xem trước PDF...") → hiển thị; thanh dưới: In, Chia sẻ.
-- Lỗi dữ liệu: "Thiếu dữ liệu phiếu bán hàng hợp lệ để xem trước." / "Không tải được phiếu đổi/trả để xem trước." + "Thử lại"; lỗi PDF: "Xuất PDF thất bại — Không thể sinh file PDF".
-- Phiếu ghi rõ là **phiếu bán hàng nội bộ**, không phải hoá đơn điện tử.
+- **iPhone:** đầu ← 48 + "Phiếu đổi/trả" / "DT-… · Đơn DH-…" (bỏ nút ⋮, KI-24 (9)); thanh đáy "Chia sẻ" | "In phiếu" (tỉ lệ 1 : 1.6, cao 48, mờ khi đang tạo PDF); lỗi thiếu dữ liệu không thanh đáy.
+- **Web (SG-16b):** hộp 900 chồng lên SG-15 (không route) — trái phiếu A5, phải 280 ("Số phiếu", "Đơn hàng", "Ngày xác nhận", "Khách hàng" + "In phiếu" / "Chia sẻ phiếu"). Phiếu cấn trừ hết (không hoàn) in dòng đầu **"Khách được hưởng <số>"** (T5-F8 Q22).
+- Lỗi dữ liệu: "Thiếu dữ liệu phiếu bán hàng hợp lệ để xem trước." / "Không tải được phiếu đổi/trả để xem trước." + "Thử lại"; lỗi PDF: toast "Xuất PDF thất bại" / "Không tạo được file PDF. Vui lòng thử lại." (không lộ lỗi thô).
+- Phiếu bán hàng ghi rõ là **phiếu bán hàng nội bộ**, không phải hoá đơn điện tử.
 
 ```text
 ┌──────────────────────────────────┐
@@ -1983,7 +2005,7 @@ Trạng thái khác: "Đang xử lý đổi/trả", "Phiếu nháp đổi/trả"
 - Số tiền và trạng thái có nhãn đọc màn hình đầy đủ; trạng thái không chỉ phân biệt bằng màu.
 - Vùng chạm ≥ 44 px; ô số lượng và tiền dùng bàn phím số.
 - Thanh dưới cố định không che nội dung khi bàn phím mở.
-- Thiết bị (2026-10-20, [LUONG-UNG-DUNG 1.1](LUONG-UNG-DUNG.md); từ 2026-10-22 áp cho mọi theme): bán hàng **iPhone và web ngang nhau** — thiết kế đủ hai bố cục. Web: SG-02 chia hai cột (dòng hàng | tóm tắt), SG-08 + SG-09 dạng danh sách–chi tiết, quét mã bằng máy quét USB vào ô tìm; quy tắc không đổi. Không làm tablet.
+- Thiết bị (2026-10-20, [PRODUCT.md](../../PRODUCT.md); từ 2026-10-22 áp cho mọi theme): bán hàng **iPhone và web ngang nhau** — thiết kế đủ hai bố cục. Web: SG-02 chia hai cột (dòng hàng | tóm tắt), SG-09 là hộp 900 chồng lên bảng Đơn hàng SG-08 (T5-F6, 2026-12-13; trước: danh sách–chi tiết), quét mã bằng máy quét USB vào ô tìm; quy tắc không đổi. Không làm tablet.
 
 ---
 
@@ -2004,7 +2026,7 @@ PDF phiếu: dựng trên máy (sales_receipt_pdf_generator, sales_slip_pdf_gene
 | Nháp | `save_sales_order_draft` | `sales.draft.create` | ghi, idempotent |
 | | `update_sales_order_draft` | `sales.draft.update` | ghi, version |
 | | `cancel_sales_order_draft` | `sales.draft.delete` | ghi, version |
-| | `list_sales_order_drafts` | `sales.draft.restore` | đọc, offset 25 |
+| | `list_sales_order_drafts` | `sales.draft.restore` | đọc, offset 25; trả thêm `mine_count`, `filtered_count` |
 | | `get_sales_order_draft_for_restore` | `sales.draft.restore` | đọc |
 | Thanh toán | `precheck_sales_order_checkout` | `sales.checkout.create` (+ `sales.payment.record` nếu có khoản thu) | đọc |
 | | `finalize_sales_order` | như trên | ghi, idempotent, 1 transaction |
@@ -2122,7 +2144,7 @@ PDF phiếu: dựng trên máy (sales_receipt_pdf_generator, sales_slip_pdf_gene
 | KI-21 | SG-01 chỉ tải 1 trang 50 nháp, bỏ `has_more` ⇒ nháp thứ 51 trở đi không hiện (US-01.7 EC-02) | Đã sửa 8-B2: tải thêm khi cuộn theo `next_cursor` | P8 |
 | KI-22 | SG-01 không có "Tạo bởi" cho nháp của người khác: app chỉ tra được tên của chính mình, UUID bị `creatorLabel` loại (US-01.7 FR-02) | Đã sửa 8-B2: RPC trả `created_by_name`, app hiển thị đúng | P8 |
 | KI-23 | SG-06 có thẻ QR mẫu cứng ('Mosaic Retail · ACB', số tài khoản giả) khi chọn Chuyển khoản / Kết hợp | Đã sửa 8-B2 R1: bỏ thẻ QR mẫu | P8 |
-| KI-24 | Rà luồng prototype Theme 5 (2026-12-06, người dùng chốt), cả web lẫn iPhone. Flutter đang khác: (1) SG-06 / SG-07 có "Tiền thừa" và cho nhập vượt tổng; (2) SG-06 thiếu các trạng thái D-04 lỗi kiểm tra, D-06 đang hoàn tất (khoá màn), D-07 đang tra kết quả, D-08 chưa xác định, D-09 bị chặn khi hoàn tất; (3) SG-08 dòng đơn chỉ có giờ, không có ngày; (4) SG-09 đơn huỷ vẫn ghi còn phải thu, SG-09b đơn sau trả ghi "Hoàn một phần" + "Khách trả thêm 0đ"; (5) SG-10 ghi "Hoàn lại 9 mặt hàng" (là 9 đơn vị · 3 mặt hàng), không có lý do chọn nhanh, lỗi bị chặn là toast nằm dưới lớp phủ; (6) SG-12 không ghi "còn trả", không chặn dòng đã trả hết; (7) SG-13 câu xác nhận theo kế hoạch server (không nhắc công nợ / ngày hẹn), cấn trừ mặc định chỉ tick một đơn (TH-06 tick hết), banner giá đổi có "Tải lại" thay vì quay lại; (8) SG-14 có ←, nút phiếu bấm được khi đang xử lý; (9) SG-16b có ⋮ thay thanh đáy chung; (10) SG-04 lỗi tải khách không có "Thử lại", tạo nhanh không bắt SĐT; (11) SG-05 không hiện giá riêng / giá sàn, không nhắc dòng đang dùng giá riêng; ô tiền dùng dấu phẩy; (12) TH-08 HD-07 "Xem trước" vẫn bấm được khi người mua thiếu thông tin / chưa kết nối, HD-09 chờ gửi tự động hiện "Đã gửi" | Làm theo prototype đã chốt (`specs/themes/theme-05/03.design/prototype/html`, cases.js ghi "Rà luồng 2026-12-06"). BR-10, BR-18, US-02.x FR-03 / AC-01 / SC-01 đã sửa ở trên | P8 (UI) |
+| KI-24 | Rà luồng prototype Theme 5 (2026-12-06, người dùng chốt), cả web lẫn iPhone. Flutter đang khác: (1) SG-06 / SG-07 có "Tiền thừa" và cho nhập vượt tổng; (2) SG-06 thiếu các trạng thái D-04 lỗi kiểm tra, D-06 đang hoàn tất (khoá màn), D-07 đang tra kết quả, D-08 chưa xác định, D-09 bị chặn khi hoàn tất; (3) SG-08 dòng đơn chỉ có giờ, không có ngày; (4) SG-09 đơn huỷ vẫn ghi còn phải thu, SG-09b đơn sau trả ghi "Hoàn một phần" + "Khách trả thêm 0đ"; (5) SG-10 ghi "Hoàn lại 9 mặt hàng" (là 9 đơn vị · 3 mặt hàng), không có lý do chọn nhanh, lỗi bị chặn là toast nằm dưới lớp phủ; (6) SG-12 không ghi "còn trả", không chặn dòng đã trả hết (**T5-F7 sửa**); (7) SG-13 câu xác nhận theo kế hoạch server (không nhắc công nợ / ngày hẹn — **T5-F7 sửa**), cấn trừ mặc định chỉ tick một đơn (TH-06 tick hết — **đã đúng** trong cubit, khoá test ở T5-F7 Q18), banner giá đổi có "Tải lại" thay vì quay lại (**T5-F7 sửa**); (8) SG-14 có ←, nút phiếu bấm được khi đang xử lý (**T5-F8 sửa**); (9) SG-16b có ⋮ thay thanh đáy chung (**T5-F8 sửa**); (10) SG-04 lỗi tải khách không có "Thử lại", tạo nhanh không bắt SĐT; (11) SG-05 không hiện giá riêng / giá sàn, không nhắc dòng đang dùng giá riêng; ô tiền dùng dấu phẩy; (12) TH-08 HD-07 "Xem trước" vẫn bấm được khi người mua thiếu thông tin / chưa kết nối, HD-09 chờ gửi tự động hiện "Đã gửi" (**T5-F9 sửa**) | Làm theo prototype đã chốt (`specs/themes/theme-05/03.design/prototype/html`, cases.js ghi "Rà luồng 2026-12-06"). BR-10, BR-18, US-02.x FR-03 / AC-01 / SC-01 đã sửa ở trên | P8 (UI) |
 
 ---
 

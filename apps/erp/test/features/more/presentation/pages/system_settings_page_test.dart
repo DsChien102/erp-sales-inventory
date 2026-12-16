@@ -129,7 +129,7 @@ void main() {
     expect(find.text('MORE_PAGE'), findsOneWidget);
   });
 
-  testWidgets('settings at 1280: child /more/einvoice keeps back', (tester) async {
+  testWidgets('settings at 1280: child /more/einvoice uses go (T8-F1 Q6)', (tester) async {
     await pumpPushed(
       tester,
       size: const Size(1280, 800),
@@ -138,6 +138,7 @@ void main() {
     );
     await tester.tap(find.text('Thiết lập hóa đơn điện tử'));
     await tester.pumpAndSettle();
-    expect(back, findsOneWidget);
+    expect(back, findsNothing);
+    expect(find.text('HĐĐT'), findsOneWidget);
   });
 }

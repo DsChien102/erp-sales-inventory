@@ -96,3 +96,14 @@ Deno.test('loai lạ hoặc thiếu từ khoá ⇒ bad_args', async () => {
   )
   assertEquals(calls.length, 0)
 })
+
+Deno.test('don_ban lập trước 7 giờ sáng hiện đúng ngày Việt Nam', async () => {
+  const { rpc } = fakeRpc({
+    'sales.search_sales_orders': {
+      items: [{ salesOrderId: 'o1', orderNumber: 'HD01', committedAt: '2026-11-15T18:30:00.000Z' }],
+    },
+  })
+  const out = await searchTool.run({ loai: 'don_ban', tu_khoa: 'HD01' }, makeCtx(rpc))
+  if (out.kind !== 'data') throw new Error('expected data')
+  assertEquals(out.block?.dong[0].o.ngay, '2026-11-16')
+})

@@ -1,260 +1,271 @@
-import 'package:erp/features/inventory/data/core/inventory_command_result.dart';
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_models.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_repository.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_slip.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_subroute_page.dart';
+import 'package:erp/features/inventory/presentation/stocktake/stocktake_result_dialog.dart';
+import 'package:erp/features/inventory/presentation/stocktake/stocktake_result_narrow.dart';
 import 'package:erp/features/inventory/presentation/stocktake/stocktake_result_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
-import 'package:c45_design_system/design_system.dart';
 
 import '../../support/inventory_test_surface.dart';
-
-class _FakeResultRepository extends Fake implements StocktakeRepository {
-  late StocktakeSession session;
-
-  @override
-  Future<StocktakeSession> get(String sessionId) async => session;
-}
+import '../../support/t7f6_samples.dart';
+import '../../support/t7f7_samples.dart';
 
 void main() {
-  group('StocktakeResultPage', () {
-    late _FakeResultRepository repository;
-    var backToListCalls = 0;
-    var viewStockCalls = 0;
-
-    setUp(() async {
-      await GetIt.I.reset();
-      repository = _FakeResultRepository();
-      GetIt.I.registerSingleton<StocktakeRepository>(repository);
-      backToListCalls = 0;
-      viewStockCalls = 0;
-    });
-
-    tearDown(() async {
-      await GetIt.I.reset();
-    });
-
-    Widget buildApp() {
-      const size = Size(390, 844);
-      useInventoryTestSurface(size);
-      return MaterialApp(
-        debugShowCheckedModeBanner: false,
+  Widget buildDialogHost(
+    T7F7StocktakeRepository repo, {
+    bool finished = false,
+    VoidCallback? onBackToList,
+    VoidCallback? onViewStock,
+  }) {
+    return RepositoryProvider<StocktakeRepository>.value(
+      key: ValueKey(repo),
+      value: repo,
+      child: MaterialApp(
         theme: VTheme.lightTheme,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(size: size),
-          child: child!,
+        home: Scaffold(
+          body: InventorySubrouteScope(
+            isDialog: true,
+            maxWidth: 960,
+            child: Center(
+              child: SizedBox(
+                width: 960,
+                child: Material(
+                  color: VTheme.lightTheme.extension<VColorScheme>()!.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: StocktakeResultPage(
+                    sessionId: kT7F6Session1Id,
+                    finished: finished,
+                    onBackToList: onBackToList ?? () {},
+                    onViewStock: onViewStock ?? () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-        home: StocktakeResultPage(
-          sessionId: 's1',
-          onBackToList: () => backToListCalls++,
-          onViewStock: () => viewStockCalls++,
+      ),
+    );
+  }
+
+  Widget buildNarrowPage(
+    T7F7StocktakeRepository repo, {
+    VoidCallback? onBackToList,
+    VoidCallback? onViewStock,
+  }) {
+    return RepositoryProvider<StocktakeRepository>.value(
+      key: ValueKey(repo),
+      value: repo,
+      child: MaterialApp(
+        theme: VTheme.lightTheme,
+        home: InventorySubrouteScope(
+          isDialog: false,
+          maxWidth: 960,
+          child: StocktakeResultPage(
+            key: ValueKey(repo),
+            sessionId: kT7F6Session1Id,
+            finished: true,
+            onBackToList: onBackToList ?? () {},
+            onViewStock: onViewStock ?? () {},
+          ),
         ),
+      ),
+    );
+  }
+
+  group('StocktakeResultDialog (1280x800)', () {
+    testWidgets('result_dialog_adjusted', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final repo = T7F7StocktakeRepository(session: t7f7AdjustedSession());
+
+      await tester.pumpWidget(buildDialogHost(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StocktakeResultDialog), findsOneWidget);
+      expect(find.text('KK-261201-01'), findsWidgets);
+      expect(find.text('Đã xong'), findsOneWidget);
+      expect(
+        find.text('Toàn kho · Kiểm kê định kỳ · ghi nhận 01/12/2026 10:15'),
+        findsOneWidget,
       );
-    }
+      expect(find.text('Biên bản kiểm kê'), findsOneWidget);
+      expect(find.text('ĐIỀU CHỈNH VÀO TỒN KHO (2)'), findsOneWidget);
+      expect(find.text('−195.500'), findsOneWidget);
+      expect(find.text('−70.000'), findsOneWidget);
+      expect(
+        find.text('8 mặt hàng khớp sổ, không điều chỉnh.'),
+        findsOneWidget,
+      );
+      expect(find.text('−265.500 đ'), findsOneWidget);
 
-    testWidgets(
-      'result_adjusted_owner shows adjusted count, signed value, stockChanges, and approver',
-      (tester) async {
-        repository.session = StocktakeSession(
-          id: 's1',
-          code: 'KK-260917-01',
-          scopeKind: StocktakeScopeKind.product,
-          scopeLabel: 'Thuốc kháng sinh',
-          counterName: 'Nguyễn Văn An',
-          reason: 'Kiểm kê định kỳ',
-          status: StocktakeStatus.completed,
-          resultKind: StocktakeResultKind.adjusted,
-          openedAt: DateTime(2026, 9, 17, 18, 30),
-          completedAt: DateTime(2026, 9, 17, 20, 10),
-          completedByName: 'Chủ cửa hàng',
-          adjustmentValueVnd: -110000,
-          stockChanges: const [
-            InventoryStockChange(
-              productId: 'p1',
-              productName: 'Oxytetracycline LA',
-              baseUom: 'chai',
-              before: 12,
-              after: 10,
-            ),
-          ],
-          lines: const [
+      expect(find.text('In biên bản'), findsOneWidget);
+      expect(find.text('Xem tồn kho'), findsOneWidget);
+      expect(find.widgetWithText(VButton, 'Đóng'), findsOneWidget);
+    });
+
+    testWidgets('result_dialog_matched_cancelled', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final repo = T7F7StocktakeRepository(session: t7f7MatchedSession());
+
+      await tester.pumpWidget(buildDialogHost(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kết quả thực tế khớp số sổ.'), findsOneWidget);
+      expect(
+        find.text('Không cần tạo điều chỉnh. 1 mặt hàng khớp.'),
+        findsOneWidget,
+      );
+      expect(find.text('Xem tồn kho'), findsOneWidget);
+
+      final cancelledRepo = T7F7StocktakeRepository(
+        session: t7f7CancelledSession(),
+      );
+      await tester.pumpWidget(buildDialogHost(cancelledRepo));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Phiên đã hủy, không tạo điều chỉnh.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Toàn bộ lịch sử đếm (4/10 mặt hàng) được giữ.'),
+        findsOneWidget,
+      );
+      expect(find.text('Xem tồn kho'), findsNothing);
+    });
+
+    testWidgets('result_toast_only_when_finished', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final repo = T7F7StocktakeRepository(session: t7f7AdjustedSession());
+
+      await tester.pumpWidget(buildDialogHost(repo, finished: false));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('inventory_top_toast_box')), findsNothing);
+
+      final cancelledRepo = T7F7StocktakeRepository(
+        session: t7f7CancelledSession(),
+      );
+      await tester.pumpWidget(buildDialogHost(cancelledRepo, finished: true));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('inventory_top_toast_box')), findsOneWidget);
+      expect(
+        find.text('Đã hủy phiên KK-261102-01 · không tạo điều chỉnh'),
+        findsOneWidget,
+      );
+      final toast = tester.widget<VToast>(find.byType(VToast));
+      expect(toast.type, VToastType.warning);
+    });
+
+    testWidgets('result_value_masked', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final base = t7f7AdjustedSession();
+      final masked = StocktakeSession(
+        id: base.id,
+        code: base.code,
+        scopeKind: base.scopeKind,
+        scopeLabel: base.scopeLabel,
+        counterName: base.counterName,
+        reason: base.reason,
+        status: base.status,
+        resultKind: base.resultKind,
+        openedAt: base.openedAt,
+        firstSubmittedAt: base.firstSubmittedAt,
+        completedAt: base.completedAt,
+        completedByName: base.completedByName,
+        adjustmentValueVnd: null,
+        lines: [
+          for (final l in base.lines)
             StocktakeLine(
-              lineId: 'l1',
-              productId: 'p1',
-              productName: 'Oxytetracycline LA',
-              productCode: 'SP-000147',
-              isExpired: false,
-              uom: 'chai',
-              isUnexpected: false,
-              needsRecount: true,
-              bookQty: 12,
-              firstQty: 10,
-              recountQty: 10,
-              adjustQty: -2,
+              lineId: l.lineId,
+              productId: l.productId,
+              productName: l.productName,
+              productCode: l.productCode,
+              lotId: l.lotId,
+              lotCode: l.lotCode,
+              expiryDate: l.expiryDate,
+              isExpired: l.isExpired,
+              uom: l.uom,
+              isUnexpected: l.isUnexpected,
+              draftQty: l.draftQty,
+              needsRecount: l.needsRecount,
+              lossReason: l.lossReason,
+              firstQty: l.firstQty,
+              recountQty: l.recountQty,
+              bookQty: l.bookQty,
+              variance: l.variance,
+              adjustQty: l.adjustQty,
+              adjustValueVnd: null,
             ),
-            StocktakeLine(
-              lineId: 'l2',
-              productId: 'p2',
-              productName: 'Tylosin 20%',
-              productCode: 'SP-000122',
-              isExpired: false,
-              uom: 'lọ',
-              isUnexpected: false,
-              needsRecount: false,
-              bookQty: 5,
-              firstQty: 5,
-              adjustQty: 0,
-            ),
-          ],
-        );
+        ],
+      );
+      final repo = T7F7StocktakeRepository(session: masked);
 
-        await tester.pumpWidget(buildApp());
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(buildDialogHost(repo));
+      await tester.pumpAndSettle();
 
-        expect(find.text('Đã hoàn tất kiểm kê'), findsOneWidget);
-        expect(
-          find.text('Điều chỉnh chênh lệch đã được ghi vào tồn kho.'),
-          findsOneWidget,
-        );
-        expect(find.text('Đã điều chỉnh'), findsOneWidget);
-        expect(find.text('1 dòng'), findsOneWidget);
-        expect(find.text('Thiếu 1 · thừa 0 mặt hàng'), findsOneWidget);
-        expect(find.text('Giá trị điều chỉnh'), findsOneWidget);
-        expect(find.text('-110.000đ'), findsOneWidget);
-        expect(find.text('Tồn kho đã đổi'), findsOneWidget);
-        expect(find.text('Oxytetracycline LA 12 chai → 10 chai'), findsOneWidget);
-        expect(find.text('Người ghi nhận'), findsOneWidget);
-        expect(find.text('Chủ cửa hàng'), findsOneWidget);
+      expect(find.text('—'), findsNWidgets(3));
+    });
+  });
 
-        final viewStockBtn = find.widgetWithText(VButton, 'Xem tồn kho');
-        await tester.ensureVisible(viewStockBtn);
-        await tester.tap(viewStockBtn);
-        await tester.pump();
-        expect(viewStockCalls, 1);
+  group('StocktakeResultNarrow (390x844)', () {
+    testWidgets('result_narrow_slip', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final repo = T7F7StocktakeRepository(session: t7f7AdjustedSession());
 
-        final backBtn = find.widgetWithText(VButton, 'Về kiểm kê');
-        await tester.ensureVisible(backBtn);
-        await tester.tap(backBtn);
-        await tester.pump();
-        expect(backToListCalls, 1);
-      },
+      await tester.pumpWidget(buildNarrowPage(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StocktakeResultNarrow), findsOneWidget);
+      expect(find.byType(InventorySlip), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('inventory_slip_icon'))),
+        const Size(44, 44),
+      );
+      expect(find.text('-265.500đ'), findsOneWidget);
+      expect(
+        find.text('2 dòng · Thiếu 2 · thừa 0 mặt hàng'),
+        findsOneWidget,
+      );
+      expect(find.text('Tồn kho đã đổi'), findsOneWidget);
+      expect(find.text('Lô TY2408'), findsOneWidget);
+      expect(find.text('Về kiểm kê'), findsOneWidget);
+      expect(find.text('Xem tồn kho'), findsOneWidget);
+
+      final cancelledRepo = T7F7StocktakeRepository(
+        session: t7f7CancelledSession(),
+      );
+      await tester.pumpWidget(buildNarrowPage(cancelledRepo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Đã hủy phiên'), findsOneWidget);
+      expect(find.text('Về kiểm kê'), findsOneWidget);
+      expect(find.text('Xem tồn kho'), findsNothing);
+    });
+  });
+
+  testWidgets('result_actions_navigate', (tester) async {
+    useInventoryTestSurface(const Size(1280, 800));
+    var backed = 0;
+    var viewedStock = 0;
+    final repo = T7F7StocktakeRepository(session: t7f7AdjustedSession());
+
+    await tester.pumpWidget(
+      buildDialogHost(
+        repo,
+        onBackToList: () => backed++,
+        onViewStock: () => viewedStock++,
+      ),
     );
+    await tester.pumpAndSettle();
 
-    testWidgets(
-      'result_adjusted_staff hides Giá trị điều chỉnh when adjustment_value_vnd is null',
-      (tester) async {
-        repository.session = StocktakeSession(
-          id: 's1',
-          code: 'KK-260917-01',
-          scopeKind: StocktakeScopeKind.product,
-          scopeLabel: 'Thuốc kháng sinh',
-          counterName: 'Nguyễn Văn An',
-          reason: 'Kiểm kê định kỳ',
-          status: StocktakeStatus.completed,
-          resultKind: StocktakeResultKind.adjusted,
-          openedAt: DateTime(2026, 9, 17, 18, 30),
-          completedAt: DateTime(2026, 9, 17, 20, 10),
-          completedByName: 'Nhân viên kho',
-          stockChanges: const [
-            InventoryStockChange(
-              productId: 'p1',
-              productName: 'Oxytetracycline LA',
-              baseUom: 'chai',
-              before: 12,
-              after: 10,
-            ),
-          ],
-          lines: const [
-            StocktakeLine(
-              lineId: 'l1',
-              productId: 'p1',
-              productName: 'Oxytetracycline LA',
-              productCode: 'SP-000147',
-              isExpired: false,
-              uom: 'chai',
-              isUnexpected: false,
-              needsRecount: true,
-              bookQty: 12,
-              firstQty: 10,
-              recountQty: 10,
-              adjustQty: -2,
-            ),
-          ],
-        );
-
-        await tester.pumpWidget(buildApp());
-        await tester.pumpAndSettle();
-
-        expect(find.text('Đã hoàn tất kiểm kê'), findsOneWidget);
-        expect(find.text('Giá trị điều chỉnh'), findsNothing);
-        expect(find.text('Đã điều chỉnh'), findsOneWidget);
-        expect(find.text('1 dòng'), findsOneWidget);
-        expect(find.text('Tồn kho đã đổi'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'result_matched displays matched description and completed timestamp',
-      (tester) async {
-        repository.session = StocktakeSession(
-          id: 's1',
-          code: 'KK-260917-02',
-          scopeKind: StocktakeScopeKind.all,
-          scopeLabel: 'Toàn kho',
-          counterName: 'Nguyễn Văn An',
-          reason: 'Kiểm kê định kỳ',
-          status: StocktakeStatus.completed,
-          resultKind: StocktakeResultKind.matched,
-          openedAt: DateTime(2026, 9, 17, 18, 30),
-          completedAt: DateTime(2026, 9, 17, 20, 10),
-          lines: const [],
-        );
-
-        await tester.pumpWidget(buildApp());
-        await tester.pumpAndSettle();
-
-        expect(find.text('Đã hoàn tất kiểm kê'), findsOneWidget);
-        expect(
-          find.text('Kết quả thực tế khớp số sổ. Không cần tạo điều chỉnh.'),
-          findsOneWidget,
-        );
-        expect(find.text('Hoàn tất lúc'), findsOneWidget);
-        expect(find.text('17/09/2026 20:10'), findsOneWidget);
-        expect(find.widgetWithText(VButton, 'Về kiểm kê'), findsOneWidget);
-        expect(find.widgetWithText(VButton, 'Xem tồn kho'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'result_cancelled shows warning result with reason and only Về kiểm kê action',
-      (tester) async {
-        repository.session = StocktakeSession(
-          id: 's1',
-          code: 'KK-260917-03',
-          scopeKind: StocktakeScopeKind.all,
-          scopeLabel: 'Toàn kho',
-          counterName: 'Nguyễn Văn An',
-          reason: 'Kiểm kê định kỳ',
-          status: StocktakeStatus.cancelled,
-          openedAt: DateTime(2026, 9, 17, 18, 30),
-          cancelledAt: DateTime(2026, 9, 17, 20, 15),
-          cancelReason: 'Đóng ca kiểm kê',
-          lines: const [],
-        );
-
-        await tester.pumpWidget(buildApp());
-        await tester.pumpAndSettle();
-
-        expect(find.text('Đã hủy phiên'), findsOneWidget);
-        expect(
-          find.text('Không tạo điều chỉnh. Lịch sử đếm được giữ.'),
-          findsOneWidget,
-        );
-        expect(find.text('Lý do'), findsOneWidget);
-        expect(find.text('Đóng ca kiểm kê'), findsOneWidget);
-        expect(find.widgetWithText(VButton, 'Về kiểm kê'), findsOneWidget);
-        expect(find.widgetWithText(VButton, 'Xem tồn kho'), findsNothing);
-      },
-    );
+    await tester.tap(find.text('Xem tồn kho'));
+    expect(viewedStock, 1);
+    await tester.tap(find.widgetWithText(VButton, 'Đóng'));
+    expect(backed, 1);
   });
 }

@@ -8,7 +8,7 @@ void main() {
     final p = ReportPeriod.thisMonth(today);
     expect(p.from, DateTime(2026, 11, 1));
     expect(p.to, DateTime(2026, 11, 13));
-    expect(reportPeriodLabel(p), 'Tháng 11/2026');
+    expect(reportPeriodLabel(p, today: today), 'Tháng 11/2026');
     expect(kindOf(p, today), ReportPeriodKind.thisMonth);
     expect(p.includesToday(today), isTrue);
   });
@@ -17,7 +17,7 @@ void main() {
     final p = ReportPeriod.lastMonth(today);
     expect(p.from, DateTime(2026, 10, 1));
     expect(p.to, DateTime(2026, 10, 31));
-    expect(reportPeriodLabel(p), 'Tháng 10/2026');
+    expect(reportPeriodLabel(p, today: today), 'Tháng 10/2026');
     expect(kindOf(p, today), ReportPeriodKind.lastMonth);
     expect(p.includesToday(today), isFalse);
   });
@@ -33,6 +33,20 @@ void main() {
     expect(reportPeriodLabel(p), '05/11 – 10/11/2026');
     expect(reportPeriodRange(p), '05/11 – 10/11/2026');
     expect(kindOf(p, today), ReportPeriodKind.custom);
+  });
+
+  test('label_partial_month_is_range', () {
+    // Review F11 R4b: 01/11 – 15/11 không phải "Tháng 11/2026".
+    final p = ReportPeriod(from: DateTime(2026, 11, 1), to: DateTime(2026, 11, 15));
+    expect(reportPeriodLabel(p, today: DateTime(2026, 12, 1)), '01/11 – 15/11/2026');
+    // Đủ tháng (kể cả không truyền today) vẫn là "Tháng".
+    final full = ReportPeriod(from: DateTime(2026, 2, 1), to: DateTime(2026, 2, 28));
+    expect(reportPeriodLabel(full), 'Tháng 02/2026');
+    // Tháng này (01 → hôm nay) vẫn là "Tháng".
+    expect(
+      reportPeriodLabel(ReportPeriod.thisMonth(DateTime(2026, 12, 1)), today: DateTime(2026, 12, 1)),
+      'Tháng 12/2026',
+    );
   });
 
   test('period_rules_of_month_caps_today', () {

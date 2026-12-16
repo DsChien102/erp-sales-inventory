@@ -1,4 +1,5 @@
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/router/shell_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -65,7 +66,7 @@ class ProductPccActions {
         '$basePath/measurement-units',
         extra: ProductMeasurementUnitsRouteArgs(product: withBaseUnit()),
       ),
-      openStock: () => context.push('/warehouse/stock/${product.id}', extra: product.name),
+      openStock: () => openShellLocation(context, '/warehouse/stock/${product.id}', extra: product.name),
       openBasePrice: controlCenter.basePrice.canEdit
           ? () => context.push(
               '$basePath/manual-base-price',

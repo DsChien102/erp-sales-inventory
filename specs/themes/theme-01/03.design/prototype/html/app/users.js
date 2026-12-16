@@ -250,7 +250,7 @@ export function memberDetailPage(v) {
 export const SELECT_ROLES = [['Nhân viên bán hàng', 'Bán hàng và chăm sóc khách hàng'], ['Kế toán', 'Công nợ, hóa đơn và báo cáo'], ['Thủ kho', 'Nhập xuất, tồn kho và kiểm kê'], ['Chủ cửa hàng', 'Quản lý toàn bộ cửa hàng']];
 export const SELECT_STATES = { default: { id: 'm2' }, selected: { id: 'm2', pick: 'Thủ kho' }, confirm: { id: 'm2', pick: 'Thủ kho', sheet: 'confirm' }, suspended: { id: 'm3' } };
 
-/** showChangeRoleBottomSheet (MembershipLifecycleConfirmSheet, 10-8h Q6): tiêu đề đen; mô tả hai dòng "<cũ> → <mới>" + câu nhãn công việc; khe 32; Quay lại / khe 8 / "Xác nhận thay đổi" (primary). */
+/** showChangeRoleBottomSheet (MembershipLifecycleConfirmSheet, T1-F5 Q6): tiêu đề đen; mô tả hai dòng "<cũ> → <mới>" + câu nhãn công việc; khe 32; Quay lại / khe 8 / "Xác nhận thay đổi" (primary). */
 export const changeRoleSheet = (m, pick, busy = false) => `<div class="t1-sheetpad"><h2 class="t1-h3">${esc(`Đổi vai trò của ${m.name}?`)}</h2><div class="t1-gap-xs"></div>
   <p class="t1-body2">${esc(`Vai trò ${m.role} → ${pick}.`)}<br>Vai trò là nhãn công việc; quyền nghiệp vụ của thành viên không thay đổi.</p><div class="t1-gap-xl"></div>
   ${button('Quay lại', { variant: 'secondary', full: true, disabled: busy })}<div class="t1-gap-sm"></div>

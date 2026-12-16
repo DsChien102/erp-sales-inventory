@@ -8,7 +8,7 @@ export type CatalogView = {
   cot: { ten: string; kieu: string; mo_ta: string }[]
 }
 
-const FIXED_DESCRIPTION = `Truy vấn số liệu cửa hàng bằng MỘT câu SQL SELECT (PostgreSQL) trên các view ai_read bên dưới, tối đa 50 dòng. CHỈ dùng khi không công cụ chuyên dụng nào khớp (liệt kê đơn, khách chưa mua, sản phẩm chưa bán, so sánh, kết hợp nhiều view…). (không dùng cho doanh thu / lãi gộp / dự báo thông thường — dùng công cụ chuyên dụng).
+const FIXED_DESCRIPTION = `Truy vấn số liệu cửa hàng bằng MỘT câu SQL SELECT (PostgreSQL) trên các view ai_read bên dưới, tối đa 50 dòng. CHỈ dùng khi không công cụ chuyên dụng nào khớp (liệt kê đơn, khách chưa mua, sản phẩm chưa bán, so sánh, kết hợp nhiều view…). (không dùng cho doanh thu / lãi gộp / dự báo / công nợ khách thông thường — dùng công cụ chuyên dụng, công nợ dùng cong_no_phai_thu).
 Quy tắc SQL: chỉ SELECT hoặc WITH…SELECT, một câu, không dấu ";" ở giữa, không chú thích (--, /* */), không ngoặc kép định danh; chỉ gọi hàm thông dụng (sum, count, avg, min, max, round, coalesce, date_trunc, to_char, extract, lower, upper, row_number, generate_series, …).
 Tiền: cột *_vnd (đồng). Ngày: cột ngay_* (giờ Việt Nam); lọc kỳ bằng ngày, ví dụ ngay_ban >= current_date - 7. LUÔN chọn kèm cột khoá để người dùng bấm dòng mở màn: liệt kê đơn ⇒ thêm don_id; liệt kê sản phẩm ⇒ thêm san_pham_id; liệt kê khách ⇒ thêm khach_id (app tự ẩn các cột *_id khỏi bảng).
 Doanh thu = sum(doanh_thu_vnd) của ban_hang_thuan (đã có dấu: trả / huỷ là số âm). Số đơn = đếm don_id của don_ban với trang_thai = 'hoan_tat'.

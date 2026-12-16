@@ -33,7 +33,7 @@ function caseState(screen, state) {
     case 'answer/too-complex': return set([user('So sánh doanh thu, lãi gộp, tồn kho và công nợ của từng nhóm hàng theo từng tuần trong quý này'), ai(R.tooComplex)]);
     case 'answer/remaining-low': return set([user(Q.revenue), ai(R.revenueLow)]);
     case 'problem/out-of-scope': return set([user('Mai trời mưa không?'), ai(R.outOfScope)]);
-    case 'problem/unsupported': return set([user(Q.debt), ai(R.unsupported)]);
+    case 'problem/unsupported': return set([user(Q.howTo), ai(R.unsupported)]);
     case 'problem/refuse': return set([user('Xoá đơn DH-000129 giúp tôi'), ai(R.refuse)]);
     case 'problem/no-permission': return set([user('Lãi gộp tháng này?'), ai(R.noPermission)]);
     case 'problem/busy': return set([user(Q.revenue), ai(R.busy)]);

@@ -33,8 +33,8 @@ test('cột số canh phải: tien / so / phan_tram', () => {
 
 test('openLocation như assistantOpenLocation', () => {
   assert.equal(openLocation({ loai: 'san_pham', id: 'p 1' }), '/products/items/p%201/view');
-  assert.equal(openLocation({ loai: 'khach_hang', id: 'c1' }), '/partner/c1');
-  assert.equal(openLocation({ loai: 'don_ban', id: ' o1 ' }), '/sales/orders/o1');
+  assert.equal(openLocation({ loai: 'khach_hang', id: 'c1' }), '/partner/c1/view');
+  assert.equal(openLocation({ loai: 'don_ban', id: ' o1 ' }), '/orders/o1');
   assert.equal(openLocation({ loai: 'don_ban', id: '  ' }), null);
   assert.equal(openLocation({ loai: 'kho', id: 'k1' }), null);
   assert.equal(openLocation(null), null);
@@ -63,7 +63,7 @@ test('bảng: lưới khi khung bảng ≥ 600, thẻ khi hẹp; bỏ bảng r�
   assert.equal(tableWidth(390), 332);
   assert.equal(tableWidth(1280), 782);
   assert.equal(drawable({ columns: [{}], rows: [] }), false);
-  assert.match(render('answer', 'forecast', 'iphone'), /class="ai-card is-open"/);
+  assert.match(render('answer', 'forecast', 'iphone'), /class="atb-row is-open"/);
   assert.doesNotMatch(render('answer', 'forecast', 'iphone'), /class="ai-table"/);
   assert.match(render('answer', 'forecast', 'web'), /class="aw-table"/);
   assert.equal((render('answer', 'stock-mixed', 'web').match(/<tr class="is-open">/g) || []).length, 2);
@@ -73,7 +73,12 @@ test('bảng: lưới khi khung bảng ≥ 600, thẻ khi hẹp; bỏ bảng r�
 test('Thử lại chỉ ở tin lỗi cuối; hết lượt khoá ô nhập', () => {
   assert.equal((render('problem', 'error', 'iphone').match(/Thử lại/g) || []).length, 1);
   assert.doesNotMatch(render('problem', 'error-earlier', 'iphone'), /Thử lại/);
-  assert.doesNotMatch(render('problem', 'slow', 'iphone'), />Thử lại</);
+  assert.equal((render('problem', 'busy', 'iphone').match(/>Thử lại</g) || []).length, 1);
+  assert.equal((render('problem', 'slow', 'iphone').match(/>Thử lại</g) || []).length, 1);
+  assert.equal((render('problem', 'busy', 'web').match(/>Thử lại</g) || []).length, 1);
+  assert.equal((render('problem', 'slow', 'web').match(/>Thử lại</g) || []).length, 1);
+  assert.doesNotMatch(render('problem', 'unsupported', 'iphone'), />Thử lại</);
+  assert.doesNotMatch(render('problem', 'unsupported', 'web'), />Thử lại</);
   const limit = render('problem', 'limit', 'iphone');
   assert.match(limit, /placeholder="Đã hết lượt hôm nay" maxlength="500" disabled/);
   assert.match(limit, /Còn 0 câu hỏi hôm nay\./);
@@ -87,7 +92,7 @@ test('mọi ca vẽ được ở cả hai khổ, ngoài khung', () => {
   for (const [screen, states] of Object.entries(CASES)) for (const state of states) for (const d of ['iphone', 'web']) {
     const html = render(screen, state, d);
     assert.match(html, /data-layout="bare"/, `${screen}/${state}/${d}`);
-    assert.match(html, /class="ai-page"/, `${screen}/${state}/${d}`);
+    assert.match(html, /class="ai-page( aim)?"/, `${screen}/${state}/${d}`);
     assert.doesNotMatch(html, /undefined|NaN/, `${screen}/${state}/${d}`);
   }
 });

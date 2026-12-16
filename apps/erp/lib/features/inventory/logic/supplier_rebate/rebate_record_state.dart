@@ -4,7 +4,6 @@ import 'package:erp/features/inventory/data/supplier_rebate/supplier_rebate_mode
 enum RebateRecordStatus {
   loading,
   loadError,
-  notOwner,
   notReached,
   ready,
   submitting,

@@ -21,6 +21,10 @@ class WarehouseHubSummary extends Equatable {
     this.programsReached = 0,
     this.costPeriodToClose,
     this.costRunsPending = 0,
+    this.costRunsTodo = 0,
+    this.warehouseName = '',
+    this.productCount,
+    this.asOf,
   });
 
   final bool activated;
@@ -29,6 +33,10 @@ class WarehouseHubSummary extends Equatable {
   final int programsReached;
   final DateTime? costPeriodToClose;
   final int costRunsPending;
+  final int costRunsTodo;
+  final String warehouseName;
+  final int? productCount;
+  final DateTime? asOf;
 
   @override
   List<Object?> get props => [
@@ -38,5 +46,9 @@ class WarehouseHubSummary extends Equatable {
         programsReached,
         costPeriodToClose,
         costRunsPending,
+        costRunsTodo,
+        warehouseName,
+        productCount,
+        asOf,
       ];
 }

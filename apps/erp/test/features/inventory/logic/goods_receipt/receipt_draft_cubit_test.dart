@@ -1,3 +1,4 @@
+import '../../support/t7f5_samples.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
@@ -195,11 +196,10 @@ void main() {
   });
 
   group('ReceiptDraftCubit', () {
-    test('load_options_and_initial_product', () async {
+    test('load_options', () async {
       final cubit = ReceiptDraftCubit(
         repository: receiptRepo,
         programs: programRepo,
-        initialProductId: 'p-1',
       );
 
       expect(cubit.state.status, ReceiptDraftStatus.loading);
@@ -207,12 +207,118 @@ void main() {
 
       expect(cubit.state.status, ReceiptDraftStatus.ready);
       expect(cubit.state.options?.products.length, 1);
+    });
 
-      cubit.selectSupplier(supplierA);
-      final addedKey = cubit.addInitialProductLine();
-      expect(addedKey, isNotNull);
-      expect(cubit.state.draft.lines.length, 1);
-      expect(cubit.state.draft.lines.first.product.id, 'p-1');
+    test('add_existing_lot_product_appends_lot', () async {
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(),
+        programs: T7f5FakeSupplierProgramRepository(),
+      );
+      await seedT7f5Draft(cubit, 'several');
+      expect(cubit.state.draft.lines.length, 3);
+      expect(cubit.state.draft.lines[0].lots.length, 2);
+
+      final retKey = cubit.addProduct(kProdNobivac, kUnitNobivacHop);
+      expect(retKey, cubit.state.draft.lines[0].key);
+      expect(cubit.state.draft.lines.length, 3);
+      expect(cubit.state.draft.lines[0].lots.length, 3);
+      await cubit.close();
+    });
+
+    test('add_existing_untracked_no_new_lot', () async {
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(),
+        programs: T7f5FakeSupplierProgramRepository(),
+      );
+      await seedT7f5Draft(cubit, 'several');
+      final amoxKey = cubit.state.draft.lines[1].key;
+      final retKey = cubit.addProduct(kProdAmox, kUnitAmoxHop);
+      expect(retKey, amoxKey);
+      expect(cubit.state.draft.lines[1].lots.length, 1);
+      await cubit.close();
+    });
+
+    test('remove_lot_keeps_one', () async {
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(),
+        programs: T7f5FakeSupplierProgramRepository(),
+      );
+      await seedT7f5Draft(cubit, 'several');
+      final nobKey = cubit.state.draft.lines[0].key;
+      cubit.removeLot(nobKey, cubit.state.draft.lines[0].lots[1].key);
+      expect(cubit.state.draft.lines[0].lots.length, 1);
+      cubit.removeLot(nobKey, cubit.state.draft.lines[0].lots[0].key);
+      expect(cubit.state.draft.lines[0].lots.length, 1);
+      await cubit.close();
+    });
+
+    test('change_unit_resets_price', () async {
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(
+          options: t7f5FormOptions(products: [t7f5NobivacWithCrate, t7f5Amox]),
+        ),
+        programs: T7f5FakeSupplierProgramRepository(),
+      );
+      await cubit.load();
+      final k = cubit.addProduct(kProdNobivac, kUnitNobivacHop);
+      cubit.updateLine(
+        k,
+        (l) => l.copyWith(
+          unitPriceVnd: 180000,
+          lots: [l.lots.first.copyWith(code: 'L1', quantity: 10)],
+        ),
+      );
+      cubit.changeUnit(k, kUnitNobivacThung);
+      final updated = cubit.state.draft.lines.first;
+      expect(updated.unit.id, kUnitNobivacThung);
+      expect(updated.unitPriceVnd, 0);
+      expect(updated.lots.first.quantity, 10);
+      await cubit.close();
+    });
+
+    test('change_unit_skips_used', () async {
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(
+          options: t7f5FormOptions(products: [t7f5NobivacWithCrate, t7f5Amox]),
+        ),
+        programs: T7f5FakeSupplierProgramRepository(),
+      );
+      await cubit.load();
+      final kHop = cubit.addProduct(kProdNobivac, kUnitNobivacHop);
+      cubit.addProduct(kProdNobivac, kUnitNobivacThung);
+      cubit.changeUnit(kHop, kUnitNobivacThung);
+      expect(cubit.state.draft.lines[0].unit.id, kUnitNobivacHop);
+      await cubit.close();
+    });
+
+    test('open_lines_selects_first_invalid', () async {
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(),
+        programs: T7f5FakeSupplierProgramRepository(),
+      );
+      await seedT7f5Draft(cubit, 'several');
+      expect(cubit.state.selectedLineKey, cubit.state.draft.lines[2].key);
+
+      await seedT7f5Draft(cubit, 'done');
+      expect(cubit.state.selectedLineKey, isNull);
+      await cubit.close();
+    });
+
+    test('save_line_and_next', () async {
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(),
+        programs: T7f5FakeSupplierProgramRepository(),
+      );
+      await seedT7f5Draft(cubit, 'several');
+      cubit.saveLineAndNext();
+      expect(cubit.state.selectedLineKey, isNull);
+
+      // Two invalid lines
+      final kNew = cubit.addProduct(kProdFrontline, kUnitFrontlineTuyp);
+      cubit.selectLine(cubit.state.draft.lines[2].key);
+      cubit.saveLineAndNext();
+      expect(cubit.state.selectedLineKey, kNew);
+      await cubit.close();
     });
 
     testWidgets('hints_debounced_per_line', (tester) async {

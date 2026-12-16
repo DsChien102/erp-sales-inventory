@@ -5,11 +5,6 @@ import 'package:erp/features/inventory/presentation/patterns/inventory_layout.da
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 
-String formatUnitCostOrTemp(num? unitCost, String uom) {
-  if (unitCost == null) return 'Giá tạm';
-  return '${moneyWithSpace(unitCost.round())}/$uom';
-}
-
 /// 2 thẻ chỉ số đầu trang 074: Giá trị tồn cuối · Giá vốn xuất.
 class CostMetricCards extends StatelessWidget {
   const CostMetricCards({super.key, required this.totals});

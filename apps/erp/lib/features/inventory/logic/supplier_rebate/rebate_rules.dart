@@ -91,3 +91,27 @@ bool stockChangedSincePreview(
       previewInventoryTotal != recordedInventoryTotal;
 }
 
+/// Bình quân giá gốc thấp nhất trong các NCC ngoài hệ thống có số liệu (Q22).
+num? minRealAvg(List<SupplierCompareRow> rows) {
+  num? min;
+  for (final r in rows) {
+    if (r.isSystem || r.avgLandedUnitCost == null) continue;
+    final avg = r.avgLandedUnitCost!;
+    if (min == null || avg < min) min = avg;
+  }
+  return min;
+}
+
+/// Phần trăm chênh so với NCC rẻ nhất, vd `+0,8%` (Q22).
+String cheaperPctText(num avg, num minAvg) {
+  final pct = ((avg - minAvg) / minAvg * 100).toStringAsFixed(1).replaceAll('.', ',');
+  return '+$pct%';
+}
+
+/// Tỉ lệ chiều rộng thanh so giá trên iPhone: 8%..100% (Q23).
+double barWidthFraction(num avg, num min, num max) {
+  if (max == min) return 1.0;
+  final pct = 8 + ((avg - min) / (max - min) * 92).round();
+  return pct.clamp(8, 100) / 100;
+}
+

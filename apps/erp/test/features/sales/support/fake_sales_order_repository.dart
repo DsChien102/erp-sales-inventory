@@ -9,6 +9,7 @@ class FakeSalesOrderRepository implements SalesOrderRepository {
 
   PagedSalesOrderListDto? listResult;
   Object? listError;
+  Object? countError;
   final listCalls = <({String? cursor, int pageSize, SalesOrderListFilterInput? filter})>[];
 
   PagedSalesOrderListDto? searchResult;
@@ -51,6 +52,7 @@ class FakeSalesOrderRepository implements SalesOrderRepository {
     SalesOrderListFilterInput? filter,
   }) async {
     listCalls.add((cursor: cursor, pageSize: pageSize, filter: filter));
+    if (pageSize == 1 && countError != null) throw countError!;
     final e = listError;
     if (e != null) throw e;
     return listResult!;
@@ -64,6 +66,7 @@ class FakeSalesOrderRepository implements SalesOrderRepository {
     SalesOrderListFilterInput? filter,
   }) async {
     searchCalls.add((searchText: searchText, cursor: cursor, pageSize: pageSize, filter: filter));
+    if (pageSize == 1 && countError != null) throw countError!;
     final e = searchError;
     if (e != null) throw e;
     return searchResult!;

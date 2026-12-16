@@ -157,7 +157,8 @@ begin
           where l.session_id = s.id
         ),
         'counted_count', case
-          when s.status = 'COUNTING' then (
+          when s.status = 'COUNTING'
+            or (s.status = 'CANCELLED' and s.first_submitted_at is null) then (
             select count(*)::int
             from inventory.stocktake_lines l
             where l.session_id = s.id
@@ -169,12 +170,21 @@ begin
             where l.session_id = s.id
           )
         end,
-        'variance_count', (
-          select count(*)::int
-          from inventory.stocktake_lines l
-          where l.session_id = s.id
-            and l.needs_recount
-        )
+        'variance_count', case
+          when s.status = 'COMPLETED' then (
+            select count(*)::int
+            from inventory.stocktake_lines l
+            where l.session_id = s.id
+              and l.adjust_qty is not null
+              and l.adjust_qty <> 0
+          )
+          else (
+            select count(*)::int
+            from inventory.stocktake_lines l
+            where l.session_id = s.id
+              and l.needs_recount
+          )
+        end
       ) as item_obj
     from inventory.stocktake_sessions s
     where s.tenant_id = p_tenant_id
@@ -209,6 +219,7 @@ declare
   v_products jsonb := '[]'::jsonb;
   v_lots jsonb := '[]'::jsonb;
   v_members jsonb := '[]'::jsonb;
+  v_open_sessions jsonb := '[]'::jsonb;
 begin
   v_actor := inventory._assert_actor(p_tenant_id, 'inventory.read');
   v_actor_id := (v_actor->>'actor_id')::uuid;
@@ -281,18 +292,44 @@ begin
   from (
     select jsonb_build_object(
       'user_id', m.user_id,
-      'name', iam._member_display_name(m.user_id)
+      'name', iam._member_display_name(m.user_id),
+      'role_label', coalesce(rd.label, '')
     ) as mem_obj
     from iam.memberships m
+    left join iam.role_definitions rd
+      on rd.code = m.role
     where m.tenant_id = p_tenant_id
       and m.is_active
   ) gm;
+
+  select coalesce(jsonb_agg(os_obj order by opened_at desc), '[]'::jsonb)
+  into v_open_sessions
+  from (
+    select
+      s.opened_at,
+      jsonb_build_object(
+        'session_id', s.id,
+        'code', s.code,
+        'scope_label', s.scope_label,
+        'status', s.status,
+        'scope_kind', s.scope_kind,
+        'product_ids', coalesce((
+          select jsonb_agg(distinct l.product_id)
+          from inventory.stocktake_lines l
+          where l.session_id = s.id
+        ), '[]'::jsonb)
+      ) as os_obj
+    from inventory.stocktake_sessions s
+    where s.tenant_id = p_tenant_id
+      and s.status in ('COUNTING', 'RECOUNT')
+  ) gos;
 
   return jsonb_build_object(
     'all_count', coalesce(v_all_count, 0),
     'products', coalesce(v_products, '[]'::jsonb),
     'lots', coalesce(v_lots, '[]'::jsonb),
     'members', coalesce(v_members, '[]'::jsonb),
+    'open_sessions', coalesce(v_open_sessions, '[]'::jsonb),
     'me', v_actor_id
   );
 end;
@@ -479,7 +516,7 @@ begin
   end if;
 
   -- Check conflict against open COUNTING / RECOUNT sessions
-  select s.id, s.code, s.scope_label
+  select s.id, s.code, s.scope_label, s.status
   into v_conflict
   from inventory.stocktake_sessions s
   where s.tenant_id = p_tenant_id
@@ -502,7 +539,8 @@ begin
       'conflict', jsonb_build_object(
         'session_id', v_conflict.id,
         'code', v_conflict.code,
-        'scope_label', v_conflict.scope_label
+        'scope_label', v_conflict.scope_label,
+        'status', v_conflict.status
       )
     );
     perform inventory._complete_idempotency(

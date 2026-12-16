@@ -1,15 +1,19 @@
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/sales/logic/sales_checkout_orchestrator.dart';
+import 'package:erp/features/sales/logic/sales_compose_view.dart';
+import 'package:erp/features/sales/logic/sales_draft_backend.dart';
+import 'package:erp/features/sales/presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/sales/presentation.dart';
 
 import '../lookups/sales_catalog_product_lookup.dart';
 import '../lookups/sales_partner_customer_lookup.dart';
 import '../lookups/sales_pricing_lookup.dart';
-import 'package:erp/features/sales/logic/sales_checkout_orchestrator.dart';
-import 'package:erp/features/sales/logic/sales_draft_backend.dart';
 import '../orchestration/sales_manual_price_orchestrator.dart';
+import '../widgets/common/sales_toast.dart';
+import '../widgets/compose/sales_compose_narrow.dart';
+import '../widgets/compose/sales_compose_wide.dart';
 
 /// SG-02 — Tạo / soạn đơn bán hàng.
 class SalesOrderComposePage extends StatefulWidget {
@@ -55,7 +59,7 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
   }
 
   void _showStockExceededToast() {
-    VToast.show(
+    showSalesToast(
       context,
       title: _stockExceededToast,
       message: '',
@@ -64,7 +68,7 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
   }
 
   void _showDraftSavedToast() {
-    VToast.show(
+    showSalesToast(
       context,
       title: 'Đã lưu đơn nháp.',
       message: '',
@@ -73,7 +77,8 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
   }
 
   Future<void> _openDrafts() async {
-    final pick = await const SalesDraftsRoute().push<SalesDraftPickResult?>(context);
+    final pick =
+        await const SalesDraftsRoute().push<SalesDraftPickResult?>(context);
     if (!mounted || pick == null) return;
     final resolvedId = switch (pick) {
       SalesDraftPickNew() => SalesComposeDraftRef.newDraft,
@@ -94,7 +99,9 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
     if (result == null || !mounted) return;
     // Search list items lack invoice profile; resolve detail so checkout
     // snapshot carries Theme-08 buyer identity (Task 3b).
-    if (!result.isWalkIn && result.partnerId != null && result.partnerId!.trim().isNotEmpty) {
+    if (!result.isWalkIn &&
+        result.partnerId != null &&
+        result.partnerId!.trim().isNotEmpty) {
       try {
         final resolved = await SalesPartnerCustomerLookup.bindResolve()(
           result.partnerId!,
@@ -121,7 +128,7 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
 
   Future<void> _onSelectSuggestedProduct(SalesSellableProductVm product) async {
     if (product.isBlocked) {
-      VToast.show(
+      showSalesToast(
         context,
         title: 'Không thể chọn',
         message: product.blockReason ?? 'Sản phẩm không còn bán được.',
@@ -138,7 +145,7 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
         resolvedProduct = await SalesCatalogProductLookup.bindUnits()(product);
       } on SalesExternalOperationException catch (error) {
         if (!mounted) return;
-        VToast.show(
+        showSalesToast(
           context,
           title: 'Không thể tải đơn vị bán',
           message: error.message,
@@ -150,7 +157,7 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
       if (!mounted) return;
       final units = resolvedProduct.selectableUnits;
       if (units.isEmpty) {
-        VToast.show(
+        showSalesToast(
           context,
           title: 'Không có đơn vị bán',
           message: 'Chọn sản phẩm khác.',
@@ -209,7 +216,7 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
         resolvedProduct = await SalesCatalogProductLookup.bindUnits()(stub);
       } on SalesExternalOperationException catch (error) {
         if (!mounted) return;
-        VToast.show(
+        showSalesToast(
           context,
           title: 'Không thể tải đơn vị bán',
           message: error.message,
@@ -220,7 +227,7 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
 
       if (!mounted) return;
       if (resolvedProduct.selectableUnits.isEmpty) {
-        VToast.show(
+        showSalesToast(
           context,
           title: 'Không có đơn vị bán',
           message: 'Không thể đổi đơn vị cho sản phẩm này.',
@@ -256,7 +263,7 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
       case SalesDraftSaveResult.failed:
         return false;
       case SalesDraftSaveResult.draftGone:
-        VToast.show(
+        showSalesToast(
           context,
           title: 'Đơn nháp không còn',
           message: closeAfterSave
@@ -268,9 +275,6 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
         _showDraftSavedToast();
     }
     if (closeAfterSave) {
-      // Leave the compose flow like "discard and close". Replacing compose with
-      // the drafts list made it the first page of the draft shell navigator,
-      // which hides its back button and strands the user there.
       setState(() => _allowPop = true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _leaveToHome();
@@ -327,14 +331,14 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
         if (!mounted) return;
         await _cubit.refreshPricingPreview();
       case SalesCheckoutPrepareBlocked(:final message):
-        VToast.show(
+        showSalesToast(
           context,
           title: 'Chưa thể thanh toán',
           message: message,
           type: VToastType.warning,
         );
       case SalesCheckoutPrepareFailed(:final message):
-        VToast.show(
+        showSalesToast(
           context,
           title: 'Chưa thể thanh toán',
           message: message,
@@ -345,37 +349,41 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
 
   Future<void> _openPriceAdjust(SalesComposeLineVm line) async {
     if (_cubit.state.busy != SalesComposeBusy.none) return;
-    final result = await SalesComposePriceAdjustSheet.show(
+    SalesManualPriceResult? applied;
+    await SalesComposePriceAdjustSheet.show(
       context,
       line: line,
       canSavePrivatePrice: !_cubit.state.customer.isWalkIn,
-    );
-    if (result == null || !mounted) return;
-
-    final outcome = await _cubit.adjustPrice(
-      line: line,
-      draft: result.manualPrice,
-      confirmBelowFloor: () async {
-        if (!mounted) return false;
-        return SalesComposePriceAdjustSheet.confirmBelowFloor(context);
+      onSubmit: (sheetContext, draft) async {
+        final outcome = await _cubit.adjustPrice(
+          line: line,
+          draft: draft,
+          confirmBelowFloor: () async =>
+              sheetContext.mounted &&
+              await SalesComposePriceAdjustSheet.confirmBelowFloor(sheetContext),
+          confirmOverwrite: () async =>
+              sheetContext.mounted &&
+              await SalesComposePriceAdjustSheet.confirmOverwrite(sheetContext),
+        );
+        applied = outcome;
+        return outcome != null && outcome is! SalesManualPriceCancelled;
       },
-      confirmOverwrite: () async {
-        if (!mounted) return false;
-        return SalesComposePriceAdjustSheet.confirmOverwrite(context);
-      },
     );
+    final outcome = applied;
     if (!mounted || outcome == null) return;
 
     switch (outcome) {
       case SalesManualPriceApplied(:final savedPrivatePrice):
-        VToast.show(
+        showSalesToast(
           context,
-          title: savedPrivatePrice ? 'Đã lưu và áp dụng giá riêng' : 'Đã áp dụng điều chỉnh giá',
+          title: savedPrivatePrice
+              ? 'Đã lưu và áp dụng giá riêng'
+              : 'Đã áp dụng điều chỉnh giá',
           message: '',
           type: VToastType.success,
         );
       case SalesManualPriceFailed(:final message):
-        VToast.show(
+        showSalesToast(
           context,
           title: 'Không thể áp dụng giá',
           message: message,
@@ -394,12 +402,14 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
         listeners: [
           BlocListener<SalesComposeCubit, SalesComposeState>(
             listenWhen: (previous, current) =>
-                previous.saveMessage != current.saveMessage && current.saveMessage != null,
+                previous.saveMessage != current.saveMessage &&
+                current.saveMessage != null,
             listener: (context, state) {
-              VToast.show(
+              showSalesToast(
                 context,
                 title: 'Chưa lưu được',
-                message: state.saveMessage ?? 'Thêm ít nhất một sản phẩm trước khi lưu nháp.',
+                message: state.saveMessage ??
+                    'Thêm ít nhất một sản phẩm trước khi lưu nháp.',
                 type: VToastType.warning,
               );
             },
@@ -407,95 +417,67 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
         ],
         child: BlocBuilder<SalesComposeCubit, SalesComposeState>(
           builder: (context, state) {
+            final useWeb = composeUsesWebLayout(MediaQuery.sizeOf(context));
             if (state is SalesComposeLoading) {
-              return const VPageScaffold(
-                key: Key('wgt_sg02_compose_loading'),
-                title: 'Tạo đơn hàng',
-                showBackButton: true,
-                body: Center(child: CircularProgressIndicator()),
-              );
+              return useWeb
+                  ? SalesComposeLoadingWide(onBack: _leaveToHome)
+                  : SalesComposeLoadingNarrow(onBack: _leaveToHome);
             }
 
             final canPop = _allowPop || !state.shouldConfirmLeave;
-            // No padding: the app bar's 56pt leading slot is the tap target.
-            final leaveLeading = VIconBox(
-              key: const Key('btn_compose_back'),
-              icon: VIcons.chevronLeft,
-              semanticLabel: 'Quay lại',
-              size: 40,
-              backgroundColor: Colors.transparent,
-              onTap: _requestLeave,
-            );
-
             return PopScope<Object?>(
               canPop: canPop,
               onPopInvokedWithResult: (didPop, _) {
                 FocusManager.instance.primaryFocus?.unfocus();
                 if (!didPop) _requestLeave();
               },
-              child: VPageScaffold(
-                key: const Key('wgt_sg02_compose_page'),
-                title: 'Tạo đơn hàng',
-                showBackButton: false,
-                leading: leaveLeading,
-                actions: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: VSpacing.space2),
-                    child: BlocBuilder<SalesDraftListCubit, SalesDraftListState>(
-                      buildWhen: (previous, current) =>
-                          previous.totalCount != current.totalCount ||
-                          previous.runtimeType != current.runtimeType ||
-                          (previous is SalesDraftListLoading &&
-                              current is SalesDraftListLoading &&
-                              previous.isFirstLoad != current.isFirstLoad),
-                      builder: (context, draftListState) {
-                        final isLoadingCount =
-                            draftListState is SalesDraftListInitial ||
-                            (draftListState is SalesDraftListLoading && draftListState.isFirstLoad);
-                        if (isLoadingCount) {
-                          return VSkeleton(
-                            key: const Key('btn_compose_open_drafts_loading'),
-                            width: 100,
-                            height: context.vDensity.controlHeightSmall,
-                            semanticLabel: 'Đang tải số đơn nháp',
-                          );
-                        }
-                        return VButton(
-                          key: const Key('btn_compose_open_drafts'),
-                          label: 'Đơn nháp (${draftListState.totalCount})',
-                          variant: VButtonVariant.tertiary,
-                          size: VButtonSize.small,
-                          onPressed: _openDrafts,
-                        );
-                      },
-                    ),
-                  ),
-                ],
-                bottomBar: VPagePadding(
-                  vertical: VSpacing.space3,
-                  child: SalesComposeSummaryBar(
-                    subtotalMinor: state.subtotalMinor,
-                    canCheckout: state.canCheckout,
-                    canSaveDraft: state.canSaveDraft,
-                    onCheckout: _checkout,
+              child: BlocBuilder<SalesDraftListCubit, SalesDraftListState>(
+                buildWhen: (previous, current) =>
+                    previous.totalCount != current.totalCount ||
+                    previous.counts != current.counts ||
+                    previous.runtimeType != current.runtimeType ||
+                    (previous is SalesDraftListLoading &&
+                        current is SalesDraftListLoading &&
+                        previous.isFirstLoad != current.isFirstLoad),
+                builder: (context, draftListState) {
+                  final draftCount = composeDraftCount(draftListState);
+                  if (useWeb) {
+                    return SalesComposeWide(
+                      state: state,
+                      draftCount: draftCount,
+                      onBack: _requestLeave,
+                      onOpenDrafts: _openDrafts,
+                      onSelectCustomer: _openCustomerPicker,
+                      onCreateCustomer: _openCreateCustomer,
+                      onSelectProduct: _onSelectSuggestedProduct,
+                      onQuantityChanged: _cubit.updateQuantity,
+                      onDiscount: _openPriceAdjust,
+                      onDeleteLine: (lineId) => _cubit.removeLine(lineId),
+                      onChangeUnit: _onChangeLineUnit,
+                      onStockExceeded: _showStockExceededToast,
+                      onNoteChanged: _cubit.setOrderNote,
+                      onSaveDraft: () => _saveDraft(closeAfterSave: false),
+                      onCheckout: _checkout,
+                    );
+                  }
+                  return SalesComposeNarrow(
+                    state: state,
+                    draftCount: draftCount,
+                    onBack: _requestLeave,
+                    onOpenDrafts: _openDrafts,
+                    onSelectCustomer: _openCustomerPicker,
+                    onCreateCustomer: _openCreateCustomer,
+                    onSelectProduct: _onSelectSuggestedProduct,
+                    onQuantityChanged: _cubit.updateQuantity,
+                    onDiscount: _openPriceAdjust,
+                    onDeleteLine: (lineId) => _cubit.removeLine(lineId),
+                    onChangeUnit: _onChangeLineUnit,
+                    onStockExceeded: _showStockExceededToast,
+                    onNoteChanged: _cubit.setOrderNote,
                     onSaveDraft: () => _saveDraft(closeAfterSave: false),
-                    pricingStatus: state.pricingStatus,
-                    isSavingDraft: state.saveStatus == SalesComposeSaveStatus.saving,
-                    isCheckingOut: state.busy == SalesComposeBusy.checkingOut,
-                  ),
-                ),
-                body: SalesComposeFormBody(
-                  state: state,
-                  onSelectCustomer: _openCustomerPicker,
-                  onCreateCustomer: _openCreateCustomer,
-                  onSelectSuggestedProduct: _onSelectSuggestedProduct,
-                  onQuantityChanged: _cubit.updateQuantity,
-                  onDiscount: _openPriceAdjust,
-                  onDeleteLine: (lineId) => _cubit.removeLine(lineId),
-                  onLineTap: _onChangeLineUnit,
-                  onStockExceeded: _showStockExceededToast,
-                  onNoteChanged: _cubit.setOrderNote,
-                ),
+                    onCheckout: _checkout,
+                  );
+                },
               ),
             );
           },

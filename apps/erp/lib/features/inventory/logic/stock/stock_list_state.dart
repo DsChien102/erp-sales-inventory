@@ -17,7 +17,6 @@ class StockListState extends Equatable {
   final StockFilter filter;
   final String query;
   final bool stale;
-  final String? selectedProductId;
   final AppException? error;
 
   const StockListState({
@@ -26,7 +25,6 @@ class StockListState extends Equatable {
     this.filter = StockFilter.all,
     this.query = '',
     this.stale = false,
-    this.selectedProductId,
     this.error,
   });
 
@@ -34,25 +32,12 @@ class StockListState extends Equatable {
       ? const []
       : visibleProducts(data!.products, filter, query);
 
-  StockOverviewItem? get selected {
-    final list = visible;
-    if (list.isEmpty) return null;
-    if (selectedProductId != null) {
-      for (final item in list) {
-        if (item.productId == selectedProductId) return item;
-      }
-    }
-    return list.first;
-  }
-
   StockListState copyWith({
     StockListStatus? status,
     StockOverview? data,
     StockFilter? filter,
     String? query,
     bool? stale,
-    String? selectedProductId,
-    bool clearSelectedProductId = false,
     AppException? error,
     bool clearError = false,
   }) {
@@ -62,9 +47,6 @@ class StockListState extends Equatable {
       filter: filter ?? this.filter,
       query: query ?? this.query,
       stale: stale ?? this.stale,
-      selectedProductId: clearSelectedProductId
-          ? null
-          : (selectedProductId ?? this.selectedProductId),
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -76,7 +58,6 @@ class StockListState extends Equatable {
         filter,
         query,
         stale,
-        selectedProductId,
         error,
       ];
 }

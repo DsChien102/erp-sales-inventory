@@ -38,10 +38,12 @@ class _AssistantChatPanelState extends State<AssistantChatPanel> {
   }
 
   void _send() {
+    final cubit = context.read<AskAssistantCubit>();
+    if (cubit.state.waiting || cubit.state.locked) return;
     final text = _controller.text;
     if (text.trim().isEmpty) return;
     _controller.clear();
-    context.read<AskAssistantCubit>().send(text);
+    cubit.send(text);
   }
 
   void _expand() {
@@ -291,10 +293,12 @@ class _Body extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: VSpacing.space3),
             child: AssistantMessageBubble(
               message: state.messages[i],
+              wide: wide,
+              isLatest: i == state.messages.length - 1,
               onRetry: i == state.messages.length - 1 ? cubit.retry : null,
             ),
           ),
-        if (state.waiting) const AssistantWaitingBubble(),
+        if (state.waiting) AssistantWaitingBubble(wide: wide),
       ],
     );
   }

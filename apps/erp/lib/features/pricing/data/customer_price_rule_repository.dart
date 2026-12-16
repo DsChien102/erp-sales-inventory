@@ -1,5 +1,6 @@
 import 'package:erp/core/supabase/supabase_rpc.dart';
 import 'package:erp/features/pricing/data/mappers/customer_price_rule_json.dart';
+import 'package:erp/features/pricing/data/mappers/price_rule_product_option_json.dart';
 import 'package:erp/features/pricing/data/models.dart';
 import 'package:erp/features/pricing/data/pricing_errors.dart';
 import 'package:erp/features/pricing/logic/price_rule_list_filters.dart';
@@ -305,6 +306,25 @@ class CustomerPriceRuleRepository {
     return CustomerPriceRuleJson.resolveResult(
       _asMap(raw, 'resolve_applicable_customer_price_rule'),
     );
+  });
+
+  Future<List<PriceRuleProductOption>> searchProductsForRule({
+    String? keyword,
+    String? productId,
+    int limit = 30,
+  }) => _guard(() async {
+    final tenantId = await _tenantId();
+    final raw = await _rpc.call(
+      'pricing',
+      'search_products_for_price_rule',
+      params: <String, dynamic>{
+        'p_tenant_id': tenantId,
+        'p_keyword': _normalizeOptional(keyword),
+        'p_product_id': _normalizeOptional(productId),
+        'p_limit': limit,
+      },
+    );
+    return priceRuleProductOptionsFromJson(raw);
   });
 
   Future<T> _guard<T>(Future<T> Function() fn) async {

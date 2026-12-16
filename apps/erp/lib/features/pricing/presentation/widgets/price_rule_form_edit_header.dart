@@ -1,25 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 
-/// D-07 SG-03 — Thông tin áp dụng read-only (avatar + SP/ĐV trong 1 [VCard]).
+/// D-07 SG-03 — Thông tin áp dụng read-only (avatar + SP/ĐV trong 1 [VCard], bỏ UUID — T4-F3 Q14).
 class PriceRuleFormIdentityCard extends StatelessWidget {
   const PriceRuleFormIdentityCard({
     super.key,
     required this.customerName,
-    required this.customerId,
     required this.productName,
     required this.productUnitName,
   });
 
   final String customerName;
-  final String customerId;
   final String productName;
   final String productUnitName;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.vColors;
-
     return VCard(
       padding: const EdgeInsets.all(VSpacing.space3),
       child: Column(
@@ -31,25 +27,12 @@ class PriceRuleFormIdentityCard extends StatelessWidget {
               VAvatar(name: customerName, textSize: 16),
               const VGap.horizontalMd(),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    VText(
-                      customerName,
-                      variant: VTextVariant.bodyDefault,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const VGap.xs(),
-                    VText(
-                      customerId,
-                      variant: VTextVariant.bodySmall,
-                      color: colors.textSecondary,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                child: VText(
+                  customerName,
+                  variant: VTextVariant.bodyDefault,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],

@@ -1,317 +1,305 @@
-import 'dart:io';
+import 'dart:async';
 
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
-import 'package:erp/features/inventory/presentation/patterns/inventory_footer.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_dropdown.dart';
 import 'package:erp/features/inventory/presentation/supplier_program/program_list_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:c45_design_system/design_system.dart';
 
 import '../../support/inventory_test_surface.dart';
+import '../../support/t7f8_samples.dart';
+import '../../support/t7f9_samples.dart';
 
-String _goldenPath(String fileName) {
-  final root = Directory.current.path.endsWith('apps/erp')
-      ? Directory.current.parent.parent.path
-      : Directory.current.path;
-  return '$root/docs/refactor/plans/T7/img/G5-2b/$fileName';
-}
-
-class MockSupplierProgramRepository extends Mock
-    implements SupplierProgramRepository {}
+class _MockProgramRepo extends Mock implements SupplierProgramRepository {}
 
 void main() {
-  late MockSupplierProgramRepository mockRepository;
+  late _MockProgramRepo repo;
 
-  final rowTier = ProgramRow(
-    id: 'prog-1',
-    name: 'Nobivac bậc SL',
-    supplierId: 'sup-1',
-    supplierName: 'Cty Thú Y Á Châu',
-    kind: ProgramKind.tierDiscount,
-    status: ProgramStatus.active,
-    startedOn: DateTime(2026, 11, 10),
-    productIds: const ['prod-1'],
-    productCount: 1,
-    commonUom: 'hộp',
-    tiers: const [
-      ProgramTier(minQty: 100, discountPercent: 3),
-      ProgramTier(minQty: 300, discountPercent: 5),
-    ],
-    progressQty: 0,
-  );
+  setUp(() {
+    repo = _MockProgramRepo();
+    if (getIt.isRegistered<SupplierProgramRepository>()) {
+      getIt.unregister<SupplierProgramRepository>();
+    }
+    getIt.registerSingleton<SupplierProgramRepository>(repo);
+    when(() => repo.list()).thenAnswer((_) async => t7f9Programs());
+    when(() => repo.formOptions()).thenAnswer((_) async => kT7F9Options);
+  });
 
-  final rowVolumeReached = ProgramRow(
-    id: 'prog-2',
-    name: 'Mốc 1.000 hộp Q4',
-    supplierId: 'sup-2',
-    supplierName: 'NCC A',
-    kind: ProgramKind.volumeRebate,
-    status: ProgramStatus.reached,
-    startedOn: DateTime(2026, 10, 1),
-    productIds: const ['prod-1'],
-    productCount: 1,
-    commonUom: 'hộp',
-    tiers: const [],
-    targetQty: 1000,
-    rebatePercent: 5,
-    progressQty: 1000,
-  );
+  tearDown(() {
+    if (getIt.isRegistered<SupplierProgramRepository>()) {
+      getIt.unregister<SupplierProgramRepository>();
+    }
+  });
 
-  final rowBuyXEnded = ProgramRow(
-    id: 'prog-3',
-    name: 'Mua 10 tặng 1',
-    supplierId: 'sup-1',
-    supplierName: 'Cty Thú Y Á Châu',
-    kind: ProgramKind.buyXGetY,
-    status: ProgramStatus.ended,
-    startedOn: DateTime(2026, 9, 1),
-    productIds: const ['prod-2'],
-    productCount: 1,
-    commonUom: 'hộp',
-    tiers: const [],
-    buyQty: 10,
-    freeQty: 1,
-    progressQty: 0,
-  );
-
-  const sampleOptions = ProgramFormOptions(
-    suppliers: [
-      SupplierOption(partnerId: 'sup-1', displayName: 'Cty Thú Y Á Châu'),
-      SupplierOption(partnerId: 'sup-2', displayName: 'NCC A'),
-    ],
-    products: [
-      ProductOption(
-        productId: 'prod-1',
-        name: 'Nobivac DHPPi',
-        code: 'NOBI-01',
-        baseUnitId: 'u-1',
-        baseUom: 'hộp',
-      ),
-      ProductOption(
-        productId: 'prod-2',
-        name: 'Nobivac Rabies',
-        code: 'NOBI-02',
-        baseUnitId: 'u-1',
-        baseUom: 'hộp',
-      ),
-    ],
-  );
-
-  setUp(() async {
-    await GetIt.I.reset();
-    mockRepository = MockSupplierProgramRepository();
-    GetIt.I.registerSingleton<SupplierProgramRepository>(mockRepository);
-
-    when(() => mockRepository.list()).thenAnswer(
-      (_) async => [rowTier, rowVolumeReached, rowBuyXEnded],
+  Widget wrap(Widget child, {GoRouter? router}) {
+    if (router != null) {
+      return MaterialApp.router(
+        theme: VTheme.lightTheme,
+        routerConfig: router,
+      );
+    }
+    return MaterialApp(
+      theme: VTheme.lightTheme,
+      home: child,
     );
-    when(() => mockRepository.formOptions())
-        .thenAnswer((_) async => sampleOptions);
-  });
+  }
 
-  tearDown(() async {
-    await GetIt.I.reset();
-  });
-
-  Widget buildApp({
-    Size size = const Size(390, 844),
-    String? initialSupplierId,
+  GoRouter buildRouter({
     ProgramStatus? initialStatus,
-    ValueChanged<String>? onRoutePushed,
+    List<String>? pushed,
   }) {
-    useInventoryTestSurface(size);
-    final router = GoRouter(
+    return GoRouter(
       initialLocation: '/warehouse/supplier-programs',
       routes: [
         GoRoute(
           path: '/warehouse',
-          builder: (_, _) => const Scaffold(body: Text('Hub Kho')),
+          builder: (_, _) => const Scaffold(body: Text('Hub')),
+        ),
+        GoRoute(
+          path: '/warehouse/costing',
+          builder: (_, _) => const Scaffold(body: Text('Costing')),
         ),
         GoRoute(
           path: '/warehouse/supplier-programs',
-          builder: (_, _) => ProgramListPage(
-            initialSupplierId: initialSupplierId,
-            initialStatus: initialStatus,
-          ),
+          builder: (_, _) => ProgramListPage(initialStatus: initialStatus),
         ),
         GoRoute(
           path: '/warehouse/supplier-programs/new',
-          builder: (_, state) {
-            onRoutePushed?.call(state.uri.toString());
-            return const Scaffold(body: Text('Màn Tạo'));
+          builder: (_, _) {
+            pushed?.add('new');
+            return const Scaffold(body: Text('Create'));
           },
         ),
         GoRoute(
-          path: '/warehouse/supplier-programs/:programId',
+          path: '/warehouse/supplier-programs/:id',
           builder: (_, state) {
-            onRoutePushed?.call(state.uri.toString());
-            return const Scaffold(body: Text('Màn Chi Tiết'));
+            pushed?.add('detail:${state.pathParameters['id']}');
+            return const Scaffold(body: Text('Detail'));
+          },
+        ),
+        GoRoute(
+          path: '/warehouse/supplier-programs/:id/rebate',
+          builder: (_, state) {
+            pushed?.add('rebate:${state.pathParameters['id']}');
+            return const Scaffold(body: Text('Rebate'));
           },
         ),
       ],
     );
-    return MaterialApp.router(
-      debugShowCheckedModeBanner: false,
-      theme: VTheme.lightTheme,
-      routerConfig: router,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(size: size),
-        child: child!,
-      ),
-    );
   }
 
-  group('ProgramListPage', () {
-    testWidgets('list_ready_390', (tester) async {
-      await tester.pumpWidget(buildApp());
+  group('ProgramListWide (1280)', () {
+    testWidgets('wide_title_subtitle_create_and_all_six_rows', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      await tester.pumpWidget(wrap(const ProgramListPage(), router: buildRouter()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Chương trình NCC'), findsOneWidget);
-      expect(find.text('Đang chạy'), findsWidgets);
-      expect(find.text(' 1'), findsNWidgets(3));
-      expect(find.text('Đạt mốc'), findsOneWidget);
-      expect(find.text('Đã ghi nhận'), findsOneWidget);
-      expect(find.text('Kết thúc'), findsOneWidget);
+      expect(find.text('Chương trình nhà cung cấp'), findsOneWidget);
       expect(
-        find.text('Từ 100 hộp giảm 3% · từ 300 giảm 5%'),
+        find.text('6 chương trình · chiết khấu và ưu đãi từ nhà cung cấp'),
         findsOneWidget,
       );
       expect(find.text('Tạo chương trình'), findsOneWidget);
-
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile(_goldenPath('flutter-P1-READY-390.png')),
-      );
+      for (final p in t7f9Programs()) {
+        expect(find.text(p.name), findsOneWidget);
+      }
+      // First row is REACHED (An Việt)
+      final avY = tester.getTopLeft(find.text('Chiết khấu đạt mốc · An Việt 2026')).dy;
+      final mdY = tester.getTopLeft(find.text('Giảm theo bậc Amox · Minh Dũng')).dy;
+      expect(avY, lessThan(mdY));
     });
 
-    testWidgets('chip_reached_shows_progress_390', (tester) async {
-      await tester.pumpWidget(buildApp());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Đạt mốc'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Mốc 1.000 hộp Q4'), findsOneWidget);
-      expect(find.text('1.000 / 1.000 hộp'), findsOneWidget);
-      expect(find.byType(VProgress), findsOneWidget);
-    });
-
-    testWidgets('supplier_filter_sheet_390', (tester) async {
-      await tester.pumpWidget(buildApp());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.textContaining('NCC: Tất cả'));
+    testWidgets('wide_segment_counts', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      await tester.pumpWidget(wrap(const ProgramListPage(), router: buildRouter()));
       await tester.pumpAndSettle();
 
       expect(find.text('Tất cả'), findsOneWidget);
-      expect(find.text('NCC A'), findsOneWidget);
-
-      await tester.tap(find.text('NCC A'));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('NCC: NCC A'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
+      expect(find.text('Đang chạy'), findsWidgets);
+      expect(find.text('3'), findsOneWidget);
+      expect(find.text('Đạt mốc'), findsWidgets);
+      expect(find.text('Đã ghi nhận'), findsWidgets);
+      expect(find.text('Kết thúc'), findsWidgets);
     });
 
-    testWidgets('filter_empty_clear_390', (tester) async {
-      await tester.pumpWidget(buildApp(initialSupplierId: 'sup-2'));
+    testWidgets('wide_supplier_menu_filters_and_empty_vemedim', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      await tester.pumpWidget(wrap(const ProgramListPage(), router: buildRouter()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Không có chương trình phù hợp'), findsOneWidget);
-      expect(find.text('Thử bộ lọc khác.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('program_filter_supplier')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(InventoryDropdownPanel),
+          matching: find.text('Công ty CP Dược thú y Phương Nam'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('NCC: Công ty CP Dược thú y Phương Nam'), findsOneWidget);
       expect(find.text('Xóa bộ lọc'), findsOneWidget);
+      expect(find.text('Mua 10 tặng 1 Frontline'), findsOneWidget);
+      expect(find.text('Chiết khấu đạt mốc Q3 · Phương Nam'), findsOneWidget);
+      expect(find.text('Giảm theo bậc Amox · Minh Dũng'), findsNothing);
 
-      await tester.tap(find.text('Xóa bộ lọc'));
+      // Filter Vemedim -> empty
+      await tester.tap(find.byKey(const Key('program_filter_supplier')));
       await tester.pumpAndSettle();
-
-      expect(find.text('Nobivac bậc SL'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(InventoryDropdownPanel),
+          matching: find.text('Công ty CP Vemedim'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Không có chương trình phù hợp'), findsOneWidget);
     });
 
-    testWidgets('empty_390', (tester) async {
-      when(() => mockRepository.list()).thenAnswer((_) async => const []);
+    testWidgets('wide_time_cell_and_reached_ghi_nhan', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final pushed = <String>[];
+      await tester.pumpWidget(
+        wrap(const ProgramListPage(), router: buildRouter(pushed: pushed)),
+      );
+      await tester.pumpAndSettle();
 
-      await tester.pumpWidget(buildApp());
+      expect(find.text('01/03/2025'), findsOneWidget);
+      expect(find.text('đến 31/08/2026'), findsOneWidget);
+      expect(find.text('không thời hạn'), findsWidgets);
+      expect(find.text('Ghi nhận'), findsOneWidget);
+
+      await tester.tap(find.text('Ghi nhận'));
+      await tester.pumpAndSettle();
+      expect(pushed, ['rebate:$kT7F8ProgAvRebate']);
+    });
+
+    testWidgets('wide_empty_center_and_error_retry', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      when(() => repo.list()).thenAnswer((_) async => const []);
+      await tester.pumpWidget(wrap(const ProgramListPage(), router: buildRouter()));
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa có chương trình nhà cung cấp'), findsOneWidget);
+
+      when(() => repo.list()).thenThrow(Exception('boom'));
+      await tester.pumpWidget(wrap(const ProgramListPage(), router: buildRouter()));
+      await tester.pumpAndSettle();
+      expect(find.text('Không tải được danh sách'), findsOneWidget);
+      expect(find.text('Thử lại'), findsOneWidget);
+    });
+
+    testWidgets('wide_slash_focuses_search_and_crumb_goes_costing', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      await tester.pumpWidget(wrap(const ProgramListPage(), router: buildRouter()));
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.slash);
+      await tester.pump();
+      final field = tester.widget<TextField>(find.byKey(const Key('program_search_field')));
+      expect(field.focusNode?.hasFocus, isTrue);
+
+      await tester.tap(find.text('Kho · Giá trị kho'));
+      await tester.pumpAndSettle();
+      expect(find.text('Costing'), findsOneWidget);
+    });
+
+    testWidgets('wide_loading_no_counts', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final completer = Completer<List<ProgramRow>>();
+      when(() => repo.list()).thenAnswer((_) => completer.future);
+      await tester.pumpWidget(wrap(const ProgramListPage(), router: buildRouter()));
+      await tester.pump();
+
+      expect(find.text('Chương trình nhà cung cấp'), findsOneWidget);
+      expect(find.text('Tất cả'), findsOneWidget);
+      expect(find.text('Đang chạy'), findsOneWidget);
+      expect(find.text('6'), findsNothing);
+      expect(find.text('3'), findsNothing);
+      expect(
+        find.text('6 chương trình · chiết khấu và ưu đãi từ nhà cung cấp'),
+        findsNothing,
+      );
+
+      completer.complete(t7f9Programs());
+      await tester.pumpAndSettle();
+      expect(find.text('6'), findsOneWidget);
+    });
+  });
+
+  group('ProgramListNarrow (390)', () {
+    testWidgets('narrow_defaults_active_pills_and_rebate_progress', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      await tester.pumpWidget(wrap(const ProgramListPage(), router: buildRouter()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Giá trị kho'), findsOneWidget);
+      expect(find.text('Chương trình NCC'), findsOneWidget);
+      expect(find.text('Giảm theo bậc Amox · Minh Dũng'), findsOneWidget);
+      expect(find.text('Mua 10 tặng 1 Frontline'), findsOneWidget);
+      expect(find.text('Tích luỹ Royal Canin Q4'), findsOneWidget);
+      expect(find.text('140 / 200 gói'), findsOneWidget);
+      expect(find.text('Chiết khấu đạt mốc · An Việt 2026'), findsNothing);
+      expect(find.text('Tạo chương trình'), findsOneWidget);
+    });
+
+    testWidgets('narrow_filter_menu_supplier_chip_and_clear', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      await tester.pumpWidget(wrap(const ProgramListPage(), router: buildRouter()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Lọc theo NCC, sản phẩm'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lọc theo nhà cung cấp'), findsOneWidget);
+      expect(find.text('Lọc theo sản phẩm'), findsOneWidget);
+
+      await tester.tap(find.text('Lọc theo nhà cung cấp'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nhà cung cấp'), findsOneWidget);
+      await tester.tap(find.text('Công ty CP Dược thú y Phương Nam'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('NCC: Công ty CP Dược thú y Phương Nam'), findsOneWidget);
+      await tester.tap(find.text('NCC: Công ty CP Dược thú y Phương Nam'));
+      await tester.pumpAndSettle();
+      expect(find.text('NCC: Công ty CP Dược thú y Phương Nam'), findsNothing);
+    });
+
+    testWidgets('narrow_switch_to_cost_and_empty', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      when(() => repo.list()).thenAnswer((_) async => const []);
+      await tester.pumpWidget(wrap(const ProgramListPage(), router: buildRouter()));
       await tester.pumpAndSettle();
 
       expect(find.text('Chưa có chương trình nhà cung cấp'), findsOneWidget);
-      expect(
-        find.text('Khai báo ưu đãi của nhà cung cấp để áp khi nhận hàng.'),
-        findsOneWidget,
-      );
-      expect(find.text('Tạo chương trình'), findsWidgets);
-    });
-
-    testWidgets('load_error_retry_390', (tester) async {
-      var calls = 0;
-      when(() => mockRepository.list()).thenAnswer((_) async {
-        calls++;
-        if (calls == 1) throw Exception('err');
-        return [rowTier];
-      });
-
-      await tester.pumpWidget(buildApp());
-      await tester.pumpAndSettle();
-
-      expect(find.text('Không tải được danh sách'), findsOneWidget);
-      expect(find.text('Kiểm tra kết nối rồi thử lại.'), findsOneWidget);
-
-      await tester.tap(find.text('Thử lại'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Nobivac bậc SL'), findsOneWidget);
-    });
-
-    testWidgets('list_ready_1280', (tester) async {
-      await tester.pumpWidget(buildApp(size: const Size(1280, 800)));
-      await tester.pumpAndSettle();
-
-      final table = tester.widget<VTable>(find.byType(VTable));
-      expect(
-        table.headers.map((h) => h.title).toList(),
-        ['Tên', 'Nhà cung cấp', 'Loại', 'Ưu đãi', 'Trạng thái'],
-      );
       expect(find.text('Tạo chương trình'), findsOneWidget);
-      expect(find.byType(InventoryFooter), findsNothing);
 
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile(_goldenPath('flutter-P1-READY-1280.png')),
-      );
+      await tester.tap(find.text('Giá vốn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Costing'), findsOneWidget);
     });
 
-    testWidgets('row_tap_opens_detail', (tester) async {
-      String? pushed;
-      await tester.pumpWidget(buildApp(onRoutePushed: (r) => pushed = r));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Nobivac bậc SL'));
-      await tester.pumpAndSettle();
-
-      expect(pushed, '/warehouse/supplier-programs/prog-1');
-    });
-
-    testWidgets('create_tap_opens_form', (tester) async {
-      String? pushed;
-      await tester.pumpWidget(buildApp(onRoutePushed: (r) => pushed = r));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Tạo chương trình'));
-      await tester.pumpAndSettle();
-
-      expect(pushed, '/warehouse/supplier-programs/new');
-    });
-
-    testWidgets('list_initial_status_reached', (tester) async {
+    testWidgets('narrow_bottom_create', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final pushed = <String>[];
       await tester.pumpWidget(
-        buildApp(initialStatus: ProgramStatus.reached),
+        wrap(const ProgramListPage(), router: buildRouter(pushed: pushed)),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Mốc 1.000 hộp Q4'), findsOneWidget);
-      expect(find.text('Nobivac bậc SL'), findsNothing);
+      final createBtn = find.widgetWithText(VButton, 'Tạo chương trình');
+      expect(createBtn, findsOneWidget);
+      expect(tester.widget<VButton>(createBtn).fullWidth, isTrue);
+
+      await tester.tap(createBtn);
+      await tester.pumpAndSettle();
+      expect(pushed, ['new']);
     });
   });
 }

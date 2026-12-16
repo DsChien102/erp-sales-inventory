@@ -71,6 +71,6 @@ export function webProgramFormPage(state) {
   const body = `<div class="t7pf1">${sec(1, 'Nhà cung cấp và loại ưu đãi', f.edit ? 'Không đổi được sau khi tạo' : '', s1)}${sec(2, 'Tên và sản phẩm áp dụng', 'Các sản phẩm phải cùng đơn vị tính', s2)}${sec(3, 'Tham số', KIND_LONG[f.kind], s3)}${sec(4, 'Thời gian và ghi chú', '', s4)}</div>`;
   const ready = f.sup && f.name && f.products.length && uoms.length === 1 && !f.overlap && !sub;
   const reason = f.overlap ? 'NCC đang có chương trình khác' : sub ? 'Sửa các mục báo đỏ' : ready ? '' : 'Điền các mục có dấu *';
-  const foot = `<a class="t7hw-link">Hủy</a>${reason ? `<span class="t7pf-r">${esc(reason)}</span>` : '<span class="t7-grow"></span>'}${button(f.edit ? 'Lưu thay đổi' : 'Lưu chương trình', { disabled: !ready && !sub })}`;
+  const foot = `<a class="t7hw-link">Hủy</a>${reason ? `<span class="t7pf-r">${esc(reason)}</span>` : '<span class="t7-grow"></span>'}${button(f.edit ? 'Lưu thay đổi' : 'Lưu chương trình', { disabled: !!f.overlap })}`;
   return { page: flow(title, body, foot, state === 'product-sheet' ? ' t7pf-at2' : '') };
 }

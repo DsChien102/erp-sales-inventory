@@ -56,6 +56,25 @@ class ProgramFormState {
     return null;
   }
 
+  String? get reason {
+    if (overlapping != null) {
+      return 'NCC đang có chương trình khác';
+    }
+    if (showErrors && errors.isNotEmpty) {
+      return 'Sửa các mục báo đỏ';
+    }
+    final missingRequired = draft.supplierId == null ||
+        draft.supplierId!.trim().isEmpty ||
+        draft.name.trim().isEmpty ||
+        draft.productIds.isEmpty;
+    if (missingRequired) {
+      return 'Điền các mục có dấu *';
+    }
+    return null;
+  }
+
+  bool get canSave => overlapping == null && status != ProgramFormStatus.saving;
+
   ProgramFormState copyWith({
     ProgramFormStatus? status,
     ProgramFormDraft? draft,

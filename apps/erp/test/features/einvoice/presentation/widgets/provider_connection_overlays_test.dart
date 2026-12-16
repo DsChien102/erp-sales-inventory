@@ -1,12 +1,18 @@
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/einvoice/data/models.dart';
+import 'package:erp/features/einvoice/presentation/widgets/settings/einvoice_confirm.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/einvoice/presentation/widgets/disconnect_provider_sheet.dart';
 
 void main() {
   testWidgets(
     'wgt_e01_u01_fr08_01: O01 shows centered disconnect confirmation copy',
     (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       await tester.pumpWidget(
         MaterialApp(
           theme: VTheme.lightTheme,
@@ -14,7 +20,10 @@ void main() {
             body: Builder(
               builder: (context) => VButton(
                 label: 'Open',
-                onPressed: () => showDisconnectProviderSheet(context),
+                onPressed: () => showDisconnectProviderConfirm(
+                  context,
+                  ProviderConnectionStatus.connected,
+                ),
               ),
             ),
           ),

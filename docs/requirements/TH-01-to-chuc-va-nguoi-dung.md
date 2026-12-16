@@ -6,7 +6,7 @@
 > - 🔧 = code hiện tại **sai**, phải sửa khi refactor.
 >
 > **Phiên bản:** 4.0 · **Ngày:** 2026-10-07 · **Branch đối chiếu:** `refactor/simple-arch` @ `47b4cb188`
-> - **2026-11-25:** 10-8d: web theo ngưỡng cửa sổ rộng ≥ 840 và cao ≥ 480; Người dùng, Vai trò, Lịch sử quản trị bảng toàn màn (🔧 code theo ở 10-8e…k); đổi vai trò gộp một sheet xác nhận, bỏ màn xem trước riêng; "Ảnh đại diện" chỉ hiển thị.
+> - **2026-11-25:** T1-F1: web theo ngưỡng cửa sổ rộng ≥ 840 và cao ≥ 480; Người dùng, Vai trò, Lịch sử quản trị bảng toàn màn (🔧 code theo ở T1-F2…k); đổi vai trò gộp một sheet xác nhận, bỏ màn xem trước riêng; "Ảnh đại diện" chỉ hiển thị.
 > - **2026-11-25:** 10-8: Tài khoản của tôi bỏ nút / sheet "Thao tác", thao tác nằm ngay trong màn (US-08.1 FR-02, mục 5.10); lời nhắc hồ sơ pháp lý nằm trong khối "Hồ sơ pháp lý" thay banner đầu màn (BR-14, US-05.4, mục 5.7); Hồ sơ tổ chức, Chi tiết lời mời, Chi tiết thành viên trên web: thao tác ở từng khối (US-05.1 FR-02, US-06.3 FR-02, US-06.4 FR-03)
 > - **2026-11-24:** 10-8b: bỏ banner pháp lý ở Trang chủ (Trang chủ "Bảng giá chợ"); banner chỉ còn ở Hồ sơ tổ chức (BR-14, US-05.4)
 > - **2026-10-28:** W-2: Theme 1 trên web — cột hẹp màn công khai, danh sách – chi tiết, sheet thành hộp thoại
@@ -14,7 +14,7 @@
 > **Thay thế:** bản 3.0 (2026-10-06, cùng phạm vi, ít chi tiết hơn), bản 2.0 (luồng cũ qua 2 app), `Theme 1_ Tổ chức & người dùng.md` (v1), `docs/themes/TH-01-organization-users/`.
 > **Nguồn đối chiếu:**
 > - DB: schema `iam`, migration `20260811*` (vòng đời, mời, đặt lại mật khẩu, chuẩn hoá vai trò Owner), `20260820*`, `20260826003`, `20260916005`–`006`, `20261009*` (đăng ký, email).
-> - App: `apps/erp/lib/features/{auth,iam,tenant_context}` (22 trang); [SCOPE.md](../refactor/SCOPE.md) mục 3.4–3.5, 4.
+> - App: `apps/erp/lib/features/{auth,iam,tenant_context}` (22 trang); SCOPE.md mục 3.4–3.5, 4.
 >
 > **Cách đọc:** mục 1–3 là mô hình chung và dữ liệu; mục 4 chia theo epic → user story (bối cảnh, FR, BR, AC, EC, kịch bản Gherkin); mục 5 đặc tả màn hình; mục 6 RPC, email, lỗi; mục 7 phân quyền và vấn đề đã biết; mục 8 phần bị bỏ và ngoài phạm vi; mục 9 kế hoạch refactor và kiểm thử; mục 10 thuật ngữ.
 
@@ -32,6 +32,7 @@
 8. [Phần bị bỏ và ngoài phạm vi](#8-phần-bị-bỏ-và-ngoài-phạm-vi)
 9. [Thay đổi khi refactor & kiểm thử](#9-thay-đổi-khi-refactor--kiểm-thử)
 10. [Thuật ngữ](#10-thuật-ngữ)
+11. [Luồng chi tiết: đăng ký, xác minh email, gửi lại mail](#11-luồng-chi-tiết-đăng-ký-cửa-hàng-xác-minh-email-gửi-lại-mail)
 
 ---
 
@@ -512,7 +513,7 @@ Scenario: SC-01 — Nhân viên đã bị loại
 **Yêu cầu chức năng**
 
 - FR-01: `/login/reset-password` "Đặt lại mật khẩu", 2 bước: "Xác minh email" → "Tạo mật khẩu mới".
-- FR-02: Bước 1: "Mã 6 chữ số đã được gửi tới `<email che>`. Xác nhận mã để tạo mật khẩu mới."; "Mã xác nhận"; "Mã chỉ sử dụng một lần và hết hạn sau 10 phút."; "Xác nhận mã"; "Gửi lại mã" / "Gửi lại mã sau mm:ss" (🔧 60 giây, KI-12); "Đã gửi lại mã xác nhận.". Mã sai / hết hạn / nhập sai quá số lần báo dưới ô mã, không toast (10-8f).
+- FR-02: Bước 1: "Mã 6 chữ số đã được gửi tới `<email che>`. Xác nhận mã để tạo mật khẩu mới."; "Mã xác nhận"; "Mã chỉ sử dụng một lần và hết hạn sau 10 phút."; "Xác nhận mã"; "Gửi lại mã" / "Gửi lại mã sau mm:ss" (🔧 60 giây, KI-12); "Đã gửi lại mã xác nhận.". Mã sai / hết hạn / nhập sai quá số lần báo dưới ô mã, không toast (T1-F3).
 - FR-03: Bước 2: "Mật khẩu mới", "Nhập lại mật khẩu mới", "Quy tắc mật khẩu" (≥ 8 ký tự); "Mật khẩu nhập lại không trùng khớp".
 - FR-04: Xong → về `/login` với thông báo "Cập nhật mật khẩu thành công".
 - FR-05: Phản hồi giống nhau dù email có tồn tại hay không.
@@ -857,7 +858,7 @@ Scenario: SC-02 — Không loại được Owner
 
 ### 4.10 EP-09 — Quản trị nền tảng — bỏ (2026-10-12, 3-E)
 
-Không còn trong sản phẩm: không Platform Admin, không danh sách tổ chức nền tảng, không tạm ngừng / khôi phục / đóng tổ chức, không tạm ngừng tài khoản, không chuyển Owner, không route `/more/platform/**`. Đặc tả cũ (US-09.1 … US-09.6) xem lịch sử git của file này (trước commit 3-E `61f204347`) và [ADMIN-SCREENS](../refactor/ADMIN-SCREENS.md).
+Không còn trong sản phẩm: không Platform Admin, không danh sách tổ chức nền tảng, không tạm ngừng / khôi phục / đóng tổ chức, không tạm ngừng tài khoản, không chuyển Owner, không route `/more/platform/**`. Đặc tả cũ (US-09.1 … US-09.6) xem lịch sử git của file này (trước commit 3-E `61f204347`) và `ADMIN-SCREENS.md` (đã xoá, xem lịch sử git).
 
 ### 5.1 Danh sách màn hình
 
@@ -1092,7 +1093,7 @@ Khung trên là iPhone. Web không có [Thao tác]: nút bút chì ở từng kh
 
 ### 5.11 ID-31 … ID-33 — bỏ (2026-10-12, 3-E)
 
-Không còn màn quản trị nền tảng. Khung cũ (C1–C7) chỉ để đối chiếu lịch sử: [ADMIN-SCREENS](../refactor/ADMIN-SCREENS.md).
+Không còn màn quản trị nền tảng. Khung cũ (C1–C7) chỉ để đối chiếu lịch sử: `ADMIN-SCREENS.md` (đã xoá, xem lịch sử git).
 
 ### 5.12 Khả năng tiếp cận và đáp ứng
 
@@ -1100,7 +1101,7 @@ Không còn màn quản trị nền tảng. Khung cũ (C1–C7) chỉ để đ�
 - Mật khẩu có nút hiện / ẩn.
 - Nhãn trạng thái có chữ, không chỉ màu.
 - Rời form có thay đổi chưa lưu (sửa tài khoản, sửa hồ sơ tổ chức, hồ sơ pháp lý): hộp thoại "Bỏ thay đổi?" — "Các thay đổi chưa lưu sẽ bị mất." — nút "Tiếp tục sửa" / "Bỏ thay đổi" (đỏ). Lưu thành công rời trang không hỏi.
-- Hai thiết bị đều là thiết bị chính ([LUONG-UNG-DUNG 1.1](LUONG-UNG-DUNG.md), sửa 2026-10-22): mỗi màn có bố cục iPhone và bố cục web thiết kế đủ như nhau — web không phải cột iPhone đặt giữa hay kéo giãn. Web dùng bố cục chung: danh sách – chi tiết hai cột, bảng khi nhiều cột số, sheet thành hộp thoại, đi được bằng bàn phím; bố cục từng màn chốt trong plan của theme.
+- Hai thiết bị đều là thiết bị chính ([PRODUCT.md](../../PRODUCT.md), sửa 2026-10-22): mỗi màn có bố cục iPhone và bố cục web thiết kế đủ như nhau — web không phải cột iPhone đặt giữa hay kéo giãn. Web dùng bố cục chung: danh sách – chi tiết hai cột, bảng khi nhiều cột số, sheet thành hộp thoại, đi được bằng bàn phím; bố cục từng màn chốt trong plan của theme.
 - **Bố cục web & Chuỗi chung (W-2):**
   - Màn công khai: web (cửa sổ rộng ≥ 840 và cao ≥ 480) theo prototype Theme 1 — Đăng nhập hai phần (thương hiệu 42% | form 400), Đăng ký, Xác minh email, Đặt lại mật khẩu, Lời mời một cột tối đa 520; Chưa thuộc tổ chức tối đa 560; cửa sổ hẹp hơn ngưỡng: tối đa 480.
   - 🔧 Người dùng, Vai trò, Lịch sử quản trị (web): bảng toàn màn; bấm dòng mở chi tiết toàn màn có ←, không còn hai cột.
@@ -1262,7 +1263,7 @@ Số KI giữ từ bản 3.0.
 
 ### 9.2 Chia việc theo PLAN P2 / P3
 
-| Việc ([PLAN](../refactor/PLAN.md)) | Nội dung | Mục |
+| Việc ([PLAN](../PLAN.md)) | Nội dung | Mục |
 |---|---|---|
 | 2A.1, 2A.2 | DB: trigger đăng ký, `_create_tenant_for_owner`, bỏ `provisioning` / `pending_activation`, FK `memberships.user_id`, sửa `accept_invitation`; xoá bảng / RPC luồng cũ | BR-01…BR-10, BR-35, BR-44; KI-02, KI-03, KI-05 |
 | 2A.3, 2A.4 | Cấu hình OTP; `email_jobs` + Edge Function; RPC mời / đặt lại mật khẩu ghi job | 6.3; KI-07 |
@@ -1318,3 +1319,153 @@ Số KI giữ từ bản 3.0.
 | Invitation | Lời mời | Lời mời nhân viên qua email bằng mã 8 ký tự |
 | Legal profile | Hồ sơ pháp lý | Tên pháp lý, MST, địa chỉ đăng ký |
 | Đăng ký cửa hàng | Đăng ký cửa hàng mới | Luồng duy nhất tạo tổ chức: tài khoản + cửa hàng + xác minh email |
+
+## 11. Luồng chi tiết: đăng ký cửa hàng, xác minh email, gửi lại mail
+
+> Phiên bản 1.0 · 2026-10-09 · Chi tiết hoá EP-01, EP-02 (US-02.3), EP-03, US-06.3.
+> Code tương ứng: 2-B1 (đăng ký, xác minh), 2-B2 (email), 2-B3 (gửi lại mã ngay khi vào từ đăng nhập).
+
+### 11.1 "Kích hoạt" trước đây và bây giờ
+
+App cũ dùng chữ "kích hoạt" cho 3 việc khác nhau. Sau refactor:
+
+| Trước đây | Ai | Bây giờ |
+|---|---|---|
+| Platform Admin **tạo tổ chức** (`provisioning`) và gửi **lời mời Owner** (mã 8 ký tự) | Platform Admin | **Bỏ.** Chủ cửa hàng tự đăng ký ở `/signup` |
+| Owner **"Kích hoạt tài khoản"**: nhập mã lời mời → đặt mật khẩu | Owner | **Bỏ** cho Owner. Thay bằng **xác minh email** bằng mã 6 số Supabase gửi |
+| Owner **"Kích hoạt tổ chức"** ở màn readiness → `active` | Owner | **Bỏ.** Tổ chức dùng được ngay khi email được xác minh. Không còn trạng thái tổ chức hay tài khoản bị chặn (3-E, 2026-10-12) |
+| Nhân viên **"Kích hoạt tài khoản"**: nhập mã lời mời → đặt mật khẩu → tham gia | Nhân viên | **Giữ**, chỉ nhập **mã lời mời 8 ký tự**. Không có mã 6 số: mã lời mời gửi tới đúng email được mời nên đã chứng minh chủ email (2-B5) |
+
+Từ nay trong app và tài liệu:
+- **Mã xác minh** = 6 số, Supabase Auth gửi, chứng minh chủ email (đăng ký cửa hàng; đăng nhập khi email chưa xác minh).
+- **Mã lời mời** = 8 ký tự, Owner tạo, gửi qua `send-email`, dùng ở "Kích hoạt tài khoản". Nhân viên chưa có tài khoản nhận lời mời và tạo tài khoản đã xác minh trong một lần qua Edge Function `invitation-signup`.
+- **Mã đặt lại mật khẩu** = 6 số, gửi qua `send-email`.
+
+### 11.2 Luồng A — Tạo tổ chức đầu tiên
+
+#### 11.2.1 Đường chính
+
+```mermaid
+sequenceDiagram
+  actor U as Chủ cửa hàng
+  participant App
+  participant Auth as Supabase Auth
+  participant DB as DB (trigger)
+  participant Mail as Hộp thư
+
+  U->>App: /login ▸ "Đăng ký cửa hàng mới"
+  U->>App: Bước 1 Tài khoản (họ tên, email, mật khẩu)
+  Note over App: Chỉ kiểm ở app, chưa gọi server
+  U->>App: Bước 2 Cửa hàng (tên, SĐT, tỉnh, xã, địa chỉ)
+  App->>Auth: signUp(email, mật khẩu, data: profile + signup_tenant)
+  Auth->>DB: insert auth.users (email_confirmed_at = null)
+  Note over DB: Chưa có hồ sơ, chưa có tổ chức
+  Auth->>Mail: Mã xác minh 6 số (hạn 1 giờ)
+  App->>U: Bước 3 "Mã xác minh gồm 6 chữ số đã được gửi tới l***@…"
+  U->>App: Nhập mã ▸ "Xác minh"
+  App->>Auth: verifyOtp(type: signup)
+  Auth->>DB: update email_confirmed_at = now()
+  DB->>DB: trigger _on_auth_user_confirmed<br/>hồ sơ active + tổ chức active + Owner<br/>+ cửa hàng mặc định + tổ chức chọn gần nhất + audit<br/>xoá signup_tenant khỏi metadata
+  Auth-->>App: Phiên đăng nhập
+  App->>U: "/" + "Chào mừng đến Mosaic Retail! Cửa hàng … đã sẵn sàng."
+```
+
+#### 11.2.2 Dữ liệu sau mỗi bước
+
+| Sau bước | `auth.users` | Hồ sơ người dùng | Tổ chức / Owner / cửa hàng | Đăng nhập được? |
+|---|---|---|---|---|
+| 1 Tài khoản | — | — | — | — |
+| 2 Tạo cửa hàng | có, **chưa xác minh**, metadata giữ thông tin cửa hàng | — | — | Không (`email_not_confirmed`) |
+| 3 Xác minh | đã xác minh, metadata không còn `signup_tenant` | `active` | có, `active` | Có (đã vào app) |
+
+Nếu bước 3 lỗi ở trigger (dữ liệu cửa hàng sai), **cả** việc xác minh bị huỷ: email vẫn chưa xác minh, không có tổ chức nửa vời (US-01.3 AC-03).
+
+#### 11.2.3 Tình huống lệch khỏi đường chính
+
+| # | Tình huống | Supabase / DB làm gì | App phải làm |
+|---|---|---|---|
+| A1 | Email đã có tài khoản **đã xác minh** | `signUp` không báo lỗi, trả `user` có `identities` rỗng, không gửi mail | "Email đã được đăng ký" + "Đăng nhập" / "Quên mật khẩu" (đã làm 2-B1) |
+| A2 | Thoát app ở bước 3, lần sau **đăng nhập** | Đăng nhập lỗi `email_not_confirmed` | Chuyển `/verify-email`, cho **gửi lại mã ngay** (mã cũ có thể đã hết hạn); xác minh xong vào `/` với tổ chức từ metadata đã lưu (đã làm 2-B1, 2-B3) |
+| A3 | Thoát ở bước 3, lần sau **đăng ký lại** cùng email | Supabase coi là tài khoản chưa xác minh: gửi lại mã, **không cập nhật metadata** (giữ thông tin cửa hàng lần đầu) và theo một số báo cáo **giữ mật khẩu cũ** | ⚠️ **Chưa xử lý.** Đề xuất ở 2.4 |
+| A4 | Bấm "Tạo cửa hàng" / "Gửi lại mã" khi chưa qua 60 giây | Lỗi 429 ("you can only request this after … seconds") | Hiện "Gửi lại mã sau 00:ss", không báo lỗi chung |
+| A5 | Hết hạn mức email của project (Dev: 2 email / giờ khi chưa có SMTP riêng) | Lỗi 429 `over_email_send_rate_limit` | "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau." |
+| A6 | Nhập sai / mã quá 1 giờ | `verifyOtp` lỗi | "Mã xác minh không đúng hoặc đã hết hạn." + nút "Gửi lại mã" |
+| A7 | Xác minh lần hai (hiếm: Auth gọi lại) | Trigger thấy đã là Owner → không tạo tổ chức thứ hai (BR-07) | Không cần làm gì |
+| A8 | Người **đã là Owner** muốn mở cửa hàng thứ hai | Không hỗ trợ (BR-07) | A1 chặn từ đầu vì email đã có tài khoản |
+
+#### 11.2.4 Đề xuất cho A3 (đăng ký lại khi chưa xác minh)
+
+Vấn đề: người dùng sửa tên cửa hàng hoặc đổi mật khẩu ở lần đăng ký thứ hai, nhưng Supabase vẫn giữ dữ liệu lần đầu. Sau khi xác minh, tổ chức mang **tên cũ**, và đăng nhập lần sau bằng **mật khẩu mới** có thể thất bại.
+
+Cách xử lý, gọn và không cần server riêng:
+1. Ở bước 3 của `/signup`, ngay sau `verifyOtp` thành công (đã có phiên), app gọi `auth.updateUser(password: <mật khẩu vừa nhập>)` để chắc chắn mật khẩu là cái người dùng vừa đặt.
+2. Toast chào mừng lấy **tên tổ chức từ DB** (sau bootstrap), không lấy từ form.
+3. Nếu tên tổ chức từ DB khác tên vừa nhập: nối thêm vào toast chào mừng (một toast) "Cửa hàng được tạo theo thông tin lần đăng ký trước. Bạn có thể sửa trong Hồ sơ tổ chức." Người dùng sửa ở ID-12.
+4. Kiểm trên Dev trước khi làm: đăng ký → thoát ở bước 3 → đăng ký lại với tên cửa hàng và mật khẩu khác → xác minh → xem tổ chức tên gì, mật khẩu nào đăng nhập được.
+
+→ Đưa vào plan tiếp theo (2-B4) nếu bạn đồng ý.
+
+### 11.3 Luồng B — Xác minh email (một khối dùng chung)
+
+Cùng một khối "nhập mã 6 số" (`VerifyEmailView` + `VerifyEmailCubit`) dùng ở 2 chỗ (`/invitation` không dùng: nhân viên chỉ nhập mã lời mời):
+
+| Điểm vào | Gửi lại mã lúc mở | Xác minh xong |
+|---|---|---|
+| `/signup` bước 3 | Khoá 60 giây (vừa gửi khi `signUp`) | `/` + toast chào mừng |
+| `/verify-email` (từ đăng nhập, A2) | **Mở ngay** | Định tuyến sau đăng nhập → `/` |
+
+```mermaid
+stateDiagram-v2
+  [*] --> ChoNhap: mở màn
+  ChoNhap --> DangXacMinh: bấm "Xác minh" (đủ 6 số)
+  DangXacMinh --> XongXacMinh: mã đúng
+  DangXacMinh --> LoiMa: sai / hết hạn / lỗi tạo cửa hàng
+  LoiMa --> DangXacMinh: nhập lại
+  ChoNhap --> DangGuiLai: "Gửi lại mã" (đã hết 60 giây)
+  LoiMa --> DangGuiLai: "Gửi lại mã"
+  DangGuiLai --> ChoNhap: đã gửi, đếm lại 60 giây
+  DangGuiLai --> LoiGui: quá hạn mức
+  LoiGui --> ChoNhap
+  XongXacMinh --> [*]
+```
+
+Quy tắc: mã 6 số, hạn 1 giờ (`otp_expiry = 3600`), gửi lại sau 60 giây (`max_frequency = 1m`), **mã mới thay mã cũ**.
+
+### 11.4 Luồng C — Gửi lại mail
+
+| Loại mail | Ai bấm "Gửi lại" | Ở đâu | Chờ | Mã cũ | Đi qua | Giới hạn |
+|---|---|---|---|---|---|---|
+| Mã xác minh (6 số) | Người đăng ký | Bước 3 `/signup`, `/verify-email` | 60 giây | Vô hiệu | Supabase Auth (SMTP) | Dev: 2 email / giờ / project khi chưa có SMTP riêng |
+| Mã lời mời (8 ký tự) | **Owner** | Chi tiết lời mời ▸ "Gửi lại lời mời" | — | Vô hiệu, **hạn tính lại 7 ngày** | `email_jobs` → `send-email` → Resend | Chỉ lời mời `pending` (BR-41) |
+| Mã đặt lại mật khẩu (6 số) | Người quên mật khẩu | `/login/reset-password` | 60 giây (server chặn; app đếm 60 — KI-12) | Vô hiệu | `email_jobs` → `send-email` → Resend | Gửi quá nhiều → "Bạn đã gửi quá nhiều yêu cầu…" |
+
+#### 11.4.1 Lời mời: không nhận được email
+
+```mermaid
+flowchart TD
+  C["Owner tạo lời mời"] --> J["email_jobs: queued<br/>chi tiết: 'Đang xếp hàng gửi'"]
+  J -->|"send-email gửi được"| OK["'Đã gửi email'"]
+  J -->|"lỗi, tự thử lại mỗi phút"| R{"Đã thử 5 lần?"}
+  R -->|"Chưa"| J
+  R -->|"Rồi"| F["'Chưa gửi được email'<br/>+ cảnh báo trên chi tiết lời mời"]
+  F --> RS["Owner bấm 'Gửi lại lời mời'<br/>→ mã mới, hạn 7 ngày mới, job mới"]
+  OK --> NR{"Nhân viên vẫn không thấy mail?"}
+  NR -->|"Kiểm Spam / sai email"| RS
+  NR -->|"Sai email"| RV["Thu hồi (nhập lý do) → mời lại đúng email"]
+```
+
+#### 11.4.2 Lời mời hết hạn
+
+- Quá 7 ngày mà chưa nhận: nhân viên nhập mã → "Mã lời mời đã hết hạn…".
+- Owner mở chi tiết lời mời:
+  - còn trạng thái **Đang chờ** (chưa ai đụng tới) → "Gửi lại lời mời" gia hạn 7 ngày với mã mới;
+  - đã chuyển **Hết hạn** → tạo **lời mời mới** cho cùng email.
+
+### 11.5 Tóm tắt việc còn thiếu so với tài liệu này
+
+| Việc | Trạng thái |
+|---|---|
+| A1, A2, A6, A7, luồng B, luồng C | Có code (2-B1, 2-B2, 2-B3); chờ đợt kiểm trên Dev |
+| A3 — đăng ký lại khi chưa xác minh | Có code (2-B4), theo mục 11.2.4 |
+| A4 — 429 khi chưa đủ 60 giây hiện thành đếm ngược | Có code (2-B4): tách `resendCooldown` để hiện đếm ngược |
+| Gửi mail tới người ngoài project trên Dev | Chờ tên miền + SMTP / Resend (RUNBOOK-email) |

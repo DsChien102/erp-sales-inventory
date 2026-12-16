@@ -235,6 +235,9 @@ Map<String, dynamic> samplePageJson() => {
   'items': [sampleDraftJson(), sampleDraftJson(id: 'draft-2')],
   'has_more': true,
   'total_count': 42,
+  // đổi có chủ đích — T5-F1 Q4
+  'mine_count': 10,
+  'filtered_count': 12,
   'next_cursor': 'cursor-2',
 };
 

@@ -156,6 +156,8 @@ void main() {
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Trần Văn');
     await tester.enterText(fields.at(1), 'A');
+    // App chỉ nhận số điện thoại 9–11 chữ số (dữ liệu giả đang là +84…).
+    await tester.enterText(fields.at(2), '0901234567');
     await tester.pump();
 
     await tester.tap(find.widgetWithText(VButton, 'Lưu thay đổi'));

@@ -19,7 +19,7 @@ String _goldenPath(String fileName) {
   final root = Directory.current.path.endsWith('apps/erp')
       ? Directory.current.parent.parent.path
       : Directory.current.path;
-  return '$root/docs/refactor/plans/T7/img/G5-2b/$fileName';
+  return '$root/apps/erp/test/goldens/T7/G5-2b/$fileName';
 }
 
 class _FakeSupplierProgramRepository implements SupplierProgramRepository {

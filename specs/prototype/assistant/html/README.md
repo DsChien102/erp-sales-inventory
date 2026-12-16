@@ -47,6 +47,8 @@ Ca trần không bấm được gì: gửi câu hỏi, gợi ý, Thử lại, m�
 
 ## Hiện trạng Flutter (để rà)
 
+> **Cập nhật sau AI-F1 (2026-12-15):** Các mục **1, 4–6, 8–18, 21, 23** đã xử lý trong Flutter (và mục 23 + lỗi dính bảng iPhone B2 đã sửa cả trong prototype). Các mục **2, 3, 19, 20, 22, 24–27** giữ nguyên theo thiết kế đã chốt / ngoài phạm vi AI-F1. Mục **7** xử lý ở T6-F2.
+
 **Khung và dải nhập**
 
 1. Web: app bar hết bề ngang 1280, nhưng danh sách và dải nhập chỉ rộng 840. Dải nhập là một khối trắng 840 nằm lơ lửng giữa nền xám, hai bên không có gì.
@@ -58,7 +60,7 @@ Ca trần không bấm được gì: gửi câu hỏi, gợi ý, Thử lại, m�
 **Màn trống**
 
 6. Bốn câu gợi ý là nút pill **hết bề ngang** (`Container` có `alignment` nên giãn đủ chỗ), cao 44, viền đậm `borderInput`. Trông giống bốn ô nhập. Màn không có tiêu đề, biểu tượng hay mô tả nào khác ngoài một dòng lời chào xám.
-7. Câu gợi ý thứ ba "Khách nào đang nợ?" cần công cụ `cong_no_phai_thu`, mà công cụ này hoãn tới Theme 6. Nếu model không tự dùng `truy_van` thì câu gợi ý mặc định nhận "Mình chưa hỗ trợ câu này." (ca `problem/unsupported`).
+7. Câu gợi ý thứ ba dùng công cụ `cong_no_phai_thu` (T6-F2).
 
 **Hội thoại**
 

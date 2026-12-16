@@ -191,7 +191,7 @@ void main() {
     });
   });
 
-  group('10-8k EditMyAccountPage narrow & wide', () {
+  group('T1-F7 EditMyAccountPage narrow & wide', () {
     testWidgets('invalid phone turns the field border danger', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;

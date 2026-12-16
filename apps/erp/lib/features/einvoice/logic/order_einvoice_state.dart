@@ -20,6 +20,9 @@ class OrderEInvoiceState extends Equatable {
     this.templateNumber,
     this.templateSymbol,
     this.authorityMode,
+    this.issuedInvoiceNumber,
+    this.issuedInvoiceSeries,
+    this.issuedAt,
     this.isPageActive = true,
     this.downloadingDocumentType,
     this.isOpeningOfficialView = false,
@@ -42,6 +45,9 @@ class OrderEInvoiceState extends Equatable {
   final String? templateNumber;
   final String? templateSymbol;
   final String? authorityMode;
+  final String? issuedInvoiceNumber;
+  final String? issuedInvoiceSeries;
+  final DateTime? issuedAt;
   final bool isPageActive;
   final InvoiceDocumentType? downloadingDocumentType;
 
@@ -105,6 +111,9 @@ class OrderEInvoiceState extends Equatable {
     String? templateNumber,
     String? templateSymbol,
     String? authorityMode,
+    String? issuedInvoiceNumber,
+    String? issuedInvoiceSeries,
+    DateTime? issuedAt,
     bool? isPageActive,
     InvoiceDocumentType? downloadingDocumentType,
     bool? isOpeningOfficialView,
@@ -132,6 +141,9 @@ class OrderEInvoiceState extends Equatable {
       templateNumber: templateNumber ?? this.templateNumber,
       templateSymbol: templateSymbol ?? this.templateSymbol,
       authorityMode: authorityMode ?? this.authorityMode,
+      issuedInvoiceNumber: issuedInvoiceNumber ?? this.issuedInvoiceNumber,
+      issuedInvoiceSeries: issuedInvoiceSeries ?? this.issuedInvoiceSeries,
+      issuedAt: issuedAt ?? this.issuedAt,
       isPageActive: isPageActive ?? this.isPageActive,
       downloadingDocumentType: clearDownloadingDocumentType
           ? null
@@ -157,6 +169,9 @@ class OrderEInvoiceState extends Equatable {
     templateNumber,
     templateSymbol,
     authorityMode,
+    issuedInvoiceNumber,
+    issuedInvoiceSeries,
+    issuedAt,
     isPageActive,
     downloadingDocumentType,
     isOpeningOfficialView,

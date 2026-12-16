@@ -5,7 +5,7 @@ import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/sales/data/models/sales_draft_list_page.dart';
 import 'package:erp/features/sales/logic/sales_draft_list_cubit.dart';
 import 'package:erp/features/sales/logic/sales_draft_list_state.dart';
-import 'package:erp/features/sales/presentation/models/sales_order_draft/sales_draft_list_item_vm.dart';
+import 'package:erp/features/sales/logic/sales_draft_list_item_vm.dart';
 import 'package:erp/features/sales/presentation/support/i_sales_active_store_context.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:erp/features/sales/data/models.dart';
@@ -485,6 +485,106 @@ void main() {
       final loaded = cubit.state as SalesDraftListLoaded;
       expect(loaded.query, 'an');
       expect(loaded.items.single.draftId, 'search-2');
+    });
+
+    test('reads counts', () async {
+      final fake = FakeSalesDraftRepository()
+        ..onListPage = (_) => SalesDraftListPage(
+          items: [
+            SalesDraftListEntry(draft: _draft(draftId: 'd1'), createdByUserId: 'user-1'),
+          ],
+          hasMore: false,
+          totalCount: 6,
+          mineCount: 4,
+          filteredCount: 4,
+        );
+
+      final cubit = _buildCubit(fake);
+      addTearDown(cubit.close);
+
+      await cubit.load();
+      expect(cubit.state.counts, const SalesDraftCounts(mine: 4, all: 6, filtered: 4));
+    });
+
+    test('missing counts keep null', () async {
+      final fake = FakeSalesDraftRepository()
+        ..onListPage = (_) => SalesDraftListPage(
+          items: [
+            SalesDraftListEntry(draft: _draft(draftId: 'd1'), createdByUserId: 'user-1'),
+          ],
+          hasMore: false,
+          totalCount: 6,
+        );
+
+      final cubit = _buildCubit(fake);
+      addTearDown(cubit.close);
+
+      await cubit.load();
+      expect(cubit.state.counts, isNull);
+      expect(cubit.state.totalCount, 6);
+    });
+
+    test('discard own draft decrements mine', () async {
+      final fake = FakeSalesDraftRepository()
+        ..listItems = [_draft(draftId: 'd1')]
+        ..onListPage = (_) => SalesDraftListPage(
+          items: [
+            SalesDraftListEntry(draft: _draft(draftId: 'd1'), createdByUserId: 'user-1'),
+          ],
+          hasMore: false,
+          totalCount: 6,
+          mineCount: 4,
+          filteredCount: 4,
+        );
+
+      final cubit = _buildCubit(fake);
+      addTearDown(cubit.close);
+
+      await cubit.load();
+      final ok = await cubit.discardDraft('d1');
+      expect(ok, isTrue);
+      expect(cubit.state.counts, const SalesDraftCounts(mine: 3, all: 5, filtered: 3));
+      expect(cubit.state.totalCount, 5);
+    });
+
+    test('discard_other_users_draft_keeps_mine', () async {
+      final fake = FakeSalesDraftRepository()
+        ..listItems = [_draft(draftId: 'd-other')]
+        ..onListPage = (_) => SalesDraftListPage(
+          items: [
+            SalesDraftListEntry(draft: _draft(draftId: 'd-other'), createdByUserId: 'user-2'),
+          ],
+          hasMore: false,
+          totalCount: 6,
+          mineCount: 4,
+          filteredCount: 6,
+        );
+
+      final cubit = _buildCubit(fake);
+      addTearDown(cubit.close);
+
+      await cubit.setScope(SalesDraftScopeFilter.all);
+      final ok = await cubit.discardDraft('d-other');
+      expect(ok, isTrue);
+      expect(cubit.state.counts, const SalesDraftCounts(mine: 4, all: 5, filtered: 5));
+    });
+
+    test('creator label shows phone', () async {
+      final fake = FakeSalesDraftRepository()
+        ..listEntries = [
+          SalesDraftListEntry(
+            draft: _draft(draftId: 'd-phone'),
+            createdByUserId: 'user-2',
+            createdByName: '0909123456',
+          ),
+        ];
+
+      final cubit = _buildCubit(fake);
+      addTearDown(cubit.close);
+
+      await cubit.load();
+      final loaded = cubit.state as SalesDraftListLoaded;
+      expect(loaded.items.single.creatorLabel, '0909123456');
     });
   });
 }

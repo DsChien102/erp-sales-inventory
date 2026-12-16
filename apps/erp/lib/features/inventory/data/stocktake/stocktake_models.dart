@@ -221,20 +221,68 @@ class StocktakeLotOption extends Equatable {
 
 /// Thành viên kho có thể được gán làm người đếm.
 class StocktakeMember extends Equatable {
-  const StocktakeMember({required this.userId, required this.name});
+  const StocktakeMember({
+    required this.userId,
+    required this.name,
+    this.roleLabel = '',
+  });
 
   factory StocktakeMember.fromJson(Map<String, dynamic> json) {
     return StocktakeMember(
       userId: json['user_id'] as String,
       name: json['name'] as String,
+      roleLabel: json['role_label'] as String? ?? '',
     );
   }
 
   final String userId;
   final String name;
+  final String roleLabel;
 
   @override
-  List<Object?> get props => [userId, name];
+  List<Object?> get props => [userId, name, roleLabel];
+}
+
+/// Phiên kiểm kê đang mở (COUNTING / RECOUNT) để báo trùng trước khi bấm.
+class StocktakeOpenSession extends Equatable {
+  const StocktakeOpenSession({
+    required this.sessionId,
+    required this.code,
+    required this.scopeLabel,
+    required this.status,
+    required this.scopeKind,
+    required this.productIds,
+  });
+
+  factory StocktakeOpenSession.fromJson(Map<String, dynamic> json) {
+    return StocktakeOpenSession(
+      sessionId: json['session_id'] as String,
+      code: json['code'] as String,
+      scopeLabel: json['scope_label'] as String,
+      status: StocktakeStatus.fromWire(json['status'] as String),
+      scopeKind: StocktakeScopeKind.fromWire(json['scope_kind'] as String),
+      productIds: (json['product_ids'] as List<dynamic>? ?? const [])
+          .map((e) => e as String)
+          .toList(growable: false),
+    );
+  }
+
+  final String sessionId;
+  final String code;
+  final String scopeLabel;
+  final StocktakeStatus status;
+  final StocktakeScopeKind scopeKind;
+  final List<String> productIds;
+
+  @override
+  List<Object?> get props => [
+    sessionId,
+    code,
+    scopeLabel,
+    status,
+    scopeKind,
+    productIds,
+  ];
 }
 
 /// Toàn bộ dữ liệu khởi tạo form mở phiên kiểm kê SCR-043.
@@ -245,6 +293,7 @@ class StocktakeFormOptions extends Equatable {
     required this.lots,
     required this.members,
     required this.me,
+    this.openSessions = const [],
   });
 
   factory StocktakeFormOptions.fromJson(Map<String, dynamic> json) {
@@ -260,6 +309,9 @@ class StocktakeFormOptions extends Equatable {
           .map((e) => StocktakeMember.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
       me: json['me'] as String,
+      openSessions: (json['open_sessions'] as List<dynamic>? ?? const [])
+          .map((e) => StocktakeOpenSession.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false),
     );
   }
 
@@ -268,9 +320,17 @@ class StocktakeFormOptions extends Equatable {
   final List<StocktakeLotOption> lots;
   final List<StocktakeMember> members;
   final String me;
+  final List<StocktakeOpenSession> openSessions;
 
   @override
-  List<Object?> get props => [allCount, products, lots, members, me];
+  List<Object?> get props => [
+    allCount,
+    products,
+    lots,
+    members,
+    me,
+    openSessions,
+  ];
 }
 
 /// Thông tin phiên kiểm kê đang mở gây xung đột phạm vi.
@@ -279,6 +339,7 @@ class StocktakeConflict extends Equatable {
     required this.sessionId,
     required this.code,
     required this.scopeLabel,
+    this.status,
   });
 
   factory StocktakeConflict.fromJson(Map<String, dynamic> json) {
@@ -286,15 +347,17 @@ class StocktakeConflict extends Equatable {
       sessionId: json['session_id'] as String,
       code: json['code'] as String,
       scopeLabel: json['scope_label'] as String,
+      status: StocktakeStatus.tryFromWire(json['status']),
     );
   }
 
   final String sessionId;
   final String code;
   final String scopeLabel;
+  final StocktakeStatus? status;
 
   @override
-  List<Object?> get props => [sessionId, code, scopeLabel];
+  List<Object?> get props => [sessionId, code, scopeLabel, status];
 }
 
 /// Kết quả trả về của `open_stocktake`: thành công hoặc xung đột phiên mở.

@@ -79,8 +79,21 @@ void main() {
             customerId: 'customer-1',
             customerName: 'Khách hàng mẫu',
           )
-          ..selectProduct(productId: 'product-1', productName: 'Vaccine mẫu')
-          ..selectProductUnit(productUnitId: 'unit-1', productUnitName: 'Lọ')
+          ..selectProduct(
+            const PriceRuleProductOption(
+              productId: 'product-1',
+              productName: 'Vaccine mẫu',
+              currencyCode: 'VND',
+              units: [],
+            ),
+          )
+          ..selectProductUnit(
+            const PriceRuleUnitOption(
+              productUnitId: 'unit-1',
+              unitName: 'Lọ',
+              isBase: true,
+            ),
+          )
           ..updatePrice(150000)
           ..updateDates(effectiveFrom: DateTime.utc(2026, 7, 16));
 
@@ -134,7 +147,7 @@ void main() {
     );
 
     testWidgets(
-      'router_edit_without_extra_goes_list',
+      'router_edit_without_extra_loads_by_id', // T4-F3 Q1
       (tester) async {
         await setUpPricingE2E();
         final session = loginSession(store: PartnerSessionStore(const {}));
@@ -160,9 +173,9 @@ void main() {
           Uri.parse(
             appRouter.routerDelegate.currentConfiguration.last.matchedLocation,
           ).path,
-          '/pricing',
+          '/pricing/fake-rule-1/edit',
         );
-        expect(findByWgtKey('wgt_e02_u01_fr01_01'), findsOneWidget);
+        expect(findByWgtKey('wgt_e02_u06_fr01_01'), findsOneWidget);
       },
     );
 
@@ -205,7 +218,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(findByWgtKey('wgt_e02_u03_fr01_01'), findsOneWidget);
-        expect(find.text('Thao tác'), findsOneWidget);
+        // T4-F5 Q8: bỏ CTA "Thao tác", nút "Sửa" hiện sẵn trên thanh.
+        expect(find.byKey(const Key('btn_price_rule_detail_edit')), findsOneWidget);
       },
     );
 

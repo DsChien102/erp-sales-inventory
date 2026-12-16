@@ -1,100 +1,76 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:c45_design_system/design_system.dart';
 
-/// Ô nhập giá riêng — bọc [VMoneyField], xử lý selection tại feature layer.
-///
-/// Tránh crash `range.start > text.length` khi xóa hết số tiền mà không sửa DS.
-/// Giới hạn nhập số tiền tối đa không vượt quá giới hạn int (2.147.483.647đ).
-class PriceRulePriceField extends StatefulWidget {
-  const PriceRulePriceField({
-    super.key,
-    required this.controller,
-    required this.onChanged,
-    this.label = 'Giá riêng cho khách',
-    this.isRequired = true,
-    this.min = 1,
-    this.max = 999999999999,
-  });
+import '../../logic/price_rule_form_view.dart';
 
-  final TextEditingController controller;
-  final ValueChanged<int?> onChanged;
-  final String label;
-  final bool isRequired;
-  final int min;
-  final int max;
+/// Trần giá tối đa 32-bit int (2.147.483.647đ).
+const int kPriceRuleMaxAmount = 2147483647;
+
+/// Formatter định dạng tiền nhóm 3 chữ số bằng dấu chấm (`105.000`), giữ con trỏ
+/// theo số chữ số bên phải (T4-F3 Q9).
+class PriceRuleDottedMoneyFormatter extends TextInputFormatter {
+  const PriceRuleDottedMoneyFormatter();
 
   @override
-  State<PriceRulePriceField> createState() => _PriceRulePriceFieldState();
-}
-
-class _PriceRulePriceFieldState extends State<PriceRulePriceField> {
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_clampControllerSelection);
-  }
-
-  @override
-  void didUpdateWidget(covariant PriceRulePriceField oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_clampControllerSelection);
-      widget.controller.addListener(_clampControllerSelection);
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final raw = newValue.text;
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      return const TextEditingValue(
+        text: '',
+        selection: TextSelection.collapsed(offset: 0),
+      );
     }
-  }
 
-  @override
-  void dispose() {
-    widget.controller.removeListener(_clampControllerSelection);
-    super.dispose();
-  }
-
-  void _clampControllerSelection() {
-    final value = widget.controller.value;
-    final clamped = PriceRuleMoneySelectionClampFormatter.clamp(value);
-    if (clamped != value) {
-      widget.controller.value = clamped;
+    // Đếm số chữ số bên phải con trỏ trong newValue để đặt lại vị trí con trỏ.
+    final selEnd = newValue.selection.extentOffset.clamp(0, raw.length);
+    var digitsRight = 0;
+    for (var i = selEnd; i < raw.length; i++) {
+      final code = raw.codeUnitAt(i);
+      if (code >= 48 && code <= 57) {
+        digitsRight++;
+      }
     }
-  }
 
-  static String _formatMax(int max) {
-    return max.toString().replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (m) => '.',
-    );
-  }
+    final parsed = int.tryParse(digits);
+    final formatted = parsed != null ? dottedAmount(parsed) : digits;
 
-  @override
-  Widget build(BuildContext context) {
-    return VField(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          VFieldLabel(widget.label, isRequired: widget.isRequired),
-          VMoneyField(
-            controller: widget.controller,
-            textAlign: TextAlign.start,
-            suffixText: 'đ',
-            onChanged: widget.onChanged,
-            min: widget.min,
-            max: widget.max,
-            maxMessage: 'Giá nhập tối đa ${_formatMax(widget.max)}đ',
-            textStyle: VTypography.monoNumeric,
-            inputFormatters: [
-              PriceRuleMoneyMaxFormatter(widget.max),
-              const PriceRuleMoneySelectionClampFormatter(),
-            ],
-          ),
-        ],
+    // Quét từ phải sang trái để tìm offset sao cho bên phải có đúng `digitsRight` chữ số,
+    // đặt con trỏ ngay sau chữ số bên trái (trước dấu chấm phân cách nếu có).
+    var targetOffset = formatted.length;
+    if (digitsRight > 0) {
+      var seenDigits = 0;
+      for (var i = formatted.length - 1; i >= 0; i--) {
+        final code = formatted.codeUnitAt(i);
+        if (code >= 48 && code <= 57) {
+          seenDigits++;
+          if (seenDigits == digitsRight) {
+            targetOffset = i;
+            if (targetOffset > 0 && formatted.codeUnitAt(targetOffset - 1) == 46) {
+              targetOffset -= 1;
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(
+        offset: targetOffset.clamp(0, formatted.length),
       ),
     );
   }
 }
 
-/// Formatter ngăn nhập số tiền lớn hơn [max].
+/// Formatter ngăn nhập số tiền lớn hơn [max] (đọc chữ số, bỏ dấu chấm — T4-F3 Q9).
 class PriceRuleMoneyMaxFormatter extends TextInputFormatter {
-  const PriceRuleMoneyMaxFormatter(this.max);
+  const PriceRuleMoneyMaxFormatter([this.max = kPriceRuleMaxAmount]);
 
   final int max;
 
@@ -115,7 +91,7 @@ class PriceRuleMoneyMaxFormatter extends TextInputFormatter {
   }
 }
 
-/// Clamp selection sau [VMoneyInputFormatter] — feature-local, không sửa DS.
+/// Clamp selection trong phạm vi text — giữ cho test cũ và an toàn khi xoá nhanh.
 class PriceRuleMoneySelectionClampFormatter extends TextInputFormatter {
   const PriceRuleMoneySelectionClampFormatter();
 
@@ -139,5 +115,165 @@ class PriceRuleMoneySelectionClampFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     return clamp(newValue);
+  }
+}
+
+/// Ô giá nổi bật cho iPhone (`t4mfm-price input` — T4-F3 Q9 / Q12).
+class PriceRuleHeroPriceField extends StatelessWidget {
+  const PriceRuleHeroPriceField({
+    super.key,
+    required this.controller,
+    required this.onChanged,
+    this.isBelowFloor = false,
+    this.enabled = true,
+    this.max = kPriceRuleMaxAmount,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<int?> onChanged;
+  final bool isBelowFloor;
+  final bool enabled;
+  final int max;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.vColors;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Expanded(
+          child: Semantics(
+            label: 'Giá riêng cho khách',
+            child: TextField(
+              key: const Key('input_price_rule_price'),
+              controller: controller,
+              enabled: enabled,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                PriceRuleMoneyMaxFormatter(max),
+                const PriceRuleDottedMoneyFormatter(),
+                const PriceRuleMoneySelectionClampFormatter(),
+              ],
+              style: VTypography.monoNumeric.copyWith(
+                fontSize: 28, // t4.css:905
+                height: 40 / 28, // t4.css:905
+                fontWeight: FontWeight.w700,
+                color: isBelowFloor ? colors.danger : colors.textPrimary,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                filled: false,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                hintText: '0',
+                hintStyle: VTypography.monoNumeric.copyWith(
+                  fontSize: 28, // t4.css:905
+                  height: 40 / 28, // t4.css:905
+                  fontWeight: FontWeight.w700,
+                  color: VColors.neutral300, // t4.css:907
+                ),
+              ),
+              onChanged: (text) => onChanged(parseDottedAmount(text)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6), // t4.css:904
+        Text(
+          'đ',
+          style: VTypography.bodyDefault.copyWith(
+            fontSize: 18, // t4.css:908
+            fontWeight: FontWeight.w600,
+            color: colors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Ô giá web cao 40px, dấu chấm, mono 14/20 w600 (`t4-input--mono` — T4-F3 Q9 / Q14).
+class PriceRuleWebPriceField extends StatelessWidget {
+  const PriceRuleWebPriceField({
+    super.key,
+    required this.controller,
+    required this.onChanged,
+    this.label = 'Giá riêng cho khách',
+    this.isRequired = true,
+    this.enabled = true,
+    this.max = kPriceRuleMaxAmount,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<int?> onChanged;
+  final String label;
+  final bool isRequired;
+  final bool enabled;
+  final int max;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.vColors;
+    return VField(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          VFieldLabel(label, isRequired: isRequired),
+          Container(
+            height: 40, // t4.css:555
+            padding: const EdgeInsets.symmetric(horizontal: 12), // t4.css:393
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(VRadius.input),
+              border: Border.all(color: colors.borderInput),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('input_price_rule_price'),
+                    controller: controller,
+                    enabled: enabled,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      PriceRuleMoneyMaxFormatter(max),
+                      const PriceRuleDottedMoneyFormatter(),
+                      const PriceRuleMoneySelectionClampFormatter(),
+                    ],
+                    style: VTypography.monoNumeric.copyWith(
+                      fontSize: 14, // t4.css:323
+                      height: 20 / 14, // t4.css:323
+                      fontWeight: FontWeight.w600,
+                      color: colors.textPrimary,
+                    ),
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      contentPadding: EdgeInsets.zero,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                    ),
+                    onChanged: (text) => onChanged(parseDottedAmount(text)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'đ',
+                  style: VTypography.bodyDefault.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -287,6 +287,245 @@ void main() {
       expect(noResult.isDefaultScopeEmpty, isFalse);
       expect(noResult.activeFilterCount, greaterThan(0));
     });
+
+    test('filter count excludes preset', () {
+      const s1 = SalesOrderListLoaded(
+        items: [],
+        hasMore: false,
+        requestGeneration: 1,
+        preset: SalesOrderSavedSearchPreset.outstandingReceivable,
+      );
+      expect(s1.activeFilterCount, 0);
+
+      const s2 = SalesOrderListLoaded(
+        items: [],
+        hasMore: false,
+        requestGeneration: 1,
+        preset: SalesOrderSavedSearchPreset.outstandingReceivable,
+        timeFilter: SalesOrderListTimeFilter.today,
+        lifecycleFilter: SalesOrderListLifecycleFilter.completed,
+      );
+      expect(s2.activeFilterCount, 2);
+    });
+
+    test('all tab uses page facets', () async {
+      final repo = _ScriptedOrderRepository(
+        responses: [
+          _OkResp(
+            _ok(
+              items: [_dto('so-1')],
+              totalMatching: 128,
+              facets: const app.SalesOrderListFacetsDto(
+                all: 128,
+                outstandingReceivable: 7,
+                eInvoicePending: 12,
+              ),
+            ),
+          ),
+        ],
+      );
+      final cubit = _buildCubit(repo);
+      addTearDown(cubit.close);
+
+      await cubit.loadInitial();
+
+      expect(repo.listCalls, hasLength(1));
+      final s = cubit.state as SalesOrderListLoaded;
+      expect(s.tabCounts?.all, 128);
+      expect(s.tabCounts?.outstanding, 7);
+      expect(s.tabCounts?.eInvoicePending, 12);
+    });
+
+    test('non-all tab makes one count call', () async {
+      final repo = _ScriptedOrderRepository(
+        listBuilder: (call) async {
+          if (call == 1) {
+            return _ok(
+              totalMatching: 128,
+              facets: const app.SalesOrderListFacetsDto(
+                all: 128,
+                outstandingReceivable: 7,
+                eInvoicePending: 12,
+              ),
+            );
+          }
+          return _ok(items: [_dto('so-1')], totalMatching: 7);
+        },
+      );
+      final cubit = _buildCubit(repo);
+      addTearDown(cubit.close);
+
+      await cubit.selectPreset(SalesOrderSavedSearchPreset.outstandingReceivable);
+
+      expect(repo.listCalls, hasLength(2));
+      final countCall = repo.listCalls.singleWhere((c) => c.pageSize == 1);
+      expect(countCall.filter?.hasOutstandingReceivable, isNull);
+      final s = cubit.state as SalesOrderListLoaded;
+      expect(s.tabCounts?.all, 128);
+      expect(s.tabCounts?.outstanding, 7);
+      expect(s.tabCounts?.eInvoicePending, 12);
+    });
+
+    test('tab counts follow search on non-all tab', () async {
+      final repo = _ScriptedOrderRepository(
+        listBuilder: (_) async => _ok(
+          items: [_dto('so-1')],
+          totalMatching: 2,
+          facets: const app.SalesOrderListFacetsDto(
+            all: 5,
+            outstandingReceivable: 2,
+            eInvoicePending: 1,
+          ),
+        ),
+        searchBuilder: () async => _ok(
+          items: [_dto('so-1')],
+          totalMatching: 2,
+          facets: const app.SalesOrderListFacetsDto(
+            all: 5,
+            outstandingReceivable: 2,
+            eInvoicePending: 1,
+          ),
+        ),
+      );
+      final cubit = _buildCubit(repo);
+      addTearDown(cubit.close);
+
+      await cubit.selectPreset(SalesOrderSavedSearchPreset.outstandingReceivable);
+      repo.searchCalls.clear();
+      await cubit.searchByKeyword('mai');
+
+      expect(repo.searchCalls, hasLength(2));
+      final countCall = repo.searchCalls.singleWhere((c) => c.pageSize == 1);
+      expect(countCall.searchText, 'mai');
+      final s = cubit.state as SalesOrderListLoaded;
+      expect(s.tabCounts?.outstanding, s.totalMatching);
+    });
+
+    test('count call failure keeps list', () async {
+      final repo = _ScriptedOrderRepository(
+        responses: [
+          _OkResp(_ok(items: [_dto('so-1')], totalMatching: 7)),
+        ],
+      )..countError = salesContractError('TRANSPORT_ERROR');
+      final cubit = _buildCubit(repo);
+      addTearDown(cubit.close);
+
+      await cubit.selectPreset(SalesOrderSavedSearchPreset.outstandingReceivable);
+
+      final s = cubit.state as SalesOrderListLoaded;
+      expect(s.items, hasLength(1));
+      expect(s.tabCounts, isNull);
+    });
+
+    test('no facets hides counts', () async {
+      final repo = _ScriptedOrderRepository(
+        responses: [_OkResp(_ok(items: [_dto('so-1')], totalMatching: 1))],
+      );
+      final cubit = _buildCubit(repo);
+      addTearDown(cubit.close);
+
+      await cubit.loadInitial();
+
+      final s = cubit.state as SalesOrderListLoaded;
+      expect(s.tabCounts, isNull);
+    });
+
+    test('load more keeps counts', () async {
+      final repo = _ScriptedOrderRepository(
+        responses: [
+          _OkResp(
+            _ok(
+              items: [_dto('so-1')],
+              hasMore: true,
+              nextCursor: 'c2',
+              totalMatching: 128,
+              facets: const app.SalesOrderListFacetsDto(
+                all: 128,
+                outstandingReceivable: 7,
+                eInvoicePending: 12,
+              ),
+            ),
+          ),
+          _OkResp(
+            _ok(
+              items: [_dto('so-2')],
+              hasMore: false,
+              totalMatching: 999,
+              facets: const app.SalesOrderListFacetsDto(
+                all: 999,
+                outstandingReceivable: 9,
+                eInvoicePending: 9,
+              ),
+            ),
+          ),
+        ],
+      );
+      final cubit = _buildCubit(repo);
+      addTearDown(cubit.close);
+
+      await cubit.loadInitial();
+      await cubit.loadMore();
+
+      final s = cubit.state as SalesOrderListLoaded;
+      expect(s.totalMatching, 128);
+      expect(s.tabCounts?.all, 128);
+      expect(s.tabCounts?.outstanding, 7);
+    });
+
+    test('conflict skips list call', () async {
+      final repo = _ScriptedOrderRepository(
+        responses: [
+          _OkResp(
+            _ok(
+              totalMatching: 10,
+              facets: const app.SalesOrderListFacetsDto(
+                all: 10,
+                outstandingReceivable: 2,
+                eInvoicePending: 3,
+              ),
+            ),
+          ),
+        ],
+      );
+      final cubit = _buildCubit(repo);
+      addTearDown(cubit.close);
+
+      await cubit.applyFilters(
+        preset: SalesOrderSavedSearchPreset.eInvoicePending,
+        eInvoiceFilter: SalesOrderListEInvoiceFilter.issued,
+      );
+
+      expect(repo.listCalls.where((c) => c.pageSize == 50), isEmpty);
+      final s = cubit.state as SalesOrderListLoaded;
+      expect(s.items, isEmpty);
+      expect(s.totalMatching, 0);
+      expect(s.tabCounts?.all, 10);
+    });
+
+    test('countMatching', () async {
+      final repo = _ScriptedOrderRepository(
+        responses: [_OkResp(_ok(totalMatching: 4))],
+      );
+      final cubit = _buildCubit(repo);
+      addTearDown(cubit.close);
+
+      final n = await cubit.countMatching(
+        const SalesOrderListFilters(time: SalesOrderListTimeFilter.today),
+      );
+      expect(n, 4);
+      expect(repo.listCalls.single.pageSize, 1);
+
+      repo.countError = salesContractError('TRANSPORT_ERROR');
+      final err = await cubit.countMatching(const SalesOrderListFilters.none());
+      expect(err, isNull);
+
+      repo.countError = null;
+      await cubit.selectPreset(SalesOrderSavedSearchPreset.eInvoicePending);
+      final conflict = await cubit.countMatching(
+        const SalesOrderListFilters(eInvoice: SalesOrderListEInvoiceFilter.issued),
+      );
+      expect(conflict, 0);
+    });
   });
 }
 
@@ -322,6 +561,8 @@ app.PagedSalesOrderListDto _ok({
   List<app.SalesOrderListItemDto> items = const <app.SalesOrderListItemDto>[],
   bool hasMore = false,
   String? nextCursor,
+  int? totalMatching,
+  app.SalesOrderListFacetsDto? facets,
 }) {
   return app.PagedSalesOrderListDto(
     page: app.OpaqueCursorPageDto<app.SalesOrderListItemDto>(
@@ -329,7 +570,8 @@ app.PagedSalesOrderListDto _ok({
       hasMore: hasMore,
       nextCursor: nextCursor,
     ),
-    totalMatching: items.length,
+    totalMatching: totalMatching ?? items.length,
+    facets: facets,
   );
 }
 
@@ -372,6 +614,7 @@ final class _ScriptedOrderRepository extends FakeSalesOrderRepository {
     app.SalesOrderListFilterInput? filter,
   }) async {
     listCalls.add((cursor: cursor, pageSize: pageSize, filter: filter));
+    if (pageSize == 1 && countError != null) throw countError!;
     final e = listError;
     if (e != null) throw e;
     final builder = listBuilder;
@@ -387,6 +630,7 @@ final class _ScriptedOrderRepository extends FakeSalesOrderRepository {
     app.SalesOrderListFilterInput? filter,
   }) async {
     searchCalls.add((searchText: searchText, cursor: cursor, pageSize: pageSize, filter: filter));
+    if (pageSize == 1 && countError != null) throw countError!;
     final e = searchError;
     if (e != null) throw e;
     final builder = searchBuilder;

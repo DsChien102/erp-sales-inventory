@@ -148,7 +148,7 @@ void main() {
     expect(find.text('Đăng ký cửa hàng mới'), findsOneWidget);
   });
 
-  group('bố cục iPhone / web (10-8e)', () {
+  group('bố cục iPhone / web (T1-F2)', () {
     Future<void> pumpAt(
       WidgetTester tester,
       Size size, {

@@ -1,4 +1,4 @@
-// T2-F5 Task 6 — golden SP-03 + Thêm ảnh sản phẩm (docs/refactor/plans/T2/img/T2-F5).
+// T2-F5 Task 6 — golden SP-03 + Thêm ảnh sản phẩm (apps/erp/test/goldens/T2/T2-F5).
 // Cập nhật: flutter test test/features/catalog/presentation/golden/t2_f5_create_golden_test.dart --update-goldens
 import 'dart:async';
 import 'dart:typed_data';
@@ -136,7 +136,7 @@ Future<void> _captureCreate(
 
   await expectLater(
     find.byType(MaterialApp),
-    matchesGoldenFile('${repoRoot()}/docs/refactor/plans/T2/img/T2-F5/flutter-$name-$width.png'),
+    matchesGoldenFile('${repoRoot()}/apps/erp/test/goldens/T2/T2-F5/flutter-$name-$width.png'),
   );
   await tester.pump(const Duration(seconds: 10));
   debugDisableShadows = true;
@@ -169,7 +169,7 @@ Future<void> _captureImageAdd(WidgetTester tester, int width) async {
   await expectLater(
     find.byType(MaterialApp),
     matchesGoldenFile(
-      '${repoRoot()}/docs/refactor/plans/T2/img/T2-F5/flutter-image-add__default-$width.png',
+      '${repoRoot()}/apps/erp/test/goldens/T2/T2-F5/flutter-image-add__default-$width.png',
     ),
   );
   debugDisableShadows = true;

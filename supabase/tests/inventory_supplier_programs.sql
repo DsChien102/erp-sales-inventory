@@ -339,6 +339,65 @@ begin
         jsonb_build_object('min_qty', 300, 'discount_percent', 3)))::text),
     'CONTEXT_INVALID', 'tiers_must_increase (percent)');
 
+  -- list_orders_reached_first_and_ended_at (T7-F9 Q2, D7) -------------------
+  declare
+    v_p_active uuid;
+    v_p_reached uuid;
+    v_p_ended uuid;
+    v_sup_c uuid := gen_random_uuid();
+    v_sup_d uuid := gen_random_uuid();
+    v_sup_e uuid := gen_random_uuid();
+    v_el jsonb;
+  begin
+    insert into partner.partners (partner_id, tenant_id, partner_type, status, display_name, created_by, updated_by) values
+      (v_sup_c, v_tenant_id, 'organization', 'active', 'NCC C', v_owner_id, v_owner_id),
+      (v_sup_d, v_tenant_id, 'organization', 'active', 'NCC D', v_owner_id, v_owner_id),
+      (v_sup_e, v_tenant_id, 'organization', 'active', 'NCC E', v_owner_id, v_owner_id);
+    insert into partner.partner_roles (partner_id, tenant_id, role) values
+      (v_sup_c, v_tenant_id, 'supplier'),
+      (v_sup_d, v_tenant_id, 'supplier'),
+      (v_sup_e, v_tenant_id, 'supplier');
+
+    v_res := inventory.create_supplier_program(v_tenant_id, 'k-f9-active', jsonb_build_object(
+      'supplier_id', v_sup_c, 'kind', 'BUY_X_GET_Y', 'name', 'F9 Active',
+      'started_on', v_today, 'product_ids', jsonb_build_array(v_p_hop),
+      'buy_qty', 10, 'free_qty', 1));
+    v_p_active := (v_res->>'program_id')::uuid;
+
+    v_res := inventory.create_supplier_program(v_tenant_id, 'k-f9-reached', jsonb_build_object(
+      'supplier_id', v_sup_d, 'kind', 'VOLUME_REBATE', 'name', 'F9 Reached',
+      'started_on', v_today, 'product_ids', jsonb_build_array(v_p_hop),
+      'target_qty', 100, 'rebate_percent', 2));
+    v_p_reached := (v_res->>'program_id')::uuid;
+    update inventory.supplier_programs set status = 'REACHED', progress_qty = 100 where id = v_p_reached;
+
+    v_res := inventory.create_supplier_program(v_tenant_id, 'k-f9-ended', jsonb_build_object(
+      'supplier_id', v_sup_e, 'kind', 'BUY_X_GET_Y', 'name', 'F9 Ended',
+      'started_on', v_today, 'product_ids', jsonb_build_array(v_p_hop),
+      'buy_qty', 5, 'free_qty', 1));
+    v_p_ended := (v_res->>'program_id')::uuid;
+    perform inventory.end_supplier_program(v_tenant_id, 'k-f9-end-1', v_p_ended, 1);
+
+    v_list := inventory.list_supplier_programs(v_tenant_id);
+    if v_list->'programs'->0->>'status' <> 'REACHED' then
+      raise exception 'FAIL: list_orders_reached_first: got %', v_list->'programs'->0;
+    end if;
+
+    select elem into v_el
+    from jsonb_array_elements(v_list->'programs') elem
+    where (elem->>'program_id')::uuid = v_p_ended;
+    if v_el->>'ended_at' is null then
+      raise exception 'FAIL: ended_program_has_ended_at: got %', v_el;
+    end if;
+
+    select elem into v_el
+    from jsonb_array_elements(v_list->'programs') elem
+    where (elem->>'program_id')::uuid = v_p_active;
+    if v_el->>'ended_at' is not null then
+      raise exception 'FAIL: active_program_ended_at_null: got %', v_el;
+    end if;
+  end;
+
   raise notice 'inventory_supplier_programs: all cases passed';
 end;
 $$;

@@ -51,6 +51,10 @@ class CustomerReceivableDetailPage extends StatefulWidget {
 class _CustomerReceivableDetailPageState extends State<CustomerReceivableDetailPage> {
   late final CustomerReceivableCubit _cubit;
 
+  /// Nằm trong `ScaffoldMessenger` của trang: toast hiện trên thanh Thu tiền, không hiện ở
+  /// Scaffold của khung cửa hàng (che nút).
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
   @override
   void initState() {
     super.initState();
@@ -78,6 +82,15 @@ class _CustomerReceivableDetailPageState extends State<CustomerReceivableDetailP
     }
   }
 
+  /// Đơn có thể được đổi/trả trong lúc xem ⇒ tải lại số nợ khi quay về.
+  Future<void> _openOrder(String salesOrderId) async {
+    final listCubit = _listCubit(context);
+    await context.push<void>('/orders/$salesOrderId');
+    if (!mounted) return;
+    _cubit.reload();
+    listCubit?.refresh();
+  }
+
   Future<void> _collect(CustomerReceivableDetail detail) async {
     final listCubit = _listCubit(context);
     final outcome = await showCustomerCollectionSheet(
@@ -92,7 +105,7 @@ class _CustomerReceivableDetailPageState extends State<CustomerReceivableDetailP
     switch (outcome) {
       case CollectionCollected(:final amountMinor):
         VToast.show(
-          context,
+          _scaffoldKey.currentContext!,
           title: 'Đã thu ${formatVnd(amountMinor)} từ ${detail.customer.displayName}',
           message: '',
           type: VToastType.success,
@@ -113,77 +126,84 @@ class _CustomerReceivableDetailPageState extends State<CustomerReceivableDetailP
     final today = widget.today ?? DateTime.now();
     return BlocProvider.value(
       value: _cubit,
-      child: Scaffold(
-        backgroundColor: context.vColors.background,
-        appBar: VAppBar(title: 'Công nợ khách hàng', showBackButton: !split),
-        body: BlocBuilder<CustomerReceivableCubit, CustomerReceivableState>(
-          builder: (context, state) => switch (state.detailStatus) {
-            LoadStatus.loading when state.detail == null => const _Loading(),
-            LoadStatus.error when state.detail == null => ReceivableEmpty(
-              title: 'Không tải được công nợ',
-              actionLabel: 'Thử lại',
-              onAction: _cubit.load,
-              icon: VIcons.warning,
-            ),
-            _ => _buildReady(context, state, today),
+      child: ScaffoldMessenger(
+        child: BlocBuilder<CustomerReceivableCubit, CustomerReceivableState>(
+          builder: (context, state) {
+            final detail = state.detail;
+            return Scaffold(
+              key: _scaffoldKey,
+              backgroundColor: context.vColors.background,
+              appBar: VAppBar(title: 'Công nợ khách hàng', showBackButton: !split),
+              body: switch (state.detailStatus) {
+                LoadStatus.loading when detail == null => const _Loading(),
+                LoadStatus.error when detail == null => ReceivableEmpty(
+                  title: 'Không tải được công nợ',
+                  actionLabel: 'Thử lại',
+                  onAction: _cubit.load,
+                  icon: VIcons.warning,
+                ),
+                _ => _buildReady(detail!, state, today),
+              },
+              bottomNavigationBar: detail != null && detail.outstandingMinor > 0 && _canCollect
+                  ? _CollectBar(onPressed: () => _collect(detail))
+                  : null,
+            );
           },
         ),
       ),
     );
   }
 
-  Widget _buildReady(BuildContext context, CustomerReceivableState state, DateTime today) {
-    final detail = state.detail!;
-    final colors = context.vColors;
-    final canCollect = detail.outstandingMinor > 0 && _canCollect;
-    return Column(
+  Widget _buildReady(CustomerReceivableDetail detail, CustomerReceivableState state, DateTime today) {
+    return ListView(
+      padding: EdgeInsets.zero,
       children: [
-        Expanded(
-          child: ListView(
-            padding: EdgeInsets.zero,
+        _Head(detail: detail),
+        const ReceivableSectionTitle('ĐƠN CÒN NỢ (cũ trước)'),
+        if (detail.openOrders.isEmpty)
+          const _Note('Không còn đơn nào nợ')
+        else
+          _Group(
             children: [
-              _Head(detail: detail),
-              const ReceivableSectionTitle('ĐƠN CÒN NỢ (cũ trước)'),
-              if (detail.openOrders.isEmpty)
-                const _Note('Không còn đơn nào nợ')
-              else
-                _Group(
-                  children: [
-                    for (var i = 0; i < detail.openOrders.length; i++)
-                      _OrderRow(
-                        order: detail.openOrders[i],
-                        today: today,
-                        first: i == 0,
-                        onTap: () => context.push('/sales/orders/${detail.openOrders[i].salesOrderId}'),
-                      ),
-                  ],
+              for (var i = 0; i < detail.openOrders.length; i++)
+                _OrderRow(
+                  order: detail.openOrders[i],
+                  today: today,
+                  first: i == 0,
+                  onTap: () => _openOrder(detail.openOrders[i].salesOrderId),
                 ),
-              const ReceivableSectionTitle('LỊCH SỬ THU & CẤN TRỪ'),
-              _History(state: state, cubit: _cubit),
-              const SizedBox(height: VSpacing.space4),
             ],
           ),
-        ),
-        if (canCollect)
-          SafeArea(
-            top: false,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: VSpacing.space4,
-                vertical: VSpacing.space3,
-              ),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                border: Border(top: BorderSide(color: colors.borderDefault)),
-              ),
-              child: VButton(
-                label: 'Thu tiền',
-                fullWidth: true,
-                onPressed: () => _collect(detail),
-              ),
-            ),
-          ),
+        const ReceivableSectionTitle('LỊCH SỬ THU & CẤN TRỪ'),
+        _History(state: state, cubit: _cubit),
+        const SizedBox(height: VSpacing.space4),
       ],
+    );
+  }
+}
+
+/// Thanh dưới "Thu tiền" (ẩn khi hết nợ hoặc thiếu quyền).
+class _CollectBar extends StatelessWidget {
+  const _CollectBar({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.vColors;
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: VSpacing.space4,
+          vertical: VSpacing.space3,
+        ),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(top: BorderSide(color: colors.borderDefault)),
+        ),
+        child: VButton(label: 'Thu tiền', fullWidth: true, onPressed: onPressed),
+      ),
     );
   }
 }
@@ -214,7 +234,10 @@ class _Head extends StatelessWidget {
     final colors = context.vColors;
     final c = detail.customer;
     final owed = detail.outstandingMinor > 0;
-    final small = VTypography.bodySmall.copyWith(color: colors.textSecondary);
+    final small = VTypography.bodySmall.copyWith(
+      fontWeight: FontWeight.w400,
+      color: colors.textSecondary,
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(
         VSpacing.space4,
@@ -254,7 +277,7 @@ class _Head extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: VSpacing.space3),
+          const SizedBox(height: VSpacing.space4),
           Text(
             owed ? 'Còn nợ' : 'Không còn nợ',
             style: small.copyWith(fontWeight: FontWeight.w600),
@@ -322,7 +345,10 @@ class _Note extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: VSpacing.space4, vertical: VSpacing.space3),
     child: Text(
       text,
-      style: VTypography.bodyDefault.copyWith(color: context.vColors.textSecondary),
+      style: VTypography.bodyDefault.copyWith(
+        fontWeight: FontWeight.w400,
+        color: context.vColors.textSecondary,
+      ),
     ),
   );
 }
@@ -390,6 +416,7 @@ class _OrderRow extends StatelessWidget {
                     'Tổng ${formatVnd(order.payableMinor)}',
                     softWrap: false,
                     style: VTypography.bodySmall.copyWith(
+                      fontWeight: FontWeight.w400,
                       color: colors.textSecondary,
                       fontFeatures: tabularFigures,
                     ),
@@ -435,7 +462,10 @@ class _History extends StatelessWidget {
             children: [
               Text(
                 'Không tải được',
-                style: VTypography.bodyDefault.copyWith(color: colors.textSecondary),
+                style: VTypography.bodyDefault.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: colors.textSecondary,
+                ),
               ),
               const SizedBox(height: VSpacing.space2),
               VButton(
@@ -532,7 +562,13 @@ class _HistoryRow extends StatelessWidget {
           ),
           for (final m in meta) ...[
             const SizedBox(height: 2),
-            Text(m, style: VTypography.bodySmall.copyWith(color: colors.textSecondary)),
+            Text(
+              m,
+              style: VTypography.bodySmall.copyWith(
+                fontWeight: FontWeight.w400,
+                color: colors.textSecondary,
+              ),
+            ),
           ],
         ],
       ),

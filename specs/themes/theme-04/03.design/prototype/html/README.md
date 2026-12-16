@@ -49,7 +49,7 @@ Có 4 bản `ds.js` (Theme 1, 3, 2, 4). Việc gom về `shared/` để sau.
 | PR-01 | `pages/pricing_list_page.dart`, `widgets/{price_rule_list_search_and_filter, price_rule_list_view, price_rule_card, price_rule_status_badge}.dart`, `logic/price_rule_list_{cubit,state,filters}.dart` |
 | PR-02 | `widgets/{price_rule_filter_bottom_sheet, price_rule_sort_bottom_sheet}.dart` |
 | PR-04 | `pages/pricing_form_page.dart`, `widgets/{price_rule_form_body, price_rule_form_edit_header, price_rule_form_readiness_summary, price_rule_price_field, price_rule_warning_banner, price_rule_form_blocking_states, price_rule_overwrite_confirm_dialog, price_rule_leave_form_dialog, price_rule_save_confirm_sheet}.dart`, `logic/price_rule_form_{cubit,state}.dart` |
-| PR-08 | `pages/pricing_detail_page.dart`, `widgets/{price_rule_detail_content, price_rule_detail_rows, price_rule_action_sheet, price_rule_disable_sheet, price_rule_reenable_sheet}.dart`, `logic/price_rule_detail_cubit.dart` |
+| PR-08 | `pages/pricing_detail_page.dart`, `widgets/detail/{price_rule_detail_narrow, price_rule_detail_wide, price_rule_effective_timeline, price_rule_status_pill, price_rule_disable_prompt, price_rule_reenable_prompt, price_rule_detail_prompts}.dart`, `logic/price_rule_detail_{cubit,state,view}.dart` |
 | PR-10 | `pages/pricing_history_page.dart`, `widgets/{price_rule_history_view, price_rule_history_timeline_tile, price_rule_history_states, price_rule_history_filter_sheet, price_rule_activity_detail_sheet, price_rule_history_shared}.dart`, `logic/price_rule_history_{cubit,state}.dart` |
 | PR-05…07 | `pages/pricing_pick_{customer,product,unit}_page.dart`, `widgets/pricing_selectable_entity_card.dart` |
 | Khung | `core/router/app_router.dart` (GoRoute `/pricing…` cấp gốc), `c45_design_system` `VPageScaffold` (bottomBar = `bottomNavigationBar`), `showVBottomSheet` |
@@ -81,89 +81,89 @@ Có 4 bản `ds.js` (Theme 1, 3, 2, 4). Việc gom về `shared/` để sau.
 
 **Lọc / sắp xếp (PR-02)**
 
-18. **Mọi chip lọc đều xanh như đang chọn**, vì tone primary đặt cứng và tone thắng `selected`. Chỉ dòng "Đang chọn n bộ lọc" cho biết đã chọn gì.
-19. Nhóm "Nguồn tạo" còn chip **"Nhập Excel"**, dù nhập Excel đã bỏ ở 6-A.
-20. Nhóm "Thời gian cập nhật" không có "Tất cả" (bấm lại để bỏ chọn), khác 3 nhóm trên.
-21. "Đặt lại" đóng sheet và áp ngay.
+18. **Mọi chip lọc đều xanh như đang chọn**, vì tone primary đặt cứng và tone thắng `selected`. Chỉ dòng "Đang chọn n bộ lọc" cho biết đã chọn gì. *(đã sửa T4-F2: thanh phân đoạn `PricingSegmentedChoice` hai khổ, chỉ ô chọn nền trắng chữ brand)*
+19. Nhóm "Nguồn tạo" còn chip **"Nhập Excel"**, dù nhập Excel đã bỏ ở 6-A. *(đã sửa T4-F2: bỏ "Nhập Excel", thêm "Chưa hiệu lực" ở nhóm Trạng thái)*
+20. Nhóm "Thời gian cập nhật" không có "Tất cả" (bấm lại để bỏ chọn), khác 3 nhóm trên. *(đã sửa T4-F2: thêm lựa chọn "Mọi lúc" ở cả hai khổ)*
+21. "Đặt lại" đóng sheet và áp ngay. *(đã sửa T4-F2: "Đặt lại" chỉ xoá nháp, không áp và không đóng)*
 
 **Form (PR-04)**
 
-22. Nút ← là arrowBack có thân, màn chọn dùng ‹. Không có nút Lưu trên app bar (khung TH-04 có); "Hủy | Lưu" nằm ở chân.
-23. "Từ ngày *" để trống ("Chọn ngày"), không mặc định hôm nay. "Đến ngày" trống hiện "Không giới hạn" chữ mờ như gợi ý, không như giá trị.
-24. **Thẻ so sánh luôn nền xanh viền xanh**, kể cả khi giá dưới sàn. **Số tiền chênh âm mất dấu trừ** ("10.741đ (-9,3%)"), chỉ phần % có "-". Giá cao hơn giá hiện tại cũng tô xanh như tốt.
-25. "Giá hiện tại" ở form và màn chọn là giá **trước VAT**, số lẻ (115.741đ). Danh sách ghi "Giá niêm yết 125.000đ". Hai con số khác nhau cho cùng một sản phẩm.
-26. Banner dưới sàn ghi "Bạn vẫn có thể lưu nếu có quyền ghi đè giá sàn" nhưng không cho biết mình có quyền đó không.
-27. Banner ghi đè nằm đầu form, phải cuộn lên mới thấy. Lối "Xem giá riêng hiện có >" là chữ 11, dùng ký tự ">" thay icon.
-28. Sửa: đổi ngày là hiện ngay banner "Lưu ý tự động ghi đè giá trùng", **dù không có giá riêng nào trùng**.
-29. Sửa: thẻ "Thông tin áp dụng" hiện **mã khách dạng UUID** dưới tên.
-30. Không có quyền tạo / sửa: cubit phát `NoPermission` rồi ngay sau đó phát lại form, nên **màn chặn chỉ hiện một khung hình**.
-31. `STATE_CHANGED` thay cả form bằng hộp "Tải lại", không phải banner kèm giữ form (TH-04 F-07). Phần đang sửa bị mất.
-32. Không có trạng thái đang tải (F-01). Form sửa lấy dữ liệu từ chi tiết truyền sang; mở thẳng URL sửa thì bị đưa về danh sách.
-33. Đang lưu chỉ đổi chữ thành "Đang lưu...", không có vòng xoay.
-34. Toast lỗi dùng một câu chung cho mọi lỗi không phân loại. Trên web, toast kéo hết bề ngang cửa sổ, không theo cột 720.
+22. Nút ← là arrowBack có thân, màn chọn dùng ‹. Không có nút Lưu trên app bar (khung TH-04 có); "Hủy | Lưu" nằm ở chân. *(đã sửa T4-F3: iPhone thanh 52 + nút ← 44 + chân "Hủy | Lưu" cao 48; web hộp 640 + nút × 40 + chân "Hủy | Lưu" cao 40)*
+23. "Từ ngày *" để trống ("Chọn ngày"), không mặc định hôm nay. "Đến ngày" trống hiện "Không giới hạn" chữ mờ như gợi ý, không như giá trị. *(đã sửa T4-F3: "Từ ngày" mặc định hôm nay và không tính dirty)*
+24. **Thẻ so sánh luôn nền xanh viền xanh**, kể cả khi giá dưới sàn. **Số tiền chênh âm mất dấu trừ** ("10.741đ (-9,3%)"), chỉ phần % có "-". Giá cao hơn giá hiện tại cũng tô xanh như tốt. *(đã sửa T4-F3: chênh lệch dùng `signedDiff` có dấu `−`/`+`, "So với giá hiện tại" không tô màu, iPhone dưới sàn viền đỏ + dải trong khối giá, ô nhập dùng dấu chấm)*
+25. "Giá hiện tại" ở form và màn chọn là giá **trước VAT**, số lẻ (115.741đ). Danh sách ghi "Giá niêm yết 125.000đ". Hai con số khác nhau cho cùng một sản phẩm. *(giữ — F4)*
+26. Banner dưới sàn ghi "Bạn vẫn có thể lưu nếu có quyền ghi đè giá sàn" nhưng không cho biết mình có quyền đó không. *(giữ câu theo TH-04 US-02.3; iPhone chuyển vào dải trong khối giá ở T4-F3)*
+27. Banner ghi đè nằm đầu form, phải cuộn lên mới thấy. Lối "Xem giá riêng hiện có >" là chữ 11, dùng ký tự ">" thay icon. *(đã sửa T4-F3: iPhone đưa lưu ý ghi đè ngay trên ô ngày; web giữ banner đầu thân)*
+28. Sửa: đổi ngày là hiện ngay banner "Lưu ý tự động ghi đè giá trùng", **dù không có giá riêng nào trùng**. *(đã sửa T4-F3: bỏ `hasConflictingRule`, chỉ hiện khi máy chủ báo `DUPLICATE_ACTIVE_RULE`)*
+29. Sửa: thẻ "Thông tin áp dụng" hiện **mã khách dạng UUID** dưới tên. *(đã sửa T4-F3: bỏ `customerId` ở `PriceRuleFormIdentityCard` và màn iPhone)*
+30. Không có quyền tạo / sửa: cubit phát `NoPermission` rồi ngay sau đó phát lại form, nên **màn chặn chỉ hiện một khung hình**. *(đã sửa T4-F3: `PriceRuleFormNoPermission` là trạng thái cuối, không phát lại `Editing`)*
+31. `STATE_CHANGED` thay cả form bằng hộp "Tải lại", không phải banner kèm giữ form (TH-04 F-07). Phần đang sửa bị mất. *(đã sửa T4-F3: giữ form + thông báo "Dữ liệu đã thay đổi" + "Tải lại", nút Lưu mờ)*
+32. Không có trạng thái đang tải (F-01). Form sửa lấy dữ liệu từ chi tiết truyền sang; mở thẳng URL sửa thì bị đưa về danh sách. *(đã sửa T4-F3: `/pricing/:id/edit` mở thẳng tải theo id kèm khung xương, lỗi `NOT_FOUND` hiện màn chặn)*
+33. Đang lưu chỉ đổi chữ thành "Đang lưu...", không có vòng xoay. *(giữ theo prototype T4-F3: "Đang lưu...", khoá Hủy và rời form)*
+34. Toast lỗi dùng một câu chung cho mọi lỗi không phân loại. Trên web, toast kéo hết bề ngang cửa sổ, không theo cột 720. *(giữ `_mapErrorToMessage`; toast thành công qua messenger gốc ở T4-F3 Q25)*
 
 **Sheet của form**
 
-35. "Đến ngày": việc phụ "Không giới hạn" lại là nút chính (xanh đặc), còn "Chọn ngày cụ thể" là nút viền.
-36. "Tự động ghi đè giá trùng?" không nói trùng với giá riêng nào. Nút "Ghi đè & Lưu" xanh, không đỏ.
-37. "Lưu thay đổi?" luôn có hàng "Đến ngày: X → X", kể cả khi không đổi ngày. Bộ đếm "0/200" là chữ tự vẽ dưới ô, còn ô ghi chú của form có bộ đếm trong ô.
+35. "Đến ngày": việc phụ "Không giới hạn" lại là nút chính (xanh đặc), còn "Chọn ngày cụ thể" là nút viền. *(đã sửa T4-F3 trên web: hộp `PriceRuleEffectiveToDialog` có nút bật/tắt "Không giới hạn" + lịch tháng; iPhone giữ sheet cũ)*
+36. "Tự động ghi đè giá trùng?" không nói trùng với giá riêng nào. Nút "Ghi đè & Lưu" xanh, không đỏ. *(đã sửa T4-F3 trên web: hộp `PriceRuleOverwriteDialog` so sánh giá đang trùng gạch ngang → giá mới từ `details.conflictingRule`; iPhone giữ sheet cũ)*
+37. "Lưu thay đổi?" luôn có hàng "Đến ngày: X → X", kể cả khi không đổi ngày. Bộ đếm "0/200" là chữ tự vẽ dưới ô, còn ô ghi chú của form có bộ đếm trong ô. *(đã sửa T4-F3 trên web: hộp `PriceRuleSaveConfirmDialog` hai thẻ Hiện tại → Sau khi lưu, thêm "Từ ngày" khi đổi; iPhone giữ sheet cũ)*
 38. "Rời khỏi màn hình?": khe giữa hai nút 12, các sheet khác 16.
 
 **Màn chọn (PR-05…07)**
 
-39. Chọn mất 2 bước: chạm thẻ rồi bấm "Chọn".
-40. Radio bên phải ở màn chọn khách / sản phẩm, bên trái ở màn chọn đơn vị.
-41. Thẻ sản phẩm: ô icon 52 nền trắng trên thẻ trắng, nên chỉ thấy icon trơ. Tên 1 dòng, tên dài bị cắt.
-42. Màn chọn đơn vị không có ô tìm và không ghi đang chọn đơn vị của sản phẩm nào. Thiếu giá hiện tại nhưng có giá sàn → "Giá hiện tại: --".
-43. Lỗi tải ra hộp trung tính "Đã xảy ra lỗi", còn lỗi danh sách là hộp đỏ.
-44. Khung tải là 3 khối xám 72, không phải khung thẻ.
-45. Nhãn vai trò ("KH & NCC") cùng kiểu chữ với dòng email / SĐT ngay trên.
+39. Chọn mất 2 bước: chạm thẻ rồi bấm "Chọn". *(đã sửa T4-F4)*
+40. Radio bên phải ở màn chọn khách / sản phẩm, bên trái ở màn chọn đơn vị. *(đã sửa T4-F4)*
+41. Thẻ sản phẩm: ô icon 52 nền trắng trên thẻ trắng, nên chỉ thấy icon trơ. Tên 1 dòng, tên dài bị cắt. *(đã sửa T4-F4)*
+42. Màn chọn đơn vị không có ô tìm và không ghi đang chọn đơn vị của sản phẩm nào. Thiếu giá hiện tại nhưng có giá sàn → "Giá hiện tại: --". *(đã sửa T4-F4)*
+43. Lỗi tải ra hộp trung tính "Đã xảy ra lỗi", còn lỗi danh sách là hộp đỏ. *(đã sửa T4-F4 — giữ hộp trung tính như prototype chốt)*
+44. Khung tải là 3 khối xám 72, không phải khung thẻ. *(đã sửa T4-F4)*
+45. Nhãn vai trò ("KH & NCC") cùng kiểu chữ với dòng email / SĐT ngay trên. *(đã sửa T4-F4)*
 
 ## Hiện trạng Flutter (để rà): đợt 2
 
 **Chi tiết (PR-08)**
 
 46. Có 3 kiểu nút quay lại: chi tiết là IconButton 48 (←), form là VIconBox 40 (←), màn chọn và lịch sử là ‹ của VAppBar.
-47. Tên khách lặp 2 lần liền nhau: ở phụ đề app bar và ở hàng đầu thẻ. Thẻ đầu không có tiêu đề, trong khi các thẻ sau có tiêu đề + gạch.
-48. Mọi giá trị là bodySmall 13 canh phải. Nhãn cố định 128, nên tên khách dài xuống 2 dòng dù cột nhãn còn trống.
-49. **"Chênh lệch 20.000đ (-16,0%)" mất dấu trừ ở phần tiền** (cùng lỗi với form), và không nói chênh so với gì.
-50. "Giá sàn: Ẩn theo quyền" hiện cả khi thật ra là **thiếu giá sàn** (sản phẩm chưa có khung giá).
-51. Banner "Cần kiểm tra" liệt kê **mã lỗi thô** từ RPC ("• product_unit_reference_inactive"). Gạch đầu dòng ghép bằng chữ.
-52. Banner cách thẻ dưới 8, các thẻ cách nhau 16. Giá riêng đã tắt hiện banner xanh dương (thông tin), không phải cảnh báo.
+47. Tên khách lặp 2 lần liền nhau: ở phụ đề app bar và ở hàng đầu thẻ. Thẻ đầu không có tiêu đề, trong khi các thẻ sau có tiêu đề + gạch. *(đã sửa T4-F5)*
+48. Mọi giá trị là bodySmall 13 canh phải. Nhãn cố định 128, nên tên khách dài xuống 2 dòng dù cột nhãn còn trống. *(đã sửa T4-F5)*
+49. **"Chênh lệch 20.000đ (-16,0%)" mất dấu trừ ở phần tiền** (cùng lỗi với form), và không nói chênh so với gì. *(đã sửa T4-F5)*
+50. "Giá sàn: Ẩn theo quyền" hiện cả khi thật ra là **thiếu giá sàn** (sản phẩm chưa có khung giá). *(đã sửa T4-F5)*
+51. Banner "Cần kiểm tra" liệt kê **mã lỗi thô** từ RPC ("• product_unit_reference_inactive"). Gạch đầu dòng ghép bằng chữ. *(đã sửa T4-F5)*
+52. Banner cách thẻ dưới 8, các thẻ cách nhau 16. Giá riêng đã tắt hiện banner xanh dương (thông tin), không phải cảnh báo. *(giữ)*
 53. "Thời gian" tắt ghi "02/09/2026 16:40", form ghi "05/10/2026 · 10:21": hai kiểu ngày giờ.
-54. Mọi việc nằm sau một nút "Thao tác" ở chân. Kể cả giá hết hiệu lực chỉ còn "Lịch sử", vẫn phải mở sheet mới thấy; trong khi thân đã có "Xem tất cả lịch sử".
-55. Chưa có hoạt động: thẻ "Lịch sử gần đây" chỉ còn tiêu đề + gạch + "Xem tất cả lịch sử ›", không có câu "chưa có".
-56. Lỗi / không tìm thấy / không có quyền không có lối về danh sách (chỉ nút ←).
-57. Toast chỉ hiện `message`, không hiện `title`. Vì vậy "Đã tắt giá riêng" mất, chỉ còn "Giá riêng sẽ không áp dụng cho đơn hàng mới."; lỗi bật lại chỉ còn "Vui lòng thử lại sau."
+54. Mọi việc nằm sau một nút "Thao tác" ở chân. Kể cả giá hết hiệu lực chỉ còn "Lịch sử", vẫn phải mở sheet mới thấy; trong khi thân đã có "Xem tất cả lịch sử". *(đã sửa T4-F5)*
+55. Chưa có hoạt động: thẻ "Lịch sử gần đây" chỉ còn tiêu đề + gạch + "Xem tất cả lịch sử ›", không có câu "chưa có". *(đã sửa T4-F5)*
+56. Lỗi / không tìm thấy / không có quyền không có lối về danh sách (chỉ nút ←). *(đã sửa T4-F5)*
+57. Toast chỉ hiện `message`, không hiện `title`. Vì vậy "Đã tắt giá riêng" mất, chỉ còn "Giá riêng sẽ không áp dụng cho đơn hàng mới."; lỗi bật lại chỉ còn "Vui lòng thử lại sau." *(giữ)*
 
 **Sheet thao tác / tắt / bật lại**
 
-58. Sheet tắt và sheet bật lại có tiêu đề sheet ("Tắt giá riêng") rồi ngay dưới lại có icon 56 + tiêu đề gần trùng ("Tắt giá riêng?").
-59. Sheet tắt: ô lý do không có bộ đếm, khác ô lý do của sheet "Lưu thay đổi?" (có "0/200").
-60. Sheet bật lại: banner ghi "tự động ghi đè **(xoá)** giá riêng trùng". Đây là thao tác phá dữ liệu mà banner chỉ là thông tin xanh dương, nút chính màu xanh.
-61. Bị chặn ("Không thể bật lại"): không có lối mở giá riêng đang chặn. Chỉ còn nút viền "Giữ đã tắt" đầy ngang.
-62. Đang kiểm tra: 2 khối xám, không có chữ.
-63. Trong thẻ tóm tắt, "Không giới hạn" cũng dùng chữ mono đậm như ngày.
-64. "Đang tắt..." / "Đang bật lại..." chỉ đổi chữ, không có vòng xoay.
+58. Sheet tắt và sheet bật lại có tiêu đề sheet ("Tắt giá riêng") rồi ngay dưới lại có icon 56 + tiêu đề gần trùng ("Tắt giá riêng?"). *(giữ)*
+59. Sheet tắt: ô lý do không có bộ đếm, khác ô lý do của sheet "Lưu thay đổi?" (có "0/200"). *(đã sửa T4-F5: chặn tối đa 500 ký tự, không bộ đếm)*
+60. Sheet bật lại: banner ghi "tự động ghi đè **(xoá)** giá riêng trùng". Đây là thao tác phá dữ liệu mà banner chỉ là thông tin xanh dương, nút chính màu xanh. *(giữ)*
+61. Bị chặn ("Không thể bật lại"): không có lối mở giá riêng đang chặn. Chỉ còn nút viền "Giữ đã tắt" đầy ngang. *(đã sửa T4-F5: hết hiệu lực + có quyền sửa có nút "Sửa giá riêng")*
+62. Đang kiểm tra: 2 khối xám, không có chữ. *(giữ)*
+63. Trong thẻ tóm tắt, "Không giới hạn" cũng dùng chữ mono đậm như ngày. *(giữ)*
+64. "Đang tắt..." / "Đang bật lại..." chỉ đổi chữ, không có vòng xoay. *(giữ)*
 
 **Lịch sử (PR-10)**
 
-65. Tên khách lặp lại: phụ đề app bar và hàng ngữ cảnh dưới ô tìm. Hàng ngữ cảnh là Row không co, nên **tên dài tràn mép phải** (debug hiện sọc vàng đen).
-66. Nhãn hoạt động ngắn ("Sửa giá", "Tắt"), khác chi tiết ("Sửa giá riêng", "Tắt giá riêng").
+65. Tên khách lặp lại: phụ đề app bar và hàng ngữ cảnh dưới ô tìm. Hàng ngữ cảnh là Row không co, nên **tên dài tràn mép phải** (debug hiện sọc vàng đen). *(đã sửa T4-F6)*
+66. Nhãn hoạt động ngắn ("Sửa giá", "Tắt"), khác chi tiết ("Sửa giá riêng", "Tắt giá riêng"). *(giữ: web dùng nhãn ngắn)*
 67. Nguồn hiện 2 lần trên mỗi thẻ: "Nguyễn Thị Lan · Tạo thủ công" và badge "Tạo thủ công".
 68. Icon hoạt động "Sửa" (tone primary) nền trắng, gần như không thấy vòng trên nền xám.
-69. Tìm, chip, bộ lọc, đảo thứ tự đều lọc **cục bộ** trên các dòng đã tải. Tìm chỉ theo nhãn + tên người, không theo lý do hay giá.
+69. Tìm, chip, bộ lọc, đảo thứ tự đều lọc **cục bộ** trên các dòng đã tải. Tìm chỉ theo nhãn + tên người, không theo lý do hay giá. *(đã sửa T4-F6: tải hết tới 1.000 dòng, tìm khớp cả nhãn chi tiết)*
 70. Nút lọc báo đang lọc bằng chấm tròn; danh sách giá riêng dùng số. Chip "Sửa giá" cũng làm nút lọc sáng.
-71. Hàng chip đang lọc chỉ có loại và thời gian. Lọc theo người thì không có chip nào nhưng vẫn có "Xóa lọc". Dấu ✕ là ký tự trong chữ, không phải nút xoá của VChip.
-72. "Mới nhất trước ˅" có mũi tên xuống như menu, nhưng bấm là đảo luôn.
-73. Chưa có lịch sử: ô tìm, chip, "0 kết quả" vẫn hiện trên hộp rỗng. Tải thêm: ô xám vuông 40 × 40.
-74. Trạng thái rỗng / lỗi / không quyền dùng widget riêng (vòng 64, H4, nút viền), khác VEmptyState ở danh sách và chi tiết.
+71. Hàng chip đang lọc chỉ có loại và thời gian. Lọc theo người thì không có chip nào nhưng vẫn có "Xóa lọc". Dấu ✕ là ký tự trong chữ, không phải nút xoá của VChip. *(đã sửa T4-F6)*
+72. "Mới nhất trước ˅" có mũi tên xuống như menu, nhưng bấm là đảo luôn. *(bỏ: nút đổi thành ⇅)*
+73. Chưa có lịch sử: ô tìm, chip, "0 kết quả" vẫn hiện trên hộp rỗng. Tải thêm: ô xám vuông 40 × 40. *(đã sửa T4-F6)*
+74. Trạng thái rỗng / lỗi / không quyền dùng widget riêng (vòng 64, H4, nút viền), khác VEmptyState ở danh sách và chi tiết. *(giữ)*
 
 **Sheet lịch sử**
 
-75. "Bộ lọc lịch sử" không có tiêu đề sheet; tự vẽ tiêu đề không gạch, không ×. Bộ lọc danh sách thì có tiêu đề + gạch. Nhãn nhóm 14 đen (danh sách: 13 xám). Chip có đổi màu khi chọn (danh sách thì không).
-76. "Người thực hiện": **"Tất cả" nằm cuối**, vì `..sort()` sắp theo mã ký tự. Danh sách người chỉ lấy từ các dòng đã tải.
-77. "Thời gian" có 7 / 30 / 90 ngày; bộ lọc danh sách chỉ 7 / 30.
-78. "Chi tiết hoạt động": bảng trước / sau luôn đủ 4 hàng dù chỉ đổi giá; giá "Sau" luôn tô xanh. Tạo mới: "Ngày bắt đầu" cột Trước ghi **"Không giới hạn"** (giá trị rỗng mặc định của ngày). Rỗng dùng 3 ký hiệu: "—", "-", "Không giới hạn".
+75. "Bộ lọc lịch sử" không có tiêu đề sheet; tự vẽ tiêu đề không gạch, không ×. Bộ lọc danh sách thì có tiêu đề + gạch. Nhãn nhóm 14 đen (danh sách: 13 xám). Chip có đổi màu khi chọn (danh sách thì không). *(bỏ nhóm người)*
+76. "Người thực hiện": **"Tất cả" nằm cuối**, vì `..sort()` sắp theo mã ký tự. Danh sách người chỉ lấy từ các dòng đã tải. *(đã sửa T4-F6)*
+77. "Thời gian" có 7 / 30 / 90 ngày; bộ lọc danh sách chỉ 7 / 30. *(bỏ nhóm người)*
+78. "Chi tiết hoạt động": bảng trước / sau luôn đủ 4 hàng dù chỉ đổi giá; giá "Sau" luôn tô xanh. Tạo mới: "Ngày bắt đầu" cột Trước ghi **"Không giới hạn"** (giá trị rỗng mặc định của ngày). Rỗng dùng 3 ký hiệu: "—", "-", "Không giới hạn". *(đã sửa T4-F6)*
 79. "Xem chi tiết giá riêng >" (">" là chữ) chỉ quay lại màn chi tiết vừa rời.
-80. Banner "Quyền hạn chế" và ô "Ẩn theo quyền 🔒" không bao giờ hiện: `hasSensitivePermission` luôn true.
+80. Banner "Quyền hạn chế" và ô "Ẩn theo quyền 🔒" không bao giờ hiện: `hasSensitivePermission` luôn true. *(đã sửa T4-F6)*

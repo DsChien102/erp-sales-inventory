@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/presentation/support/order_einvoice_copy.dart';
-import 'package:erp/features/einvoice/presentation/widgets/order_einvoice_row.dart';
 import 'package:erp/features/einvoice/logic/order_einvoice_cubit.dart';
 import 'package:erp/features/einvoice/logic/order_einvoice_idempotency_key_factory.dart';
 import 'package:erp/features/einvoice/presentation/support/order_einvoice_post_issue_copy.dart';
@@ -88,7 +87,7 @@ void main() {
   group('SG02-R02 mount contract', () {
     test('sales result section mounts live OrderEInvoiceSection without sheet', () {
       final sectionSource = File(
-        'lib/features/sales/presentation/widgets/sales_result_documents_section.dart',
+        'lib/features/sales/presentation/widgets/result/sales_result_einvoice_slot.dart',
       ).readAsStringSync();
       expect(sectionSource, contains("key: const Key('sales_result_einvoice_section')"));
       expect(sectionSource, isNot(contains('Future<void> _openEInvoice')));
@@ -142,7 +141,7 @@ void main() {
         );
 
         expect(find.byKey(const Key('order_detail_host')), findsOneWidget);
-        await tester.tap(find.byType(OrderEInvoiceRow));
+        await tester.tap(find.text('Hóa đơn điện tử'));
         await tester.pumpAndSettle();
         expect(find.byType(PostIssueEInvoiceActionSheet), findsOneWidget);
 
@@ -206,7 +205,7 @@ void main() {
           ),
         );
 
-        await tester.tap(find.byType(OrderEInvoiceRow));
+        await tester.tap(find.text('Hóa đơn điện tử'));
         await tester.pumpAndSettle();
         expect(find.byType(PostIssueEInvoiceActionSheet), findsOneWidget);
 
@@ -328,7 +327,7 @@ void main() {
           ),
         );
 
-        await tester.tap(find.byType(OrderEInvoiceRow));
+        await tester.tap(find.text('Hóa đơn điện tử'));
         await tester.pumpAndSettle();
 
         expect(
@@ -336,7 +335,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text(OrderEInvoicePostIssueCopy.deliverySecondaryAttention),
+          find.text('Kiểm tra lần gửi gần nhất trong lịch sử'),
           findsOneWidget,
         );
         expect(
@@ -379,7 +378,7 @@ void main() {
           ),
         );
 
-        await tester.tap(find.byType(OrderEInvoiceRow));
+        await tester.tap(find.text('Hóa đơn điện tử'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('action_send')));
         await tester.pumpAndSettle();

@@ -10,16 +10,20 @@ final class SalesCustomerPickerCubit extends Cubit<SalesCustomerPickerState> {
       super(const SalesCustomerPickerLoading());
 
   final SalesCustomerSearchFn _searchCustomers;
+  int _generation = 0;
 
   Future<void> loadInitial() => search('');
 
   Future<void> search(String query) async {
     final trimmed = query.trim();
+    final generation = ++_generation;
     emit(SalesCustomerPickerLoading(query: trimmed));
     try {
       final items = await _searchCustomers(trimmed);
+      if (isClosed || generation != _generation) return;
       _emitFor(trimmed, items);
     } catch (_) {
+      if (isClosed || generation != _generation) return;
       emit(
         SalesCustomerPickerError(
           query: trimmed,

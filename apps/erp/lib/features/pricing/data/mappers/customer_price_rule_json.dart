@@ -123,6 +123,7 @@ abstract final class CustomerPriceRuleJson {
         json['disabled_by_name'],
         'disabled_by_name',
       ),
+      serverToday: _lenientCalendarDate(json['server_today']),
     );
   }
 
@@ -635,6 +636,15 @@ abstract final class CustomerPriceRuleJson {
     return value;
   }
 
+  static DateTime? _lenientCalendarDate(Object? value) {
+    if (value is! String) return null;
+    try {
+      return _calendarDate(value);
+    } on FormatException {
+      return null;
+    }
+  }
+
   static DateTime? _optionalCalendarDate(Object? value) {
     if (value == null) return null;
     if (value is! String) {
@@ -737,5 +747,44 @@ abstract final class CustomerPriceRuleJson {
       '${value.year.toString().padLeft(4, '0')}-'
       '${value.month.toString().padLeft(2, '0')}-'
       '${value.day.toString().padLeft(2, '0')}';
+}
+
+/// Đọc `details['conflictingRule']` của lỗi `DUPLICATE_ACTIVE_RULE` (T4-F3 Q6).
+/// Thiếu khoá hoặc sai kiểu → trả `null` (không ném) để hộp ghi đè vẫn chạy với máy chủ cũ.
+PriceRuleConflictDto? priceRuleConflictFromDetails(
+  Map<String, dynamic>? details,
+) {
+  if (details == null) return null;
+  final raw = details['conflictingRule'];
+  if (raw is! Map) return null;
+  try {
+    final map = raw.cast<String, dynamic>();
+    final id = CustomerPriceRuleJson._requiredString(map, 'id');
+    final priceRaw = map['rulePriceMinor'];
+    if (priceRaw is! int) return null;
+    final currencyCode = CustomerPriceRuleJson._requiredString(
+      map,
+      'currencyCode',
+    );
+    final effectiveFrom = CustomerPriceRuleJson._calendarDate(
+      CustomerPriceRuleJson._requiredString(map, 'effectiveFrom'),
+    );
+    final effectiveTo = CustomerPriceRuleJson._optionalCalendarDate(
+      map['effectiveTo'],
+    );
+    final derivedStatus = CustomerPriceRuleJson._derivedStatus(
+      CustomerPriceRuleJson._requiredString(map, 'derivedStatus'),
+    );
+    return PriceRuleConflictDto(
+      id: id,
+      priceMinor: priceRaw,
+      currencyCode: currencyCode,
+      effectiveFrom: effectiveFrom,
+      effectiveTo: effectiveTo,
+      derivedStatus: derivedStatus,
+    );
+  } on Object {
+    return null;
+  }
 }
 

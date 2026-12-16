@@ -52,7 +52,7 @@ export function field({ label, required = false, control, error = null, desc = n
  * fill (chỉ web, impeccable live 2026-11-24): ô chia đều hết bề ngang cột.
  * split (iPhone, mã lời mời 8 ký tự, impeccable live 2026-11-25): hai nhóm 4 ô chia đều bề ngang, khe ô 5, khe nhóm 18; ô cao 52, chữ 18.
  * Viền: borderInput; ô đang nhập (con trỏ) → primary + vòng 3 successBg.
- * VField(invalid): mọi ô viền danger (class is-invalid); vòng dangerBg chỉ ở ô đang focus; chữ số không đỏ. (Đã sửa ở prototype + Flutter 10-8d.)
+ * VField(invalid): mọi ô viền danger (class is-invalid); vòng dangerBg chỉ ở ô đang focus; chữ số không đỏ. (Đã sửa ở prototype + Flutter T1-F1.)
  */
 export function codeField({ length = 6, value = '', columnWidth, invalid = false, disabled = false, focus = true, fill = false, split = false }) {
   const gap = 8;

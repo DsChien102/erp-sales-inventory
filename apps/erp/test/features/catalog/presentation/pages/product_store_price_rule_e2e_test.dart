@@ -63,14 +63,14 @@ void main() {
 
     await openPriceBandEditor(tester);
 
-    expect(find.byKey(const Key('wgt_e06_u02_fr02_01')), findsOneWidget);
+    expect(find.byKey(const Key('wgt_e06_u02_fr02_00')), findsOneWidget);
     expect(find.byKey(const Key('wgt_e06_u02_fr03_01')), findsOneWidget);
-    expect(find.textContaining('Mặc định bán lẻ'), findsWidgets);
+    expect(find.text('Giá áp dụng'), findsOneWidget);
     expect(find.textContaining('37,500 đ'), findsWidgets);
     expect(find.textContaining('31,250 đ'), findsWidgets);
   });
 
-  testWidgets('e2e_e06_u02_fr02_02: cannot suggest without base price', (tester) async {
+  testWidgets('e2e_e06_u02_fr02_02: without base price explains and allows pending save', (tester) async {
     await setUpErpCatalogE2E();
 
     await tester.pumpWidget(buildPccPriceBandRouter(_product7()));
@@ -79,17 +79,18 @@ void main() {
     await openPriceBandEditor(tester);
 
     expect(
-      find.textContaining('Cần có Giá cơ sở định giá trước'),
+      find.text('Chưa có Giá cơ sở. Khung sẽ được lưu và tự tính giá khi có Giá cơ sở.'),
       findsOneWidget,
     );
 
     final saveButton = tester.widget<VButton>(
       find.byKey(const Key('btn_price_band_save')),
     );
-    expect(saveButton.onPressed, isNull);
+    // T2-F4 Q22: cho lưu khung chờ, giá tự tính sau.
+    expect(saveButton.onPressed, isNotNull);
   });
 
-  testWidgets('e2e_e06_u02_fr02_03: inactive store rule disables save', (tester) async {
+  testWidgets('e2e_e06_u02_fr02_03: inactive store rule explains and allows pending save', (tester) async {
     await setUpErpCatalogE2E(scenario: FakeCatalogScenario.scnContractE06U02Fr02_03);
 
     await tester.pumpWidget(buildPccPriceBandRouter(_product4()));
@@ -98,14 +99,15 @@ void main() {
     await openPriceBandEditor(tester);
 
     expect(
-      find.textContaining('Store Price Rule đang không hoạt động'),
+      find.textContaining('Khung giá cửa hàng đang không hoạt động.'),
       findsOneWidget,
     );
 
     final saveButton = tester.widget<VButton>(
       find.byKey(const Key('btn_price_band_save')),
     );
-    expect(saveButton.onPressed, isNull);
+    // T2-F4 Q22: cho lưu khung chờ, giá tự tính sau.
+    expect(saveButton.onPressed, isNotNull);
   });
 
   testWidgets('e2e_e06_u02_fr03_01: apply store rule saves price band', (tester) async {
@@ -114,16 +116,17 @@ void main() {
     await tester.pumpWidget(buildPccPriceBandRouter(_product4()));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Thiếu khung giá bán'), findsWidgets);
+    expect(pccRowText('priceBand', 'Thiếu'), findsOneWidget);
 
     await openPriceBandEditor(tester);
     await tester.tap(find.byKey(const Key('btn_price_band_save')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('wgt_e06_u02_fr02_01')), findsNothing);
+    expect(find.byKey(const Key('wgt_e06_u02_fr02_00')), findsNothing);
     expect(find.textContaining('37,500 đ'), findsWidgets);
     expect(find.textContaining('31,250 đ'), findsWidgets);
-    expect(find.textContaining('Thiếu khung giá bán'), findsNothing);
+    expect(find.text('Thiết lập khung giá'), findsNothing);
+    expect(find.text('Sửa khung giá'), findsOneWidget);
   });
 
   testWidgets('e2e_e06_u02_fr03_02: overwrite confirm dialog before applying rule', (tester) async {
@@ -135,6 +138,8 @@ void main() {
     expect(find.textContaining('95,000 đ'), findsWidgets);
 
     await openPriceBandEditor(tester);
+    await tester.tap(find.text('Giá cửa hàng'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('btn_price_band_save')));
     await tester.pumpAndSettle();
 
@@ -144,14 +149,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('dlg_price_band_overwrite')), findsNothing);
-    expect(find.byKey(const Key('wgt_e06_u02_fr02_01')), findsOneWidget);
+    expect(find.byKey(const Key('wgt_e06_u02_fr02_00')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('btn_price_band_save')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('btn_price_band_overwrite_confirm')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('wgt_e06_u02_fr02_01')), findsNothing);
+    expect(find.byKey(const Key('wgt_e06_u02_fr02_00')), findsNothing);
     expect(find.textContaining('100,000 đ'), findsWidgets);
   });
 

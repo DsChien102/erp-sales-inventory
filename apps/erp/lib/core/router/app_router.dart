@@ -13,8 +13,7 @@ import 'package:erp/features/partner/presentation/widgets/contacts/partner_conta
 import 'package:erp/features/partner/presentation/widgets/contacts/partner_contact_select_args.dart';
 import 'package:erp/features/pricing/data/models.dart';
 import '../../features/einvoice/data/einvoice_configuration_repository.dart';
-import '../../features/einvoice/logic/einvoice_permissions.dart';
-import '../../features/einvoice/presentation/widgets/configuration_permission_denied_state.dart';
+import '../../features/einvoice/presentation/routing/einvoice_settings_routes.dart';
 import 'package:erp/features/auth/data/auth_repository.dart';
 import 'package:erp/features/auth/data/invitation_acceptance_repository.dart';
 import 'package:erp/features/iam/data/account_repository.dart';
@@ -26,14 +25,11 @@ import 'package:erp/features/iam/presentation.dart';
 
 // Sales (typed routes via go_router_builder)
 import '../../features/sales/presentation/navigation/sales_typed_routes.dart';
+import '../../features/sales/presentation/routing/sales_order_detail_route.dart';
 
 // More Pages
 import '../../features/more/presentation/pages/system_settings_page.dart';
 import '../../features/more/presentation/pages/users_and_roles_page.dart';
-import '../../features/einvoice/presentation/pages/einvoice_configuration_overview_page.dart';
-import '../../features/einvoice/presentation/pages/provider_connection_page.dart';
-import '../../features/einvoice/presentation/pages/default_issuance_configuration_page.dart';
-import '../../features/einvoice/presentation/pages/automation_policy_page.dart';
 
 // Inventory
 import '../../features/inventory/data/goods_receipt/goods_receipt_repository.dart';
@@ -113,9 +109,8 @@ import '../../features/pricing/presentation/pages/pricing_list_page.dart';
 import '../../features/pricing/presentation/pages/pricing_detail_page.dart';
 import '../../features/pricing/presentation/pages/pricing_form_page.dart';
 import '../../features/pricing/presentation/pages/pricing_history_page.dart';
-import '../../features/pricing/presentation/pages/pricing_pick_customer_page.dart';
-import '../../features/pricing/presentation/pages/pricing_pick_product_page.dart';
-import '../../features/pricing/presentation/pages/pricing_pick_unit_page.dart';
+import '../../features/pricing/presentation/routing/pricing_leave_guard.dart';
+import '../../features/pricing/presentation/routing/pricing_subroute_page.dart';
 
 import '../di/injection.dart';
 import '../errors/app_exception.dart';
@@ -406,6 +401,37 @@ final appRouter = GoRouter(
       },
     ),
     GoRoute(
+      path: '/partner/:partnerId/view',
+      name: 'partner.view',
+      builder: (context, state) {
+        if (!_hasTenantPermission(PartnerPermissions.view)) {
+          return _permissionDeniedScaffold(
+            context,
+            message: 'Bạn không có quyền xem đối tác',
+          );
+        }
+        final partnerId = state.pathParameters['partnerId']!;
+        return ColoredBox(
+          color: context.vColors.background,
+          child: VContentWidth(
+            child: PartnerDetailPage(
+              key: ValueKey(partnerId),
+              partnerId: partnerId,
+              repository: getIt<PartnerRepository>(),
+              customerSection: (ctx, dto, layout) =>
+                  CustomerReceivableSummaryCard(
+                    customerId: dto.partnerId,
+                    layout: layout,
+                  ),
+              supplierSections: null,
+              onMutated: null,
+            ),
+          ),
+        );
+      },
+    ),
+    receivableCustomerViewRoute(hasPermission: _hasTenantPermission),
+    GoRoute(
       path: '/partner/:partnerId/edit',
       name: 'partner.edit',
       builder: (context, state) {
@@ -526,6 +552,10 @@ final appRouter = GoRouter(
       name: 'assistant.ask',
       builder: (context, state) => buildAskAssistantRoutePage(state, _newAskAssistantCubit),
     ),
+    // Sau bán (đổi trả, xem trước bản in): ngoài StoreShell như chi tiết đơn `/orders/:orderId`.
+    // Để trong khung thì push từ chi tiết đơn làm go_router nhân bản khung
+    // (`!keyReservation.contains(key)`).
+    ..._salesPostSaleRoutes,
     // Sản phẩm: các route độc lập / toàn màn khai báo TRƯỚC ShellRoute(StoreShell)
     GoRoute(
       path: '/products/items/new',
@@ -582,6 +612,15 @@ final appRouter = GoRouter(
                   path: SalesNav.ordersList,
                   name: SalesNav.ordersListName,
                   builder: (context, state) => const SalesOrderListPage(),
+                  routes: [
+                    GoRoute(
+                      path: ':orderId',
+                      name: 'sales.orders.detail',
+                      parentNavigatorKey: rootNavigatorKey,
+                      pageBuilder: (context, state) =>
+                          buildSalesOrderDetailRoutePage(state),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1022,72 +1061,19 @@ final appRouter = GoRouter(
         );
       },
     ),
-    GoRoute(
-      path: '/more/einvoice',
-      name: 'more.einvoice.overview',
-      builder: (context, state) {
-        final session = getIt<SessionController>();
-        void goBack() {
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go('/');
-          }
-        }
-
-        if (!session.hasPermission(EInvoicePermissions.manageConfiguration)) {
-          return VPageScaffold(
-            title: 'Hóa đơn điện tử',
-            showBackButton: true,
-            body: ConfigurationPermissionDeniedState(onBack: goBack),
-          );
-        }
-        return EInvoiceConfigurationOverviewPage(
-          repository: getIt<EInvoiceConfigurationRepository>(),
-          onBack: goBack,
-          onConnectionTap: () async {
-            await context.push('/more/einvoice/connection');
-          },
-          onIssuanceTap: () async => context.push('/more/einvoice/issuance'),
-          onAutomationTap: () async => context.push('/more/einvoice/automation'),
-        );
-      },
+    ...einvoiceSettingsRoutes(
+      repository: () => getIt<EInvoiceConfigurationRepository>(),
+      hasPermission: (p) => getIt<SessionController>().hasPermission(p),
     ),
+    // Sales typed routes còn lại ($appRoutes trừ _salesPostSaleRoutes ở cấp gốc).
+    $salesDraftShellRoute,
+    $salesCheckoutRoute,
+    $salesResultRoute,
+    // Q1: Giữ đường cũ `/sales/orders/:orderId` chuyển hướng sang `/orders/:orderId`.
     GoRoute(
-      path: '/more/einvoice/connection',
-      name: 'more.einvoice.connection',
-      builder: (context, state) {
-        return ProviderConnectionPage(
-          repository: getIt<EInvoiceConfigurationRepository>(),
-          onCancel: () => context.pop(),
-          onBack: () => context.pop(),
-        );
-      },
+      path: '/sales/orders/:orderId',
+      redirect: (_, s) => '/orders/${s.pathParameters['orderId']}',
     ),
-    GoRoute(
-      path: '/more/einvoice/issuance',
-      name: 'more.einvoice.issuance',
-      builder: (context, state) {
-        return DefaultIssuanceConfigurationPage(
-          repository: getIt<EInvoiceConfigurationRepository>(),
-          onCancel: () => context.pop(),
-          onBack: () => context.pop(),
-        );
-      },
-    ),
-    GoRoute(
-      path: '/more/einvoice/automation',
-      name: 'more.einvoice.automation',
-      builder: (context, state) {
-        return AutomationPolicyPage(
-          repository: getIt<EInvoiceConfigurationRepository>(),
-          onCancel: () => context.pop(),
-          onBack: () => context.pop(),
-        );
-      },
-    ),
-    // Sales typed routes: ShellRoute(drafts+compose) + remaining /sales/* ($appRoutes).
-    ...$appRoutes,
     ...productSettingsRoutes(),
 
     // ── Pricing (TH-04 EP02) ──
@@ -1099,60 +1085,80 @@ final appRouter = GoRouter(
         GoRoute(
           path: 'new',
           name: 'pricing.new',
-          builder: (context, state) => PricingFormPage(
-            returnCreatedToCaller: state.extra == true,
+          parentNavigatorKey: rootNavigatorKey,
+          onExit: PricingLeaveGuard.onExit,
+          pageBuilder: (context, state) => PricingSubroutePage<void>(
+            key: state.pageKey,
+            maxWidth: 640, // t4.css:542
+            maxHeightFactor: 0.92, // t4.css:544
+            hideWhenCovered: true,
+            child: PricingFormPage(
+              returnCreatedToCaller: state.extra == true,
+            ),
           ),
         ),
-        // SG-03: pickers — search & chọn trực tiếp, không footer action.
+        // T4-F4 Q20: giữ 3 route cũ chỉ để chuyển hướng từ dấu trang / lịch sử.
         GoRoute(
           path: 'pick-customer',
-          name: 'pricing.pick-customer',
-          builder: (context, state) => const PricingPickCustomerPage(),
+          redirect: (_, _) => '/pricing/new',
         ),
         GoRoute(
           path: 'pick-product',
-          name: 'pricing.pick-product',
-          builder: (context, state) => const PricingPickProductPage(),
+          redirect: (_, _) => '/pricing/new',
         ),
         GoRoute(
           path: 'pick-unit/:productId',
-          name: 'pricing.pick-unit',
-          builder: (context, state) => PricingPickUnitPage(
-            productId: state.pathParameters['productId']!,
-          ),
+          redirect: (_, _) => '/pricing/new',
         ),
         GoRoute(
           path: ':ruleId',
           name: 'pricing.detail',
-          builder: (context, state) {
+          parentNavigatorKey: rootNavigatorKey,
+          pageBuilder: (context, state) {
             final ruleId = state.pathParameters['ruleId']!;
-            return PricingDetailPage(ruleId: ruleId);
+            return PricingSubroutePage<void>(
+              key: state.pageKey,
+              maxWidth: 760,
+              maxHeightFactor: 0.92,
+              hideWhenCovered: true,
+              child: PricingDetailPage(
+                ruleId: ruleId,
+                arrival: switch (state.extra) {
+                  final PricingDetailArrival a => a,
+                  _ => null,
+                },
+              ),
+            );
           },
           routes: [
             GoRoute(
               path: 'edit',
               name: 'pricing.edit',
-              builder: (context, state) {
-                final rule = state.extra as CustomerPriceRuleDetailDto?;
-                if (rule == null) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (context.mounted) {
-                      context.go('/pricing');
-                    }
-                  });
-                  return const Scaffold(
-                    body: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                return PricingFormPage(initialRule: rule);
-              },
+              parentNavigatorKey: rootNavigatorKey,
+              onExit: PricingLeaveGuard.onExit,
+              pageBuilder: (context, state) => PricingSubroutePage<void>(
+                key: state.pageKey,
+                maxWidth: 640, // t4.css:542
+                maxHeightFactor: 0.92, // t4.css:544
+                hideWhenCovered: true,
+                child: PricingFormPage(
+                  ruleId: state.pathParameters['ruleId']!,
+                  initialRule: state.extra as CustomerPriceRuleDetailDto?,
+                ),
+              ),
             ),
             GoRoute(
               path: 'history',
               name: 'pricing.history',
-              builder: (context, state) {
+              parentNavigatorKey: rootNavigatorKey,
+              pageBuilder: (context, state) {
                 final ruleId = state.pathParameters['ruleId']!;
-                return PricingHistoryPage(ruleId: ruleId);
+                return PricingSubroutePage<void>(
+                  key: state.pageKey,
+                  maxWidth: 1080,
+                  maxHeightFactor: 0.92,
+                  child: PricingHistoryPage(ruleId: ruleId),
+                );
               },
             ),
           ],
@@ -1163,6 +1169,15 @@ final appRouter = GoRouter(
     ),
   ],
 );
+
+List<RouteBase> get _salesPostSaleRoutes => [
+  $salesReturnNewRoute,
+  $salesReturnSettleRoute,
+  $salesReturnResultRoute,
+  $salesReturnDetailRoute,
+  $salesOrderPreviewRoute,
+  $salesReturnPreviewRoute,
+];
 
 bool _hasTenantPermission(String code) {
   return getIt<SessionController>().hasPermission(code);

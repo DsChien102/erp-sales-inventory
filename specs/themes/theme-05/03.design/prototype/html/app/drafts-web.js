@@ -15,7 +15,8 @@ import { DELETED_DRAFT, draftListState, phoneLine } from './drafts.js';
 
 const TAB_COUNT = [DRAFTS.filter((d) => d.mine).length, DRAFTS.length];
 /** Ca "Vừa xoá": đếm sau khi bỏ nháp đã xoá (rà luồng 2026-12-06). */
-const tabCount = (state) => (state === 'toast-deleted' ? TAB_COUNT.map((n) => n - 1) : TAB_COUNT);
+// T5-F1 (2026-12-11): ca "Chưa có nháp" tab ghi 0 / 0 (trước vẫn 4 / 6 dù danh sách trống).
+const tabCount = (state) => (state === 'toast-deleted' ? TAB_COUNT.map((n) => n - 1) : state === 'empty' ? [0, 0] : TAB_COUNT);
 
 function head(n) {
   return `<div class="t5w-head">
@@ -60,7 +61,8 @@ function body(state, st) {
     return box({ media: 'close', tone: 'danger', titleHtml: '<h2 class="t5-empty__title t5-danger-title">Không thể tải đơn nháp</h2>', desc: 'Không thể tải danh sách đơn nháp', action: button('Thử lại', { variant: 'tertiary', tone: 'danger', cls: 't5-btn--fg-danger' }) });
   }
   if (state === 'blocked') return box({ media: 'lock', title: 'Không thể mở đơn nháp', desc: 'Anh/chị không có quyền truy cập khu vực bán hàng.' });
-  if (state === 'empty') return box({ media: 'info', title: 'Chưa có đơn nháp', desc: 'Các đơn được lưu nháp sẽ xuất hiện tại đây.', action: button('Tải lại', { variant: 'tertiary', disabled: true }) });
+  // T5-F1 (2026-12-11): bỏ nút "Tải lại" luôn mờ như bản iPhone (soát 2026-12-04) — nút chết, lối tạo đơn là "Tạo đơn mới" ở đầu trang.
+  if (state === 'empty') return box({ media: 'info', title: 'Chưa có đơn nháp', desc: 'Các đơn được lưu nháp sẽ xuất hiện tại đây.' });
   if (state === 'no-result') return box({ media: 'search', title: 'Không tìm thấy đơn nháp', desc: `Không có đơn nháp phù hợp với '${st.query}'.`, action: button('Xóa tìm kiếm', { variant: 'tertiary' }) });
   let items = st.items;
   if (state === 'search') items = items.filter((d) => d.customer.toLowerCase().includes('hùng'));

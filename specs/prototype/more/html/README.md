@@ -38,7 +38,7 @@ Màn trần không có tương tác: mọi thẻ trong Flutter `push` sang route
 
 ## Đề xuất đã chốt (2026-11-23) — đã có trong Flutter (10-8c, 2026-11-24)
 
-Thiết lập, Người dùng & vai trò chỉ có nút ← khi cửa sổ < 1024 (`main.js:103`; iPhone, web hẹp vào từ màn Thêm). Web ≥ 1024 mở từ menu "Quản lý" của thanh biểu tượng, không có trang Thêm để quay về. Plan: [10-8c](../../../../docs/refactor/plans/P10/10-8c-menu-them-flutter.md).
+Thiết lập, Người dùng & vai trò chỉ có nút ← khi cửa sổ < 1024 (`main.js:103`; iPhone, web hẹp vào từ màn Thêm). Web ≥ 1024 mở từ menu "Quản lý" của thanh biểu tượng, không có trang Thêm để quay về. Plan: 10-8c.
 
 ## Hiện trạng Flutter (để rà)
 

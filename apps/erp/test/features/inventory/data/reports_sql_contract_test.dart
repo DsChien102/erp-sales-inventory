@@ -158,4 +158,18 @@ void main() {
     expect(body, contains("'COGS_TRUE_UP'"));
     expect(body, contains('-sum('));
   });
+
+  test('movement_source_stocktake_has_session_id', () {
+    final root = _findRepoRoot();
+    final mig = File(
+      '${root.path}/supabase/migrations/20261215001_inventory_movement_source_stocktake.sql',
+    ).readAsStringSync();
+    expect(mig, contains("'session_id', p_intent_id"));
+    expect(
+      mig,
+      contains(
+        'revoke all on function inventory._movement_source(uuid, text, uuid) from public, anon, authenticated;',
+      ),
+    );
+  });
 }

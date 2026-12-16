@@ -65,10 +65,6 @@ class StockListCubit extends Cubit<StockListState> {
     emit(state.copyWith(filter: StockFilter.all, query: ''));
   }
 
-  void select(String productId) {
-    emit(state.copyWith(selectedProductId: productId));
-  }
-
   void checkStale() {
     final currentData = state.data;
     if (currentData == null) return;

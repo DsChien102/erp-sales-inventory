@@ -214,5 +214,20 @@ void main() {
     final revSec = fnSection(salesLinkSql, '_reversal_kind');
     expect(revSec, contains('inventory.cost_runs'));
   });
+
+  test('cost_versions_return_run_fields', () {
+    final sec = fnSection(costingSql, 'list_cost_versions');
+    expect(sec, contains("'run_id'"));
+    expect(sec, contains("'run_kind'"));
+    expect(sec, contains("'period_month'"));
+    expect(sec, contains('to_char(cr.period_month'));
+  });
+
+  test('overview_returns_blockers_for_blocked', () {
+    final sec = fnSection(costingSql, 'get_cost_overview');
+    expect(sec, contains("'blockers'"));
+    expect(sec, contains('cr.blockers'));
+    expect(sec, contains("= 'BLOCKED'"));
+  });
 }
 

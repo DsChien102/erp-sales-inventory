@@ -316,6 +316,53 @@ void main() {
       expect(hints[0]!.nextTier?.missingQty, 20);
       expect(hints[1], isNull);
     });
+
+    test('row_parses_ended_at', () async {
+      when(() => mockRpc.query('list_supplier_programs')).thenAnswer(
+        (_) async => {
+          'programs': [
+            {
+              'program_id': 'prog-ended',
+              'name': 'Đã kết thúc',
+              'kind': 'TIER_DISCOUNT',
+              'status': 'ENDED',
+              'supplier_id': 'sup-1',
+              'supplier_name': 'An Việt',
+              'started_on': '2025-03-01',
+              'ended_at': '2026-08-31T10:00:00Z',
+              'product_ids': ['prod-1'],
+              'product_count': 1,
+              'common_uom': 'hộp',
+              'tiers': [
+                {'min_qty': 50, 'discount_percent': 2},
+              ],
+              'progress_qty': 0,
+            },
+            {
+              'program_id': 'prog-open',
+              'name': 'Đang chạy',
+              'kind': 'TIER_DISCOUNT',
+              'status': 'ACTIVE',
+              'supplier_id': 'sup-2',
+              'supplier_name': 'Minh Dũng',
+              'started_on': '2026-11-15',
+              'ended_at': null,
+              'product_ids': ['prod-1'],
+              'product_count': 1,
+              'common_uom': 'hộp',
+              'tiers': [
+                {'min_qty': 100, 'discount_percent': 3},
+              ],
+              'progress_qty': 0,
+            },
+          ],
+        },
+      );
+
+      final rows = await repository.list();
+      expect(rows[0].endedAt, DateTime.utc(2026, 8, 31, 10));
+      expect(rows[1].endedAt, isNull);
+    });
   });
 }
 

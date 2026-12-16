@@ -43,8 +43,21 @@ void main() {
             customerId: 'customer-1',
             customerName: 'Khách hàng mẫu',
           )
-          ..selectProduct(productId: 'product-1', productName: 'Vaccine mẫu')
-          ..selectProductUnit(productUnitId: 'unit-1', productUnitName: 'Lọ')
+          ..selectProduct(
+            const PriceRuleProductOption(
+              productId: 'product-1',
+              productName: 'Vaccine mẫu',
+              currencyCode: 'VND',
+              units: [],
+            ),
+          )
+          ..selectProductUnit(
+            const PriceRuleUnitOption(
+              productUnitId: 'unit-1',
+              unitName: 'Lọ',
+              isBase: true,
+            ),
+          )
           ..updatePrice(150000)
           ..updateDates(effectiveFrom: DateTime.utc(2026, 7, 16));
 
@@ -53,6 +66,11 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(findByWgtKey('wgt_e02_u03_fr01_01'), findsOneWidget);
+        // T4-F5 Review 1: toast tạo xong thấy được trên trang chi tiết.
+        expect(
+          find.text('Đã tạo giá riêng thành công').hitTestable(),
+          findsOneWidget,
+        );
       },
     );
 
@@ -76,8 +94,21 @@ void main() {
             customerId: 'customer-1',
             customerName: 'Khách hàng mẫu',
           )
-          ..selectProduct(productId: 'product-1', productName: 'Vaccine mẫu')
-          ..selectProductUnit(productUnitId: 'unit-1', productUnitName: 'Lọ')
+          ..selectProduct(
+            const PriceRuleProductOption(
+              productId: 'product-1',
+              productName: 'Vaccine mẫu',
+              currencyCode: 'VND',
+              units: [],
+            ),
+          )
+          ..selectProductUnit(
+            const PriceRuleUnitOption(
+              productUnitId: 'unit-1',
+              unitName: 'Lọ',
+              isBase: true,
+            ),
+          )
           ..updatePrice(1000)
           ..updateDates(effectiveFrom: DateTime.utc(2026, 7, 16));
 
@@ -113,8 +144,21 @@ void main() {
             customerId: 'customer-1',
             customerName: 'Khách hàng mẫu',
           )
-          ..selectProduct(productId: 'product-1', productName: 'Vaccine mẫu')
-          ..selectProductUnit(productUnitId: 'unit-1', productUnitName: 'Lọ')
+          ..selectProduct(
+            const PriceRuleProductOption(
+              productId: 'product-1',
+              productName: 'Vaccine mẫu',
+              currencyCode: 'VND',
+              units: [],
+            ),
+          )
+          ..selectProductUnit(
+            const PriceRuleUnitOption(
+              productUnitId: 'unit-1',
+              unitName: 'Lọ',
+              isBase: true,
+            ),
+          )
           ..updatePrice(150000)
           ..updateDates(effectiveFrom: DateTime.utc(2026, 7, 16));
 
@@ -133,7 +177,9 @@ void main() {
           ),
           findsNothing,
         );
-        expect(find.text('Lưu ý tự động ghi đè giá trùng'), findsNothing);
+        // T4-F3 Q5 / Q24: FakePricingBackend.createRuleDuplicate trả conflictingRuleId,
+        // sau khi Hủy hộp ghi đè form giữ nguyên dữ liệu và hiện lưu ý ghi đè.
+        expect(find.text('Lưu ý tự động ghi đè giá trùng'), findsOneWidget);
         expect(findByWgtKey('wgt_e02_u04_fr01_01'), findsOneWidget);
         final state = cubit.state as PriceRuleFormEditing;
         expect(state.customerId, 'customer-1');
@@ -163,8 +209,21 @@ void main() {
             customerId: 'customer-1',
             customerName: 'Khách hàng mẫu',
           )
-          ..selectProduct(productId: 'product-1', productName: 'Vaccine mẫu')
-          ..selectProductUnit(productUnitId: 'unit-1', productUnitName: 'Lọ')
+          ..selectProduct(
+            const PriceRuleProductOption(
+              productId: 'product-1',
+              productName: 'Vaccine mẫu',
+              currencyCode: 'VND',
+              units: [],
+            ),
+          )
+          ..selectProductUnit(
+            const PriceRuleUnitOption(
+              productUnitId: 'unit-1',
+              unitName: 'Lọ',
+              isBase: true,
+            ),
+          )
           ..updatePrice(150000)
           ..updateDates(effectiveFrom: DateTime.utc(2026, 7, 16));
 
@@ -215,12 +274,19 @@ void main() {
             customerName: 'Khách hàng mẫu',
           )
           ..selectProduct(
-            productId: 'product-1',
-            productName: 'Vaccine mẫu',
+            const PriceRuleProductOption(
+              productId: 'product-1',
+              productName: 'Vaccine mẫu',
+              currencyCode: 'VND',
+              units: [],
+            ),
           )
           ..selectProductUnit(
-            productUnitId: 'unit-1',
-            productUnitName: 'Lọ',
+            const PriceRuleUnitOption(
+              productUnitId: 'unit-1',
+              unitName: 'Lọ',
+              isBase: true,
+            ),
           )
           ..updatePrice(150000)
           ..updateDates(effectiveFrom: DateTime.utc(2026, 7, 16));
@@ -291,7 +357,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Rời khỏi màn hình?'), findsOneWidget);
-        expect(find.byType(VConfirmDialog), findsOneWidget);
+        expect(find.text('Những thay đổi chưa lưu sẽ bị mất.'), findsOneWidget);
+        expect(find.widgetWithText(VButton, 'Ở lại chỉnh sửa'), findsOneWidget);
+        expect(find.widgetWithText(VButton, 'Rời khỏi'), findsOneWidget);
 
         await tester.tap(find.text('Ở lại chỉnh sửa'));
         await tester.pumpAndSettle();
@@ -316,9 +384,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Thao tác'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Sửa giá riêng'));
+        // T4-F5 Q8: bỏ sheet "Thao tác", nút Sửa hiện sẵn trên thanh.
+        await tester.tap(find.byKey(const Key('btn_price_rule_detail_edit')));
         await tester.pumpAndSettle();
 
         expect(findByWgtKey('wgt_e02_u06_fr01_01'), findsOneWidget);
@@ -330,7 +397,8 @@ void main() {
         await cubit.submit();
         await tester.pumpAndSettle();
 
-        expect(find.text('Đã cập nhật giá riêng'), findsOneWidget);
+        // T4-F5 Review 1: toast phải thấy được trên trang chi tiết, không chỉ có trong cây.
+        expect(find.text('Đã cập nhật giá riêng').hitTestable(), findsOneWidget);
       },
     );
 
@@ -347,9 +415,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Thao tác'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Sửa giá riêng'));
+        // T4-F5 Q8: bỏ sheet "Thao tác", nút Sửa hiện sẵn trên thanh.
+        await tester.tap(find.byKey(const Key('btn_price_rule_detail_edit')));
         await tester.pumpAndSettle();
 
         final cubit = tester
@@ -359,8 +426,14 @@ void main() {
         await cubit.submit();
         await tester.pumpAndSettle();
 
-        expect(find.byType(PriceRuleFormStateChangedState), findsOneWidget);
-        expect(find.text('Tải lại'), findsWidgets);
+        // T4-F3 Q8i: STATE_CHANGED giữ form, hiện thông báo + Tải lại, Lưu mờ.
+        expect(findByWgtKey('wgt_e02_u06_fr01_01'), findsOneWidget);
+        expect(find.text('Dữ liệu đã thay đổi'), findsOneWidget);
+        expect(find.text('Tải lại'), findsOneWidget);
+        final saveBtn = tester.widget<VButton>(
+          find.byKey(const Key('btn_price_rule_form_save')),
+        );
+        expect(saveBtn.onPressed, isNull);
       },
     );
   });
@@ -368,7 +441,11 @@ void main() {
   group('H6 & H9 — form header & duplicate banner link', () {
     testWidgets('h6_edit_header_shows_name', (tester) async {
       await setUpPricingE2E();
-      final initial = buildPricingDetailDto(updatedByName: 'Nguyễn Lan');
+      // T4-F3 Q8d
+      final initial = buildPricingDetailDto(
+        updatedByName: 'Nguyễn Lan',
+        availableActions: const [CustomerPriceRuleAvailableActions.edit],
+      );
       await tester.pumpWidget(
         MaterialApp(
           theme: VTheme.lightTheme,
@@ -377,7 +454,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Cập nhật bởi: Nguyễn Lan'), findsOneWidget);
+      // T4-F3 Q12: iPhone hiện 1 dòng cuối "Cập nhật gần nhất bởi <tên> · …".
+      expect(find.textContaining('Cập nhật gần nhất bởi Nguyễn Lan'), findsOneWidget);
     });
 
     testWidgets('h9_duplicate_banner_link', (tester) async {
@@ -401,8 +479,21 @@ void main() {
           customerId: 'customer-1',
           customerName: 'Khách hàng mẫu',
         )
-        ..selectProduct(productId: 'product-1', productName: 'Vaccine mẫu')
-        ..selectProductUnit(productUnitId: 'unit-1', productUnitName: 'Lọ')
+        ..selectProduct(
+          const PriceRuleProductOption(
+            productId: 'product-1',
+            productName: 'Vaccine mẫu',
+            currencyCode: 'VND',
+            units: [],
+          ),
+        )
+        ..selectProductUnit(
+          const PriceRuleUnitOption(
+            productUnitId: 'unit-1',
+            unitName: 'Lọ',
+            isBase: true,
+          ),
+        )
         ..updatePrice(150000)
         ..updateDates(effectiveFrom: DateTime.utc(2026, 7, 16));
 
@@ -414,10 +505,11 @@ void main() {
       await tester.tap(find.widgetWithText(VButton, 'Hủy').last);
       await tester.pumpAndSettle();
 
+      // T4-F3 Q12 / Q29: link trên iPhone là "Xem giá riêng hiện có".
       expect(find.text('Lưu ý tự động ghi đè giá trùng'), findsOneWidget);
-      expect(find.text('Xem giá riêng hiện có >'), findsOneWidget);
+      expect(find.byKey(const Key('btn_price_rule_view_conflict')), findsOneWidget);
 
-      await tester.tap(find.text('Xem giá riêng hiện có >'));
+      await tester.tap(find.byKey(const Key('btn_price_rule_view_conflict')));
       await tester.pumpAndSettle();
 
       expect(find.byType(PricingDetailPage), findsOneWidget);
@@ -425,7 +517,10 @@ void main() {
 
     testWidgets('h9_no_link_without_id', (tester) async {
       await setUpPricingE2E();
-      final initial = buildPricingDetailDto();
+      // T4-F3 Q8d / Q8g: đổi ngày không tự bật lưu ý ghi đè.
+      final initial = buildPricingDetailDto(
+        availableActions: const [CustomerPriceRuleAvailableActions.edit],
+      );
       await tester.pumpWidget(
         MaterialApp(
           theme: VTheme.lightTheme,
@@ -440,7 +535,7 @@ void main() {
       cubit.updateDates(effectiveFrom: DateTime.utc(2026, 8, 1));
       await tester.pumpAndSettle();
 
-      expect(find.text('Lưu ý tự động ghi đè giá trùng'), findsOneWidget);
+      expect(find.text('Lưu ý tự động ghi đè giá trùng'), findsNothing);
       expect(find.text('Xem giá riêng hiện có >'), findsNothing);
     });
 
@@ -457,17 +552,28 @@ void main() {
 
       cubit
         ..selectProduct(
-          productId: 'product-1',
-          productName: 'Vaccine mẫu',
-          listPriceMinor: 200000,
-          floorPriceMinor: 100000,
+          const PriceRuleProductOption(
+            productId: 'product-1',
+            productName: 'Vaccine mẫu',
+            currencyCode: 'VND',
+            units: [
+              PriceRuleUnitOption(
+                productUnitId: 'unit-1',
+                unitName: 'Lọ',
+                isBase: true,
+                listPriceMinor: 200000,
+                floorPriceMinor: 100000,
+              ),
+            ],
+          ),
         )
         ..updatePrice(80000);
 
       await tester.pumpAndSettle();
 
-      expect(find.byType(PriceRuleBelowFloorBanner), findsOneWidget);
-      expect(find.text('Giá riêng thấp hơn giá sàn'), findsOneWidget);
+      // T4-F3 Q12: iPhone hiển thị dải "Thấp hơn giá sàn." trong khối giá (không dùng PriceRuleBelowFloorBanner).
+      expect(find.byType(PriceRuleBelowFloorBanner), findsNothing);
+      expect(find.textContaining('Thấp hơn giá sàn.'), findsOneWidget);
     });
   });
 }

@@ -4,10 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/einvoice/data/models.dart';
 import 'package:erp/features/einvoice/logic/default_issuance_configuration_cubit.dart';
+import 'package:erp/features/einvoice/presentation/pages/default_issuance_configuration_page.dart';
 import 'package:erp/features/einvoice/presentation/support/einvoice_datetime_copy.dart';
 import 'package:erp/features/einvoice/presentation/widgets/default_issuance_configuration_view.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../support/fake_einvoice_configuration_repository.dart';
+import '../../support/t8f1_samples.dart';
 
 class _RecordingDefaultIssuanceRepository extends FakeEInvoiceConfigurationRepository {
   _RecordingDefaultIssuanceRepository()
@@ -89,7 +92,7 @@ void main() {
       expect(find.byKey(const Key('wgt_e01_u02_fr04_01')), findsOneWidget);
       expect(
         find.text(
-          'Chọn mẫu hóa đơn và hình thức ký số mặc định khi phát hành hóa đơn điện tử.',
+          'Chọn mẫu hóa đơn mặc định khi phát hành hóa đơn điện tử. Hình thức ký số theo mẫu đã chọn.',
         ),
         findsOneWidget,
       );
@@ -214,4 +217,143 @@ void main() {
       expect(find.byKey(const Key('wgt_e01_s01_01')), findsOneWidget);
     },
   );
+
+  testWidgets('save disabled when unchanged', (tester) async {
+    final repo = T8F1FakeRepository(
+      issuanceProfile: t8IssuanceProfile(templateId: t8Templates[0].templateId),
+      templates: t8Templates,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: DefaultIssuanceConfigurationPage(repository: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final btn = tester.widget<VButton>(find.byKey(const Key('default_issuance_save')));
+    expect(btn.onPressed, isNull);
+  });
+
+  testWidgets('no templates banner disables save', (tester) async {
+    final repo = T8F1FakeRepository(
+      issuanceProfile: t8IssuanceProfile(templateId: null),
+      templates: const [],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        home: DefaultIssuanceConfigurationPage(repository: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chưa có mẫu hóa đơn'), findsOneWidget);
+    expect(find.byKey(const Key('wgt_e01_u02_fr04_01')), findsNothing);
+    final btn = tester.widget<VButton>(find.byKey(const Key('default_issuance_save')));
+    expect(btn.onPressed, isNull);
+  });
+
+  testWidgets('saved pops with message and clean back leaves without confirm',
+      (tester) async {
+    final repo = T8F1FakeRepository(
+      issuanceProfile: t8IssuanceProfile(templateId: t8Templates[0].templateId),
+      templates: t8Templates,
+    );
+    Object? poppedResult;
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () async {
+                poppedResult = await context.push('/issuance');
+              },
+              child: const Text('Go'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/issuance',
+          builder: (_, _) => DefaultIssuanceConfigurationPage(repository: repo),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router),
+    );
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('wgt_e01_u02_fr04_01')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('template_option_${t8Templates[2].templateId}')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('default_issuance_save')));
+    await tester.pumpAndSettle();
+
+    expect(poppedResult, 'Mẫu hóa đơn mặc định đã được cập nhật.');
+    expect(find.text('Bỏ thay đổi?'), findsNothing);
+  });
+
+  testWidgets('back when dirty asks once', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repo = T8F1FakeRepository(
+      issuanceProfile: t8IssuanceProfile(templateId: t8Templates[0].templateId),
+      templates: t8Templates,
+    );
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => context.push('/issuance'),
+              child: const Text('Go'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/issuance',
+          builder: (_, _) => DefaultIssuanceConfigurationPage(repository: repo),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router),
+    );
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('wgt_e01_u02_fr04_01')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('template_option_${t8Templates[2].templateId}')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bỏ thay đổi?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('btn_leave_keep')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('wgt_e01_u02_fr04_01')), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_leave_discard')));
+    await tester.pumpAndSettle();
+    expect(find.text('Go'), findsOneWidget);
+  });
 }

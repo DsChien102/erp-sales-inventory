@@ -1,8 +1,85 @@
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/inventory/data/reports/reports_repository.dart';
+import 'package:erp/features/inventory/logic/reports/report_period.dart';
+import 'package:erp/features/inventory/logic/reports/reports_rules.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:go_router/go_router.dart';
+
+/// Nút "Tháng 11/2026 ▾" + dòng `dd/MM – dd/MM/yyyy · Số liệu đến …` (`.bj15-toolbar`).
+class ReportPeriodBar extends StatelessWidget {
+  const ReportPeriodBar({
+    super.key,
+    required this.period,
+    this.asOf,
+    required this.onTap,
+    this.trailing,
+    this.today,
+  });
+
+  final ReportPeriod period;
+
+  /// Hôm nay để gọi kỳ "Tháng này" là "Tháng MM/yyyy" (`reportPeriodLabel`).
+  final DateTime? today;
+  final DateTime? asOf;
+  final VoidCallback onTap;
+
+  /// Cạnh nút kỳ (web): ví dụ công tắc "Theo sản phẩm | Theo đơn".
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final range = reportPeriodRange(period);
+    final text = asOf == null ? range : '$range · Số liệu đến ${asOfText(asOf!)}';
+    final button = VButton(
+      label: reportPeriodLabel(period, today: today),
+      variant: VButtonVariant.secondary,
+      leading: VIcons.calendar,
+      trailing: VIcons.chevronDown,
+      onPressed: onTap,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (trailing != null && inventoryIsWide(context))
+          Row(
+            children: [
+              button,
+              const SizedBox(width: VSpacing.space3),
+              Flexible(child: trailing!),
+            ],
+          )
+        else
+          Align(alignment: Alignment.centerLeft, child: button),
+        const SizedBox(height: VSpacing.space2),
+        Text(
+          text,
+          style: VTypography.bodySmall.copyWith(
+            color: context.vColors.textSecondary,
+            height: 20 / 13,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Q3: điều hướng giữa 3 báo cáo trong tab Báo cáo, giữ nguyên kỳ.
+/// 0 → NXT, 1 → Lãi gộp, 2 → Nhập hàng theo NCC.
+void goToReport(BuildContext context, int index, ReportPeriod period) {
+  final query = Uri(queryParameters: period.toQuery()).query;
+  switch (index) {
+    case 0:
+      context.go('/warehouse/reports/stock?$query');
+    case 1:
+      context.go('/warehouse/reports/gross-profit?$query');
+    case 2:
+      context.go('/warehouse/reports/supplier-purchases?$query');
+  }
+}
 
 /// Lấy `ReportsRepository` từ cây widget (test) hoặc `getIt` (chạy thật).
 ReportsRepository resolveReportsRepository(BuildContext context) {
@@ -16,38 +93,6 @@ ReportsRepository resolveReportsRepository(BuildContext context) {
 /// `dd/MM/yyyy`.
 String reportDate(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-
-/// Dòng "Nhãn **giá trị**" — `.bj15-total` của prototype.
-class ReportTotalLine extends StatelessWidget {
-  const ReportTotalLine({super.key, required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.vColors;
-    return Text.rich(
-      TextSpan(
-        style: VTypography.bodyDefault.copyWith(
-          color: colors.textSecondary,
-          height: 22 / 14,
-        ),
-        children: [
-          TextSpan(text: '$label '),
-          TextSpan(
-            text: value,
-            style: VTypography.monoNumeric.copyWith(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w600,
-              height: 22 / 14,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Ghi chú 13/20 secondary — `.bj15-note`.
 class ReportNote extends StatelessWidget {
@@ -65,51 +110,4 @@ class ReportNote extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Số trong ô bảng: mono, căn phải.
-Widget reportNumberCell(BuildContext context, String text, {bool bold = false}) {
-  return Text(
-    text,
-    textAlign: TextAlign.end,
-    style: VTypography.monoNumeric.copyWith(
-      color: context.vColors.textPrimary,
-      fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
-    ),
-  );
-}
-
-/// Ô "Sản phẩm": tên đậm + phụ `mã · ĐVT`.
-Widget reportProductCell(
-  BuildContext context, {
-  required String name,
-  required String sub,
-}) {
-  final colors = context.vColors;
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(
-        name,
-        style: VTypography.bodyDefault.copyWith(
-          color: colors.textPrimary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      if (sub.isNotEmpty)
-        Text(
-          sub,
-          style: VTypography.bodySmall.copyWith(color: colors.textSecondary),
-        ),
-    ],
-  );
-}
-
-Widget reportBackButton(VoidCallback onPressed, {String tooltip = 'Quay lại'}) {
-  return IconButton(
-    icon: const Icon(Icons.arrow_back),
-    tooltip: tooltip,
-    onPressed: onPressed,
-  );
 }

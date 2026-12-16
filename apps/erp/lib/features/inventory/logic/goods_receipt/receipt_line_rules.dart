@@ -1,5 +1,4 @@
 import 'package:equatable/equatable.dart';
-import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
 import 'package:erp/features/inventory/data/models/lot_date.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
@@ -71,7 +70,7 @@ String? lineInvalidReason(
   }
 
   if (line.unitPriceVnd <= 0) {
-    return 'Nhập giá mua.';
+    return 'Nhập giá mua';
   }
 
   if (line.freeQty >= line.totalQuantity) {
@@ -135,90 +134,153 @@ ReceiptLineDraft applyHint(ReceiptLineDraft line, ProgramHint? hint) {
   );
 }
 
-/// Chuỗi tóm tắt ưu đãi trên dòng (ví dụ: 'Giảm 5% · tặng 1 hộp')
-String? offerSummary(ReceiptLineDraft line) {
-  final parts = <String>[];
-  if (line.tierPercent != null && line.tierPercent! > 0) {
-    final pctStr = line.tierPercent! % 1 == 0
-        ? line.tierPercent!.toInt().toString()
-        : line.tierPercent!.toString();
-    parts.add('Giảm $pctStr%');
-  }
-  if (line.freeQty > 0) {
-    final qtyStr = line.freeQty % 1 == 0
-        ? line.freeQty.toInt().toString()
-        : line.freeQty.toString();
-    parts.add('tặng $qtyStr ${line.unit.name}');
-  }
-  if (parts.isEmpty) return null;
-  return parts.join(' · ');
-}
-
-class ReviewAttentionItem extends Equatable {
-  const ReviewAttentionItem({
-    required this.tone,
-    required this.title,
-    required this.message,
-    required this.lineKey,
+/// Lỗi theo từng ô của một lô trong ngăn sửa web (Q4).
+class ReceiptLotIssues extends Equatable {
+  const ReceiptLotIssues({
+    this.code,
+    this.expiry,
+    this.manufacture,
+    this.qtyBad = false,
   });
 
-  final VComponentTone tone;
-  final String title;
-  final String message;
-  final String lineKey;
+  final String? code;
+  final String? expiry;
+  final String? manufacture;
+  final bool qtyBad;
+
+  bool get hasAny =>
+      code != null || expiry != null || manufacture != null || qtyBad;
 
   @override
-  List<Object?> get props => [tone, title, message, lineKey];
+  List<Object?> get props => [code, expiry, manufacture, qtyBad];
 }
 
-/// Trích xuất danh sách cần lưu ý khi rà soát phiếu nhận
-List<ReviewAttentionItem> reviewAttention(List<ReceiptLineDraft> lines) {
-  final items = <ReviewAttentionItem>[];
+/// Lỗi theo từng ô của một dòng trong ngăn sửa web (Q4).
+class ReceiptLineIssues extends Equatable {
+  const ReceiptLineIssues({
+    required this.lots,
+    this.priceBad = false,
+    this.free,
+    this.tier,
+  });
+
+  final List<ReceiptLotIssues> lots;
+  final bool priceBad;
+  final String? free;
+  final String? tier;
+
+  bool get hasAny =>
+      lots.isEmpty ||
+      lots.any((l) => l.hasAny) ||
+      priceBad ||
+      free != null ||
+      tier != null;
+
+  @override
+  List<Object?> get props => [lots, priceBad, free, tier];
+}
+
+/// Kiểm tra lỗi theo từng ô cho ngăn sửa web (Q4, khớp luật `lineInvalidReason`).
+ReceiptLineIssues lineFieldIssues(
+  ReceiptLineDraft line, {
+  required List<KnownLot> knownLots,
+}) {
+  final lotIssues = <ReceiptLotIssues>[];
+  final seenCodes = <String>{};
+
+  for (final lot in line.lots) {
+    if (!line.product.isLotTracked) {
+      lotIssues.add(ReceiptLotIssues(qtyBad: lot.quantity <= 0));
+      continue;
+    }
+
+    String? codeErr;
+    final trimmed = lot.code.trim();
+    final lower = trimmed.toLowerCase();
+    if (trimmed.isEmpty) {
+      codeErr = 'Nhập mã lô';
+    } else if (seenCodes.contains(lower)) {
+      codeErr = 'Lô này đã được thêm';
+    } else {
+      seenCodes.add(lower);
+    }
+
+    String? expiryErr;
+    final expTrimmed = lot.expiryText.trim();
+    if (line.product.expiryRequired && expTrimmed.isEmpty) {
+      expiryErr = 'Nhập hạn dùng như trên bao bì';
+    } else if (expTrimmed.isNotEmpty) {
+      final exp = LotDate.tryParseAuto(lot.expiryText);
+      if (exp == null) {
+        expiryErr = 'Hạn dùng chưa đúng dạng';
+      } else if (trimmed.isNotEmpty) {
+        for (final known in knownLots) {
+          if (known.productId == line.product.id &&
+              known.code.trim().toLowerCase() == lower &&
+              known.expiry != null &&
+              !exp.isConsistentWith(known.expiry!)) {
+            expiryErr =
+                'Lô ${lot.code} đã có hạn dùng ${known.expiry!.format()}';
+            break;
+          }
+        }
+      }
+    }
+
+    String? mfgErr;
+    if (lot.manufactureText.trim().isNotEmpty &&
+        LotDate.tryParseAuto(lot.manufactureText) == null) {
+      mfgErr = 'Ngày sản xuất chưa đúng dạng';
+    }
+
+    lotIssues.add(
+      ReceiptLotIssues(
+        code: codeErr,
+        expiry: expiryErr,
+        manufacture: mfgErr,
+        qtyBad: lot.quantity <= 0,
+      ),
+    );
+  }
+
+  return ReceiptLineIssues(
+    lots: lotIssues,
+    priceBad: line.unitPriceVnd <= 0,
+    free: line.freeQty >= line.totalQuantity ? 'Phải nhỏ hơn SL nhận' : null,
+    tier: (line.tierPercent != null &&
+            (line.tierPercent! < 0 || line.tierPercent! > 100))
+        ? 'Mức giảm từ 0 đến 100%'
+        : null,
+  );
+}
+
+/// Trích xuất danh sách băng info "Ưu đãi đã cập nhật" khi rà soát (Q11, B6).
+List<({String title, String message, String lineKey})> reviewAttention(
+  List<ReceiptLineDraft> lines,
+) {
+  final items = <({String title, String message, String lineKey})>[];
 
   for (final line in lines) {
-    // 1. Gợi ý thay đổi so với lúc nhập
-    if (line.hintAtEntry != null &&
-        line.hint != null &&
-        line.hintAtEntry!.programId != line.hint!.programId) {
-      items.add(
-        ReviewAttentionItem(
-          tone: VComponentTone.warning,
-          title: 'Ưu đãi đã cập nhật',
-          message:
-              'Ưu đãi cho ${line.product.name} đã thay đổi thành "${line.hint!.programName}".',
-          lineKey: line.key,
-        ),
-      );
+    final before = line.hintAtEntry;
+    final after = line.hint;
+    if (before?.programId == after?.programId) continue;
+
+    final String message;
+    if (after == null) {
+      message =
+          '${line.product.name} không còn ưu đãi "${before!.programName}".';
+    } else if (after.kind == ProgramKind.volumeRebate) {
+      message =
+          '${line.product.name} giờ được tính vào "${after.programName}" (không đổi giá mua).';
+    } else {
+      message = '${line.product.name} giờ áp "${after.programName}".';
     }
 
-    // 2. Sửa tay mức giảm
-    if (line.tierEdited &&
-        line.hint?.tier != null &&
-        line.tierPercent != line.hint!.tier!.percent) {
-      items.add(
-        ReviewAttentionItem(
-          tone: VComponentTone.warning,
-          title: 'Đã sửa mức giảm',
-          message:
-              'Mức giảm của ${line.product.name} được sửa thành ${line.tierPercent}%.',
-          lineKey: line.key,
-        ),
-      );
-    }
-
-    // 3. Tích lũy đạt mốc
-    if (line.hint?.kind == ProgramKind.volumeRebate &&
-        line.hint?.rebate?.wouldReach == true) {
-      items.add(
-        ReviewAttentionItem(
-          tone: VComponentTone.info,
-          title: 'Đạt mốc khi ghi phiếu',
-          message:
-              'Đơn hàng này giúp đạt mốc chương trình tích lũy "${line.hint!.programName}".',
-          lineKey: line.key,
-        ),
-      );
-    }
+    items.add((
+      title: 'Ưu đãi đã cập nhật',
+      message: message,
+      lineKey: line.key,
+    ));
   }
 
   return items;

@@ -32,6 +32,9 @@ final class CollectionCancelled extends CollectionSheetOutcome {
   const CollectionCancelled();
 }
 
+/// Web rộng: hộp thoại; còn lại: sheet đáy.
+bool _usesDialog(BuildContext context) => MediaQuery.sizeOf(context).width >= VBreakpoints.desktop;
+
 /// CN-03 — sheet đáy trên iPhone, hộp thoại trên web. Đóng không có giá trị = hủy.
 Future<CollectionSheetOutcome> showCustomerCollectionSheet(
   BuildContext context, {
@@ -51,8 +54,7 @@ Future<CollectionSheetOutcome> showCustomerCollectionSheet(
     child: CustomerCollectionSheet(customerName: customerName, today: today),
   );
   // Không dùng `showVAdaptiveSheet`: nút đóng của hộp thoại DS đóng thẳng, bỏ qua hỏi "Bỏ khoản thu đang nhập?".
-  final wide = MediaQuery.sizeOf(context).width >= VBreakpoints.desktop;
-  final outcome = wide
+  final outcome = _usesDialog(context)
       ? await showDialog<CollectionSheetOutcome>(
           context: context,
           barrierDismissible: false,
@@ -167,6 +169,8 @@ class _CustomerCollectionSheetState extends State<CustomerCollectionSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
+    final wide = _usesDialog(context);
+    final side = wide ? VSpacing.space5 : VSpacing.space4;
     final maxHeight = MediaQuery.sizeOf(context).height * 0.92;
     return BlocConsumer<CustomerCollectionCubit, CustomerCollectionState>(
       listener: (context, s) {
@@ -191,42 +195,44 @@ class _CustomerCollectionSheetState extends State<CustomerCollectionSheet> {
                 Stack(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        VSpacing.space4,
-                        VSpacing.space3,
+                      padding: EdgeInsets.fromLTRB(
+                        side,
+                        wide ? VSpacing.space5 : VSpacing.space3,
                         56,
-                        VSpacing.space2,
+                        wide ? 0 : VSpacing.space2,
                       ),
                       child: Text(
                         confirm ? 'Xác nhận thu tiền?' : 'Thu tiền',
                         style: VTypography.headingH3.copyWith(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w700,
+                          fontSize: wide ? 16 : null,
+                          height: wide ? 22 / 16 : null,
                         ),
                       ),
                     ),
                     if (!confirm)
                       Positioned(
-                        top: 0,
+                        top: wide ? VSpacing.space2 : 0,
                         right: VSpacing.space2,
                         child: SizedBox.square(
                           dimension: VSpacing.minTouchTarget,
                           child: IconButton(
                             tooltip: 'Đóng',
                             onPressed: locked ? null : _requestClose,
-                            icon: VIcon(icon: VIcons.close, color: colors.textMuted),
+                            icon: VIcon(icon: VIcons.close, size: 20, color: colors.textMuted),
                           ),
                         ),
                       ),
                   ],
                 ),
-                const VDivider(),
+                if (!wide) const VDivider(),
                 Flexible(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                      VSpacing.space4,
-                      VSpacing.space3,
-                      VSpacing.space4,
+                    padding: EdgeInsets.fromLTRB(
+                      side,
+                      wide ? VSpacing.space2 : VSpacing.space3,
+                      side,
                       0,
                     ),
                     child: confirm ? _ConfirmBody(state: s, name: widget.customerName) : _FormBody(
@@ -239,31 +245,32 @@ class _CustomerCollectionSheetState extends State<CustomerCollectionSheet> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    VSpacing.space4,
-                    VSpacing.space3,
-                    VSpacing.space4,
-                    VSpacing.space4,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: VButton(
-                          label: 'Quay lại',
-                          variant: VButtonVariant.secondary,
-                          onPressed: locked ? null : _requestClose,
+                  padding: wide
+                      ? const EdgeInsets.fromLTRB(
+                          VSpacing.space5,
+                          VSpacing.space4,
+                          VSpacing.space5,
+                          VSpacing.space5,
+                        )
+                      : const EdgeInsets.fromLTRB(
+                          VSpacing.space4,
+                          VSpacing.space3,
+                          VSpacing.space4,
+                          VSpacing.space4,
                         ),
-                      ),
-                      const SizedBox(width: VSpacing.space3),
-                      Expanded(
-                        child: confirm
-                            ? VButton(label: 'Xác nhận', onPressed: _cubit.submit)
-                            : VButton(
-                                label: locked ? 'Đang ghi nhận...' : 'Xác nhận thu',
-                                onPressed: s.preview.canSubmit && !locked ? _cubit.openConfirm : null,
-                              ),
-                      ),
-                    ],
+                  child: _Actions(
+                    compact: wide,
+                    secondary: VButton(
+                      label: 'Quay lại',
+                      variant: VButtonVariant.secondary,
+                      onPressed: locked ? null : _requestClose,
+                    ),
+                    primary: confirm
+                        ? VButton(label: 'Xác nhận', onPressed: _cubit.submit)
+                        : VButton(
+                            label: locked ? 'Đang ghi nhận...' : 'Xác nhận thu',
+                            onPressed: s.preview.canSubmit && !locked ? _cubit.openConfirm : null,
+                          ),
                   ),
                 ),
               ],
@@ -313,19 +320,34 @@ class _FormBody extends StatelessWidget {
         gap,
         Text('Số tiền', style: label),
         const SizedBox(height: VSpacing.space2),
-        VTextField(
-          controller: amount,
-          enabled: !locked,
-          keyboardType: TextInputType.number,
-          textAlign: TextAlign.end,
-          suffixText: 'đ',
-          semanticLabel: 'Số tiền',
-          inputFormatters: const [_GroupedDigitsFormatter()],
-          textStyle: VTypography.headingH2.copyWith(
-            color: colors.textPrimary,
-            fontFeatures: tabularFigures,
-          ),
-          onChanged: cubit.setAmountText,
+        Row(
+          children: [
+            Expanded(
+              child: VTextField(
+                controller: amount,
+                enabled: !locked,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.end,
+                semanticLabel: 'Số tiền',
+                inputFormatters: const [_GroupedDigitsFormatter()],
+                textStyle: VTypography.headingH2.copyWith(
+                  color: colors.textPrimary,
+                  fontFeatures: tabularFigures,
+                ),
+                onChanged: cubit.setAmountText,
+              ),
+            ),
+            const SizedBox(width: VSpacing.space2),
+            ExcludeSemantics(
+              child: Text(
+                'đ',
+                style: VTypography.bodyDefault.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
+          ],
         ),
         gap,
         Text('Phương thức', style: label),
@@ -598,7 +620,7 @@ class _Derived extends StatelessWidget {
             liveRegion: true,
             child: Text(
               'Số tiền vượt quá tổng còn nợ của các đơn đã chọn.',
-              style: VTypography.bodyDefault.copyWith(
+              style: VTypography.bodySmall.copyWith(
                 fontWeight: FontWeight.w600,
                 color: colors.danger,
               ),
@@ -663,14 +685,18 @@ class _ConfirmBody extends StatelessWidget {
           const ReceivableSectionTitle('SẼ TRỪ VÀO', horizontal: 0),
           for (final a in p.allocations)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: VSpacing.space1),
+              // CSS: đệm 4 + khe 12 của thân hộp ⇒ bước dòng khoảng 41.
+              padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(
                 children: [
                   SizedBox(
                     width: 64,
                     child: Text(
                       codes[a.salesOrderId] ?? '',
-                      style: VTypography.bodyDefault.copyWith(fontFeatures: tabularFigures),
+                      style: VTypography.bodyDefault.copyWith(
+                        fontWeight: FontWeight.w400,
+                        fontFeatures: tabularFigures,
+                      ),
                     ),
                   ),
                   Expanded(
@@ -688,6 +714,7 @@ class _ConfirmBody extends StatelessWidget {
                           ? '→ hết nợ'
                           : '→ còn ${formatVndBare(a.outstandingAfterMinor)}',
                       style: VTypography.bodyDefault.copyWith(
+                        fontWeight: FontWeight.w400,
                         color: colors.textSecondary,
                         fontFeatures: tabularFigures,
                       ),
@@ -739,6 +766,7 @@ class _ConfirmBox extends StatelessWidget {
     final colors = context.vColors;
     return Dialog(
       backgroundColor: colors.surface,
+      insetPadding: const EdgeInsets.all(VSpacing.space4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(VRadius.sheet)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
@@ -753,29 +781,26 @@ class _ConfirmBox extends StatelessWidget {
                 style: VTypography.headingH3.copyWith(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  height: 22 / 16,
                 ),
               ),
               const SizedBox(height: VSpacing.space4),
-              Row(
-                children: [
-                  if (stay != null) ...[
-                    Expanded(
-                      child: VButton(
+              _Actions(
+                compact: true,
+                secondary: stay == null
+                    ? null
+                    : VButton(
                         label: stay!,
                         variant: VButtonVariant.secondary,
                         onPressed: () => Navigator.of(context).pop(false),
                       ),
-                    ),
-                    const SizedBox(width: VSpacing.space3),
-                  ],
-                  Expanded(
-                    child: VButton(
-                      label: confirm,
-                      tone: destructive ? VComponentTone.danger : null,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ),
-                ],
+                primary: VButton(
+                  label: confirm,
+                  variant: destructive ? VButtonVariant.secondary : VButtonVariant.primary,
+                  tone: destructive ? VComponentTone.danger : null,
+                  onPressed: () => Navigator.of(context).pop(true),
+                ),
               ),
             ],
           ),
@@ -783,4 +808,25 @@ class _ConfirmBox extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Hàng nút: sheet chia 1 : 1,3 hết bề ngang (`.sheet-actions`); hộp thoại rộng theo chữ, dồn phải.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.compact, required this.primary, this.secondary});
+
+  final bool compact;
+  final Widget? secondary;
+  final Widget primary;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.end,
+    children: [
+      if (secondary != null) ...[
+        compact ? secondary! : Expanded(flex: 10, child: secondary!),
+        const SizedBox(width: VSpacing.space2),
+      ],
+      compact ? primary : Expanded(flex: 13, child: primary),
+    ],
+  );
 }

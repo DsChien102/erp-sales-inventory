@@ -49,6 +49,9 @@ const allPartnerPermissions = {
 /// trả danh sách rỗng để test Đối tác không phụ thuộc Kho.
 class _EmptyGoodsReceiptRepository extends Fake implements GoodsReceiptRepository {
   @override
+  Stream<String> get recorded => const Stream.empty();
+
+  @override
   Future<List<ReceiptListRow>> list({String? supplierId, int limit = 20, int offset = 0}) async =>
       [];
 }

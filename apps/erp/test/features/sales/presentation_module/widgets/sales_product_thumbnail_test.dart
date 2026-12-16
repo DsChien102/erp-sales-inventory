@@ -79,7 +79,7 @@ void main() {
     });
   });
 
-  group('SalesComposeLinesSection special pricing badge', () {
+  group('SalesOrderLineRow special pricing badge', () {
     testWidgets('shows special price badge on line with customer private rule', (
       tester,
     ) async {
@@ -117,14 +117,19 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                Expanded(
-                  child: SalesComposeLinesSection(
-                    lines: [normalLine, specialLine],
-                    totals: SalesComposeTotals.fromLines([normalLine, specialLine]),
-                    onQuantityChanged: (lineId, qty) => null,
-                    onDiscount: (_) {},
-                    onDelete: (_) {},
-                  ),
+                SalesOrderLineRow(
+                  productName: normalLine.identity.productName,
+                  unitPriceLabel: normalLine.unitPriceLabel,
+                  quantity: normalLine.input.quantity,
+                  showSpecialPriceBadge: normalLine.hasSpecialPricing,
+                  onQuantityChanged: (_) {},
+                ),
+                SalesOrderLineRow(
+                  productName: specialLine.identity.productName,
+                  unitPriceLabel: specialLine.unitPriceLabel,
+                  quantity: specialLine.input.quantity,
+                  showSpecialPriceBadge: specialLine.hasSpecialPricing,
+                  onQuantityChanged: (_) {},
                 ),
               ],
             ),

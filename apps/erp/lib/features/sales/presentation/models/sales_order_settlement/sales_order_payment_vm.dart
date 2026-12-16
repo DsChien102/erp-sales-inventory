@@ -63,12 +63,14 @@ final class SalesOrderPaymentReturnSlipBreakdownVm extends Equatable {
   const SalesOrderPaymentReturnSlipBreakdownVm({
     required this.slipNumber,
     required this.customerPaysExtraMinor,
+    this.netDifferenceMinor,
     this.paidCashExtraMinor = 0,
     this.paidBankExtraMinor = 0,
   });
 
   final String slipNumber;
   final int customerPaysExtraMinor;
+  final int? netDifferenceMinor;
   final int paidCashExtraMinor;
   final int paidBankExtraMinor;
 
@@ -76,6 +78,7 @@ final class SalesOrderPaymentReturnSlipBreakdownVm extends Equatable {
   List<Object?> get props => [
     slipNumber,
     customerPaysExtraMinor,
+    netDifferenceMinor,
     paidCashExtraMinor,
     paidBankExtraMinor,
   ];
@@ -186,58 +189,4 @@ final class SalesOrderPaymentVm extends Equatable {
     returnSlipBreakdowns,
     offsetMinor,
   ];
-}
-
-/// Data cho [SalesOrderDetailPaymentSummaryCard] ở trạng thái loaded.
-/// Caller resolve theo tab context; widget chỉ render.
-final class SalesOrderDetailPaymentDisplayData extends Equatable {
-  const SalesOrderDetailPaymentDisplayData({
-    required this.paidMinor,
-    required this.outstandingMinor,
-    required this.enabled,
-  });
-
-  final int paidMinor;
-  final int outstandingMinor;
-
-  /// `false` khi đơn hủy → muted style + không tap.
-  final bool enabled;
-
-  /// Gom logic paid/outstanding theo tab "Đơn gốc" / "Sau đổi/trả".
-  factory SalesOrderDetailPaymentDisplayData.resolve({
-    required bool isCancelled,
-    required SalesOrderPaymentVm payment,
-    required bool showCurrentHoldings,
-    required int currentHoldingsTotal,
-    required bool hasReturnSlips,
-    required bool hasCurrentItems,
-  }) {
-    final int paidMinor;
-    final int outstandingMinor;
-
-    if (showCurrentHoldings && (hasCurrentItems || hasReturnSlips)) {
-      final currentTotalMinor = currentHoldingsTotal > 0
-          ? currentHoldingsTotal
-          : payment.orderTotalMinor;
-      paidMinor = payment.paidTotalMinor;
-      outstandingMinor =
-          (currentTotalMinor > paidMinor) ? (currentTotalMinor - paidMinor) : 0;
-    } else if (payment.originalOrderBreakdown != null) {
-      final breakdown = payment.originalOrderBreakdown!;
-      paidMinor = breakdown.paidCashMinor + breakdown.paidBankMinor;
-      outstandingMinor = breakdown.outstandingMinor;
-    } else {
-      paidMinor = payment.paidTotalMinor;
-      outstandingMinor = payment.outstandingMinor;
-    }
-
-    return SalesOrderDetailPaymentDisplayData(
-      paidMinor: paidMinor,
-      outstandingMinor: outstandingMinor,
-      enabled: !isCancelled,
-    );
-  }
-
-  @override
-  List<Object?> get props => [paidMinor, outstandingMinor, enabled];
 }

@@ -1,7 +1,9 @@
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/receivable/data/receivable_models.dart';
 import 'package:erp/features/receivable/presentation/pages/customer_receivable_page.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:c45_design_system/design_system.dart';
 
 import '../support/fake_receivable_repository.dart';
 import '../support/receivable_fixtures.dart' as fx;
@@ -156,11 +158,15 @@ void main() {
     expect(find.text('Ngừng hoạt động'), findsOneWidget);
   });
 
-  testWidgets('chạm dòng DH-002 → /sales/orders/so-002', (tester) async {
+  testWidgets('chạm dòng DH-002 → /orders/so-002, quay về thì tải lại số nợ', (tester) async {
     final log = await open(tester);
     await tester.tap(find.text('DH-002 · 05/11'));
     await tester.pumpAndSettle();
-    expect(log.locations, contains('/sales/orders/so-002'));
+    expect(log.locations, contains('/orders/so-002'));
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    expect(repo.customerCalls, hasLength(2));
+    expect(repo.historyCalls, hasLength(2));
   });
 
   testWidgets('thiếu quyền receivable.collect → không có nút Thu tiền', (tester) async {
@@ -175,5 +181,32 @@ void main() {
     await tester.tap(find.text('Xem thêm'));
     await tester.pumpAndSettle();
     expect(repo.historyCalls.last.cursor, 'h1');
+  });
+
+  testWidgets('toast đã thu nằm trên nút Thu tiền, kể cả trong Scaffold của khung (D2)', (tester) async {
+    await pumpReceivable(
+      tester,
+      Scaffold(
+        body: CustomerReceivableDetailPage(
+          customerId: fx.tuanId,
+          repository: repo,
+          today: fx.today,
+          canCollect: true,
+        ),
+      ),
+    );
+    await tester.tap(find.widgetWithText(VButton, 'Thu tiền'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tất cả đơn · trả hết'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(VButton, 'Xác nhận thu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(VButton, 'Xác nhận'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VToast), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(VToast)).bottom,
+      lessThanOrEqualTo(tester.getRect(find.widgetWithText(VButton, 'Thu tiền')).top),
+    );
   });
 }

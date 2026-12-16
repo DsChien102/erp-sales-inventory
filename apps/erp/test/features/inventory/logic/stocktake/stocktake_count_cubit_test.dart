@@ -1,7 +1,12 @@
+import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_models.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_repository.dart';
 import 'package:erp/features/inventory/logic/stocktake/stocktake_count_cubit.dart';
+import 'package:erp/features/inventory/logic/stocktake/stocktake_count_state.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/t7f6_samples.dart';
+import '../../support/t7f7_samples.dart';
 
 class _FakeCountRepository extends Fake implements StocktakeRepository {
   StocktakeSession session = StocktakeSession(
@@ -83,5 +88,119 @@ void main() {
       await cubit.close();
     },
   );
+
+  test('unexpected_first', () async {
+    final repo = T7F7StocktakeRepository(session: t7f7CountingSession());
+    final cubit = StocktakeCountCubit(
+      repository: repo,
+      sessionId: kT7F6Session1Id,
+    );
+    await cubit.load();
+
+    await cubit.addUnexpected(
+      productId: kT7F7ProdBravecto,
+      lotId: kT7F7LotBV2701,
+    );
+    expect(cubit.state.visibleLineIds.first, kT7F7LineX);
+    expect(cubit.state.visibleLines.first.lineId, kT7F7LineX);
+
+    cubit.setFilter(StocktakeCountFilter.done);
+    expect(cubit.state.visibleLineIds, isNot(contains(kT7F7LineX)));
+
+    // Nếu thêm khi đang ở bộ lọc "Đã đếm", dòng mới vẫn được đưa lên đầu visibleLineIds
+    final added2 = const StocktakeLine(
+      lineId: 'extra-2',
+      productId: kT7F7ProdNexGard,
+      productName: 'NexGard Spectra M',
+      productCode: 'SP-000215',
+      isExpired: false,
+      uom: 'viên',
+      isUnexpected: true,
+      needsRecount: false,
+    );
+    repo.addUnexpectedResult = added2;
+    await cubit.addUnexpected(productId: kT7F7ProdNexGard);
+    expect(cubit.state.visibleLineIds.first, 'extra-2');
+
+    await cubit.close();
+  });
+
+  test('typing_keeps_filter_rows', () async {
+    final repo = T7F7StocktakeRepository(session: t7f7CountingSession());
+    final cubit = StocktakeCountCubit(
+      repository: repo,
+      sessionId: kT7F6Session1Id,
+    );
+    await cubit.load();
+    expect(cubit.state.filter, StocktakeCountFilter.todo);
+    expect(cubit.state.visibleLineIds, hasLength(7));
+
+    cubit.setCount(kT7F7LineC, '3');
+    expect(cubit.state.visibleLineIds, hasLength(7));
+    expect(cubit.state.visibleLineIds, contains(kT7F7LineC));
+
+    cubit.setFilter(StocktakeCountFilter.todo);
+    expect(cubit.state.visibleLineIds, hasLength(6));
+    expect(cubit.state.visibleLineIds, isNot(contains(kT7F7LineC)));
+
+    await cubit.close();
+  });
+
+  test('submit_network_flag', () async {
+    final repo = T7F7StocktakeRepository(session: t7f7CountingSession())
+      ..submitFirstError = const AppException(AppErrorCode.network);
+    final cubit = StocktakeCountCubit(
+      repository: repo,
+      sessionId: kT7F6Session1Id,
+    );
+    await cubit.load();
+    for (final line in cubit.state.lines) {
+      cubit.setCount(line.lineId, '1');
+    }
+    await cubit.submitFirst();
+    expect(cubit.state.submitErrorIsNetwork, isTrue);
+
+    repo.submitFirstError = const AppException('SERVER_ERR');
+    await cubit.submitFirst();
+    expect(cubit.state.submitErrorIsNetwork, isFalse);
+
+    await cubit.close();
+  });
+
+  test('navigated_finished', () async {
+    final repo = T7F7StocktakeRepository(session: t7f7RecountSession());
+    final cubit = StocktakeCountCubit(
+      repository: repo,
+      sessionId: kT7F6Session1Id,
+    );
+    await cubit.load();
+    expect(cubit.state.navigatedStatus, StocktakeStatus.recount);
+    expect(cubit.state.navigatedFinished, isFalse);
+
+    repo.session = t7f7CountingSession();
+    await cubit.load();
+    for (final line in cubit.state.lines) {
+      cubit.setCount(line.lineId, '1');
+    }
+    await cubit.submitFirst();
+    expect(cubit.state.navigatedStatus, StocktakeStatus.recount);
+    expect(cubit.state.navigatedFinished, isTrue);
+
+    await cubit.close();
+  });
+
+  test('cancel_finished_true', () async {
+    final repo = T7F7StocktakeRepository(session: t7f7CountingSession());
+    final cubit = StocktakeCountCubit(
+      repository: repo,
+      sessionId: kT7F6Session1Id,
+    );
+    await cubit.load();
+    await cubit.cancel('Mở nhầm');
+    expect(cubit.state.navigatedStatus, StocktakeStatus.cancelled);
+    expect(cubit.state.navigatedFinished, isTrue);
+
+    await cubit.close();
+  });
 }
 

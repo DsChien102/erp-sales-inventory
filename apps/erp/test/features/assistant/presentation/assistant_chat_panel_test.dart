@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/assistant/data.dart';
 import 'package:erp/features/assistant/logic.dart';
@@ -148,5 +150,30 @@ void main() {
     final field = tester.getRect(find.byType(TextField));
     expect(tester.takeException(), isNull);
     expect(field.bottom, lessThanOrEqualTo(844 - 300));
+  });
+
+  testWidgets('B1: while waiting, Enter preserves draft and does not call repo twice', (tester) async {
+    final completer = Completer<AssistantReply>();
+    stubAsk().thenAnswer((_) => completer.future);
+    await pump(tester, wide: true);
+    await tester.enterText(find.byType(TextField), 'câu một');
+    await tester.tap(find.bySemanticsLabel('Gửi'));
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField), 'câu hai');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+
+    expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'câu hai');
+    verify(
+      () => repo.ask(
+        tenantId: any(named: 'tenantId'),
+        question: any(named: 'question'),
+        history: any(named: 'history'),
+      ),
+    ).called(1);
+
+    completer.complete(const AssistantReply(status: AssistantStatus.ok, text: 'xong'));
+    await tester.pumpAndSettle();
   });
 }

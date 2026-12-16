@@ -1,6 +1,7 @@
+import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/sales/presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:erp/features/sales/presentation.dart';
 
 import 'support/compose_line_test_data.dart';
 
@@ -18,20 +19,29 @@ final _line = composeTestLine(
 );
 
 void main() {
-  testWidgets('apply returns normalized unit-price manual intent', (tester) async {
-    SalesComposePriceAdjustResult? result;
+  testWidgets('apply returns normalized unit-price manual intent', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    SalesManualPriceDraft? submitted;
     await tester.pumpWidget(
       MaterialApp(
+        theme: VTheme.lightTheme,
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () async {
-                result = await SalesComposePriceAdjustSheet.show(
-                  context,
-                  line: _line,
-                  canSavePrivatePrice: true,
-                );
-              },
+              onPressed: () => SalesComposePriceAdjustSheet.show(
+                context,
+                line: _line,
+                canSavePrivatePrice: true,
+                onSubmit: (_, draft) async {
+                  submitted = draft;
+                  return true;
+                },
+              ),
               child: const Text('open'),
             ),
           ),
@@ -46,18 +56,23 @@ void main() {
     await tester.tap(find.byKey(const Key('btn_apply_price_adjust')));
     await tester.pumpAndSettle();
 
-    expect(result, isNotNull);
-    expect(result!.manualPrice.mode, SalesPriceAdjustMode.unitPrice);
-    expect(result!.manualPrice.acceptedUnitPrice.amountMinor, 100000);
-    expect(result!.manualPrice.manualUnitPriceMinor, 100000);
-    expect(result!.manualPrice.saveAsPrivatePrice, isTrue);
+    expect(submitted, isNotNull);
+    expect(submitted!.mode, SalesPriceAdjustMode.unitPrice);
+    expect(submitted!.acceptedUnitPrice.amountMinor, 100000);
+    expect(submitted!.manualUnitPriceMinor, 100000);
+    expect(submitted!.saveAsPrivatePrice, isTrue);
   });
 
   testWidgets('walk-in customer cannot request private-price persistence', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(
       MaterialApp(
+        theme: VTheme.lightTheme,
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
@@ -65,6 +80,7 @@ void main() {
                 context,
                 line: _line,
                 canSavePrivatePrice: false,
+                onSubmit: (_, _) async => true,
               ),
               child: const Text('open'),
             ),
@@ -76,9 +92,14 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Lưu ngay làm giá riêng cho khách hàng này.'), findsOneWidget);
+    expect(
+      find.text('Lưu ngay làm giá riêng cho khách hàng này.'),
+      findsOneWidget,
+    );
     expect(find.text('Chọn khách hàng để lưu giá riêng.'), findsOneWidget);
-    final checkbox = tester.widget<Checkbox>(find.byType(Checkbox));
-    expect(checkbox.onChanged, isNull);
+    final sw = tester.widget<VSwitch>(
+      find.byKey(const Key('chk_save_private_price')),
+    );
+    expect(sw.onChanged, isNull);
   });
 }

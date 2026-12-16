@@ -2,18 +2,28 @@ import '../core/inventory_rpc.dart';
 import 'warehouse_hub_summary.dart';
 
 class WarehouseHubRepository {
-  const WarehouseHubRepository({required InventoryRpc rpc}) : _rpc = rpc;
+  WarehouseHubRepository({required InventoryRpc rpc}) : _rpc = rpc;
 
   final InventoryRpc _rpc;
+  WarehouseHubSummary? _lastSummary;
+
+  WarehouseHubSummary? get lastSummary => _lastSummary;
 
   Future<WarehouseHubSummary> getSummary() async {
     final res = await _rpc.query('get_warehouse_hub_summary');
     final activated = res['activated'] as bool? ?? false;
+    final warehouseName = res['warehouse_name'] as String? ?? '';
+    final productCount = (res['product_count'] as num?)?.toInt();
+    final rawAsOf = res['as_of'] as String?;
+    final asOf = rawAsOf != null && rawAsOf.isNotEmpty
+        ? DateTime.tryParse(rawAsOf)?.toLocal()
+        : null;
     WarehouseAttention? problems;
     var openStocktakes = 0;
     var programsReached = 0;
     DateTime? costPeriodToClose;
     var costRunsPending = 0;
+    var costRunsTodo = 0;
 
     final rawProblems = res['problems'];
     if (activated && rawProblems is Map) {
@@ -25,6 +35,7 @@ class WarehouseHubRepository {
         costPeriodToClose = DateTime.tryParse(rawPeriod);
       }
       costRunsPending = (map['cost_runs_pending'] as num?)?.toInt() ?? 0;
+      costRunsTodo = (map['cost_runs_todo'] as num?)?.toInt() ?? 0;
       final products = (map['products'] as num?)?.toInt() ?? 0;
       if (products > 0) {
         final out = (map['out'] as num?)?.toInt() ?? 0;
@@ -45,13 +56,19 @@ class WarehouseHubRepository {
       }
     }
 
-    return WarehouseHubSummary(
+    final summary = WarehouseHubSummary(
       activated: activated,
       problems: problems,
       openStocktakes: openStocktakes,
       programsReached: programsReached,
       costPeriodToClose: costPeriodToClose,
       costRunsPending: costRunsPending,
+      costRunsTodo: costRunsTodo,
+      warehouseName: warehouseName,
+      productCount: productCount,
+      asOf: asOf,
     );
+    _lastSummary = summary;
+    return summary;
   }
 }

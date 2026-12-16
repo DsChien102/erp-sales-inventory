@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_repository.dart';
@@ -14,6 +12,11 @@ import 'package:erp/features/inventory/presentation/goods_receipt/receipt_lines_
 import 'package:erp/features/inventory/presentation/goods_receipt/receipt_list_page.dart';
 import 'package:erp/features/inventory/presentation/goods_receipt/receipt_result_page.dart';
 import 'package:erp/features/inventory/presentation/goods_receipt/receipt_review_page.dart';
+import 'package:erp/features/inventory/presentation/hub/warehouse_tab_page.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_subroute_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 List<RouteBase> goodsReceiptRoutes({
   GoodsReceiptRepository? repository,
@@ -40,35 +43,28 @@ List<RouteBase> goodsReceiptRoutes({
   return [
     GoRoute(
       path: '/warehouse/receipts',
-      builder: (context, state) {
+      name: 'warehouse.receipts',
+      pageBuilder: (context, state) {
         final supplierId = state.uri.queryParameters['supplier_id'];
-        return BlocProvider(
-          create: (_) => ReceiptListCubit(
-            repository: resolveRepo(context),
-            initialSupplierId: supplierId,
-          )..load(),
-          child: ReceiptListPage(
-            onOpenDetail: (id) => context.push('/warehouse/receipts/$id'),
-            onNewReceipt: () => context.push('/warehouse/receipts/new'),
-            onBack: () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-              } else {
-                context.go('/warehouse');
-              }
-            },
+        return WarehouseTabPage<void>(
+          key: state.pageKey,
+          name: state.name,
+          child: BlocProvider(
+            create: (_) => ReceiptListCubit(
+              repository: resolveRepo(context),
+              initialSupplierId: supplierId,
+            )..load(),
+            child: const ReceiptListPage(),
           ),
         );
       },
       routes: [
         ShellRoute(
           builder: (context, state, child) {
-            final initialProductId = state.uri.queryParameters['product_id'];
             return BlocProvider(
               create: (_) => ReceiptDraftCubit(
                 repository: resolveRepo(context),
                 programs: resolvePrograms(context),
-                initialProductId: initialProductId,
               )..load(),
               child: child,
             );
@@ -78,13 +74,6 @@ List<RouteBase> goodsReceiptRoutes({
               path: 'new',
               builder: (context, state) => ReceiptHeaderPage(
                 onContinue: () => context.push('/warehouse/receipts/new/lines'),
-                onDiscard: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go('/warehouse/receipts');
-                  }
-                },
               ),
               routes: [
                 GoRoute(
@@ -130,65 +119,42 @@ List<RouteBase> goodsReceiptRoutes({
         ),
         GoRoute(
           path: ':id/result',
-          builder: (context, state) {
-            final id = state.pathParameters['id']!;
-            final extraResult = state.extra as RecordReceiptResult?;
-            if (extraResult != null) {
-              return ReceiptResultPage(
-                result: extraResult,
-                onBack: () => context.go('/warehouse/receipts'),
-                onViewReceipt: (receiptId) =>
-                    context.go('/warehouse/receipts/$receiptId'),
-                onViewStock: () => context.go('/warehouse/stock'),
-                onNewReceipt: () => context.go('/warehouse/receipts/new'),
-              );
+          name: 'warehouse.receipts.result',
+          redirect: (context, state) {
+            if (state.extra is! RecordReceiptResult) {
+              final id = Uri.encodeComponent(state.pathParameters['id']!);
+              return '/warehouse/receipts/$id';
             }
-            return FutureBuilder<ReceiptDetail>(
-              future: resolveRepo(context).get(id),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Scaffold(
-                    body: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (snapshot.hasError || !snapshot.hasData) {
-                  return Scaffold(
-                    body: Center(
-                      child: Text('Không tìm thấy kết quả phiếu nhận: $id'),
-                    ),
-                  );
-                }
-                final detail = snapshot.data!;
-                final fallbackResult = RecordReceiptResult(
-                  receiptId: detail.header.receiptId,
-                  receiptNo: detail.header.receiptNo,
-                  businessDate: detail.header.businessDate,
-                  supplierName: detail.header.supplierName,
-                  supplierDocNo: detail.header.supplierDocNo,
-                  lineCount: detail.header.lineCount,
-                  lotCount: detail.header.lotCount,
-                  landedTotalVnd: detail.header.landedTotalVnd,
-                  createdByName: detail.header.createdByName,
-                  stockChanges: const [],
-                  reachedPrograms: const [],
-                );
-                return ReceiptResultPage(
-                  result: fallbackResult,
-                  onBack: () => context.go('/warehouse/receipts'),
-                  onViewReceipt: (receiptId) =>
-                      context.go('/warehouse/receipts/$receiptId'),
-                  onViewStock: () => context.go('/warehouse/stock'),
-                  onNewReceipt: () => context.go('/warehouse/receipts/new'),
-                );
-              },
+            return null;
+          },
+          pageBuilder: (context, state) {
+            final extraResult = state.extra! as RecordReceiptResult;
+            return InventorySubroutePage<void>(
+              key: state.pageKey,
+              name: state.name,
+              maxWidth: 960,
+              background: context.vColors.background,
+              topInset: 88, // 32 scrim padding + 56 margin-top (t7.css:1305)
+              child: ReceiptResultPage(result: extraResult),
             );
           },
         ),
         GoRoute(
           path: ':id',
-          builder: (context, state) {
+          name: 'warehouse.receipts.detail',
+          pageBuilder: (context, state) {
             final id = state.pathParameters['id']!;
-            return ReceiptDetailPage(receiptId: id);
+            final initialNo = state.extra is String ? state.extra as String : null;
+            return InventorySubroutePage<void>(
+              key: state.pageKey,
+              name: state.name,
+              maxWidth: 960,
+              background: context.vColors.background, // t7.css:672
+              child: ReceiptDetailPage(
+                receiptId: id,
+                initialNo: initialNo,
+              ),
+            );
           },
         ),
       ],

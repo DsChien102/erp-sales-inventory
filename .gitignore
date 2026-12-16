@@ -87,14 +87,10 @@ apps/erp/.env
 **/.env
 **/.env.*
 !**/.env.*.example
-# Shared iOS deploy secrets (example is committed under deploy/)
-deploy/deploy.env
 # App env files remain ignored via **/.env rules above
 
 # Local agent plans and specs
 docs/superpowers/
-# Ảnh chụp minh hoạ trong plan refactor (chỉ để ở máy)
-docs/refactor/plans/*/img/
 
 
 # Flutter iOS generated files (machine-specific paths)
@@ -104,3 +100,6 @@ docs/refactor/plans/*/img/
 
 # Ảnh lỗi do golden test sinh ra (flutter test), không commit
 apps/erp/test/**/failures/
+
+# Ảnh golden của test (chỉ lưu trên máy; gồm apps/erp/test/goldens/)
+apps/erp/test/**/goldens/

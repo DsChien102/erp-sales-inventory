@@ -15,6 +15,7 @@ enum SalesCheckoutAttemptStatus {
   idle,
   submitting,
   recovering,
+  unknown,
   succeeded,
   blocked,
   conflict,

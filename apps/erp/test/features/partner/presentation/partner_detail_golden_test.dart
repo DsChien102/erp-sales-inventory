@@ -50,7 +50,7 @@ Future<void> _loadMonoAndIconFonts() async {
   await lucide.load();
 }
 
-String _goldenPath(String name) => '${repoRoot()}/docs/refactor/plans/P10/img/10-8n/$name';
+String _goldenPath(String name) => '${repoRoot()}/apps/erp/test/goldens/T3/T3-F3/$name';
 
 const _allActions = [
   PartnerAvailableAction.update,
@@ -284,6 +284,9 @@ class _FakeProgramRepo extends Fake implements SupplierProgramRepository {
 
 class _FakeReceiptRepo extends Fake implements GoodsReceiptRepository {
   _FakeReceiptRepo({this.rows = const [], this.pending});
+
+  @override
+  Stream<String> get recorded => const Stream.empty();
 
   final List<ReceiptListRow> rows;
   final Completer<List<ReceiptListRow>>? pending;

@@ -94,10 +94,11 @@ class SalesReturnExchangeSettlementCubit extends Cubit<SalesReturnExchangeSettle
           (orderDetail?.order.orderNumber != null && orderDetail!.order.orderNumber.isNotEmpty)
           ? orderDetail.order.orderNumber
           : (detail.referenceNumber.isNotEmpty ? detail.referenceNumber : state.orderNumber);
-      final customerDisplayName = orderDetail?.customer?.displayName ?? '';
       // Unknown when the order detail failed to load; the confirm RPC still
       // rejects walk-in receivables in that case.
       final isWalkIn = orderDetail != null && orderDetail.customer == null;
+      final customerDisplayName =
+          isWalkIn ? 'Khách lẻ' : (orderDetail?.customer?.displayName ?? '');
 
       final valuation = await returnExchangeRepository.evaluate(
         returnExchangeId: state.returnExchangeId,
@@ -129,6 +130,7 @@ class SalesReturnExchangeSettlementCubit extends Cubit<SalesReturnExchangeSettle
               c.salesOrderId,
           },
           receivableChanged: false,
+          priceChanged: false,
         ),
       );
     } on AppException catch (error) {
@@ -137,6 +139,7 @@ class SalesReturnExchangeSettlementCubit extends Cubit<SalesReturnExchangeSettle
         emit(
           state.copyWith(
             status: SalesReturnExchangeSettlementStatus.stale,
+            priceChanged: true,
             screenError: SalesReturnExchangePricingCopy.priceChangedGoBack,
           ),
         );
@@ -313,6 +316,7 @@ class SalesReturnExchangeSettlementCubit extends Cubit<SalesReturnExchangeSettle
       emit(
         state.copyWith(
           status: SalesReturnExchangeSettlementStatus.stale,
+          priceChanged: true,
           screenError: SalesReturnExchangePricingCopy.priceChangedGoBack,
         ),
       );

@@ -1,33 +1,38 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/formatting/money_formatter.dart';
+import 'package:erp/features/sales/logic/sales_return_exchange_view.dart';
+import 'package:flutter/material.dart';
 
 import '../models/shared/sales_sellable_product_vm.dart';
-import 'package:erp/core/formatting/money_formatter.dart';
-/// O-01 — Sheet Chọn hàng đổi. Kết quả Catalog qua [searchProducts] (không demo).
+import '../support/sales_exchange_product_search.dart';
+
+/// SG-12 — Sheet Chọn hàng đổi iPhone (T5-F7 Q8, ← `pickerSheet` `.t5pq-*`).
+/// Cao cố định 480, tự vẽ đầu ("Chọn hàng đổi" + nút × tròn 30).
 Future<SalesProductSelection?> showSalesExchangeProductPickerSheet(
   BuildContext context, {
   required Future<List<SalesProductSelection>> Function(String query) searchProducts,
+  SalesExchangeProductSearch? searchController,
 }) {
   return showVBottomSheet<SalesProductSelection>(
     context: context,
-    title: 'Chọn hàng đổi',
     semanticLabel: 'Chọn hàng đổi',
     child: _SalesExchangeProductPickerSheetBody(
       searchProducts: searchProducts,
+      externalSearch: searchController,
     ),
   );
 }
 
-enum _PickerLoadStatus { loading, ready, empty, error }
-
 class _SalesExchangeProductPickerSheetBody extends StatefulWidget {
   const _SalesExchangeProductPickerSheetBody({
     required this.searchProducts,
+    this.externalSearch,
   });
 
   final Future<List<SalesProductSelection>> Function(String query) searchProducts;
+  final SalesExchangeProductSearch? externalSearch;
 
   @override
   State<_SalesExchangeProductPickerSheetBody> createState() =>
@@ -37,80 +42,139 @@ class _SalesExchangeProductPickerSheetBody extends StatefulWidget {
 class _SalesExchangeProductPickerSheetBodyState
     extends State<_SalesExchangeProductPickerSheetBody> {
   late final TextEditingController _searchCtrl;
-  Timer? _debounce;
-  int _searchGeneration = 0;
-  _PickerLoadStatus _status = _PickerLoadStatus.loading;
-  List<SalesProductSelection> _items = const [];
-  String? _errorMessage;
+  late final SalesExchangeProductSearch _search;
+  late final bool _ownsSearch;
 
   @override
   void initState() {
     super.initState();
     _searchCtrl = TextEditingController();
-    unawaited(_runSearch(''));
+    _ownsSearch = widget.externalSearch == null;
+    _search =
+        widget.externalSearch ?? SalesExchangeProductSearch(searchProducts: widget.searchProducts);
+    _search.addListener(_onSearchChanged);
+    if (_search.status == ExchangeProductSearchStatus.idle) {
+      unawaited(_search.runNow(''));
+    }
+  }
+
+  void _onSearchChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _search.removeListener(_onSearchChanged);
+    if (_ownsSearch) _search.dispose();
     _searchCtrl.dispose();
     super.dispose();
-  }
-
-  void _onQueryChanged(String value) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 250), () {
-      unawaited(_runSearch(value));
-    });
-  }
-
-  Future<void> _runSearch(String query) async {
-    final generation = ++_searchGeneration;
-    setState(() {
-      _status = _PickerLoadStatus.loading;
-      _errorMessage = null;
-    });
-    try {
-      final results = await widget.searchProducts(query.trim());
-      if (!mounted || generation != _searchGeneration) return;
-      setState(() {
-        _items = results;
-        _status = results.isEmpty ? _PickerLoadStatus.empty : _PickerLoadStatus.ready;
-      });
-    } catch (error) {
-      if (!mounted || generation != _searchGeneration) return;
-      setState(() {
-        _items = const [];
-        _status = _PickerLoadStatus.error;
-        _errorMessage = error.toString();
-      });
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
+    final showCaption =
+        _search.status == ExchangeProductSearchStatus.ready ||
+        _search.status == ExchangeProductSearchStatus.loading;
 
     return SizedBox(
-      height: 480,
+      height: 480, // t5.css:2144
       child: Padding(
-        padding: const EdgeInsets.all(VSpacing.space4),
+        padding: const EdgeInsets.symmetric(horizontal: 16), // t5.css:2144
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            VText(
-              'Chạm sản phẩm để thêm vào phiếu.',
-              variant: VTextVariant.bodySmall,
-              color: colors.textSecondary,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Chọn hàng đổi',
+                    style: VTypography.headingH3.copyWith(
+                      fontSize: 17, // t5.css:2147
+                      height: 22 / 17,
+                      fontWeight: FontWeight.w700,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                Semantics(
+                  button: true,
+                  label: 'Đóng',
+                  child: Material(
+                    color: colors.background, // t5.css:2148
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => Navigator.of(context).pop(),
+                      child: SizedBox(
+                        width: 30, // t5.css:2148
+                        height: 30,
+                        child: Center(
+                          child: VIcon(
+                            icon: VIcons.close,
+                            size: 16,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const VGap.sm(),
-            VSearchBar(
-              key: const Key('input_exchange_product_search'),
-              controller: _searchCtrl,
-              hintText: 'Tìm tên, SKU hoặc barcode',
-              onChanged: _onQueryChanged,
+            const SizedBox(height: 10), // t5.css:2146
+            Container(
+              height: 40, // t5.css:2149
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: VColors.neutral100, // Q8
+                borderRadius: BorderRadius.circular(10), // t5.css:2149
+              ),
+              child: Row(
+                children: [
+                  VIcon(icon: VIcons.search, size: 16, color: colors.textMuted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      key: const Key('input_exchange_product_search'),
+                      controller: _searchCtrl,
+                      onChanged: _search.search,
+                      style: VTypography.bodySmall.copyWith(
+                        fontWeight: FontWeight.w400, // t5.css: không ghi đậm
+                        color: colors.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        isCollapsed: true,
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        hintText: 'Tìm tên, SKU hoặc barcode',
+                        hintStyle: VTypography.bodySmall.copyWith(
+                          fontWeight: FontWeight.w400, // t5.css: không ghi đậm
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const VGap.md(),
+            if (showCaption) ...[
+              const SizedBox(height: 12), // t5.css:2151
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  'Chạm sản phẩm để thêm vào phiếu',
+                  style: VTypography.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+            ] else
+              const SizedBox(height: 12),
             Expanded(child: _buildResults(context)),
           ],
         ),
@@ -120,237 +184,269 @@ class _SalesExchangeProductPickerSheetBodyState
 
   Widget _buildResults(BuildContext context) {
     final colors = context.vColors;
-    switch (_status) {
-      case _PickerLoadStatus.loading:
-        return _buildLoadingSkeleton(colors);
-      case _PickerLoadStatus.empty:
-        return const Center(
-          child: VEmptyState(
-            key: Key('wgt_exchange_picker_empty'),
-            child: VEmptyHeader(
+    switch (_search.status) {
+      case ExchangeProductSearchStatus.idle:
+      case ExchangeProductSearchStatus.loading:
+        return SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              border: Border.all(color: colors.borderDefault),
+              borderRadius: BorderRadius.circular(VRadius.card),
+            ),
+            child: Column(
               children: [
-                VEmptyMedia(iconData: Icons.search_off_outlined),
-                VEmptyTitle('Không tìm thấy sản phẩm'),
-                VEmptyDescription('Thử tìm kiếm với từ khóa khác'),
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) Divider(height: 1, indent: 14, color: colors.borderDefault),
+                  const _PickerSkeletonRow(),
+                ],
               ],
             ),
           ),
         );
-      case _PickerLoadStatus.error:
+      case ExchangeProductSearchStatus.empty:
         return Center(
-          child: VEmptyState(
-            key: const Key('wgt_exchange_picker_error'),
+          key: const Key('wgt_exchange_picker_empty'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                VEmptyHeader(
-                  children: [
-                    const VEmptyMedia(iconData: Icons.error_outline),
-                    const VEmptyTitle('Không thể tải sản phẩm'),
-                    VEmptyDescription(
-                      _errorMessage ?? 'Kiểm tra kết nối và thử lại.',
+                Container(
+                  width: 44, // t5.css:2165
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colors.background,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: VIcon(
+                      icon: VIcons.search,
+                      size: 22,
+                      color: colors.textSecondary,
                     ),
-                  ],
+                  ),
                 ),
-                VEmptyContent(
-                  child: VButton(
-                    label: 'Thử lại',
-                    onPressed: () => unawaited(_runSearch(_searchCtrl.text)),
+                const SizedBox(height: 10),
+                Text(
+                  'Không tìm thấy sản phẩm',
+                  style: VTypography.bodyDefault.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Thử tìm kiếm với từ khóa khác.',
+                  textAlign: TextAlign.center,
+                  style: VTypography.bodySmall.copyWith(
+                    fontWeight: FontWeight.w400, // t5.css: không ghi đậm
+                    color: colors.textSecondary,
                   ),
                 ),
               ],
             ),
           ),
         );
-      case _PickerLoadStatus.ready:
-        return Container(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            border: Border.all(color: colors.borderDefault),
-            borderRadius: BorderRadius.circular(VRadius.card),
+      case ExchangeProductSearchStatus.error:
+        return Center(
+          key: const Key('wgt_exchange_picker_error'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 44, // t5.css:2165
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colors.warningBg, // t5.css:2166
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: VIcon(
+                      icon: VIcons.warning,
+                      size: 22,
+                      color: colors.warning,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Không thể tải sản phẩm',
+                  style: VTypography.bodyDefault.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Kiểm tra kết nối mạng rồi thử lại.',
+                  textAlign: TextAlign.center,
+                  style: VTypography.bodySmall.copyWith(
+                    fontWeight: FontWeight.w400, // t5.css: không ghi đậm
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                VButton(
+                  label: 'Thử lại',
+                  variant: VButtonVariant.secondary,
+                  size: VButtonSize.small,
+                  onPressed: () => unawaited(_search.runNow(_searchCtrl.text)),
+                ),
+              ],
+            ),
           ),
-          padding: const EdgeInsets.all(VSpacing.space2),
-          child: ListView.separated(
-            itemCount: _items.length,
-            separatorBuilder: (_, _) => const VGap.sm(),
-            itemBuilder: (context, index) {
-              final item = _items[index];
-              final stock = item.stockQuantity;
-              final isLowStock = stock != null && stock > 0 && stock <= 5;
-              final stockLabel = isLowStock
-                  ? 'Còn $stock'
-                  : (stock?.toString() ?? '');
+        );
+      case ExchangeProductSearchStatus.ready:
+        final items = _search.items;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Container(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              border: Border.all(color: colors.borderDefault),
+              borderRadius: BorderRadius.circular(VRadius.card),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) Divider(height: 1, indent: 14, color: colors.borderDefault),
+                  _PickerRow(
+                    item: items[i],
+                    onTap: () => Navigator.of(context).pop(items[i]),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+    }
+  }
+}
 
-              return VCard(
-                key: Key('btn_select_exchange_${item.productUnitId}'),
-                onTap: () => Navigator.of(context).pop(item),
-                backgroundColor: colors.surface,
-                border: Border.all(color: colors.borderDefault),
-                padding: const EdgeInsets.all(VSpacing.space3),
-                child: Row(
+class _PickerRow extends StatelessWidget {
+  const _PickerRow({
+    required this.item,
+    required this.onTap,
+  });
+
+  final SalesProductSelection item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.vColors;
+    final st = pickerStockLabel(item.stockQuantity);
+    final stockText = st.text.isEmpty ? '' : (st.low ? st.text : 'Tồn ${st.text}');
+
+    return InkWell(
+      key: Key('btn_select_exchange_${item.productUnitId}'),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56), // t5.css:2157
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 12, 8), // t5.css:2157
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: colors.surfaceAlt,
-                        borderRadius: BorderRadius.circular(VRadius.r8),
-                      ),
-                      child: Icon(
-                        Icons.image_outlined,
-                        color: colors.textMuted,
-                        size: 24,
+                    Text(
+                      item.productName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: VTypography.bodySmall.copyWith(
+                        height: 18 / 13, // t5.css:2159
+                        fontWeight: FontWeight.w600,
+                        color: colors.textPrimary,
                       ),
                     ),
-                    const VGap.horizontalMd(),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 4),
+                    Text.rich(
+                      TextSpan(
+                        text: stockText.isEmpty ? item.unitLabel : '${item.unitLabel} · ',
+                        style: VTypography.caption.copyWith(
+                          fontWeight: FontWeight.w400, // t5.css: không ghi đậm
+                          color: colors.textSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                         children: [
-                          VText(
-                            item.productName,
-                            variant: VTextVariant.bodyDefault,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                            maxLines: 1,
-                          ),
-                          const VGap.xs(),
-                          VText(
-                            '${item.productName} · ${item.unitLabel}',
-                            variant: VTextVariant.bodySmall,
-                            color: colors.textSecondary,
-                            maxLines: 1,
-                          ),
-                          const VGap.sm(),
-                          Row(
-                            children: [
-                              Expanded(
-                                flex: 3,
-                                child: VText(
-                                  MoneyFormatter.format(amountMinor: item.unitPrice.amountMinor, currencyCode: item.unitPrice.currencyCode),
-                                  variant: VTextVariant.bodyDefault,
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 2,
-                                child: VText(
-                                  item.unitLabel,
-                                  variant: VTextVariant.bodySmall,
-                                  color: colors.textSecondary,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                              Expanded(
-                                flex: 2,
-                                child: VText(
-                                  stockLabel,
-                                  variant: VTextVariant.bodySmall,
-                                  color: isLowStock ? colors.warning : colors.textSecondary,
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    fontWeight: isLowStock ? FontWeight.bold : FontWeight.normal,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                          if (stockText.isNotEmpty)
+                            TextSpan(
+                              text: stockText,
+                              style: st.low
+                                  ? TextStyle(
+                                      color: colors.warning,
+                                      fontWeight: FontWeight.w600,
+                                    )
+                                  : null,
+                            ),
                         ],
                       ),
                     ),
                   ],
                 ),
-              );
-            },
-          ),
-        );
-    }
-  }
-
-  Widget _buildLoadingSkeleton(dynamic colors) {
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.borderDefault),
-        borderRadius: BorderRadius.circular(VRadius.card),
-      ),
-      padding: const EdgeInsets.all(VSpacing.space2),
-      child: VSkeletonScope(
-        child: ListView.separated(
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: 3,
-          separatorBuilder: (_, _) => const VGap.sm(),
-          itemBuilder: (_, _) {
-            return VCard(
-              backgroundColor: colors.surface,
-              border: Border.all(color: colors.borderDefault),
-              padding: const EdgeInsets.all(VSpacing.space3),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const VSkeleton(
-                    width: 48,
-                    height: 48,
-                    borderRadius: VRadius.r8,
-                  ),
-                  const VGap.horizontalMd(),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const VSkeleton(
-                          width: 140,
-                          height: 16,
-                          borderRadius: VRadius.r4,
-                        ),
-                        const VGap.xs(),
-                        const VSkeleton(
-                          width: 180,
-                          height: 12,
-                          borderRadius: VRadius.r4,
-                        ),
-                        const VGap.sm(),
-                        Row(
-                          children: const [
-                            Expanded(
-                              flex: 3,
-                              child: VSkeleton(
-                                width: 80,
-                                height: 16,
-                                borderRadius: VRadius.r4,
-                              ),
-                            ),
-                            Expanded(
-                              flex: 2,
-                              child: Center(
-                                child: VSkeleton(
-                                  width: 40,
-                                  height: 12,
-                                  borderRadius: VRadius.r4,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              flex: 2,
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: VSkeleton(
-                                  width: 30,
-                                  height: 12,
-                                  borderRadius: VRadius.r4,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
               ),
-            );
-          },
+              const SizedBox(width: 10),
+              Text(
+                MoneyFormatter.formatMinor(item.unitPrice.amountMinor),
+                style: VTypography.bodySmall.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                width: 28, // t5.css:2163
+                height: 28,
+                decoration: BoxDecoration(
+                  color: colors.surfaceBrand,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: VIcon(
+                    icon: VIcons.add,
+                    size: 15,
+                    color: colors.textBrand,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _PickerSkeletonRow extends StatelessWidget {
+  const _PickerSkeletonRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(14, 10, 12, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                VSkeleton(width: 160, height: 14),
+                SizedBox(height: 6),
+                VSkeleton(width: 90, height: 12),
+              ],
+            ),
+          ),
+          VSkeleton(width: 64, height: 14),
+        ],
       ),
     );
   }

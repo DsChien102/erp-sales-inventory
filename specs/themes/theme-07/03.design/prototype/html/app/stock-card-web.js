@@ -31,8 +31,7 @@ export function webStockCardPage(state) {
   const tool = tracked
     ? `<div class="t7k-seg" role="tablist">${[[null, 'Tất cả lô', L.lots.reduce((s, l) => s + l[2], 0)], ...L.lots.map(([code, , close]) => [code, `Lô ${code}`, close])].map(([code, t, n]) => `<a class="t7k-pill${code === lot ? ' is-on' : ''}" role="tab" aria-selected="${code === lot}">${esc(t)}<em>${q(n)}</em></a>`).join('')}</div>`
     : `<p class="t7kc-nolot">${icon('info')}Sản phẩm không quản lý theo lô.</p>`;
-  const value = lot ? 70 * 185000 : L.value;
-  const cells = [['Đầu kỳ', q(c.opening)], ['Nhập', c.in ? `+${q(c.in)}` : '0', 'is-in'], ['Xuất', c.out ? `−${q(c.out)}` : '0', 'is-out'], ['Cuối kỳ', q(c.closing)], ...(staff || state === 'empty' ? [] : [['Giá trị cuối kỳ', money(value), '', 'đ']])];
+  const cells = [['Đầu kỳ', q(c.opening)], ['Nhập', c.in ? `+${q(c.in)}` : '0', 'is-in'], ['Xuất', c.out ? `−${q(c.out)}` : '0', 'is-out'], ['Cuối kỳ', q(c.closing)], ...(staff || state === 'empty' || lot ? [] : [['Giá trị cuối kỳ', money(L.value), '', 'đ']])];
   const strip = `<div class="t7cr1-strip t7kc-s" style="grid-template-columns:repeat(${cells.length},1fr)">${cells.map(([k, v, cls = '', u = p.uom]) => `<div class="${cls}"><span>${k} (${u})</span><b class="t7-mono">${v}</b></div>`).join('')}</div>`;
   let list;
   if (!c.rows.length) list = `<div class="t7sw-none"><b>Không có biến động trong kỳ</b><span>Đổi khoảng ngày hoặc sản phẩm để xem dữ liệu khác.</span>${button(lot ? 'Xem tất cả' : 'Xem tháng trước', { variant: 'secondary' })}</div>`;

@@ -210,4 +210,31 @@ void main() {
     expect(body, contains("'COUNT_LOSS'"));
     expect(body, contains("'WRITE_OFF'"));
   });
+
+  test('list_cancelled_counts_drafts', () {
+    final body = fnSection('list_stocktake_sessions');
+    expect(body, contains("'CANCELLED'"));
+    expect(body, contains('first_submitted_at is null'));
+    expect(body, contains('adjust_qty <> 0'));
+  });
+
+  test('form_options_role_and_open_sessions', () {
+    final body = fnSection('get_stocktake_form_options');
+    expect(body, contains('role_definitions'));
+    expect(body, contains("'role_label'"));
+    expect(body, contains("'open_sessions'"));
+    expect(body, contains("'product_ids'"));
+    expect(body, contains("in ('COUNTING', 'RECOUNT')"));
+  });
+
+  test('open_conflict_has_status', () {
+    final body = fnSection('open_stocktake');
+    final conflictIdx = body.indexOf("'conflict'");
+    expect(conflictIdx, greaterThanOrEqualTo(0));
+    final conflictBlock = body.substring(
+      conflictIdx,
+      conflictIdx + 300 < body.length ? conflictIdx + 300 : body.length,
+    );
+    expect(conflictBlock, contains("'status'"));
+  });
 }

@@ -1,17 +1,20 @@
+import 'dart:async';
+
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/session/session_controller.dart';
-import '../iam/support/iam_test_session.dart';
+import 'package:erp/features/sales/data/models.dart';
 import 'package:erp/features/sales/data/return_exchange_repository.dart';
 import 'package:erp/features/sales/data/sales_order_repository.dart';
+import 'package:erp/features/sales/presentation/pages/sales_return_exchange_slip_preview_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:printing/printing.dart';
-import 'package:erp/features/sales/data/models.dart';
 
+import '../iam/support/iam_test_session.dart';
 import 'support/fake_return_exchange_repository.dart';
 import 'support/fake_sales_order_repository.dart';
 import 'support/sales_contract_error.dart';
-import 'package:erp/features/sales/presentation/pages/sales_return_exchange_slip_preview_page.dart';
 
 void main() {
   late FakeReturnExchangeRepository returnExchange;
@@ -57,7 +60,34 @@ void main() {
     expect(find.text('Nguyễn Văn An'), findsNothing);
   });
 
-  testWidgets('missing authoritative detail shows error without fallback PDF', (
+  testWidgets('loading shows disabled bar', (tester) async {
+    final gate = Completer<void>();
+    await GetIt.instance.unregister<ReturnExchangeRepository>();
+    GetIt.instance.registerSingleton<ReturnExchangeRepository>(
+      _GatedReturnExchangeRepository(gate),
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SalesReturnExchangeSlipPreviewPage(
+          orderId: 'order-1',
+          returnExchangeId: 'return-1',
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const Key('wgt_sg13_slip_preview_loading')), findsOneWidget);
+    final shareBtn = tester.widget<VButton>(find.text('Chia sẻ').evaluate().isNotEmpty
+        ? find.ancestor(of: find.text('Chia sẻ'), matching: find.byType(VButton))
+        : find.byType(VButton).first);
+    expect(shareBtn.enabled, isFalse);
+
+    gate.complete();
+    await tester.pump();
+  });
+
+  testWidgets('missing authoritative detail shows error without fallback PDF and no bottom bar', (
     tester,
   ) async {
     returnExchange.detailError = salesContractError('NOT_FOUND');
@@ -75,7 +105,21 @@ void main() {
     expect(find.byKey(const Key('wgt_sg13_slip_preview_error')), findsOneWidget);
     expect(find.byType(PdfPreview), findsNothing);
     expect(find.byKey(const Key('btn_sg13_slip_preview_retry')), findsOneWidget);
+    expect(find.text('Chia sẻ'), findsNothing);
+    expect(find.text('In phiếu'), findsNothing);
   });
+}
+
+final class _GatedReturnExchangeRepository extends FakeReturnExchangeRepository {
+  _GatedReturnExchangeRepository(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<ReturnExchangeDetailDto> getDetail({required String returnExchangeId}) async {
+    await gate.future;
+    return _detail();
+  }
 }
 
 SalesOrderDetailDto _orderDetail() {
@@ -105,7 +149,6 @@ SalesOrderDetailDto _orderDetail() {
     lines: const [],
   );
 }
-
 
 ReturnExchangeDetailDto _detail() {
   const plan = ReturnExchangeSettlementPlanDto(

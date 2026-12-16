@@ -18,9 +18,12 @@ declare
   v_lot2_id uuid := gen_random_uuid();
   v_lot3_id uuid := gen_random_uuid();
   v_lot4_id uuid := gen_random_uuid();
+  v_lot5_id uuid := gen_random_uuid();
+  v_lot6_id uuid := gen_random_uuid();
 
   v_today date := inventory._today();
   v_policy jsonb;
+  v_p_json jsonb;
   v_res jsonb;
   v_caught boolean;
   v_row record;
@@ -304,6 +307,88 @@ begin
   if v_row.near_expiry_days is not null or v_row.reorder_threshold <> 10 or v_row.target_level <> 20 then
     raise exception 'FAIL: overrides_replace_whole_list: P1 near_expiry_days should be null and thresholds preserved, got near_expiry_days %, threshold %, target %',
       v_row.near_expiry_days, v_row.reorder_threshold, v_row.target_level;
+  end if;
+
+  -- 11. Test case: get_stock_policy_returns_lots
+  -- P3 (lot-tracked): lot4 expires in 45 days (qty 5), lot5 expires in 200 days (qty 8), lot6 zero qty (should be excluded)
+  insert into inventory.lots (id, tenant_id, product_id, lot_code, lot_code_normalized, expiry_date, expiry_precision, created_by)
+  values
+    (v_lot4_id, v_tenant_id, v_p3_id, 'T01', 't01', v_today + interval '45 days', 'DAY', v_owner_id),
+    (v_lot5_id, v_tenant_id, v_p3_id, 'T02', 't02', v_today + interval '200 days', 'DAY', v_owner_id),
+    (v_lot6_id, v_tenant_id, v_p3_id, 'T00', 't00', v_today + interval '10 days', 'DAY', v_owner_id);
+
+  insert into inventory.stock_balances (tenant_id, warehouse_id, product_id, lot_key, physical_quantity)
+  values
+    (v_tenant_id, v_warehouse_id, v_p3_id, v_lot4_id, 5),
+    (v_tenant_id, v_warehouse_id, v_p3_id, v_lot5_id, 8),
+    (v_tenant_id, v_warehouse_id, v_p3_id, v_lot6_id, 0);
+
+  -- Override P3 = 60 days so T01 (45 days) is near, T02 (200 days) is not
+  v_res := inventory.save_near_expiry_policy(
+    v_tenant_id,
+    'idemp-p3-override-60',
+    3,
+    30,
+    jsonb_build_array(
+      jsonb_build_object('product_id', v_p2_id, 'days', 45),
+      jsonb_build_object('product_id', v_p3_id, 'days', 60)
+    )
+  );
+
+  v_policy := inventory.get_stock_policy(v_tenant_id);
+
+  -- P3: 2 lots (T00 excluded), sorted asc by expiry_end, T01 near with days_to_expiry = 45
+  select elem into v_p_json
+  from jsonb_array_elements(v_policy->'products') elem
+  where (elem->>'product_id')::uuid = v_p3_id;
+
+  if jsonb_array_length(v_p_json->'lots') <> 2
+     or (v_p_json->'lots'->0->>'lot_code') <> 'T01'
+     or not ((v_p_json->'lots'->0->>'is_near_expiry')::boolean)
+     or (v_p_json->'lots'->0->>'days_to_expiry')::int <> 45
+     or (v_p_json->'lots'->1->>'lot_code') <> 'T02'
+     or ((v_p_json->'lots'->1->>'is_near_expiry')::boolean) then
+    raise exception 'FAIL: get_stock_policy_returns_lots P3: unexpected lots %', v_p_json->'lots';
+  end if;
+
+  -- P1: includes expired lot L01 with is_expired = true
+  select elem into v_p_json
+  from jsonb_array_elements(v_policy->'products') elem
+  where (elem->>'product_id')::uuid = v_p1_id;
+
+  if jsonb_array_length(v_p_json->'lots') <> 2
+     or (v_p_json->'lots'->0->>'lot_code') <> 'L01'
+     or not ((v_p_json->'lots'->0->>'is_expired')::boolean) then
+    raise exception 'FAIL: get_stock_policy_returns_lots P1 expired lot: unexpected lots %', v_p_json->'lots';
+  end if;
+
+  -- Non-lot product: lots = []
+  select elem into v_p_json
+  from jsonb_array_elements(v_policy->'products') elem
+  where (elem->>'product_id')::uuid = v_p_none_id;
+
+  if jsonb_array_length(v_p_json->'lots') <> 0 then
+    raise exception 'FAIL: get_stock_policy_returns_lots non-lot: expected empty lots, got %', v_p_json->'lots';
+  end if;
+
+  -- Change P3 override to 30 -> T01 (45 days) no longer near
+  v_res := inventory.save_near_expiry_policy(
+    v_tenant_id,
+    'idemp-p3-override-30',
+    4,
+    30,
+    jsonb_build_array(
+      jsonb_build_object('product_id', v_p2_id, 'days', 45),
+      jsonb_build_object('product_id', v_p3_id, 'days', 30)
+    )
+  );
+  v_policy := inventory.get_stock_policy(v_tenant_id);
+  select elem into v_p_json
+  from jsonb_array_elements(v_policy->'products') elem
+  where (elem->>'product_id')::uuid = v_p3_id;
+
+  if (v_p_json->'lots'->0->>'is_near_expiry')::boolean then
+    raise exception 'FAIL: get_stock_policy_returns_lots override change: expected T01 not near with 30 days, got %', v_p_json->'lots'->0;
   end if;
 
   -- Rollback all test data

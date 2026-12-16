@@ -27,6 +27,8 @@ class StockOverviewItem extends Equatable {
   final bool hasExpired;
   final bool hasNearExpiry;
   final num? threshold;
+  final num? targetLevel;
+  final StockLot? nearestLot;
 
   const StockOverviewItem({
     required this.productId,
@@ -40,9 +42,12 @@ class StockOverviewItem extends Equatable {
     this.hasExpired = false,
     this.hasNearExpiry = false,
     this.threshold,
+    this.targetLevel,
+    this.nearestLot,
   });
 
   factory StockOverviewItem.fromJson(Map<String, dynamic> json) {
+    final rawNearestLot = json['nearest_lot'];
     return StockOverviewItem(
       productId: json['product_id'] as String? ?? '',
       name: json['name'] as String? ?? '',
@@ -55,6 +60,10 @@ class StockOverviewItem extends Equatable {
       hasExpired: json['has_expired'] as bool? ?? false,
       hasNearExpiry: json['has_near_expiry'] as bool? ?? false,
       threshold: json['reorder_threshold'] as num?,
+      targetLevel: json['target_level'] as num?,
+      nearestLot: rawNearestLot is Map
+          ? StockLot.fromJson(Map<String, dynamic>.from(rawNearestLot))
+          : null,
     );
   }
 
@@ -71,6 +80,8 @@ class StockOverviewItem extends Equatable {
         hasExpired,
         hasNearExpiry,
         threshold,
+        targetLevel,
+        nearestLot,
       ];
 }
 
@@ -249,6 +260,7 @@ class StockDetail extends Equatable {
   final num expiredQuantity;
   final num? threshold;
   final num? target;
+  final int? nearExpiryDays;
   final List<StockLot> lots;
   final StockLatestMovement? latestMovement;
   final StockCost? cost;
@@ -267,6 +279,7 @@ class StockDetail extends Equatable {
     required this.expiredQuantity,
     this.threshold,
     this.target,
+    this.nearExpiryDays,
     this.lots = const [],
     this.latestMovement,
     this.cost,
@@ -300,6 +313,7 @@ class StockDetail extends Equatable {
       expiredQuantity: (json['expired_quantity'] as num?) ?? 0,
       threshold: json['reorder_threshold'] as num?,
       target: json['target_level'] as num?,
+      nearExpiryDays: (json['near_expiry_days'] as num?)?.toInt(),
       lots: rawLots
           .map((e) => StockLot.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
@@ -327,6 +341,7 @@ class StockDetail extends Equatable {
         expiredQuantity,
         threshold,
         target,
+        nearExpiryDays,
         lots,
         latestMovement,
         cost,

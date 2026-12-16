@@ -3090,6 +3090,16 @@ begin
       )
     ),
     'committedAt', to_char(v_order.completed_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'returnStatus', coalesce((
+      select case p.return_status
+               when 'partially_returned' then 'partiallyReturned'
+               when 'fully_returned' then 'fullyReturned'
+               else 'none'
+             end
+      from sales.sales_order_return_status_projections p
+      where p.tenant_id = get_sales_order_detail.tenant_id
+        and p.sales_order_id = v_order.id
+    ), 'none'),
     'store', v_order.sales_context_snapshot -> 'store',
     'seller', v_order.sales_context_snapshot -> 'seller',
     'customer', v_order.sales_context_snapshot -> 'customer',
@@ -4004,6 +4014,7 @@ begin
           list_sales_orders.has_outstanding_receivable is null
           or (
             list_sales_orders.has_outstanding_receivable
+            and o.lifecycle_status = 'completed'
             and coalesce(s.outstanding_amount_minor, o.payable_amount_minor, 0) > 0
           )
           or (
@@ -4030,6 +4041,7 @@ begin
           )
           or (
             list_sales_orders.e_invoice_status = 'queued'
+            and o.lifecycle_status = 'completed'
             and not exists (
               select 1
               from einvoice.electronic_invoices ei
@@ -4100,8 +4112,8 @@ begin
       'totalMatching', (select count(*) from filtered),
       'facets', jsonb_build_object(
         'all', (select count(*) from filtered),
-        'outstandingReceivable', (select count(*) filter (where outstanding_minor > 0) from filtered),
-        'eInvoicePending', (select count(*) filter (where filtered.e_invoice_status = 'notRequired') from filtered)
+        'outstandingReceivable', (select count(*) filter (where outstanding_minor > 0 and filtered.lifecycle_status = 'completed') from filtered),
+        'eInvoicePending', (select count(*) filter (where filtered.e_invoice_status = 'notRequired' and filtered.lifecycle_status = 'completed') from filtered)
       )
     )
   );
@@ -4656,6 +4668,7 @@ begin
           search_sales_orders.has_outstanding_receivable is null
           or (
             search_sales_orders.has_outstanding_receivable
+            and o.lifecycle_status = 'completed'
             and coalesce(s.outstanding_amount_minor, o.payable_amount_minor, 0) > 0
           )
           or (
@@ -4682,6 +4695,7 @@ begin
           )
           or (
             search_sales_orders.e_invoice_status = 'queued'
+            and o.lifecycle_status = 'completed'
             and not exists (
               select 1
               from einvoice.electronic_invoices ei
@@ -4761,8 +4775,8 @@ begin
       'totalMatching', (select count(*) from filtered),
       'facets', jsonb_build_object(
         'all', (select count(*) from filtered),
-        'outstandingReceivable', (select count(*) filter (where outstanding_minor > 0) from filtered),
-        'eInvoicePending', (select count(*) filter (where filtered.e_invoice_status = 'notRequired') from filtered)
+        'outstandingReceivable', (select count(*) filter (where outstanding_minor > 0 and filtered.lifecycle_status = 'completed') from filtered),
+        'eInvoicePending', (select count(*) filter (where filtered.e_invoice_status = 'notRequired' and filtered.lifecycle_status = 'completed') from filtered)
       )
     )
   );

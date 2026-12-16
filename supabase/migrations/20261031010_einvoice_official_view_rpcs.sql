@@ -188,7 +188,8 @@ create or replace function einvoice.get_electronic_invoice_detail(
   official_viewer_url text,
   official_viewer_token text,
   official_viewer_expires_at timestamptz,
-  official_view_failure_code text
+  official_view_failure_code text,
+  invoice_series text
 ) language plpgsql security definer set search_path = einvoice, public as $$
 declare
   v_invoice einvoice.electronic_invoices%rowtype;
@@ -236,7 +237,8 @@ begin
     case when found then v_operation.provider_viewer_url else null end,
     case when found then v_operation.viewer_token else null end,
     case when found then v_operation.expires_at else null end,
-    case when found then v_operation.failure_code else null end;
+    case when found then v_operation.failure_code else null end,
+    v_invoice.invoice_series::text;
 end;
 $$;
 

@@ -735,7 +735,7 @@ void main() {
     expect(find.text('Nhập mã lời mời'), findsOneWidget);
   });
 
-  group('10-8f Task 2 entry', () {
+  group('T1-F3 Task 2 entry', () {
     testWidgets('390: split 4 + 4 cells, continue right under the hint', (
       tester,
     ) async {
@@ -858,7 +858,7 @@ void main() {
     });
   });
 
-  group('10-8f Task 3 register', () {
+  group('T1-F3 Task 3 register', () {
     InvitationTokenInspection sampleInspection({
       String tenantName = 'Mậu Hiên',
       String email = 'invitee@example.com',
@@ -1160,7 +1160,7 @@ void main() {
     );
   });
 
-  group('10-8f Task 4 confirm & outcome', () {
+  group('T1-F3 Task 4 confirm & outcome', () {
     InvitationTokenInspection sampleConfirmInspection() {
       return InvitationTokenInspection(
         tenantId: 'org-001',

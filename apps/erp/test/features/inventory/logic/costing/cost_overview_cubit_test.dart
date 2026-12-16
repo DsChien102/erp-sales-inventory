@@ -3,9 +3,29 @@ import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
 import 'package:erp/features/inventory/data/costing/costing_models.dart';
 import 'package:erp/features/inventory/data/costing/costing_repository.dart';
 import 'package:erp/features/inventory/data/stock/stock_models.dart';
+import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
+import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
 import 'package:erp/features/inventory/logic/costing/cost_overview_cubit.dart';
 import 'package:erp/features/inventory/logic/costing/cost_overview_state.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/t7f8_samples.dart';
+
+class _FakeProgramsRepository implements SupplierProgramRepository {
+  List<ProgramRow> listResult = const [];
+  Object? listError;
+  int listCalls = 0;
+
+  @override
+  Future<List<ProgramRow>> list() async {
+    listCalls++;
+    if (listError != null) throw listError!;
+    return listResult;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _FakeCostingRepository implements CostingRepository {
   CostOverview? overviewResult;
@@ -99,5 +119,52 @@ void main() {
     );
     expect(states[2].status, CostOverviewStatus.ready);
     expect(states[2].data?.methodLocked, isTrue);
+  });
+
+  test('overview_loads_programs_parallel', () async {
+    repo.overviewResult = t7f8Overview('todo');
+    final programsRepo = _FakeProgramsRepository()..listResult = t7f8Programs();
+    final cubit = CostOverviewCubit(repo, programs: programsRepo);
+
+    await cubit.load();
+    await cubit.close();
+
+    expect(cubit.state.status, CostOverviewStatus.ready);
+    expect(cubit.state.programsStatus, CostProgramsStatus.ready);
+    expect(cubit.state.programs, hasLength(t7f8Programs().length));
+    expect(programsRepo.listCalls, 1);
+  });
+
+  test('programs_error_isolated', () async {
+    repo.overviewResult = t7f8Overview('todo');
+    final programsRepo = _FakeProgramsRepository()
+      ..listError = const AppException(AppErrorCode.network);
+    final cubit = CostOverviewCubit(repo, programs: programsRepo);
+
+    await cubit.load();
+    await cubit.close();
+
+    expect(cubit.state.status, CostOverviewStatus.ready);
+    expect(cubit.state.data, isNotNull);
+    expect(cubit.state.programsStatus, CostProgramsStatus.error);
+    expect(cubit.state.programs, isEmpty);
+  });
+
+  test('reload_programs', () async {
+    repo.overviewResult = t7f8Overview('todo');
+    final programsRepo = _FakeProgramsRepository()
+      ..listError = const AppException(AppErrorCode.network);
+    final cubit = CostOverviewCubit(repo, programs: programsRepo);
+
+    await cubit.load();
+    expect(cubit.state.programsStatus, CostProgramsStatus.error);
+
+    programsRepo.listError = null;
+    programsRepo.listResult = t7f8Programs();
+    await cubit.reloadPrograms();
+    expect(cubit.state.programsStatus, CostProgramsStatus.ready);
+    expect(cubit.state.programs, hasLength(t7f8Programs().length));
+    expect(programsRepo.listCalls, 2);
+    await cubit.close();
   });
 }

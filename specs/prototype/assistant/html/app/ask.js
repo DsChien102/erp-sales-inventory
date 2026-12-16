@@ -76,7 +76,7 @@ export function openLocation(target) {
   const id = String(target.id ?? '').trim();
   if (!id) return null;
   const enc = encodeURIComponent(id);
-  return { san_pham: `/products/items/${enc}/view`, khach_hang: `/partner/${enc}`, don_ban: `/sales/orders/${enc}` }[target.loai] ?? null;
+  return { san_pham: `/products/items/${enc}/view`, khach_hang: `/partner/${enc}/view`, don_ban: `/orders/${enc}` }[target.loai] ?? null;
 }
 
 /** _drawable: có cột và có dòng. */
@@ -92,6 +92,9 @@ export function replyTone(status) {
   if (s === 'ok' || s === 'tro_chuyen') return 'plain';
   return s === 'loi' ? 'danger' : 'warning';
 }
+
+/** Có hiện nút "Thử lại" khi là tin cuối: lỗi mạng/hệ thống, hoặc trả lời ban / loi. */
+export const canRetry = (m) => m.kind === 'error' || (m.kind === 'assistant' && ['ban', 'loi'].includes(m.reply.status));
 
 /** AssistantFooter: hiện số lượt khi remaining != null và ≤ 10. */
 export const showRemaining = (remaining) => remaining != null && remaining <= REMAINING_THRESHOLD;
@@ -185,7 +188,8 @@ function message(m, { isLast, windowWidth }) {
       return assistantMsg('danger', `<p class="ai-text">${esc(m.offline ? OFFLINE_TEXT : ERROR_TEXT)}</p>${isLast ? `<div class="ai-retry">${button('Thử lại', { variant: 'secondary' })}</div>` : ''}`);
     case 'assistant': {
       const blocks = m.reply.blocks.filter(drawable);
-      const inner = `${m.reply.text ? `<p class="ai-text">${esc(m.reply.text)}</p>` : ''}${blocks.map((b) => resultTable(b, windowWidth)).join('')}`;
+      const retry = isLast && canRetry(m) ? `<div class="ai-retry">${button('Thử lại', { variant: 'secondary' })}</div>` : '';
+      const inner = `${m.reply.text ? `<p class="ai-text">${esc(m.reply.text)}</p>` : ''}${blocks.map((b) => resultTable(b, windowWidth)).join('')}${retry}`;
       // Không có bảng → Align trái (co theo chữ); có bảng → bong bóng hết bề ngang cột.
       return assistantMsg(replyTone(m.reply.status), inner, { full: blocks.length > 0 });
     }

@@ -1,41 +1,34 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
-import 'package:erp/core/di/injection.dart';
-import 'package:erp/core/session/session_store.dart';
-import 'package:erp/features/inventory/presentation/hub/warehouse_entries.dart';
+import 'package:erp/features/inventory/logic/hub/warehouse_layout.dart';
 import 'package:erp/features/inventory/presentation/hub/warehouse_hub_page.dart';
-import 'package:erp/features/inventory/presentation/hub/warehouse_area_page.dart';
 
 List<RouteBase> warehouseHubRoutes() => [
       GoRoute(
         path: '/warehouse',
         name: 'warehouse',
+        redirect: (context, state) {
+          if (state.uri.path == '/warehouse' &&
+              warehouseUsesWebLayout(MediaQuery.sizeOf(context))) {
+            return '/warehouse/stock';
+          }
+          return null;
+        },
         builder: (context, state) => const WarehouseHubPage(),
         routes: [
           GoRoute(
             path: 'area/:areaId',
             name: 'warehouse.area',
             redirect: (context, state) {
-              final areaId = state.pathParameters['areaId'];
-              final area =
-                  areaId != null ? WarehouseArea.fromId(areaId) : null;
-              if (area == null) {
-                return '/warehouse';
-              }
-              final isOwner = getIt.isRegistered<SessionStore>()
-                  ? getIt<SessionStore>().isOwner
-                  : true;
-              if (area.ownerOnly && !isOwner) {
-                return '/warehouse';
-              }
-              return null;
-            },
-            builder: (context, state) {
-              final areaId = state.pathParameters['areaId']!;
-              final area = WarehouseArea.fromId(areaId)!;
-              final isOwner = getIt.isRegistered<SessionStore>()
-                  ? getIt<SessionStore>().isOwner
-                  : true;
-              return WarehouseAreaPage(area: area, isOwner: isOwner);
+              return switch (state.pathParameters['areaId']) {
+                'inventory' => '/warehouse/stock',
+                'movement' => '/warehouse/receipts',
+                'control' => '/warehouse/stocktakes',
+                'valuation' => '/warehouse/costing',
+                'history' => '/warehouse/reports/stock',
+                'setup' => '/warehouse/stock-policy',
+                _ => '/warehouse',
+              };
             },
           ),
         ],

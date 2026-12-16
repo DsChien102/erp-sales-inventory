@@ -21,7 +21,13 @@ class SystemSettingsPage extends StatelessWidget {
         ),
         children: [
           VCard(
-            onTap: () => context.push('/more/einvoice'),
+            onTap: () {
+              if (MediaQuery.sizeOf(context).width >= VBreakpoints.desktop) {
+                context.go('/more/einvoice');
+              } else {
+                context.push('/more/einvoice');
+              }
+            },
             padding: const EdgeInsets.symmetric(
               horizontal: VSpacing.space4,
               vertical: VSpacing.space3 + 2,

@@ -1,73 +1,141 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:c45_design_system/design_system.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../data/customer_price_rule_repository.dart';
+import '../data/mappers/customer_price_rule_json.dart';
 import '../data/models.dart';
 import '../data/pricing_errors.dart';
 import 'price_rule_form_state.dart';
+import 'price_rule_form_view.dart';
 
-/// Kết quả tra cứu giá advisory khi chọn sản phẩm (create mode).
-typedef PriceRuleAdvisoryLookup = ({
-  int? listPriceMinor,
-  int? floorPriceMinor,
-  bool floorPriceHidden,
-})? Function(String productId);
-
-/// Cubit form tạo/sửa giá riêng (S1/S5 — SG-03).
-///
-/// SG-03:
-/// - Tất cả field trên 1 màn hình.
-/// - Duplicate active interval bị authoritative backend chặn khi tạo thủ công.
-/// - FE giữ nguyên dữ liệu form để người dùng điều chỉnh rồi thử lại.
+/// Cubit form tạo/sửa giá riêng (S1/S5 — SG-03, T4-F3 Q8).
 final class PriceRuleFormCubit extends Cubit<PriceRuleFormState> {
   PriceRuleFormCubit({
     required CustomerPriceRuleRepository repository,
     PriceRuleFormMode mode = PriceRuleFormMode.create,
+    String? ruleId,
     CustomerPriceRuleDetailDto? existingRule,
-    PriceRuleAdvisoryLookup? advisoryLookup,
+    DateTime Function()? today,
   }) : _repository = repository,
        _mode = mode,
+       _ruleId = ruleId ?? existingRule?.id,
        _existingRule = existingRule,
-       _advisoryLookup = advisoryLookup,
+       _today = today ?? priceRuleToday,
        super(const PriceRuleFormInitial()) {
-    _initFromExisting();
+    _init();
   }
 
   final CustomerPriceRuleRepository _repository;
   final PriceRuleFormMode _mode;
+  final String? _ruleId;
   CustomerPriceRuleDetailDto? _existingRule;
-  final PriceRuleAdvisoryLookup? _advisoryLookup;
+  final DateTime Function() _today;
+
+  DateTime? _createDefaultFrom;
+  int _seed = 0;
+  PriceRuleFormEditing? _lastEditing;
 
   // Idempotency key cho lần tạo mới.
   String? _idempotencyKey;
 
-  void _initFromExisting() {
-    final rule = _existingRule;
-    if (rule != null && _mode == PriceRuleFormMode.edit) {
-      final outcome = rule.validationOutcome;
+  CustomerPriceRuleDetailDto? get existingRule => _existingRule;
+  PriceRuleFormEditing? get lastEditing => _lastEditing;
+
+  @override
+  void emit(PriceRuleFormState state) {
+    if (state is PriceRuleFormEditing) {
+      _lastEditing = state;
+    }
+    super.emit(state);
+  }
+
+  void _init() {
+    if (_mode == PriceRuleFormMode.edit) {
+      final rule = _existingRule;
+      if (rule != null) {
+        _seedFromRule(rule);
+      } else if (_ruleId != null) {
+        _loadById();
+      } else {
+        emit(const PriceRuleFormLoadFailed(code: PricingErrorCodes.notFound));
+      }
+    } else {
+      final defaultFrom = _calendarUtc(_today());
+      _createDefaultFrom = defaultFrom;
       emit(
         PriceRuleFormEditing(
-          customerId: rule.customer.customerId,
-          customerName: rule.customer.displayName,
-          customerRoleLabel: rule.customer.status,
-          productId: rule.productUnit.productId,
-          productName: rule.productUnit.productName,
-          productUnitId: rule.productUnit.productUnitId,
-          productUnitName: rule.productUnit.unitName,
-          rulePriceMinor: rule.price.amountMinor,
-          currencyCode: rule.price.currencyCode,
-          effectiveFrom: rule.effectivePeriod.effectiveFrom,
-          effectiveTo: rule.effectivePeriod.effectiveTo,
-          note: rule.note,
-          listPriceMinor: outcome.listPrice?.amountMinor,
-          floorPriceMinor: outcome.floorPrice?.amountMinor,
-          floorPriceHidden: outcome.floorPriceHidden,
+          mode: PriceRuleFormMode.create,
+          effectiveFrom: defaultFrom,
+          isDirty: false,
         ),
       );
-    } else {
-      emit(const PriceRuleFormEditing());
     }
+  }
+
+  Future<void> _loadById() async {
+    final id = _ruleId;
+    if (id == null) return;
+    emit(const PriceRuleFormLoading());
+    try {
+      final detail = await _repository.getDetail(
+        ruleId: id,
+        businessDate: _calendarUtc(_today()),
+      );
+      if (isClosed) return;
+      _existingRule = detail;
+      _seedFromRule(detail);
+    } on AppException catch (e) {
+      if (isClosed) return;
+      if (e.code == PricingErrorCodes.noPermission) {
+        emit(const PriceRuleFormNoPermission());
+      } else {
+        emit(PriceRuleFormLoadFailed(code: e.code));
+      }
+    } catch (_) {
+      if (isClosed) return;
+      emit(const PriceRuleFormLoadFailed(code: PricingErrorCodes.systemError));
+    }
+  }
+
+  Future<void> retryLoad() async {
+    if (_mode != PriceRuleFormMode.edit || _ruleId == null) return;
+    await _loadById();
+  }
+
+  void _seedFromRule(CustomerPriceRuleDetailDto rule) {
+    if (!rule.availableActions.contains(
+      CustomerPriceRuleAvailableActions.edit,
+    )) {
+      emit(const PriceRuleFormNoPermission());
+      return;
+    }
+    _seed += 1;
+    final outcome = rule.validationOutcome;
+    emit(
+      PriceRuleFormEditing(
+        mode: PriceRuleFormMode.edit,
+        seed: _seed,
+        customerId: rule.customer.customerId,
+        customerName: rule.customer.displayName,
+        customerRoleLabel: rule.customer.status,
+        productId: rule.productUnit.productId,
+        productName: rule.productUnit.productName,
+        productUnitId: rule.productUnit.productUnitId,
+        productUnitName: rule.productUnit.unitName,
+        rulePriceMinor: rule.price.amountMinor,
+        currencyCode: rule.price.currencyCode,
+        effectiveFrom: rule.effectivePeriod.effectiveFrom,
+        effectiveTo: rule.effectivePeriod.effectiveTo,
+        note: rule.note,
+        listPriceMinor: outcome.listPrice?.amountMinor,
+        floorPriceMinor: outcome.floorPrice?.amountMinor,
+        floorPriceHidden: outcome.floorPriceHidden,
+        hasStateChanged: false,
+        isDirty: false,
+        updatedByName: rule.updatedByName,
+        updatedAt: rule.updatedAt,
+      ),
+    );
   }
 
   void selectCustomer({
@@ -76,145 +144,122 @@ final class PriceRuleFormCubit extends Cubit<PriceRuleFormState> {
     String? customerRoleLabel,
   }) {
     final current = _editingOrNew();
-    emit(
-      current.copyWith(
-        customerId: customerId,
-        customerName: customerName,
-        customerRoleLabel: customerRoleLabel,
-        hasStateChanged: false,
-        isDirty: true,
-      ),
+    final next = current.copyWith(
+      customerId: customerId,
+      customerName: customerName,
+      customerRoleLabel: customerRoleLabel,
+      hasStateChanged: false,
     );
+    emit(next.copyWith(isDirty: _computeDirty(next)));
   }
 
-  void selectProduct({
-    required String productId,
-    required String productName,
-    int? listPriceMinor,
-    int? floorPriceMinor,
-  }) {
+  void selectProduct(PriceRuleProductOption product) {
     final current = _editingOrNew();
-    // Reset đơn vị khi đổi sản phẩm.
-    emit(
-      current.copyWith(
-        productId: productId,
-        productName: productName,
-        productUnitId: null,
-        productUnitName: null,
-        listPriceMinor: listPriceMinor,
-        floorPriceMinor: floorPriceMinor,
-        floorPriceHidden: floorPriceMinor == null,
-        isDirty: true,
-      ),
-    );
-    _applyAdvisory(productId);
-  }
-
-  void selectProductUnit({
-    required String productUnitId,
-    required String productUnitName,
-    int? listPriceMinor,
-    int? floorPriceMinor,
-    bool? floorPriceHidden,
-  }) {
-    final current = _editingOrNew();
-    emit(
-      current.copyWith(
-        productUnitId: productUnitId,
-        productUnitName: productUnitName,
-        listPriceMinor: listPriceMinor ?? current.listPriceMinor,
-        floorPriceMinor: floorPriceMinor ?? current.floorPriceMinor,
-        floorPriceHidden: floorPriceHidden ?? current.floorPriceHidden,
-        isDirty: true,
-      ),
-    );
-    final productId = current.productId;
-    if (productId != null &&
-        listPriceMinor == null &&
-        floorPriceMinor == null) {
-      _applyAdvisory(productId);
+    if (current.productId == product.productId) {
+      return;
     }
+    final base = product.baseUnit;
+    // Reset đơn vị khi đổi sản phẩm.
+    final next = current.copyWith(
+      productId: product.productId,
+      productName: product.productName,
+      productUnitId: null,
+      productUnitName: null,
+      currencyCode: product.currencyCode,
+      listPriceMinor: base?.listPriceMinor,
+      floorPriceMinor: base?.floorPriceMinor,
+      floorPriceHidden: base?.floorPriceHidden ?? false,
+      hasStateChanged: false,
+    );
+    emit(next.copyWith(isDirty: _computeDirty(next)));
   }
 
-  void _applyAdvisory(String productId) {
-    if (_mode == PriceRuleFormMode.edit) return;
-    final advisory = _advisoryLookup?.call(productId);
-    if (advisory == null) return;
+  void selectProductUnit(PriceRuleUnitOption unit) {
     final current = _editingOrNew();
-    emit(
-      current.copyWith(
-        listPriceMinor: advisory.listPriceMinor,
-        floorPriceMinor: advisory.floorPriceMinor,
-        floorPriceHidden: advisory.floorPriceHidden,
-      ),
+    final next = current.copyWith(
+      productUnitId: unit.productUnitId,
+      productUnitName: unit.unitName,
+      listPriceMinor: unit.listPriceMinor,
+      floorPriceMinor: unit.floorPriceMinor,
+      floorPriceHidden: unit.floorPriceHidden,
+      hasStateChanged: false,
     );
+    emit(next.copyWith(isDirty: _computeDirty(next)));
+  }
+
+  void selectProductAndUnit(
+    PriceRuleProductOption product,
+    PriceRuleUnitOption unit,
+  ) {
+    final current = _editingOrNew();
+    final next = current.copyWith(
+      productId: product.productId,
+      productName: product.productName,
+      productUnitId: unit.productUnitId,
+      productUnitName: unit.unitName,
+      currencyCode: product.currencyCode,
+      listPriceMinor: unit.listPriceMinor,
+      floorPriceMinor: unit.floorPriceMinor,
+      floorPriceHidden: unit.floorPriceHidden,
+      hasStateChanged: false,
+    );
+    emit(next.copyWith(isDirty: _computeDirty(next)));
   }
 
   void updatePrice(int? amountMinor) {
     final current = _editingOrNew();
-    emit(current.copyWith(rulePriceMinor: amountMinor, isDirty: true));
+    final next = current.copyWith(rulePriceMinor: amountMinor);
+    emit(next.copyWith(isDirty: _computeDirty(next)));
   }
 
   void updateDates({DateTime? effectiveFrom, Object? effectiveTo = _sentinel}) {
     final current = _editingOrNew();
     final newFrom = effectiveFrom ?? current.effectiveFrom;
-    final newTo = effectiveTo == _sentinel ? current.effectiveTo : effectiveTo as DateTime?;
-    final rule = _existingRule;
-    final isDateChanged = rule != null &&
-        (newFrom != rule.effectivePeriod.effectiveFrom ||
-            newTo != rule.effectivePeriod.effectiveTo);
-
-    emit(
-      current.copyWith(
-        effectiveFrom: newFrom,
-        effectiveTo: newTo,
-        hasConflictingRule: isDateChanged,
-        isDirty: true,
-      ),
+    final newTo = effectiveTo == _sentinel
+        ? current.effectiveTo
+        : effectiveTo as DateTime?;
+    final next = current.copyWith(
+      effectiveFrom: newFrom,
+      effectiveTo: newTo,
     );
+    emit(next.copyWith(isDirty: _computeDirty(next)));
   }
 
   void clearEffectiveTo() {
     final current = _editingOrNew();
-    final rule = _existingRule;
-    final isDateChanged = rule != null &&
-        (current.effectiveFrom != rule.effectivePeriod.effectiveFrom ||
-            rule.effectivePeriod.effectiveTo != null);
-
-    emit(
-      current.copyWith(
-        effectiveTo: null,
-        hasConflictingRule: isDateChanged,
-        isDirty: true,
-      ),
-    );
+    final next = current.copyWith(effectiveTo: null);
+    emit(next.copyWith(isDirty: _computeDirty(next)));
   }
 
   void updateNote(String? note) {
     final current = _editingOrNew();
-    emit(
-      current.copyWith(
-        note: note?.trim().isEmpty == true ? null : note,
-        isDirty: true,
-      ),
-    );
+    final normalized = _normalizeNote(note);
+    final next = current.copyWith(note: normalized);
+    emit(next.copyWith(isDirty: _computeDirty(next)));
   }
 
-  /// D-09: Tải lại rule khi STATE_CHANGED.
+  /// D-09 / F-07: Tải lại rule khi STATE_CHANGED.
   Future<void> reloadExistingRule() async {
-    final ruleId = _existingRule?.id;
+    final ruleId = _existingRule?.id ?? _ruleId;
     if (ruleId == null || _mode != PriceRuleFormMode.edit) return;
+    final currentEditing = state is PriceRuleFormEditing
+        ? state as PriceRuleFormEditing
+        : null;
 
     try {
       final detail = await _repository.getDetail(
         ruleId: ruleId,
-        businessDate: VDateTime.currentBusinessDate(),
+        businessDate: _calendarUtc(_today()),
       );
+      if (isClosed) return;
       _existingRule = detail;
-      _initFromExisting();
+      _seedFromRule(detail);
     } catch (_) {
+      if (isClosed) return;
       emit(const PriceRuleFormError(code: PricingErrorCodes.systemError));
-      _initFromExisting();
+      if (currentEditing != null) {
+        emit(currentEditing.copyWith(isSubmitting: false, hasStateChanged: true));
+      }
     }
   }
 
@@ -237,8 +282,10 @@ final class PriceRuleFormCubit extends Cubit<PriceRuleFormState> {
         await _updateRule(current, changeReason: changeReason);
       }
     } on AppException catch (e) {
+      if (isClosed) return;
       await _handleBlocked(e);
-    } catch (error) {
+    } catch (_) {
+      if (isClosed) return;
       final editing = _editingOrNew();
       emit(const PriceRuleFormError(code: PricingErrorCodes.systemError));
       emit(editing.copyWith(isSubmitting: false));
@@ -255,22 +302,25 @@ final class PriceRuleFormCubit extends Cubit<PriceRuleFormState> {
         ),
       );
     } else if (e.code == PricingErrorCodes.noPermission) {
+      // Q8e: NoPermission là trạng thái cuối — không phát lại Editing.
       emit(const PriceRuleFormNoPermission());
-      emit(editing.copyWith(isSubmitting: false));
     } else if (e.code == PricingErrorCodes.duplicateActiveRule) {
-      final conflictingId = e.details?['conflictingRuleId'] as String?;
+      final conflict = priceRuleConflictFromDetails(e.details);
+      final conflictingId =
+          e.details?['conflictingRuleId'] as String? ?? conflict?.id;
+      final nextEditing = editing.copyWith(
+        isSubmitting: false,
+        conflictingRuleId: conflictingId,
+        conflict: conflict,
+      );
+      _lastEditing = nextEditing;
       emit(
         PriceRuleFormError(
           code: e.code,
           fieldErrors: _parseFieldErrors(e),
         ),
       );
-      emit(
-        editing.copyWith(
-          isSubmitting: false,
-          conflictingRuleId: conflictingId,
-        ),
-      );
+      emit(nextEditing);
     } else {
       emit(
         PriceRuleFormError(
@@ -297,8 +347,10 @@ final class PriceRuleFormCubit extends Cubit<PriceRuleFormState> {
         );
       }
     } on AppException catch (e) {
+      if (isClosed) return;
       await _handleBlocked(e);
-    } catch (error) {
+    } catch (_) {
+      if (isClosed) return;
       final editing = _editingOrNew();
       emit(const PriceRuleFormError(code: PricingErrorCodes.systemError));
       emit(editing.copyWith(isSubmitting: false));
@@ -323,6 +375,7 @@ final class PriceRuleFormCubit extends Cubit<PriceRuleFormState> {
       acknowledgeOverwrite: acknowledgeOverwrite,
       idempotencyKey: _idempotencyKey!,
     );
+    if (isClosed) return;
     emit(PriceRuleFormSuccess(rule: result.rule));
   }
 
@@ -343,16 +396,58 @@ final class PriceRuleFormCubit extends Cubit<PriceRuleFormState> {
       acknowledgeFloorWarning: form.isBelowFloor,
       acknowledgeOverwrite: acknowledgeOverwrite,
     );
+    if (isClosed) return;
     emit(PriceRuleFormSuccess(rule: result));
   }
 
+  bool _computeDirty(PriceRuleFormEditing next) {
+    if (_mode == PriceRuleFormMode.edit) {
+      final rule = _existingRule;
+      if (rule == null) return false;
+      final priceChanged = next.rulePriceMinor != rule.price.amountMinor;
+      final datesChanged = priceRuleDatesChanged(
+        fromA: next.effectiveFrom,
+        toA: next.effectiveTo,
+        fromB: rule.effectivePeriod.effectiveFrom,
+        toB: rule.effectivePeriod.effectiveTo,
+      );
+      final noteChanged =
+          _normalizeNote(next.note) != _normalizeNote(rule.note);
+      return priceChanged || datesChanged || noteChanged;
+    }
+
+    final fromChanged = priceRuleDatesChanged(
+      fromA: next.effectiveFrom,
+      toA: null,
+      fromB: _createDefaultFrom,
+      toB: null,
+    );
+    return next.customerId != null ||
+        next.productId != null ||
+        next.productUnitId != null ||
+        next.rulePriceMinor != null ||
+        next.effectiveTo != null ||
+        _normalizeNote(next.note) != null ||
+        fromChanged;
+  }
+
+  static String? _normalizeNote(String? value) {
+    if (value == null) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  static DateTime _calendarUtc(DateTime value) =>
+      DateTime.utc(value.year, value.month, value.day);
+
   PriceRuleFormEditing _editingOrNew() {
     final s = state;
-    return s is PriceRuleFormEditing ? s : const PriceRuleFormEditing();
+    return s is PriceRuleFormEditing
+        ? s
+        : PriceRuleFormEditing(mode: _mode, seed: _seed);
   }
 
   Map<String, String> _parseFieldErrors(AppException e) {
-    // Placeholder: parse structured details if available.
     return {};
   }
 

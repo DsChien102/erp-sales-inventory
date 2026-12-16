@@ -1,15 +1,19 @@
+import 'package:erp/features/partner/data/partner_repository.dart';
 import 'package:erp/features/pricing/data/customer_price_rule_repository.dart';
 import 'package:erp/features/pricing/data/models.dart';
 import 'package:erp/features/pricing/presentation/pages/pricing_detail_page.dart';
 import 'package:erp/features/pricing/presentation/pages/pricing_form_page.dart';
 import 'package:erp/features/pricing/presentation/pages/pricing_history_page.dart';
 import 'package:erp/features/pricing/presentation/pages/pricing_list_page.dart';
+import 'package:erp/features/pricing/presentation/routing/pricing_leave_guard.dart';
+import 'package:erp/features/pricing/presentation/routing/pricing_subroute_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:c45_design_system/design_system.dart';
 
+import '../partner/support/fake_partner_repository.dart';
 import 'support/fake_customer_price_rule_repository.dart';
 import 'support/fake_pricing_backend.dart';
 
@@ -44,6 +48,7 @@ Future<FakeCustomerPriceRuleRepository> setUpPricingE2E({
   );
 
   getIt.registerSingleton<CustomerPriceRuleRepository>(repo);
+  getIt.registerSingleton<PartnerRepository>(FakePartnerRepository());
 
   return repo;
 }
@@ -75,34 +80,60 @@ Widget buildPricingRouter({
         routes: [
           GoRoute(
             path: 'new',
-            builder: (context, state) => PricingFormPage(
-              returnCreatedToCaller: state.extra == true,
+            onExit: PricingLeaveGuard.onExit,
+            pageBuilder: (context, state) => PricingSubroutePage<void>(
+              key: state.pageKey,
+              maxWidth: 640,
+              maxHeightFactor: 0.92,
+              hideWhenCovered: true,
+              child: PricingFormPage(
+                returnCreatedToCaller: state.extra == true,
+              ),
             ),
           ),
           GoRoute(
             path: ':ruleId',
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final ruleId = state.pathParameters['ruleId']!;
-              return PricingDetailPage(ruleId: ruleId);
+              return PricingSubroutePage<void>(
+                key: state.pageKey,
+                maxWidth: 760,
+                maxHeightFactor: 0.92,
+                hideWhenCovered: true,
+                child: PricingDetailPage(
+                ruleId: ruleId,
+                arrival: switch (state.extra) {
+                  final PricingDetailArrival a => a,
+                  _ => null,
+                },
+              ),
+              );
             },
             routes: [
               GoRoute(
                 path: 'edit',
-                builder: (context, state) {
-                  final rule = state.extra as CustomerPriceRuleDetailDto?;
-                  if (rule == null) {
-                    return const Scaffold(
-                      body: Center(child: Text('missing rule extra')),
-                    );
-                  }
-                  return PricingFormPage(initialRule: rule);
-                },
+                onExit: PricingLeaveGuard.onExit,
+                pageBuilder: (context, state) => PricingSubroutePage<void>(
+                  key: state.pageKey,
+                  maxWidth: 640,
+                  maxHeightFactor: 0.92,
+                  hideWhenCovered: true,
+                  child: PricingFormPage(
+                    ruleId: state.pathParameters['ruleId']!,
+                    initialRule: state.extra as CustomerPriceRuleDetailDto?,
+                  ),
+                ),
               ),
               GoRoute(
                 path: 'history',
-                builder: (context, state) {
+                pageBuilder: (context, state) {
                   final ruleId = state.pathParameters['ruleId']!;
-                  return PricingHistoryPage(ruleId: ruleId);
+                  return PricingSubroutePage<void>(
+                    key: state.pageKey,
+                    maxWidth: 1080,
+                    maxHeightFactor: 0.92,
+                    child: PricingHistoryPage(ruleId: ruleId),
+                  );
                 },
               ),
             ],

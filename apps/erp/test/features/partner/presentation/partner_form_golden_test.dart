@@ -52,7 +52,7 @@ Future<void> _loadMonoAndIconFonts() async {
 }
 
 String _goldenPath(String name, int width) =>
-    '${repoRoot()}/docs/refactor/plans/P10/img/10-8m/flutter-$name-$width.png';
+    '${repoRoot()}/apps/erp/test/goldens/T3/T3-F2/flutter-$name-$width.png';
 
 void main() {
   late List<VnAdministrativeUnit> units;
