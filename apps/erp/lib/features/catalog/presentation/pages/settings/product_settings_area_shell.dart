@@ -114,6 +114,7 @@ class ProductSettingsWide extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 12), // t2.css:1582
                       child: Row(
                         children: [
+                          if (!hidesBackButton(context))
                           Transform.translate(
                             offset: const Offset(-4, 0),
                             child: IconButton(

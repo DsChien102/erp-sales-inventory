@@ -10,7 +10,7 @@ import 'package:erp/features/sales/logic/sales_order_list_view.dart';
 import 'package:erp/features/sales/logic/sales_order_saved_search_preset.dart';
 import 'package:flutter/material.dart';
 
-import '../web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'sales_order_filter_panel.dart';
 import 'sales_order_list_parts.dart';
 
@@ -176,13 +176,13 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SalesWebPageHead(
+            const WebListPageHead(
               title: 'Đơn hàng',
               leftPadding: 32, // t5.css:1259
             ),
-            SalesWebCard(
+            WebListCard(
               children: [
-                SalesWebCenter(
+                WebListCenter(
                   key: const Key('wgt_e03_u01_scn07_blocked'),
                   child: VEmptyState(
                     tone: VComponentTone.warning,
@@ -237,7 +237,7 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SalesWebPageHead(
+          WebListPageHead(
             title: 'Đơn hàng',
             subtitle: subtitle,
             leftPadding: 32, // t5.css:1259
@@ -251,13 +251,13 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
               ),
             ),
           ),
-          SalesWebCard(
+          WebListCard(
             children: [
               if (!isInitialError) ...[
-                SalesWebTabs(
+                WebListTabs(
                   tabs: [
                     for (final preset in SalesOrderSavedSearchPreset.values)
-                      SalesWebTab(
+                      WebListTab(
                         key: Key('chip_sales_saved_search_${preset.name}'),
                         label: preset.label,
                         count: isSkeleton && state is SalesOrderListInitial ? null : tabCounts?.of(preset),
@@ -266,7 +266,7 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
                   selected: SalesOrderSavedSearchPreset.values.indexOf(state.preset),
                   onSelected: (i) => widget.onPreset(SalesOrderSavedSearchPreset.values[i]),
                 ),
-                SalesWebTools(
+                WebListTools(
                   child: Row(
                     children: [
                       Flexible(
@@ -322,7 +322,7 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
         ),
       ],
       SalesOrderListBodyBranch.error => [
-        SalesWebCenter(
+        WebListCenter(
           key: const Key('wgt_e03_u01_error'),
           child: VEmptyState(
             tone: VComponentTone.danger,
@@ -356,7 +356,7 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
         ),
       ],
       SalesOrderListBodyBranch.empty => const [
-        SalesWebCenter(
+        WebListCenter(
           key: Key('wgt_e03_u01_scn05_empty'),
           child: VEmptyState(
             child: VEmptyHeader(
@@ -370,7 +370,7 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
         ),
       ],
       SalesOrderListBodyBranch.noResultQuery || SalesOrderListBodyBranch.noResultFilter => [
-        SalesWebCenter(
+        WebListCenter(
           key: const Key('wgt_e03_u01_scn06_no_result'),
           child: VEmptyState(
             child: Column(
@@ -457,7 +457,7 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
               },
             ),
           ),
-          SalesWebTableFoot(
+          WebListTableFoot(
             text: TextSpan(
               children: [
                 const TextSpan(text: 'Hiển thị '),
@@ -478,15 +478,15 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
   }
 
   // Q18: Số đơn 120 · Khách hàng flex (min 220) · Tổng tiền 130 phải · Thanh toán 130 · Trạng thái 110 · › 28.
-  SalesWebTableHeadRow _buildHeadRow() {
-    return const SalesWebTableHeadRow(
+  WebListTableHeadRow _buildHeadRow() {
+    return const WebListTableHeadRow(
       cells: [
-        SalesWebCell(width: 120, child: Text('Số đơn')),
-        SalesWebCell(child: Text('Khách hàng')),
-        SalesWebCell(width: 130, alignEnd: true, child: Text('Tổng tiền')),
-        SalesWebCell(width: 130, child: Text('Thanh toán')),
-        SalesWebCell(width: 110, child: Text('Trạng thái')),
-        SalesWebCell(width: 28, child: SizedBox.shrink()),
+        WebListCell(width: 120, child: Text('Số đơn')),
+        WebListCell(child: Text('Khách hàng')),
+        WebListCell(width: 130, alignEnd: true, child: Text('Tổng tiền')),
+        WebListCell(width: 130, child: Text('Thanh toán')),
+        WebListCell(width: 110, child: Text('Trạng thái')),
+        WebListCell(width: 28, child: SizedBox.shrink()),
       ],
     );
   }
@@ -513,11 +513,11 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
     return Semantics(
       button: true,
       label: item.orderNumber,
-      child: SalesWebTableRow(
+      child: WebListTableRow(
         key: Key('card_sales_order_${item.salesOrderId}'),
         onOpen: () => widget.onOpenOrder(item),
         cells: (_) => [
-          SalesWebCell(
+          WebListCell(
             width: 120,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -549,10 +549,10 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
               ],
             ),
           ),
-          SalesWebCell(
+          WebListCell(
             child: Row(
               children: [
-                SalesWebAvatar(initials: initials),
+                WebListAvatar(initials: initials),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -583,7 +583,7 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
               ],
             ),
           ),
-          SalesWebCell(
+          WebListCell(
             width: 130,
             alignEnd: true,
             child: Text(
@@ -599,7 +599,7 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
               ),
             ),
           ),
-          SalesWebCell(
+          WebListCell(
             width: 130,
             child: Text(
               tag?.label ?? '—',
@@ -611,7 +611,7 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
               ),
             ),
           ),
-          SalesWebCell(
+          WebListCell(
             width: 110,
             child: VBadge(
               label: item.lifecycleLabel,
@@ -619,7 +619,7 @@ class _SalesOrderListWideState extends State<SalesOrderListWide> {
               isSmall: true,
             ),
           ),
-          SalesWebCell(
+          WebListCell(
             width: 28,
             alignEnd: true,
             child: VIcon(

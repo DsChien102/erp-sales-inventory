@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/sales/data/models.dart';
 import 'package:flutter/material.dart';
@@ -39,7 +40,7 @@ class SalesOrderSlipPreviewPage extends StatelessWidget {
           backgroundColor: colors.surface,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          leading: IconButton(
+          leading: hidesBackButton(context) ? null : IconButton(
             tooltip: 'Quay lại',
             onPressed: () => Navigator.of(context).maybePop(),
             icon: VIcon(icon: VIcons.chevronLeft, color: colors.textPrimary),

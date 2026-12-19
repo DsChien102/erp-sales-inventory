@@ -9,7 +9,7 @@ import '../../models/shared/sales_sellable_product_vm.dart';
 import '../../support/sales_exchange_product_search.dart';
 import '../compose/sales_compose_web_qty_field.dart';
 import '../web/sales_web_panel.dart';
-import '../web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'sales_exchange_search_menu.dart';
 
 /// SG-12 web ≥ 1024 — hai cột (T5-F7 Q1, Q6, Q7, Q8, Q9, Q10, ← `webCreatePage` `.t5x-*`).
@@ -54,7 +54,7 @@ class SalesReturnCreateWide extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SalesWebPageHead(
+            WebListPageHead(
               dense: true,
               title: 'Đổi/trả hàng',
               subtitle: subtitle.isNotEmpty ? subtitle : null,

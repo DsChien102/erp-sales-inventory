@@ -1,7 +1,7 @@
 import 'package:erp/features/partner/logic/partner_permissions.dart';
 import 'package:erp/features/partner/data/partner_repository.dart';
 import 'package:erp/features/partner/presentation/shared/partner_table.dart';
-import 'package:erp/features/partner/presentation/widgets/list/partner_role_segment.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -543,7 +543,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('840x900: toolbar wraps to two rows, search at least 200 wide', (tester) async {
+    testWidgets('840x900: tabs above toolbar, search at least 200 wide', (tester) async {
       setViewport(tester, const Size(840, 900));
       final repo = ScriptedPartnerRepository(
         onCall: (_, _) =>
@@ -553,9 +553,9 @@ void main() {
       await tester.pumpAndSettle();
 
       final searchRect = tester.getRect(find.byKey(const Key('input_partner_search')));
-      final segRect = tester.getRect(find.byType(PartnerRoleSegment));
+      final tabsRect = tester.getRect(find.byType(WebListTabs));
       expect(searchRect.width, greaterThanOrEqualTo(200));
-      expect(segRect.top, greaterThan(searchRect.bottom));
+      expect(tabsRect.bottom, lessThanOrEqualTo(searchRect.top));
     });
 
     testWidgets('1280: toolbar stays one row', (tester) async {
@@ -568,14 +568,14 @@ void main() {
       await tester.pumpAndSettle();
 
       final searchCenterY = tester.getCenter(find.byKey(const Key('input_partner_search'))).dy;
-      final segCenterY = tester.getCenter(find.byType(PartnerRoleSegment)).dy;
-      expect((searchCenterY - segCenterY).abs(), lessThan(4));
+      final sortCenterY = tester.getCenter(find.text('Cập nhật gần nhất')).dy;
+      expect((searchCenterY - sortCenterY).abs(), lessThan(4));
 
       // Bề rộng ô tìm 340 kiểm ở partner_list_golden_test (cần font Inter thật).
 
       // Viên số trên "Bộ lọc" cao 20, không giãn theo nút.
       await tester.tap(
-        find.descendant(of: find.byType(PartnerRoleSegment), matching: find.text('Khách hàng')),
+        find.byKey(const Key('tab_partner_role_customer')),
       );
       await tester.pumpAndSettle();
       expect(

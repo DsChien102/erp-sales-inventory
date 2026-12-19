@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
@@ -298,7 +299,7 @@ class UpsertGroupMobileBody extends StatelessWidget {
       child: VPageScaffold(
         title: isCreate ? 'Tạo nhóm thông tin' : 'Sửa nhóm thông tin',
         showBackButton: false,
-        leading: IconButton(
+        leading: hidesBackButton(context) ? null : IconButton(
           icon: VIcon(icon: VIcons.arrowBack, color: colors.textPrimary),
           onPressed: onCancel,
         ),

@@ -336,8 +336,8 @@ void main() {
         repo: loadedRepo(total: 48, items: _twentyItems()),
         verify: width == 1280
             ? () {
-                // list-web.css:31 `.wp-search { flex: 0 1 340px }`; nhãn sắp xếp không bị cắt.
-                expect(tester.getSize(find.byType(PartnerSearchField)).width, 340);
+                // Cùng bề ngang ô tìm với màn Đơn hàng; nhãn sắp xếp không bị cắt.
+                expect(tester.getSize(find.byType(PartnerSearchField)).width, 440);
                 expect(
                   tester
                       .renderObject<RenderParagraph>(find.text('Cập nhật gần nhất'))

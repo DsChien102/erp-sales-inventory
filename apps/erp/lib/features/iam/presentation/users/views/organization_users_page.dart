@@ -1,3 +1,4 @@
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/config/wide_layout.dart';
 import 'package:erp/core/iam/iam_codes.dart';
@@ -160,6 +161,40 @@ class _OrganizationUsersView extends StatelessWidget {
             canInvite &&
             status != IamLoadStatus.failure &&
             (isLoading || items.isNotEmpty || isFiltered);
+
+        if (wide && WebPageScaffold.appliesTo(context)) {
+          return WebPageScaffold(
+            title: 'Người dùng',
+            subtitle: _subtitle(state),
+            action: canInvite
+                ? SizedBox(
+                    height: 44, // vùng chạm tối thiểu
+                    child: VButton(
+                      key: const Key('users_invite'),
+                      label: 'Mời thành viên',
+                      onPressed: () => _navigateInvite(context),
+                    ),
+                  )
+                : null,
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                WebListCard(
+                  children: [
+                    Expanded(
+                      child: OrganizationUsersBody(
+                        canInvite: canInvite,
+                        onMemberTap: (m) => _openMember(context, m),
+                        onInvitationTap: (i) => _openInvitation(context, i),
+                        onInviteTap: () => _navigateInvite(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }
 
         return VPageScaffold(
           title: 'Người dùng',

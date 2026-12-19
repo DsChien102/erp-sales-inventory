@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -144,7 +145,7 @@ class _ProductImagesMaintenanceView extends StatelessWidget {
           : VPageScaffold(
               key: const Key('wgt_e07_u01_fr02_01'),
               title: 'Ảnh sản phẩm',
-              leading: IconButton(
+              leading: hidesBackButton(context) ? null : IconButton(
                 icon: VIcon(icon: VIcons.arrowBack, color: dynamicColors.textPrimary),
                 onPressed: () => context.pop(),
               ),

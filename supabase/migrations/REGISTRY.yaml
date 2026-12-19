@@ -428,7 +428,7 @@ partner:
   get_partner_history: 20260714003_partner_v2_read.sql
   reactivate_partner: 20260714004_partner_v2_write_rpc.sql
   remove_organization_contact: 20260714004_partner_v2_write_rpc.sql
-  search_partners: 20260715001_partner_list_search_behavior.sql
+  search_partners: 20261216004_partner_search_hide_system_partner.sql
   soft_delete_partner: 20260714004_partner_v2_write_rpc.sql
   transform_to_organization: 20260714004_partner_v2_write_rpc.sql
   update_organization_contact: 20260714004_partner_v2_write_rpc.sql
@@ -738,3 +738,4 @@ bootstrap_grandfathered:
   - 20261216001_inventory_gross_profit_owner_only.sql
   - 20261216002_einvoice_fix_undetermined_return_type.sql
   - 20261216003_catalog_drop_stale_create_product_overload.sql
+  - 20261216004_partner_search_hide_system_partner.sql

@@ -145,7 +145,7 @@ void main() {
           await tester.pumpAndSettle();
         },
       );
-    });
+    }, skip: width == 1280); // web không còn nút Đăng xuất ở trang này
 
     testWidgets('account__toast-logout-failed $width', (tester) async {
       await _captureAccount(
@@ -172,7 +172,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 300));
         },
       );
-    });
+    }, skip: width == 1280); // web không còn nút Đăng xuất ở trang này
 
     testWidgets('account-edit__default $width', (tester) async {
       await _captureAccount(

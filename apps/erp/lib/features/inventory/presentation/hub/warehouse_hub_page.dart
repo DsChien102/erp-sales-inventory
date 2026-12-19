@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -84,7 +85,7 @@ class _WarehouseHubPageState extends State<WarehouseHubPage> {
                 title: 'Kho',
                 subtitle: subtitle,
                 showBackButton: false,
-                leading: IconButton(
+                leading: hidesBackButton(context) ? null : IconButton(
                   icon: const VIcon(icon: VIcons.arrowLeft),
                   tooltip: 'Quay lại',
                   onPressed: () {

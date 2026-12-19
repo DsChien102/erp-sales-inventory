@@ -7,7 +7,7 @@ import 'package:erp/features/sales/presentation/models/sales_order/sales_order_d
 import 'package:flutter/material.dart';
 
 import '../web/sales_web_doc_row.dart';
-import '../web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'sales_order_detail_parts.dart';
 
 /// SG-09 Chi tiết đơn hàng — bố cục web (>= 1024), hộp 900 chồng lên bảng Đơn hàng.
@@ -257,7 +257,7 @@ class SalesOrderDetailWide extends StatelessWidget {
                                 width: 36,
                                 height: 36,
                                 child: FittedBox(
-                                  child: SalesWebAvatar(
+                                  child: WebListAvatar(
                                     initials: draftInitials(vm.customerName),
                                   ),
                                 ),

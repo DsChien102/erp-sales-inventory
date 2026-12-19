@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'dart:typed_data';
 
 import 'package:c45_design_system/design_system.dart';
@@ -132,7 +133,8 @@ class _SalesPdfPreviewScaffoldState extends State<SalesPdfPreviewScaffold> {
         toolbarHeight: 56, // t5.css:1880
         titleSpacing: 0,
         leadingWidth: widget.leadingWidth, // t5.css:1881
-        leading: IconButton(
+        automaticallyImplyLeading: false,
+        leading: hidesBackButton(context) ? null : IconButton(
           key: widget.backKey,
           tooltip: 'Quay lại',
           onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),

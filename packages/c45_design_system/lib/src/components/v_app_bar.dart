@@ -7,6 +7,17 @@ import '../primitives/v_text.dart';
 import '../primitives/v_icon.dart';
 import '../foundations/icons/v_icons.dart';
 
+/// Đánh dấu vùng đã có điều hướng khác (thanh bên web): bên trong không vẽ nút quay lại.
+class VBackButtonScope extends InheritedWidget {
+  const VBackButtonScope({super.key, required super.child});
+
+  static bool hides(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<VBackButtonScope>() != null;
+
+  @override
+  bool updateShouldNotify(VBackButtonScope oldWidget) => false;
+}
+
 class VAppBarTitle extends StatelessWidget {
   final String title;
   final TextStyle? style;
@@ -91,7 +102,10 @@ class VAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final dynamicColors = context.vColors;
-    final poppableNav = showBackButton && leading == null ? poppableNavigator(context) : null;
+    // Trong [VBackButtonScope] không tự vẽ ← (nút ← tự truyền vẫn giữ).
+    final poppableNav = showBackButton && leading == null && !VBackButtonScope.hides(context)
+        ? poppableNavigator(context)
+        : null;
 
     final Widget? resolvedLeading = leading != null
         ? vInspectorShow(leading!)

@@ -350,7 +350,7 @@ Loại 3 **không có hạn thời gian**: tính từ ngày bắt đầu chươn
 | Quyết định | Nội dung |
 |---|---|
 | NCC-1 | **Chỉ áp chương trình cùng NCC với phiếu nhận** (lọc `supplier_id` của phiếu + sản phẩm của dòng) |
-| NCC-2 | **Phiếu nhận bắt buộc chọn NCC.** Mỗi tenant có sẵn một đối tác hệ thống **"Mua lẻ / khác"** (vai trò `supplier`, không sửa / xoá, không tạo chương trình được — `PROGRAM_SUPPLIER_INVALID`); G5-2b tạo nó và chọn cách đánh dấu đối tác hệ thống ở Theme 3 |
+| NCC-2 | **Phiếu nhận bắt buộc chọn NCC.** Mỗi tenant có sẵn một đối tác hệ thống **"Mua lẻ / khác"** (vai trò `supplier`, không sửa / xoá, không tạo chương trình được — `PROGRAM_SUPPLIER_INVALID`; **không liệt kê ở KH & NCC / tìm đối tác** — `search_partners`, migration `20261216004`); G5-2b tạo nó và chọn cách đánh dấu đối tác hệ thống ở Theme 3 |
 | NCC-3 | **Loại 3 nhiều sản phẩm phải cùng ĐVT cơ sở** (chặn lúc tạo / sửa: `PROGRAM_UOM_MISMATCH`) |
 | NCC-4 | **Loại 1 xét bậc trên từng dòng phiếu**, không cộng gộp sản phẩm |
 | NCC-5 | Chỉ phiếu nhận (G5-3) áp ưu đãi; khách trả, kiểm kê thừa không áp | Bỏ: tặng hàng khi đạt mốc, tặng sản phẩm khác, ưu đãi bằng tiền không gắn hàng.

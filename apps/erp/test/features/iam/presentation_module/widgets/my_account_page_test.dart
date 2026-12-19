@@ -528,7 +528,7 @@ void main() {
       expect(find.byTooltip('Chỉnh sửa thông tin cá nhân'), findsOneWidget);
       expect(find.text('Bảo mật'), findsOneWidget);
       expect(find.widgetWithText(VButton, 'Đặt lại mật khẩu'), findsOneWidget);
-      expect(find.widgetWithText(VButton, 'Đăng xuất'), findsOneWidget);
+      expect(find.text('Đăng xuất'), findsNothing); // web: đăng xuất ở thanh bên
     });
 
     testWidgets('1280: empty value is muted, rows spaced like prototype, initials 24', (
@@ -596,10 +596,10 @@ void main() {
       expect(infoTop, greaterThan(profileTop + 100));
     });
 
-    testWidgets('390 and 1280: Đăng xuất asks first, confirming signs out once', (
+    testWidgets('390: Đăng xuất asks first, confirming signs out once', (
       tester,
     ) async {
-      for (final size in const [Size(390, 844), Size(1280, 800)]) {
+      for (final size in const [Size(390, 844)]) {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1.0;
 
@@ -636,7 +636,7 @@ void main() {
     });
 
     testWidgets('Quay lại, Esc and tapping outside do not sign out', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -680,29 +680,6 @@ void main() {
       expect(calls, 0);
     });
 
-    testWidgets('1280: the confirmation is a dialog with a close button', (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: VTheme.lightTheme,
-          home: const MyAccountPage(data: MyAccountUiModel.sample),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Đăng xuất'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(VSheetDialog), findsOneWidget);
-      expect(find.byTooltip('Đóng'), findsOneWidget);
-      await tester.tap(find.byTooltip('Đóng'));
-      await tester.pumpAndSettle();
-      expect(find.text('Đăng xuất khỏi Mosaic Retail?'), findsNothing);
-    });
 
     testWidgets('back is hidden at 1024 and above in every state', (tester) async {
       tester.view.devicePixelRatio = 1.0;

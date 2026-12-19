@@ -43,6 +43,7 @@ class PartnerTable extends StatelessWidget {
     this.controller,
     this.semanticLabel,
     this.shrinkWrap = false,
+    this.framed = true,
   });
 
   final List<PartnerTableColumn> columns;
@@ -56,6 +57,9 @@ class PartnerTable extends StatelessWidget {
   /// `true`: bảng cao vừa đủ số dòng (tối đa chiều cao được cấp) thay vì lấp đầy.
   final bool shrinkWrap;
 
+  /// `false`: bảng nằm trong thẻ có sẵn viền (danh sách KH & NCC).
+  final bool framed;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
@@ -64,12 +68,13 @@ class PartnerTable extends StatelessWidget {
       label: semanticLabel,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.surface,
-          border: Border.all(color: colors.borderStrong),
-          borderRadius: BorderRadius.circular(VRadius.card),
+          // Nằm trong thẻ: không tô nền để khỏi đè viền thẻ.
+          color: framed ? colors.surface : null,
+          border: framed ? Border.all(color: colors.borderStrong) : null,
+          borderRadius: framed ? BorderRadius.circular(VRadius.card) : null,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(VRadius.card),
+          borderRadius: framed ? BorderRadius.circular(VRadius.card) : BorderRadius.zero,
           child: LayoutBuilder(
             builder: (context, constraints) {
               final maxWidth = constraints.maxWidth;
@@ -122,6 +127,11 @@ class PartnerTable extends StatelessWidget {
                       height: 44, // list-web.css:75
                       padding: const EdgeInsets.symmetric(horizontal: VSpacing.space4),
                       alignment: Alignment.centerLeft,
+                      decoration: framed
+                          ? null
+                          : BoxDecoration(
+                              border: Border(top: BorderSide(color: colors.borderDefault)),
+                            ),
                       child: footer,
                     ),
                 ],

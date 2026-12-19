@@ -1,3 +1,4 @@
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/widgets/flow/flow_layout.dart';
 import 'package:flutter/material.dart';
@@ -12,24 +13,16 @@ class MyAccountWide extends StatelessWidget {
     required this.data,
     required this.onEdit,
     required this.onResetPassword,
-    required this.onLogout,
-    required this.loggingOut,
   });
 
   final MyAccountUiModel data;
   final VoidCallback onEdit;
   final VoidCallback onResetPassword;
-  final VoidCallback? onLogout;
-  final bool loggingOut;
 
   @override
   Widget build(BuildContext context) {
     final twoColumns = MediaQuery.sizeOf(context).width >= 900;
-    final profileCard = _ProfileCard(
-      data: data,
-      onLogout: onLogout,
-      loggingOut: loggingOut,
-    );
+    final profileCard = _ProfileCard(data: data);
     final rightColumn = _RightSections(
       data: data,
       onEdit: onEdit,
@@ -37,7 +30,9 @@ class MyAccountWide extends StatelessWidget {
     );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(VSpacing.screenDesktop),
+      padding: WebPageScaffold.appliesTo(context)
+          ? const EdgeInsets.fromLTRB(32, 0, 32, 24)
+          : const EdgeInsets.all(VSpacing.screenDesktop),
       child: twoColumns
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,15 +55,9 @@ class MyAccountWide extends StatelessWidget {
 }
 
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({
-    required this.data,
-    required this.onLogout,
-    required this.loggingOut,
-  });
+  const _ProfileCard({required this.data});
 
   final MyAccountUiModel data;
-  final VoidCallback? onLogout;
-  final bool loggingOut;
 
   @override
   Widget build(BuildContext context) {
@@ -107,17 +96,6 @@ class _ProfileCard extends StatelessWidget {
               variant: VBadgeVariant.soft,
             ),
           ],
-          const SizedBox(height: 20),
-          Divider(height: 1, thickness: 1, color: colors.borderDefault),
-          const SizedBox(height: 16),
-          VButton(
-            label: 'Đăng xuất',
-            variant: VButtonVariant.secondary,
-            tone: VComponentTone.danger,
-            fullWidth: true,
-            isLoading: loggingOut,
-            onPressed: loggingOut ? null : onLogout,
-          ),
         ],
       ),
     );

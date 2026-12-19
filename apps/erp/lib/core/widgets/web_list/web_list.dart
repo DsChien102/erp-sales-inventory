@@ -1,10 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Đầu trang web dùng chung cho SG-01 / SG-08 (← `.t5w-head`, t5.css:808-816).
-class SalesWebPageHead extends StatelessWidget {
-  const SalesWebPageHead({
+class WebListPageHead extends StatelessWidget {
+  const WebListPageHead({
     super.key,
     required this.title,
     this.subtitle,
@@ -26,14 +29,19 @@ class SalesWebPageHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
+    final showBack = onBack != null && !hidesBackButton(context);
+    // Ẩn mũi tên thì lùi tiêu đề vào thẳng mép thẻ (32).
+    final left = onBack != null && !showBack
+        ? math.max(leftPadding ?? 32, 32.0)
+        : (leftPadding ?? 20);
     return Padding(
       padding: dense
-          ? EdgeInsets.fromLTRB(leftPadding ?? 20, 16, 32, 12) // t5.css:888
-          : EdgeInsets.fromLTRB(leftPadding ?? 20, 24, 32, 16), // t5.css:808
+          ? EdgeInsets.fromLTRB(left, 16, 32, 12) // t5.css:888
+          : EdgeInsets.fromLTRB(left, 24, 32, 16), // t5.css:808
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (onBack != null) ...[
+          if (showBack) ...[
             Align(
               alignment: dense ? Alignment.center : Alignment.topCenter,
               child: Padding(
@@ -121,8 +129,8 @@ class SalesWebPageHead extends StatelessWidget {
 }
 
 /// Thẻ chứa tab + thanh công cụ + bảng + chân (← `.t5w-card`, t5.css:817).
-class SalesWebCard extends StatelessWidget {
-  const SalesWebCard({
+class WebListCard extends StatelessWidget {
+  const WebListCard({
     super.key,
     required this.children,
   });
@@ -137,16 +145,21 @@ class SalesWebCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(32, 0, 32, 24), // t5.css:817
         child: DecoratedBox(
+          // Viền vẽ đè lên trên để con có nền riêng không che mất.
+          position: DecorationPosition.foreground,
           decoration: BoxDecoration(
-            color: colors.surface,
             borderRadius: radius,
             border: Border.all(color: colors.borderDefault),
           ),
-          child: ClipRRect(
+          child: Material(
+            color: colors.surface,
             borderRadius: radius,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
+            child: ClipRRect(
+              borderRadius: radius,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
             ),
           ),
         ),
@@ -155,8 +168,8 @@ class SalesWebCard extends StatelessWidget {
   }
 }
 
-final class SalesWebTab {
-  const SalesWebTab({this.key, required this.label, this.count});
+final class WebListTab {
+  const WebListTab({this.key, required this.label, this.count});
 
   final Key? key;
   final String label;
@@ -164,15 +177,15 @@ final class SalesWebTab {
 }
 
 /// Thanh tab trong thẻ web (← `.t5w-tabs`, t5.css:818-824).
-class SalesWebTabs extends StatelessWidget {
-  const SalesWebTabs({
+class WebListTabs extends StatelessWidget {
+  const WebListTabs({
     super.key,
     required this.tabs,
     required this.selected,
     required this.onSelected,
   });
 
-  final List<SalesWebTab> tabs;
+  final List<WebListTab> tabs;
   final int selected;
   final ValueChanged<int> onSelected;
 
@@ -190,7 +203,7 @@ class SalesWebTabs extends StatelessWidget {
           children: [
             for (var i = 0; i < tabs.length; i++) ...[
               if (i > 0) const SizedBox(width: 4), // t5.css:818
-              _SalesWebTabItem(
+              _WebListTabItem(
                 tab: tabs[i],
                 isSelected: i == selected,
                 onTap: () => onSelected(i),
@@ -203,22 +216,22 @@ class SalesWebTabs extends StatelessWidget {
   }
 }
 
-class _SalesWebTabItem extends StatefulWidget {
-  const _SalesWebTabItem({
+class _WebListTabItem extends StatefulWidget {
+  const _WebListTabItem({
     required this.tab,
     required this.isSelected,
     required this.onTap,
   });
 
-  final SalesWebTab tab;
+  final WebListTab tab;
   final bool isSelected;
   final VoidCallback onTap;
 
   @override
-  State<_SalesWebTabItem> createState() => _SalesWebTabItemState();
+  State<_WebListTabItem> createState() => _WebListTabItemState();
 }
 
-class _SalesWebTabItemState extends State<_SalesWebTabItem> {
+class _WebListTabItemState extends State<_WebListTabItem> {
   bool _hovered = false;
 
   @override
@@ -306,8 +319,8 @@ class _SalesWebTabItemState extends State<_SalesWebTabItem> {
 }
 
 /// Hàng công cụ dưới tab (← `.t5w-tools`, t5.css:825).
-class SalesWebTools extends StatelessWidget {
-  const SalesWebTools({super.key, required this.child});
+class WebListTools extends StatelessWidget {
+  const WebListTools({super.key, required this.child});
 
   final Widget child;
 
@@ -324,8 +337,8 @@ class SalesWebTools extends StatelessWidget {
   }
 }
 
-final class SalesWebCell {
-  const SalesWebCell({
+final class WebListCell {
+  const WebListCell({
     required this.child,
     this.width,
     this.flexWidth,
@@ -338,7 +351,7 @@ final class SalesWebCell {
   final bool alignEnd;
 }
 
-Widget _buildCellsRow(List<SalesWebCell> cells) {
+Widget _buildCellsRow(List<WebListCell> cells) {
   return Row(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
@@ -366,10 +379,10 @@ Widget _buildCellsRow(List<SalesWebCell> cells) {
 }
 
 /// Dòng tiêu đề cột bảng web (← `.t5w-tr--head`, t5.css:831-832).
-class SalesWebTableHeadRow extends StatelessWidget {
-  const SalesWebTableHeadRow({super.key, required this.cells});
+class WebListTableHeadRow extends StatelessWidget {
+  const WebListTableHeadRow({super.key, required this.cells});
 
-  final List<SalesWebCell> cells;
+  final List<WebListCell> cells;
 
   @override
   Widget build(BuildContext context) {
@@ -393,23 +406,23 @@ class SalesWebTableHeadRow extends StatelessWidget {
 }
 
 /// Dòng dữ liệu bảng web: hover / focus báo về `cells(hovered)`, Enter/Space mở dòng (← `.t5w-tr`).
-class SalesWebTableRow extends StatefulWidget {
-  const SalesWebTableRow({
+class WebListTableRow extends StatefulWidget {
+  const WebListTableRow({
     super.key,
     required this.cells,
     required this.onOpen,
     this.selected = false,
   });
 
-  final List<SalesWebCell> Function(bool hovered) cells;
+  final List<WebListCell> Function(bool hovered) cells;
   final VoidCallback onOpen;
   final bool selected;
 
   @override
-  State<SalesWebTableRow> createState() => _SalesWebTableRowState();
+  State<WebListTableRow> createState() => _WebListTableRowState();
 }
 
-class _SalesWebTableRowState extends State<SalesWebTableRow> {
+class _WebListTableRowState extends State<WebListTableRow> {
   bool _hovered = false;
   bool _focused = false;
 
@@ -455,8 +468,8 @@ class _SalesWebTableRowState extends State<SalesWebTableRow> {
 }
 
 /// Chân bảng web (← `.t5w-foot`, t5.css:857-858).
-class SalesWebTableFoot extends StatelessWidget {
-  const SalesWebTableFoot({super.key, required this.text});
+class WebListTableFoot extends StatelessWidget {
+  const WebListTableFoot({super.key, required this.text});
 
   final InlineSpan text;
 
@@ -481,8 +494,8 @@ class SalesWebTableFoot extends StatelessWidget {
 }
 
 /// Khối canh giữa cho trạng thái rỗng / lỗi / không quyền trong thẻ web (← `.t5w-center`, t5.css:859).
-class SalesWebCenter extends StatelessWidget {
-  const SalesWebCenter({super.key, required this.child});
+class WebListCenter extends StatelessWidget {
+  const WebListCenter({super.key, required this.child});
 
   final Widget child;
 
@@ -500,8 +513,8 @@ class SalesWebCenter extends StatelessWidget {
 }
 
 /// Avatar tròn 32 nền successBg chữ primary (← `.t5w-av`, t5.css:838).
-class SalesWebAvatar extends StatelessWidget {
-  const SalesWebAvatar({super.key, required this.initials});
+class WebListAvatar extends StatelessWidget {
+  const WebListAvatar({super.key, required this.initials});
 
   final String initials;
 
@@ -525,6 +538,47 @@ class SalesWebAvatar extends StatelessWidget {
             height: 1.0,
             color: colors.primary,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Khung trang web ≥ 1024: đầu trang nằm trên nền, thân chiếm phần còn lại (hết bề ngang).
+class WebPageScaffold extends StatelessWidget {
+  const WebPageScaffold({
+    super.key,
+    required this.title,
+    required this.body,
+    this.subtitle,
+    this.action,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? action;
+  final Widget body;
+
+  /// `true` khi cửa sổ đủ rộng để dùng khung này thay app bar.
+  static bool appliesTo(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= VBreakpoints.desktop;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.vColors.background,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WebListPageHead(
+              title: title,
+              subtitle: subtitle,
+              action: action,
+              leftPadding: 32,
+            ),
+            Expanded(child: body),
+          ],
         ),
       ),
     );

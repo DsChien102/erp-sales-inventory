@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -143,7 +144,7 @@ class _ProductChangeHistoryViewState extends State<_ProductChangeHistoryView> {
     return VPageScaffold(
       title: title,
       subtitle: widget.productName,
-      leading: IconButton(
+      leading: hidesBackButton(context) ? null : IconButton(
         icon: VIcon(icon: VIcons.arrowBack, color: dynamicColors.textPrimary),
         onPressed: () {
           if (context.canPop()) {

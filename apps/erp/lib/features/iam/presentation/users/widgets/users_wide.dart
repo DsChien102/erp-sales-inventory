@@ -323,20 +323,22 @@ class UsersWide extends StatelessWidget {
               }
             },
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final label in chips)
-                    VChip(
-                      label: label,
-                      tone: selectedChip == label ? VComponentTone.primary : null,
-                      isSelected: selectedChip == label,
-                      onTap: () => onChipSelected(label),
-                    ),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final label in chips)
+                      VChip(
+                        label: label,
+                        tone: selectedChip == label ? VComponentTone.primary : null,
+                        isSelected: selectedChip == label,
+                        onTap: () => onChipSelected(label),
+                      ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
               AdminTable(
                 semanticLabel: isMemberTab ? 'Thành viên' : 'Lời mời',
                 columns: columns,

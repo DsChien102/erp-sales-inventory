@@ -33,12 +33,14 @@ class RolesWide extends StatelessWidget {
 
     return AdminTablePage(
       children: [
-        VText(
-          'Vai trò vận hành không thay đổi tư cách Chủ sở hữu.',
-          variant: VTextVariant.bodySmall,
-          color: colors.textSecondary,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: VText(
+            'Vai trò vận hành không thay đổi tư cách Chủ sở hữu.',
+            variant: VTextVariant.bodySmall,
+            color: colors.textSecondary,
+          ),
         ),
-        const SizedBox(height: 16),
         if (loading)
           const AdminTable(
             columns: columns,

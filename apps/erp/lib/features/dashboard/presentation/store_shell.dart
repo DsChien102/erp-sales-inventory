@@ -20,7 +20,7 @@ const _unboundedWidth = VResponsiveValue<double>(
 );
 
 /// Route tự bó cột thân trong trang (Theme 1, 10-8) hoặc chiếm hết bề ngang
-/// (bảng sản phẩm, T2-F1): ở ≥ 1024 không bó 1120.
+/// (bảng sản phẩm T2-F1, KH & NCC): ở ≥ 1024 không bó 1120.
 const _unboundedPrefixes = <String>[
   '/more/organization-profile',
   '/more/users',
@@ -32,13 +32,26 @@ const _unboundedPrefixes = <String>[
   '/products/items',
   '/pricing',
   '/orders',
+  '/partner',
+  '/more/users-and-roles',
+  '/more/settings',
+  '/more/receivables',
 ];
+
+/// Trang Kho: 6 tab (kể cả báo cáo con) và các hộp mở đè lên chúng. Trang toàn
+/// màn hình (nhập hàng mới, đếm kho, chương trình NCC, thẻ kho…) vẫn bó 1120.
+final _unboundedWarehouse = RegExp(
+  r'^/warehouse(/('
+  r'stock(/[^/]+)?|receipts(/(?!new$)[^/]+(/result)?)?|stocktakes(/[^/]+/result)?|'
+  r'costing(/runs/[^/]+/result)?|stock-policy(/product/[^/]+)?|movements/[^/]+|'
+  r'reports/(stock|gross-profit|supplier-purchases)))?$',
+);
 
 /// `true` khi [path] là Trang chủ (`/`) hoặc nằm dưới một route Theme 1 tự bó
 /// cột. So khớp theo đoạn: `/more/users` không dính `/more/users-and-roles`.
 @visibleForTesting
 bool shellRouteIsUnbounded(String path) {
-  if (path == '/') return true;
+  if (path == '/' || _unboundedWarehouse.hasMatch(path)) return true;
   for (final p in _unboundedPrefixes) {
     if (path == p || path.startsWith('$p/')) return true;
   }
@@ -216,9 +229,11 @@ class _StoreShellBody extends StatelessWidget {
             children: [
               const ErpSideNavigation(),
               Expanded(
-                child: VContentWidth(
-                  maxWidth: unbounded ? _unboundedWidth : null,
-                  child: content,
+                child: VBackButtonScope(
+                  child: VContentWidth(
+                    maxWidth: unbounded ? _unboundedWidth : null,
+                    child: content,
+                  ),
                 ),
               ),
             ],

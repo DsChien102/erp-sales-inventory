@@ -12,7 +12,7 @@ import '../../support/sales_external_lookups.dart';
 import '../sales_compose_order_note_tile.dart';
 import '../sales_compose_product_search_bar.dart';
 import '../sales_product_thumbnail.dart';
-import '../web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'sales_compose_parts.dart';
 import 'sales_compose_web_qty_field.dart';
 
@@ -70,7 +70,7 @@ class SalesComposeWide extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SalesWebPageHead(
+          WebListPageHead(
             dense: true,
             title: 'Tạo đơn hàng',
             onBack: onBack,
@@ -141,7 +141,7 @@ class SalesComposeLoadingWide extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SalesWebPageHead(
+          WebListPageHead(
             dense: true,
             title: 'Tạo đơn hàng',
             onBack: onBack,
@@ -685,7 +685,7 @@ class _SidePanel extends StatelessWidget {
                               ),
                             ),
                           )
-                        : SalesWebAvatar(
+                        : WebListAvatar(
                             initials: draftInitials(customer.displayName),
                           ),
                     const SizedBox(width: 10), // t5.css:631

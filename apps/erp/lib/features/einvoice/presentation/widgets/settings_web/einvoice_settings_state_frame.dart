@@ -102,12 +102,6 @@ class _SettingsCrumbButtonState extends State<_SettingsCrumbButton> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  VIcon(
-                    icon: VIcons.chevronLeft,
-                    size: 16, // overview-web.css:10
-                    color: fg,
-                  ),
-                  const SizedBox(width: 4), // overview-web.css:8
                   Text(
                     'Thiết lập',
                     style: VTypography.bodySmall.copyWith(

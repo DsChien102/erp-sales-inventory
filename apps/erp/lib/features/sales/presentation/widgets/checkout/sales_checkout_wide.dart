@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../web/sales_money_field.dart';
 import '../web/sales_web_panel.dart';
-import '../web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'sales_checkout_narrow.dart' show kCheckoutOverTotalMessage;
 import 'sales_checkout_status.dart';
 import 'sales_percent_segment.dart';
@@ -77,7 +77,7 @@ class SalesCheckoutWide extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SalesWebPageHead(
+          WebListPageHead(
             dense: true,
             title: 'Thanh toán',
             backKey: const Key('btn_sg05_back'),
@@ -259,7 +259,7 @@ class _WebCustomerRow extends StatelessWidget {
             child: VIcon(icon: VIcons.person, size: 18, color: colors.textBrand),
           )
         else
-          SalesWebAvatar(initials: draftInitials(vm.customerName ?? '')),
+          WebListAvatar(initials: draftInitials(vm.customerName ?? '')),
         const SizedBox(width: 12),
         Expanded(
           child: Column(

@@ -3,11 +3,11 @@ import 'package:erp/features/sales/logic/sales_draft_list_view.dart';
 import 'package:flutter/material.dart';
 
 import '../models/shared/sales_customer_selection.dart';
-import 'web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 
 /// Hàng chọn khách hàng cho SG-04:
 /// - iPhone (`wide: false`): `.t5cp-row` (Q4) — tròn 36, tên 15 w600, phụ 12/16, ✓ 20, mờ 0.5 khi ngừng hoạt động.
-/// - Web (`wide: true`): `.t5ck-row` (Q5) — `SalesWebAvatar` 36, tên 14/22 w600, phụ 13/20, ✓ 18.
+/// - Web (`wide: true`): `.t5ck-row` (Q5) — `WebListAvatar` 36, tên 14/22 w600, phụ 13/20, ✓ 18.
 class SalesCustomerPickerCard extends StatelessWidget {
   const SalesCustomerPickerCard({
     super.key,
@@ -101,7 +101,7 @@ class SalesCustomerPickerCard extends StatelessWidget {
                   ),
                 ),
               )
-            : SalesWebAvatar(
+            : WebListAvatar(
                 initials: draftInitials(title),
               );
 

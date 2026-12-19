@@ -114,12 +114,14 @@ class AuditWide extends StatelessWidget {
         Expanded(
           child: AdminTablePage(
             children: [
-              VText(
-                rangeSubtitle,
-                variant: VTextVariant.bodySmall,
-                color: colors.textSecondary,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                child: VText(
+                  rangeSubtitle,
+                  variant: VTextVariant.bodySmall,
+                  color: colors.textSecondary,
+                ),
               ),
-              const SizedBox(height: 16),
               if (emptyType != null)
                 AdminTable(
                   columns: columns,
@@ -218,7 +220,7 @@ class AuditWide extends StatelessWidget {
                 ),
               if (emptyType == null && !isLoading && hasMore)
                 Padding(
-                  padding: const EdgeInsets.only(top: 20),
+                  padding: const EdgeInsets.symmetric(vertical: 20),
                   child: Center(
                     child: VButton(
                       label: isLoadingMore ? 'Đang tải...' : 'Tải thêm',

@@ -11,11 +11,10 @@ import '../../shared/partner_menu.dart';
 import '../../shared/partner_search_field.dart';
 import '../../shared/partner_status.dart';
 import '../../shared/partner_table.dart';
-import '../../shared/partner_web_page_header.dart';
 import 'partner_active_filter_row.dart';
 import 'partner_filter_button.dart';
 import 'partner_list_empty.dart';
-import 'partner_role_segment.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 
 /// PT-01 Danh sách KH & NCC — bố cục web ≥ 840 (`.wp`).
 class PartnerListWide extends StatelessWidget {
@@ -86,121 +85,120 @@ class PartnerListWide extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PartnerWebPageHeader(
+          WebListPageHead(
             title: 'KH & NCC',
             subtitle: '$headerTotal đối tác',
+            leftPadding: 32,
             action: canCreate
-                ? VButton(
-                    key: const Key('btn_create_partner'),
-                    label: 'Thêm KH & NCC',
-                    leading: VIcons.add,
-                    onPressed: onCreate,
+                ? SizedBox(
+                    height: 40,
+                    child: VButton(
+                      key: const Key('btn_create_partner'),
+                      label: 'Thêm KH & NCC',
+                      leading: VIcons.add,
+                      onPressed: onCreate,
+                    ),
                   )
                 : null,
           ),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1120), // list-web.css:16
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    VSpacing.space8,
-                    VSpacing.space5,
-                    VSpacing.space8,
-                    VSpacing.space6,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _WideToolbar(
-                        query: state.query ?? '',
-                        roleFilter: state.roleFilter,
-                        filterCount: state.activeFilterCount,
-                        sortOption: state.sortOption,
-                        sortLabel: _sortLabel(state.sortOption),
-                        sortChoices: _sortChoices,
-                        onSearch: onSearch,
-                        onRole: onRole,
-                        onOpenFilter: onOpenFilter,
-                        onSort: onSort,
-                      ),
-                      if (chips.isNotEmpty || state.hasQuery) ...[
-                        const SizedBox(height: VSpacing.space3),
-                        PartnerActiveFilterRow(
-                          total: headerTotal,
-                          chips: chips,
-                          hasQuery: state.hasQuery,
-                          onRemove: onRemoveFilter,
-                          onClearAll: onClearFilters,
-                        ),
-                      ],
-                      const SizedBox(height: VSpacing.space4),
-                      Expanded(
-                        child: isError
-                            ? Container(
-                                decoration: BoxDecoration(
-                                  color: colors.surface,
-                                  border: Border.all(color: colors.borderStrong),
-                                  borderRadius: BorderRadius.circular(VRadius.card),
-                                ),
-                                child: PartnerLoadError(
-                                  title: 'Không tải được danh sách',
-                                  message: 'Vui lòng kiểm tra kết nối internet\nhoặc thử lại sau.',
-                                  onRetry: onRetry,
-                                ),
-                              )
-                            : items.isEmpty && !isFirstLoad
-                            ? PartnerListEmpty(
-                                kind: partnerListEmptyKind(
-                                  hasQuery: state.hasQuery,
-                                  isFiltered: state.isFiltered,
-                                ),
-                                query: state.query,
-                                canCreate: canCreate,
-                                onClearFilters: onClearFilters,
-                                onClearQuery: onClearQuery,
-                                onCreate: onCreate,
-                              )
-                            : PartnerTable(
-                                semanticLabel: 'Danh sách đối tác',
-                                controller: scrollController,
-                                loadingRows: isFirstLoad ? 10 : 0,
-                                trailingSkeletonRows: isLoadingMore ? 2 : 0,
-                                columns: const [
-                                  PartnerTableColumn('Tên đối tác'),
-                                  PartnerTableColumn('Vai trò', width: 140),
-                                  PartnerTableColumn('Số điện thoại', width: 150),
-                                  PartnerTableColumn(
-                                    'Mã số thuế',
-                                    width: 150,
-                                    hideBelow: 900, // Q12
-                                  ),
-                                  PartnerTableColumn('Cập nhật', width: 120),
-                                  PartnerTableColumn('Trạng thái', width: 160),
-                                ],
-                                rows: [
-                                  for (final item in items) _buildRow(context, item),
-                                ],
-                                footer: _buildFooter(
-                                  context,
-                                  isFirstLoad: isFirstLoad,
-                                  isLoadingMore: isLoadingMore,
-                                  hasReachedMax: hasReachedMax,
-                                  shownCount: items.length,
-                                  total: headerTotal,
-                                ),
-                              ),
-                      ),
-                    ],
-                  ),
+          WebListCard(
+            children: [
+              WebListTabs(
+                tabs: [
+                  for (final (role, label) in _roleTabs)
+                    WebListTab(key: Key('tab_partner_role_${role?.name ?? 'all'}'), label: label),
+                ],
+                selected: _roleTabs.indexWhere((t) => t.$1 == state.roleFilter),
+                onSelected: (i) => onRole(_roleTabs[i].$1),
+              ),
+              WebListTools(
+                child: _WideToolbar(
+                  query: state.query ?? '',
+                  filterCount: state.activeFilterCount,
+                  sortOption: state.sortOption,
+                  sortLabel: _sortLabel(state.sortOption),
+                  sortChoices: _sortChoices,
+                  onSearch: onSearch,
+                  onOpenFilter: onOpenFilter,
+                  onSort: onSort,
                 ),
               ),
-            ),
+              if (chips.isNotEmpty || state.hasQuery)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: colors.borderDefault)),
+                  ),
+                  child: PartnerActiveFilterRow(
+                    total: headerTotal,
+                    chips: chips,
+                    hasQuery: state.hasQuery,
+                    onRemove: onRemoveFilter,
+                    onClearAll: onClearFilters,
+                  ),
+                ),
+              Expanded(
+                child: isError
+                    ? PartnerLoadError(
+                        title: 'Không tải được danh sách',
+                        message: 'Vui lòng kiểm tra kết nối internet\nhoặc thử lại sau.',
+                        onRetry: onRetry,
+                      )
+                    : items.isEmpty && !isFirstLoad
+                    ? PartnerListEmpty(
+                        framed: false,
+                        kind: partnerListEmptyKind(
+                          hasQuery: state.hasQuery,
+                          isFiltered: state.isFiltered,
+                        ),
+                        query: state.query,
+                        canCreate: canCreate,
+                        onClearFilters: onClearFilters,
+                        onClearQuery: onClearQuery,
+                        onCreate: onCreate,
+                      )
+                    : PartnerTable(
+                        framed: false,
+                        semanticLabel: 'Danh sách đối tác',
+                        controller: scrollController,
+                        loadingRows: isFirstLoad ? 10 : 0,
+                        trailingSkeletonRows: isLoadingMore ? 2 : 0,
+                        columns: const [
+                          PartnerTableColumn('Tên đối tác'),
+                          PartnerTableColumn('Vai trò', width: 140),
+                          PartnerTableColumn('Số điện thoại', width: 150),
+                          PartnerTableColumn(
+                            'Mã số thuế',
+                            width: 150,
+                            hideBelow: 900, // Q12
+                          ),
+                          PartnerTableColumn('Cập nhật', width: 120),
+                          PartnerTableColumn('Trạng thái', width: 160),
+                        ],
+                        rows: [for (final item in items) _buildRow(context, item)],
+                        footer: _buildFooter(
+                          context,
+                          isFirstLoad: isFirstLoad,
+                          isLoadingMore: isLoadingMore,
+                          hasReachedMax: hasReachedMax,
+                          shownCount: items.length,
+                          total: headerTotal,
+                        ),
+                      ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+
+  static const _roleTabs = <(PartnerRoleFilter?, String)>[
+    (null, 'Tất cả'),
+    (PartnerRoleFilter.customer, 'Khách hàng'),
+    (PartnerRoleFilter.supplier, 'Nhà cung cấp'),
+    (PartnerRoleFilter.both, 'KH & NCC'),
+  ];
 
   PartnerTableRow _buildRow(BuildContext context, PartnerListItemDto item) {
     final colors = context.vColors;
@@ -310,25 +308,21 @@ class PartnerListWide extends StatelessWidget {
 class _WideToolbar extends StatelessWidget {
   const _WideToolbar({
     required this.query,
-    required this.roleFilter,
     required this.filterCount,
     required this.sortOption,
     required this.sortLabel,
     required this.sortChoices,
     required this.onSearch,
-    required this.onRole,
     required this.onOpenFilter,
     required this.onSort,
   });
 
   final String query;
-  final PartnerRoleFilter? roleFilter;
   final int filterCount;
   final PartnerSortOption sortOption;
   final String sortLabel;
   final List<(PartnerSortOption, String)> sortChoices;
   final ValueChanged<String> onSearch;
-  final ValueChanged<PartnerRoleFilter?> onRole;
   final VoidCallback onOpenFilter;
   final ValueChanged<PartnerSortOption> onSort;
 
@@ -344,7 +338,6 @@ class _WideToolbar extends StatelessWidget {
       fieldKey: const Key('input_partner_search'),
       clearKey: const Key('btn_clear_partner_search'),
     );
-    final seg = PartnerRoleSegment(selected: roleFilter, onSelected: onRole);
     final filterBtn = PartnerFilterButton(count: filterCount, onPressed: onOpenFilter);
     final sortMenu = PartnerMenu(
       width: 240, // list-web.css:146
@@ -403,101 +396,26 @@ class _WideToolbar extends StatelessWidget {
       },
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Q23: vùng thân < 1000 tách 2 hàng để ô tìm ≥ 200.
-        if (constraints.maxWidth < 1000) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 200),
-                      child: search,
-                    ),
-                  ),
-                  const SizedBox(width: VSpacing.space3),
-                  filterBtn,
-                  const SizedBox(width: VSpacing.space3),
-                  sortMenu,
-                ],
-              ),
-              const SizedBox(height: VSpacing.space3),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: seg,
-              ),
-            ],
-          );
-        }
-
-        // list-web.css:31 `.wp-search { flex: 0 1 340px }`, `.wp-grow` nhận phần dư;
-        // "Bộ lọc" và sắp xếp không nhận phần dư. Ô tìm + chia đoạn chung một vùng
-        // `Expanded`: chia đoạn đo trước, ô tìm lấy phần còn lại tối đa 340,
-        // khoảng trống còn thừa nằm bên phải chia đoạn.
-        return Row(
-          children: [
-            Expanded(
-              child: ClipRect(
-                child: CustomMultiChildLayout(
-                  delegate: _SearchSegLayout(),
-                  children: [
-                    LayoutId(id: _SearchSegSlot.search, child: search),
-                    LayoutId(id: _SearchSegSlot.seg, child: seg),
-                  ],
-                ),
-              ),
+    return SizedBox(
+      height: 40,
+      child: Row(
+        children: [
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440), // như Đơn hàng
+              child: search,
             ),
-            const SizedBox(width: VSpacing.space3),
-            filterBtn,
-            const SizedBox(width: VSpacing.space3),
-            // Không nhận phần dư; tối đa bằng menu (240) để chữ dài / phóng to thì `…`.
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 240),
-              child: sortMenu,
-            ),
-          ],
-        );
-      },
+          ),
+          const SizedBox(width: VSpacing.space2),
+          filterBtn,
+          const SizedBox(width: VSpacing.space2),
+          // Tối đa bằng menu (240) để chữ dài / phóng to thì `…`.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: sortMenu,
+          ),
+        ],
+      ),
     );
   }
-}
-
-enum _SearchSegSlot { search, seg }
-
-/// Ô tìm (340, co tới 200 khi thiếu chỗ — Q23) rồi khe 12 rồi chia đoạn vai trò; cao 40.
-/// Nhánh này chỉ dùng khi vùng thân ≥ 1000 nên với font thật luôn đủ chỗ; chữ phóng to
-/// quá mức thì chia đoạn bị cắt (ClipRect) thay vì tràn.
-class _SearchSegLayout extends MultiChildLayoutDelegate {
-  static const double _searchMax = 340; // list-web.css:31
-  static const double _searchMin = 200; // Q23
-  static const double _gap = VSpacing.space3;
-
-  @override
-  void performLayout(Size size) {
-    final segSize = layoutChild(
-      _SearchSegSlot.seg,
-      BoxConstraints(maxHeight: size.height),
-    );
-    final searchWidth = (size.width - _gap - segSize.width).clamp(_searchMin, _searchMax);
-    final searchSize = layoutChild(
-      _SearchSegSlot.search,
-      BoxConstraints.tightFor(width: searchWidth, height: size.height),
-    );
-    positionChild(_SearchSegSlot.search, Offset(0, (size.height - searchSize.height) / 2));
-    final segX = searchWidth + _gap;
-    positionChild(
-      _SearchSegSlot.seg,
-      Offset(segX, (size.height - segSize.height) / 2),
-    );
-  }
-
-  @override
-  Size getSize(BoxConstraints constraints) =>
-      Size(constraints.maxWidth, constraints.hasBoundedHeight ? constraints.maxHeight : 40);
-
-  @override
-  bool shouldRelayout(_SearchSegLayout oldDelegate) => false;
 }

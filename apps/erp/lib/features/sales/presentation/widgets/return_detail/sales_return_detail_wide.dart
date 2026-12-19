@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/formatting/money_formatter.dart';
 import 'package:erp/features/sales/logic/sales_draft_list_view.dart';
@@ -7,7 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../support/sales_return_slip_pdf_controller.dart';
 import '../web/sales_web_panel.dart';
-import '../web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 
 /// SG-15 Chi tiết phiếu đổi/trả — bố cục web hộp 640 (`returnview-web.js webReturnDetailDialog`
 /// + `t5.css:1540-1554`).
@@ -189,7 +190,7 @@ class SalesReturnDetailWide extends StatelessWidget {
                                       ),
                                     )
                                   else
-                                    SalesWebAvatar(
+                                    WebListAvatar(
                                       initials: draftInitials(state.customerLabel),
                                     ),
                                   const SizedBox(width: 10),
@@ -357,6 +358,7 @@ class _DetailDialogHead extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (!hidesBackButton(context)) ...[
           Semantics(
             button: true,
             label: 'Quay lại',
@@ -383,6 +385,7 @@ class _DetailDialogHead extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+          ],
           Expanded(
             child: Row(
               children: [

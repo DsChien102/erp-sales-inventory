@@ -35,29 +35,35 @@ class PartnerDetailSkeleton extends StatelessWidget {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(32, 24, 32, 32),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 15,
-                    child: Column(
-                      children: [
-                        _wideCard(4, first: true),
-                        _wideCard(3),
-                      ],
-                    ),
+              child: Center(
+                child: ConstrainedBox(
+                  // Cùng bề ngang thân hồ sơ (`partner_detail_wide.dart`).
+                  constraints: const BoxConstraints(maxWidth: 1120 - 64),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 15,
+                        child: Column(
+                          children: [
+                            _wideCard(4, first: true),
+                            _wideCard(3),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        flex: 10,
+                        child: Column(
+                          children: [
+                            _wideCard(2, first: true),
+                            _wideCard(2),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    flex: 10,
-                    child: Column(
-                      children: [
-                        _wideCard(2, first: true),
-                        _wideCard(2),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

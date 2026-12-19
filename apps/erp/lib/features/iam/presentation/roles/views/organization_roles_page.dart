@@ -1,3 +1,4 @@
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -83,6 +84,31 @@ class _OrganizationRolesView extends StatelessWidget {
             : loading
                 ? 'Đang tải vai trò'
                 : '${roles.length} vai trò hệ thống';
+
+        if (wide && WebPageScaffold.appliesTo(context)) {
+          return WebPageScaffold(
+            title: 'Vai trò',
+            subtitle: subtitle,
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                WebListCard(
+                  children: [
+                    Expanded(
+                      child: RolesWide(
+                        loading: loading,
+                        failed: failed,
+                        roles: roles,
+                        onRetry: () => context.read<RolesCubit>().load(),
+                        onRoleTap: (role) => _openDetail(context, role),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }
 
         return VPageScaffold(
           title: 'Vai trò',

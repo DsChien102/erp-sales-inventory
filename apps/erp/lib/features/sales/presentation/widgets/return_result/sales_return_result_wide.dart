@@ -6,7 +6,7 @@ import 'package:erp/features/sales/logic/sales_return_slip_view.dart';
 import 'package:flutter/material.dart';
 
 import '../web/sales_web_panel.dart';
-import '../web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 
 /// SG-14 Kết quả đổi/trả — bố cục web (≥ 1024), theo `returnview-web.js webReturnResultPage`
 /// + `t5.css:1525-1538`.
@@ -138,7 +138,7 @@ class SalesReturnResultWide extends StatelessWidget {
                           ),
                         )
                       else
-                        SalesWebAvatar(initials: draftInitials(state.customerLabel)),
+                        WebListAvatar(initials: draftInitials(state.customerLabel)),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -297,7 +297,7 @@ class SalesReturnResultWide extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SalesWebPageHead(
+            const WebListPageHead(
               dense: true,
               title: 'Kết quả đổi/trả',
             ),

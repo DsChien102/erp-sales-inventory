@@ -1,3 +1,4 @@
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -87,34 +88,41 @@ class _OrganizationProfileView extends StatelessWidget {
     );
   }
 
+  Widget _frame(BuildContext context, Widget body) {
+    if (WebPageScaffold.appliesTo(context)) {
+      return WebPageScaffold(
+        title: 'Hồ sơ tổ chức',
+        body: body,
+      );
+    }
+    return VPageScaffold(title: 'Hồ sơ tổ chức', body: body);
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<OrganizationProfileCubit, OrganizationProfileState>(
       builder: (context, state) {
         if (state.status == IamLoadStatus.loading ||
             state.status == IamLoadStatus.initial) {
-          return const VPageScaffold(
-            title: 'Hồ sơ tổ chức',
-            body: Center(child: VLoading(size: 40)),
-          );
+          return _frame(context, const Center(child: VLoading(size: 40)));
         }
 
         if (state.status == IamLoadStatus.failure || state.tenant == null) {
           final isForbidden =
               state.failure?.code == IamBlockedCodes.permissionDenied;
           if (isForbidden) {
-            return VPageScaffold(
-              title: 'Hồ sơ tổ chức',
-              body: OrganizationEmptyView(
+            return _frame(
+              context,
+              OrganizationEmptyView(
                 type: OrganizationEmptyStateType.unauthorized,
                 onAction: () => Navigator.of(context).pop(),
               ),
             );
           }
           final colors = context.vColors;
-          return VPageScaffold(
-            title: 'Hồ sơ tổ chức',
-            body: Center(
+          return _frame(
+            context,
+            Center(
               child: Padding(
                 padding: const EdgeInsets.all(VSpacing.screenMobile),
                 child: Column(
@@ -149,6 +157,16 @@ class _OrganizationProfileView extends StatelessWidget {
 
         final profile = OrganizationProfileUiMapper.fromTenant(state.tenant!);
         final wide = isWideLayout(context);
+        if (wide && WebPageScaffold.appliesTo(context)) {
+          return _frame(
+            context,
+            OrganizationProfileWide(
+              profile: profile,
+              onEdit: () => _openEdit(context),
+              onLegal: () => _openLegal(context),
+            ),
+          );
+        }
 
         return VPageScaffold(
           title: 'Hồ sơ tổ chức',

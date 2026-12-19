@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:c45_design_system/design_system.dart';
-import 'package:erp/features/sales/presentation/widgets/web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +13,7 @@ void main() {
       MaterialApp(
         theme: VTheme.lightTheme,
         home: Scaffold(
-          body: SalesWebPageHead(
+          body: WebListPageHead(
             title: 'Đơn nháp',
             subtitle: '4 đơn nháp',
             backKey: const Key('btn_back'),
@@ -37,10 +37,10 @@ void main() {
         theme: VTheme.lightTheme,
         home: Scaffold(
           body: StatefulBuilder(
-            builder: (context, setState) => SalesWebTabs(
+            builder: (context, setState) => WebListTabs(
               tabs: const [
-                SalesWebTab(label: 'Đơn của tôi', count: 4),
-                SalesWebTab(label: 'Tất cả đơn nháp'),
+                WebListTab(label: 'Đơn của tôi', count: 4),
+                WebListTab(label: 'Tất cả đơn nháp'),
               ],
               selected: selected,
               onSelected: (i) => setState(() => selected = i),
@@ -70,12 +70,12 @@ void main() {
       MaterialApp(
         theme: VTheme.lightTheme,
         home: Scaffold(
-          body: SalesWebTableRow(
+          body: WebListTableRow(
             onOpen: () => opened++,
             cells: (hovered) {
               hoveredSeen = hovered;
               return [
-                SalesWebCell(
+                WebListCell(
                   flexWidth: 240,
                   child: Text(hovered ? 'HOVERED' : 'IDLE'),
                 ),
@@ -90,7 +90,7 @@ void main() {
     final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await gesture.addPointer(location: Offset.zero);
     addTearDown(gesture.removePointer);
-    await gesture.moveTo(tester.getCenter(find.byType(SalesWebTableRow)));
+    await gesture.moveTo(tester.getCenter(find.byType(WebListTableRow)));
     await tester.pump();
     expect(hoveredSeen, isTrue);
     expect(find.text('HOVERED'), findsOneWidget);

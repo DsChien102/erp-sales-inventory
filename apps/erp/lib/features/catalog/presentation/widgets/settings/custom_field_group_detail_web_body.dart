@@ -256,12 +256,6 @@ class _Breadcrumb extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              VIcon(
-                icon: VIcons.chevronLeft,
-                size: 16,
-                color: colors.textBrand,
-              ),
-              const SizedBox(width: 4),
               Text(
                 'Nhóm & trường thông tin',
                 style: VTypography.bodySmall.copyWith(

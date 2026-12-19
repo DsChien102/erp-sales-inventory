@@ -66,16 +66,35 @@ void main() {
       '/pricing',
       '/pricing/r1',
       '/orders',
+      '/partner',
+      '/partner/p1',
+      '/more/users-and-roles',
+      '/more/settings',
+      '/more/receivables',
+      '/more/receivables/c1',
+      '/warehouse',
+      '/warehouse/stock',
+      '/warehouse/stock/p1',
+      '/warehouse/receipts',
+      '/warehouse/receipts/r1',
+      '/warehouse/receipts/r1/result',
+      '/warehouse/costing',
+      '/warehouse/costing/runs/x/result',
+      '/warehouse/reports/gross-profit',
     ]) {
       expect(shellRouteIsUnbounded(p), isTrue, reason: p);
     }
     for (final p in [
       '/orders-x',
+      '/partner-x',
       '/more',
-      '/more/users-and-roles',
-      '/more/settings',
-      '/more/receivables',
-      '/warehouse',
+      '/warehouse-x',
+      '/warehouse/receipts/new',
+      '/warehouse/receipts/new/lines',
+      '/warehouse/stocktakes/new',
+      '/warehouse/stocktakes/s1/count',
+      '/warehouse/costing/new',
+      '/warehouse/supplier-programs',
       '/pricing-x',
     ]) {
       expect(shellRouteIsUnbounded(p), isFalse, reason: p);
@@ -629,7 +648,7 @@ void main() {
       expect(tester.getSize(find.byKey(const ValueKey('page-/more/my-account'))).width, 1196);
     });
 
-    testWidgets('1280 on /more/users-and-roles: content width ≤ 1120', (tester) async {
+    testWidgets('1280 on /more/users-and-roles: content width 1196 (không bó)', (tester) async {
       final router = createTestRouter(
         repository: ownerRepo(),
         initialLocation: '/more/users-and-roles',
@@ -637,7 +656,7 @@ void main() {
       await pumpWide(tester, router);
       expect(
         tester.getSize(find.byKey(const ValueKey('page-/more/users-and-roles'))).width,
-        lessThanOrEqualTo(1120),
+        1196,
       );
     });
 
@@ -659,20 +678,29 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.getSize(find.byKey(const ValueKey('page-/more/users-and-roles'))).width,
-        lessThanOrEqualTo(1120),
+        1196,
       );
       expect(find.text('count 1'), findsOneWidget); // State không bị dựng lại
     });
 
-    testWidgets('1280: /warehouse pushed from / is boxed', (tester) async {
+    testWidgets('1280: /warehouse pushed from / is not boxed', (tester) async {
       final router = createTestRouter(repository: ownerRepo(), initialLocation: '/');
       await pumpWide(tester, router);
       router.push('/warehouse');
       await tester.pumpAndSettle();
       expect(
         tester.getSize(find.byKey(const ValueKey('page-/warehouse'))).width,
-        lessThanOrEqualTo(1120),
+        1196,
       );
+    });
+
+    testWidgets('1280: trang trong khung có thanh bên không vẽ nút quay lại', (tester) async {
+      final router = createTestRouter(repository: ownerRepo(), initialLocation: '/');
+      await pumpWide(tester, router);
+      router.push('/warehouse');
+      await tester.pumpAndSettle();
+      final page = tester.element(find.byKey(const ValueKey('page-/warehouse')));
+      expect(VBackButtonScope.hides(page), isTrue);
     });
 
     testWidgets('1280: rail follows a page pushed from another tab', (tester) async {

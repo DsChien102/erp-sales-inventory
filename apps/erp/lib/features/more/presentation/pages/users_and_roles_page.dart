@@ -1,3 +1,4 @@
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -82,31 +83,37 @@ class _UsersAndRolesView extends StatelessWidget {
             ),
         ];
 
+        final webHead = WebPageScaffold.appliesTo(context);
+        final list = RefreshIndicator(
+          onRefresh: () => context.read<IamFeatureAccessCubit>().load(),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: webHead
+                ? const EdgeInsets.fromLTRB(32, 0, 32, 24)
+                : const EdgeInsets.symmetric(
+                    horizontal: VSpacing.screenMobile,
+                    vertical: VSpacing.space4,
+                  ),
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                _HubMenuCard(item: items[i]),
+                if (i < items.length - 1) const VGap.sm(),
+              ],
+            ],
+          ),
+        );
+
+        if (webHead) {
+          return WebPageScaffold(title: 'Người dùng & vai trò', body: list);
+        }
         return VPageScaffold(
           title: 'Người dùng & vai trò',
-          // Web ≥ 1024: mở từ menu "Quản lý" của thanh biểu tượng, không có trang Thêm để quay về (10-8c).
           showBackButton: MediaQuery.sizeOf(context).width < VBreakpoints.desktop,
-          body: RefreshIndicator(
-            onRefresh: () => context.read<IamFeatureAccessCubit>().load(),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(
-                horizontal: VSpacing.screenMobile,
-                vertical: VSpacing.space4,
-              ),
-              children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  _HubMenuCard(item: items[i]),
-                  if (i < items.length - 1) const VGap.sm(),
-                ],
-              ],
-            ),
-          ),
+          body: list,
         );
       },
     );
   }
-
 }
 
 final class _HubMenuItem {

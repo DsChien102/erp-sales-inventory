@@ -63,12 +63,6 @@ class PartnerWebCrumbHeader extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      VIcon(
-                        icon: VIcons.chevronLeft,
-                        size: 16,
-                        color: colors.textBrand,
-                      ),
-                      const SizedBox(width: 2),
                       Text(
                         crumb,
                         style: VTypography.bodySmall.copyWith(

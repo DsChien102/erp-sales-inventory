@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/formatting/money_formatter.dart';
 import 'package:erp/features/partner/data/partner_repository.dart';
@@ -496,7 +497,7 @@ class _PricingFormPageState extends State<PricingFormPage> {
       key: const Key('price_rule_form_skeleton'),
       title: title,
       showBackButton: false,
-      leading: VIconBox(
+      leading: hidesBackButton(context) ? null : VIconBox(
         key: const Key('btn_price_rule_form_back'),
         icon: VIcons.arrowBack,
         semanticLabel: 'Quay lại',
@@ -592,7 +593,7 @@ class _PricingFormPageState extends State<PricingFormPage> {
     return VPageScaffold(
       title: title,
       showBackButton: false,
-      leading: VIconBox(
+      leading: hidesBackButton(context) ? null : VIconBox(
         key: const Key('btn_price_rule_form_back'),
         icon: VIcons.arrowBack,
         semanticLabel: 'Quay lại',

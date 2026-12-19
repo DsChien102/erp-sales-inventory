@@ -8,6 +8,7 @@ class PartnerListEmpty extends StatelessWidget {
   const PartnerListEmpty({
     super.key,
     required this.kind,
+    this.framed = true,
     required this.query,
     required this.canCreate,
     required this.onClearFilters,
@@ -15,6 +16,8 @@ class PartnerListEmpty extends StatelessWidget {
     required this.onCreate,
   });
 
+  /// `false`: nằm trong thẻ danh sách web, không tự vẽ khung.
+  final bool framed;
   final PartnerListEmptyKind kind;
   final String? query;
   final bool canCreate;
@@ -61,32 +64,35 @@ class PartnerListEmpty extends StatelessWidget {
       ),
     };
 
+    final state = VEmptyState(
+      backgroundColor: colors.surface,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          VEmptyHeader(
+            children: [
+              VEmptyMedia(icon: icon),
+              VEmptyTitle(title),
+              const VGap(VSpacing.space2),
+              VEmptyDescription(desc),
+            ],
+          ),
+          if (action != null) ...[
+            const VGap(VSpacing.space2),
+            VEmptyContent(child: action),
+          ],
+        ],
+      ),
+    );
+
+    if (!framed) return Center(child: state);
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(color: colors.borderStrong),
         borderRadius: BorderRadius.circular(VRadius.card),
       ),
-      child: VEmptyState(
-        backgroundColor: colors.surface,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            VEmptyHeader(
-              children: [
-                VEmptyMedia(icon: icon),
-                VEmptyTitle(title),
-                const VGap(VSpacing.space2),
-                VEmptyDescription(desc),
-              ],
-            ),
-            if (action != null) ...[
-              const VGap(VSpacing.space2),
-              VEmptyContent(child: action),
-            ],
-          ],
-        ),
-      ),
+      child: state,
     );
   }
 }

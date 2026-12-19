@@ -82,7 +82,7 @@ class _AuditLogDetailViewState extends State<_AuditLogDetailView> {
     final colors = context.vColors;
     final wide = isWideLayout(context);
 
-    final backLeading = widget.onBackPressed == null
+    final backLeading = widget.onBackPressed == null || hidesBackButton(context)
         ? null
         : IconButton(
             tooltip: 'Quay lại',

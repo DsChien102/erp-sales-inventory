@@ -68,12 +68,6 @@ class InventoryFlowPage extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          VIcon(
-                            icon: VIcons.chevronLeft,
-                            size: 18, // t7.css:1182
-                            color: colors.textBrand,
-                          ),
-                          const SizedBox(width: 2), // t7.css:1181
                           Flexible(
                             child: Text(
                               crumb,

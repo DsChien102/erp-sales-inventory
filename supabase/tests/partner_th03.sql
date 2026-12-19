@@ -580,6 +580,15 @@ begin
     'PARTNER_SYSTEM_LOCKED'
   );
 
+  if exists (
+    select 1
+    from partner.search_partners(v_ta) r,
+         jsonb_array_elements(r.items) item
+    where item->>'partner_id' = v_psys::text
+  ) then
+    raise exception 'FAIL: system_partner_listed_in_search';
+  end if;
+
   v_detail := partner.get_partner_detail(v_ta, v_psys);
   if (v_detail->>'is_system')::boolean is not true
      or v_detail->'available_actions' <> '["viewHistory"]'::jsonb then

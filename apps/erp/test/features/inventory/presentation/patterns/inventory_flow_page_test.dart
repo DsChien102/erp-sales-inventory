@@ -37,7 +37,7 @@ void main() {
         find.byWidgetPredicate(
           (w) => w is VIcon && w.icon == VIcons.chevronLeft,
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Lập phiếu nhận'), findsOneWidget);
       expect(find.text('Thông tin phiếu'), findsOneWidget);

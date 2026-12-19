@@ -42,8 +42,7 @@ class _WarehouseWebFrameState extends State<WarehouseWebFrame>
   @override
   void initState() {
     super.initState();
-    _cubit = WarehouseHubCubit(repository: getIt<WarehouseHubRepository>())
-      ..refresh();
+    _cubit = WarehouseHubCubit(repository: getIt<WarehouseHubRepository>())..refresh();
   }
 
   @override
@@ -72,103 +71,83 @@ class _WarehouseWebFrameState extends State<WarehouseWebFrame>
         children: [
           Expanded(
             child: SingleChildScrollView(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1120), // t7.css:1045
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(32, 28, 32, 40), // t7.css:1045
-                    child: BlocBuilder<WarehouseHubCubit, WarehouseHubState>(
-                      bloc: _cubit,
-                      builder: (context, state) {
-                        final summary = state is WarehouseHubLoaded
-                            ? state.summary
-                            : null;
-                        final subtitle = summary != null
-                            ? warehouseHeadSubtitle(summary)
-                            : null;
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(32, 24, 32, 24), // như Đơn hàng
+                child: BlocBuilder<WarehouseHubCubit, WarehouseHubState>(
+                  bloc: _cubit,
+                  builder: (context, state) {
+                    final summary = state is WarehouseHubLoaded ? state.summary : null;
+                    final subtitle = summary != null ? warehouseHeadSubtitle(summary) : null;
 
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Đầu trang
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Đầu trang: cùng cỡ chữ `WebListPageHead`.
+                        Text(
+                          'Kho',
+                          style: VTypography.headingH2.copyWith(
+                            fontSize: 28,
+                            height: 36 / 28,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.5,
+                            color: vColors.textPrimary,
+                          ),
+                        ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: VTypography.bodyDefault.copyWith(
+                              height: 22 / 14,
+                              color: vColors.textSecondary,
+                            ),
+                          ),
+                        // Thanh tab
+                        Container(
+                          margin: const EdgeInsets.only(
+                            top: 16, // t7.css:1051
+                            bottom: 20, // t7.css:1051
+                          ),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: vColors.borderStrong, // t7.css:1051
+                                width: 1,
+                              ),
+                            ),
+                          ),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
                               children: [
-                                Text(
-                                  'Kho',
-                                  style: VTypography.headingH2.copyWith(
-                                    fontSize: 22, // t7.css:1049
-                                    height: 32 / 22, // t7.css:1049
-                                    fontWeight: FontWeight.w700, // t7.css:1049
-                                    color: vColors.textPrimary,
-                                  ),
-                                ),
-                                if (subtitle != null) ...[
-                                  const SizedBox(width: 12), // t7.css:1048
-                                  Expanded(
-                                    child: Text(
-                                      subtitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: VTypography.bodySmall.copyWith(
-                                        fontSize: 13, // t7.css:1050 --sh-fs-sm
-                                        height: 20 / 13, // t7.css:1050
-                                        fontWeight: FontWeight.w400, // t7.css:1050
-                                        color: vColors.textSecondary,
-                                      ),
-                                    ),
+                                for (final tab in WarehouseTab.values) ...[
+                                  if (tab != WarehouseTab.stock)
+                                    const SizedBox(width: 4), // t7.css:1051
+                                  _WarehouseTabButton(
+                                    key: Key('warehouse_tab_${tab.name}'),
+                                    tab: tab,
+                                    isActive: tab == widget.active,
+                                    count: summary != null
+                                        ? warehouseTabCount(
+                                            tab.name,
+                                            summary,
+                                          )
+                                        : 0,
+                                    onTap: () {
+                                      if (tab == widget.active) return;
+                                      context.go(tab.route);
+                                    },
                                   ),
                                 ],
                               ],
                             ),
-                            // Thanh tab
-                            Container(
-                              margin: const EdgeInsets.only(
-                                top: 16, // t7.css:1051
-                                bottom: 20, // t7.css:1051
-                              ),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(
-                                    color: vColors.borderStrong, // t7.css:1051
-                                    width: 1,
-                                  ),
-                                ),
-                              ),
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: [
-                                    for (final tab in WarehouseTab.values) ...[
-                                      if (tab != WarehouseTab.stock)
-                                        const SizedBox(width: 4), // t7.css:1051
-                                      _WarehouseTabButton(
-                                        key: Key('warehouse_tab_${tab.name}'),
-                                        tab: tab,
-                                        isActive: tab == widget.active,
-                                        count: summary != null
-                                            ? warehouseTabCount(
-                                                tab.name,
-                                                summary,
-                                              )
-                                            : 0,
-                                        onTap: () {
-                                          if (tab == widget.active) return;
-                                          context.go(tab.route);
-                                        },
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                            widget.child,
-                          ],
-                        );
-                      },
-                    ),
-                  ),
+                          ),
+                        ),
+                        widget.child,
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -207,8 +186,8 @@ class _WarehouseTabButtonState extends State<_WarehouseTabButton> {
     final fg = widget.isActive
         ? vColors.textBrand
         : _hovered
-            ? vColors.textPrimary
-            : vColors.textSecondary;
+        ? vColors.textPrimary
+        : vColors.textSecondary;
 
     return Semantics(
       button: true,

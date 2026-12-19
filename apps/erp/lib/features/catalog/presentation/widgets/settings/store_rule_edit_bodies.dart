@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -474,7 +475,7 @@ class StoreRuleEditMobileBody extends StatelessWidget {
       child: VPageScaffold(
         title: 'Chỉnh sửa khung giá',
         showBackButton: false,
-        leading: IconButton(
+        leading: hidesBackButton(context) ? null : IconButton(
           icon: VIcon(icon: VIcons.arrowBack, color: colors.textPrimary),
           onPressed: onCancel,
         ),

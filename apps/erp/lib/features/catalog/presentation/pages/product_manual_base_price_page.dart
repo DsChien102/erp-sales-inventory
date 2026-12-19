@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -203,7 +204,7 @@ class _ProductManualBasePriceViewState extends State<_ProductManualBasePriceView
             fontWeight: FontWeight.bold,
           ),
           subtitle: widget.product.name,
-          leading: IconButton(
+          leading: hidesBackButton(context) ? null : IconButton(
             icon: VIcon(icon: VIcons.arrowBack, color: dynamicColors.textPrimary),
             onPressed: _close,
           ),

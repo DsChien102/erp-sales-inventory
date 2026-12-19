@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
@@ -639,7 +640,7 @@ class UpsertFieldMobileBody extends StatelessWidget {
       child: VPageScaffold(
         title: isCreate ? 'Tạo trường thông tin' : 'Cấu hình trường',
         showBackButton: false,
-        leading: IconButton(
+        leading: hidesBackButton(context) ? null : IconButton(
           icon: VIcon(icon: VIcons.arrowBack, color: colors.textPrimary),
           onPressed: onCancel,
         ),

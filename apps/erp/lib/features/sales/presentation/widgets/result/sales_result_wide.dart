@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import '../sales_result_failure_view.dart';
 import '../sales_result_loading_view.dart';
 import '../web/sales_web_panel.dart';
-import '../web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'sales_receipt_dialog.dart';
 import 'sales_result_einvoice_slot.dart';
 import 'sales_result_receipt_actions.dart';
@@ -60,7 +60,7 @@ class SalesResultWide extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SalesWebPageHead(
+            const WebListPageHead(
               dense: true,
               title: 'Kết quả bán hàng',
             ),
@@ -238,7 +238,7 @@ class _WideSlipBody extends StatelessWidget {
                   child: VIcon(icon: VIcons.person, size: 18, color: colors.textBrand),
                 )
               else
-                SalesWebAvatar(initials: draftInitials(customer.displayName)),
+                WebListAvatar(initials: draftInitials(customer.displayName)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

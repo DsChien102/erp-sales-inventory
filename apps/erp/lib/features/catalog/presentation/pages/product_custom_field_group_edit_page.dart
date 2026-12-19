@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -186,7 +187,7 @@ class _ProductCustomFieldGroupEditPageState extends State<ProductCustomFieldGrou
         titleStyle: VTypography.headingH3.copyWith(fontWeight: FontWeight.bold),
         subtitle: widget.args.productName,
         centerTitle: false,
-        leading: IconButton(
+        leading: hidesBackButton(context) ? null : IconButton(
           icon: const VIcon(icon: VIcons.arrowBack),
           onPressed: () => Navigator.of(context).maybePop(),
         ),

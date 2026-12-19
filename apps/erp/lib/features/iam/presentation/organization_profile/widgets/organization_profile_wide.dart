@@ -1,3 +1,4 @@
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/widgets/address/vn_address_text.dart';
 import 'package:erp/core/widgets/flow/flow_layout.dart';
@@ -30,12 +31,14 @@ class OrganizationProfileWide extends StatelessWidget {
     ].where((s) => s.trim().isNotEmpty).join(' · ');
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        VSpacing.screenMobile,
-        VSpacing.lg,
-        VSpacing.screenMobile,
-        VSpacing.xl,
-      ),
+      padding: WebPageScaffold.appliesTo(context)
+          ? const EdgeInsets.fromLTRB(32, 0, 32, 24)
+          : const EdgeInsets.fromLTRB(
+              VSpacing.screenMobile,
+              VSpacing.lg,
+              VSpacing.screenMobile,
+              VSpacing.xl,
+            ),
       children: [
         DetailHeaderWide(
           leading: const FlowIcon.medium(VIcons.apartment),

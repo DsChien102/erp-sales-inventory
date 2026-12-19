@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import '../sales_return_entitled_settlement.dart';
 import '../web/sales_money_field.dart';
 import '../web/sales_web_panel.dart';
-import '../web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 
 /// SG-13 web ≥ 1024 — hai cột (T5-F7 Q1, Q13–Q17, Q19, Q25, ← `webSettlePage`).
 class SalesReturnSettleWide extends StatelessWidget {
@@ -53,7 +53,7 @@ class SalesReturnSettleWide extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SalesWebPageHead(
+            WebListPageHead(
               dense: true,
               title: 'Quyết toán đổi/trả',
               subtitle: subtitle.isNotEmpty ? subtitle : null,

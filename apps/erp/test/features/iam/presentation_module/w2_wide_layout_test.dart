@@ -165,7 +165,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        await tester.tap(find.byTooltip('Quay lại'));
+        appRouter.go('/more/users'); // như bấm thanh bên
         await tester.pumpAndSettle();
         expect(currentUsersUri(), '/more/users');
         expect(find.byType(AdminTable), findsOneWidget);
@@ -259,9 +259,9 @@ void main() {
           '/more/roles/staff',
         );
         expect(find.byType(OrganizationRoleDetailPage), findsOneWidget);
-        expect(find.byTooltip('Quay lại'), findsOneWidget);
+        expect(find.byTooltip('Quay lại'), findsNothing); // đã có thanh bên
 
-        await tester.tap(find.byTooltip('Quay lại'));
+        appRouter.go('/more/roles'); // như bấm thanh bên
         await tester.pumpAndSettle();
 
         expect(
@@ -274,7 +274,7 @@ void main() {
         appRouter.go('/more/roles/staff');
         await tester.pumpAndSettle();
         expect(find.byType(OrganizationRoleDetailPage), findsOneWidget);
-        await tester.tap(find.byTooltip('Quay lại'));
+        appRouter.go('/more/roles'); // như bấm thanh bên
         await tester.pumpAndSettle();
         expect(
           appRouter.routerDelegate.currentConfiguration.uri.toString(),
@@ -336,9 +336,9 @@ void main() {
           startsWith('/more/audit-logs/'),
         );
         expect(find.byType(AuditLogDetailPage), findsOneWidget);
-        expect(find.byTooltip('Quay lại'), findsOneWidget);
+        expect(find.byTooltip('Quay lại'), findsNothing); // đã có thanh bên
 
-        await tester.tap(find.byTooltip('Quay lại'));
+        appRouter.go('/more/audit-logs'); // như bấm thanh bên
         await tester.pumpAndSettle();
 
         expect(
@@ -351,7 +351,7 @@ void main() {
         appRouter.go('/more/audit-logs/AUD-T-001');
         await tester.pumpAndSettle();
         expect(find.byType(AuditLogDetailPage), findsOneWidget);
-        await tester.tap(find.byTooltip('Quay lại'));
+        appRouter.go('/more/audit-logs'); // như bấm thanh bên
         await tester.pumpAndSettle();
         expect(
           appRouter.routerDelegate.currentConfiguration.uri.toString(),

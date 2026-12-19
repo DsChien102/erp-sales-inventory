@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -273,7 +274,7 @@ class _ProductProfileMaintenanceViewState extends State<_ProductProfileMaintenan
           return VPageScaffold(
             key: const Key('wgt_e07_u01_fr01_01'),
             title: 'Hồ sơ sản phẩm',
-            leading: IconButton(
+            leading: hidesBackButton(context) ? null : IconButton(
               icon: VIcon(icon: VIcons.arrowBack, color: dynamicColors.textPrimary),
               onPressed: () => context.pop(),
             ),

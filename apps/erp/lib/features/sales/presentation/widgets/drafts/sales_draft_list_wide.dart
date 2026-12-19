@@ -5,7 +5,7 @@ import 'package:erp/features/sales/logic/sales_draft_list_state.dart';
 import 'package:erp/features/sales/logic/sales_draft_list_view.dart';
 import 'package:flutter/material.dart';
 
-import '../web/sales_web_table.dart';
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'sales_draft_list_parts.dart';
 
 /// SG-01 Đơn nháp bố cục web (← `app/drafts-web.js`, `styles/t5.css:807-863`).
@@ -56,7 +56,7 @@ class SalesDraftListWide extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SalesWebPageHead(
+          WebListPageHead(
             title: 'Đơn nháp',
             subtitle: headerCount != null ? '$headerCount đơn nháp' : null,
             backKey: const Key('btn_sales_drafts_back'),
@@ -72,20 +72,20 @@ class SalesDraftListWide extends StatelessWidget {
               ),
             ),
           ),
-          SalesWebCard(
+          WebListCard(
             children: [
-              SalesWebTabs(
+              WebListTabs(
                 key: const Key('tabs_sales_draft_scope'),
                 tabs: [
-                  SalesWebTab(label: 'Đơn của tôi', count: counts?.mine),
-                  SalesWebTab(label: 'Tất cả đơn nháp', count: counts?.all),
+                  WebListTab(label: 'Đơn của tôi', count: counts?.mine),
+                  WebListTab(label: 'Tất cả đơn nháp', count: counts?.all),
                 ],
                 selected: state.scope == SalesDraftScopeFilter.all ? 1 : 0,
                 onSelected: (index) => onScope(
                   index == 1 ? SalesDraftScopeFilter.all : SalesDraftScopeFilter.mine,
                 ),
               ),
-              SalesWebTools(
+              WebListTools(
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: ConstrainedBox(
@@ -109,14 +109,14 @@ class SalesDraftListWide extends StatelessWidget {
                 child: switch (branch) {
                   SalesDraftListBodyBranch.blocked => const Column(
                     children: [
-                      SalesWebCenter(
+                      WebListCenter(
                         child: SalesDraftBlockedContent(warningTone: false),
                       ),
                     ],
                   ),
                   SalesDraftListBodyBranch.error => Column(
                     children: [
-                      SalesWebCenter(
+                      WebListCenter(
                         child: SalesDraftErrorContent(
                           message: (state as SalesDraftListError).message,
                           onRetry: onRetry,
@@ -126,14 +126,14 @@ class SalesDraftListWide extends StatelessWidget {
                   ),
                   SalesDraftListBodyBranch.empty => const Column(
                     children: [
-                      SalesWebCenter(
+                      WebListCenter(
                         child: SalesDraftEmptyContent(),
                       ),
                     ],
                   ),
                   SalesDraftListBodyBranch.noResult => Column(
                     children: [
-                      SalesWebCenter(
+                      WebListCenter(
                         child: SalesDraftNoResultContent(
                           query: state.query ?? '',
                           onClearSearch: onClearSearch,
@@ -180,13 +180,13 @@ class _DraftWideTable extends StatelessWidget {
   final ValueChanged<SalesDraftListItemVm> onDiscard;
   final VoidCallback onLoadMore;
 
-  List<SalesWebCell> _headCells(SalesDraftTableLayout layout) => [
-    SalesWebCell(flexWidth: layout.customerWidth, child: const Text('Khách hàng')),
-    if (layout.showNote) SalesWebCell(flexWidth: layout.noteWidth, child: const Text('Ghi chú')),
-    const SalesWebCell(width: 96, alignEnd: true, child: Text('Mặt hàng')),
-    const SalesWebCell(width: 136, alignEnd: true, child: Text('Tổng tiền')),
-    const SalesWebCell(width: 104, child: Text('Cập nhật')),
-    const SalesWebCell(width: 64, child: SizedBox.shrink()),
+  List<WebListCell> _headCells(SalesDraftTableLayout layout) => [
+    WebListCell(flexWidth: layout.customerWidth, child: const Text('Khách hàng')),
+    if (layout.showNote) WebListCell(flexWidth: layout.noteWidth, child: const Text('Ghi chú')),
+    const WebListCell(width: 96, alignEnd: true, child: Text('Mặt hàng')),
+    const WebListCell(width: 136, alignEnd: true, child: Text('Tổng tiền')),
+    const WebListCell(width: 104, child: Text('Cập nhật')),
+    const WebListCell(width: 64, child: SizedBox.shrink()),
   ];
 
   @override
@@ -211,7 +211,7 @@ class _DraftWideTable extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SalesWebTableHeadRow(cells: _headCells(layout)),
+              WebListTableHeadRow(cells: _headCells(layout)),
               Expanded(
                 child: VSkeletonScope(
                   child: ListView(
@@ -229,7 +229,7 @@ class _DraftWideTable extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SalesWebTableHeadRow(cells: _headCells(layout)),
+            WebListTableHeadRow(cells: _headCells(layout)),
             Expanded(
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
@@ -275,7 +275,7 @@ class _DraftWideTable extends StatelessWidget {
                 ),
               ),
             ),
-            SalesWebTableFoot(
+            WebListTableFoot(
               text: TextSpan(
                 children: [
                   const TextSpan(text: 'Hiển thị '),
@@ -326,15 +326,15 @@ class _DraftWideRow extends StatelessWidget {
       currencyCode: item.total.currencyCode,
     );
 
-    return SalesWebTableRow(
+    return WebListTableRow(
       onOpen: onOpen,
       cells: (hovered) => [
         // Khách hàng
-        SalesWebCell(
+        WebListCell(
           flexWidth: layout.customerWidth,
           child: Row(
             children: [
-              SalesWebAvatar(initials: draftInitials(item.customerLabel)),
+              WebListAvatar(initials: draftInitials(item.customerLabel)),
               const SizedBox(width: 10), // t5.css:839
               Expanded(
                 child: Column(
@@ -383,7 +383,7 @@ class _DraftWideRow extends StatelessWidget {
         ),
         // Ghi chú
         if (layout.showNote)
-          SalesWebCell(
+          WebListCell(
             flexWidth: layout.noteWidth,
             child: Row(
               children: [
@@ -410,7 +410,7 @@ class _DraftWideRow extends StatelessWidget {
             ),
           ),
         // Mặt hàng
-        SalesWebCell(
+        WebListCell(
           width: 96,
           alignEnd: true,
           child: Text(
@@ -422,7 +422,7 @@ class _DraftWideRow extends StatelessWidget {
           ),
         ),
         // Tổng tiền
-        SalesWebCell(
+        WebListCell(
           width: 136,
           alignEnd: true,
           child: Text(
@@ -435,7 +435,7 @@ class _DraftWideRow extends StatelessWidget {
           ),
         ),
         // Cập nhật
-        SalesWebCell(
+        WebListCell(
           width: 104,
           child: Text(
             draftTimestampLabel(item.updatedAt, now: now),
@@ -447,7 +447,7 @@ class _DraftWideRow extends StatelessWidget {
           ),
         ),
         // Thao tác
-        SalesWebCell(
+        WebListCell(
           width: 64,
           alignEnd: true,
           child: Row(

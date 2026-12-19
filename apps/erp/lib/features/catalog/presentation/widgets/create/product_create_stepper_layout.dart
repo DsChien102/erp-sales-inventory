@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
@@ -152,6 +153,7 @@ class _StepperTopBar extends StatelessWidget {
       color: colors.surface,
       child: Row(
         children: [
+          if (!hidesBackButton(context))
           SizedBox(
             width: 48,
             child: IconButton(

@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'dart:ui' as ui;
 
 import 'package:c45_design_system/design_system.dart';
@@ -79,7 +80,7 @@ class _SupplierCompareNarrowView extends StatelessWidget {
             title: 'So sánh nhà cung cấp',
             subtitle: subtitle,
             showBackButton: true,
-            leading: IconButton(
+            leading: hidesBackButton(context) ? null : IconButton(
               icon: const VIcon(icon: VIcons.arrowLeft),
               tooltip: 'Quay lại',
               onPressed: () {

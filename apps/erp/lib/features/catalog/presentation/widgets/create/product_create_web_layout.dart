@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
@@ -121,6 +122,7 @@ class _WebTopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (!hidesBackButton(context))
           IconButton(
             icon: VIcon(icon: VIcons.arrowBack, color: colors.textPrimary),
             tooltip: 'Quay lại',

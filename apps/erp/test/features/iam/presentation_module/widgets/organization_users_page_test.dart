@@ -1,3 +1,4 @@
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
@@ -116,12 +117,16 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final cubit = OrganizationUsersCubit(
-      members: FakeMemberRepository(FakeIamBackend(
-        scenario: FakeIamScenario.memberInvitationForbidden,
-      )),
-      invitations: FakeInvitationRepository(FakeIamBackend(
-        scenario: FakeIamScenario.memberInvitationForbidden,
-      )),
+      members: FakeMemberRepository(
+        FakeIamBackend(
+          scenario: FakeIamScenario.memberInvitationForbidden,
+        ),
+      ),
+      invitations: FakeInvitationRepository(
+        FakeIamBackend(
+          scenario: FakeIamScenario.memberInvitationForbidden,
+        ),
+      ),
       searchDebounce: Duration.zero,
     );
 
@@ -390,7 +395,9 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('filter button tooltip changes to (đang áp dụng) when filter is active', (tester) async {
+  testWidgets('filter button tooltip changes to (đang áp dụng) when filter is active', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -616,7 +623,7 @@ void main() {
     await cubit.close();
   });
 
-  testWidgets('1280: invite button in the app bar, no bottom bar', (tester) async {
+  testWidgets('1280: invite button in the page head, no bottom bar', (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -641,7 +648,7 @@ void main() {
     final inviteButton = find.byKey(const Key('users_invite'));
     expect(inviteButton, findsOneWidget);
     expect(
-      find.descendant(of: find.byType(VAppBar), matching: inviteButton),
+      find.descendant(of: find.byType(WebListPageHead), matching: inviteButton),
       findsOneWidget,
     );
     await cubit.close();
@@ -671,7 +678,10 @@ void main() {
 
     expect(find.byKey(const Key('users_invite')), findsOneWidget);
     expect(
-      find.descendant(of: find.byType(VAppBar), matching: find.byKey(const Key('users_invite'))),
+      find.descendant(
+        of: find.byType(WebListPageHead),
+        matching: find.byKey(const Key('users_invite')),
+      ),
       findsNothing,
     );
 

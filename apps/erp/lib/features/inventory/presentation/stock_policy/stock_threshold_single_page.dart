@@ -1,3 +1,4 @@
+import 'package:erp/core/config/wide_layout.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/inventory/data/stock_policy/stock_policy_models.dart';
@@ -230,7 +231,7 @@ class _StockThresholdSinglePageState extends State<StockThresholdSinglePage> {
         appBar: VAppBar(
           title: widget.initialName ?? 'Ngưỡng tồn',
           subtitle: 'Ngưỡng tồn',
-          leading: IconButton(
+          leading: hidesBackButton(context) ? null : IconButton(
             tooltip: 'Quay lại',
             icon: VIcon(
               icon: VIcons.chevronLeft,
@@ -253,7 +254,7 @@ class _StockThresholdSinglePageState extends State<StockThresholdSinglePage> {
         appBar: VAppBar(
           title: widget.initialName ?? 'Ngưỡng tồn',
           subtitle: 'Ngưỡng tồn',
-          leading: IconButton(
+          leading: hidesBackButton(context) ? null : IconButton(
             tooltip: 'Quay lại',
             icon: VIcon(
               icon: VIcons.chevronLeft,
@@ -278,7 +279,7 @@ class _StockThresholdSinglePageState extends State<StockThresholdSinglePage> {
         backgroundColor: c.background,
         appBar: VAppBar(
           title: 'Ngưỡng tồn',
-          leading: IconButton(
+          leading: hidesBackButton(context) ? null : IconButton(
             tooltip: 'Quay lại',
             icon: VIcon(
               icon: VIcons.chevronLeft,
@@ -324,7 +325,7 @@ class _StockThresholdSinglePageState extends State<StockThresholdSinglePage> {
       appBar: VAppBar(
         title: product.name,
         subtitle: 'Ngưỡng tồn',
-        leading: IconButton(
+        leading: hidesBackButton(context) ? null : IconButton(
           tooltip: 'Quay lại',
           icon: VIcon(
             icon: VIcons.chevronLeft,

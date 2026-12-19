@@ -1,3 +1,4 @@
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'package:erp/core/config/wide_layout.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/core/session/models/sign_out_result.dart';
@@ -297,6 +298,13 @@ class _MyAccountBodyState extends State<_MyAccountBody> {
     );
   }
 
+  Widget _frame(BuildContext context, bool showBack, Widget body) {
+    if (WebPageScaffold.appliesTo(context)) {
+      return WebPageScaffold(title: 'Tài khoản của tôi', body: body);
+    }
+    return VPageScaffold(title: 'Tài khoản của tôi', showBackButton: showBack, body: body);
+  }
+
   @override
   Widget build(BuildContext context) {
     final showBack = MediaQuery.sizeOf(context).width < VBreakpoints.desktop;
@@ -305,18 +313,14 @@ class _MyAccountBodyState extends State<_MyAccountBody> {
         final colors = context.vColors;
         if (state.status == IamLoadStatus.loading ||
             state.status == IamLoadStatus.initial) {
-          return VPageScaffold(
-            title: 'Tài khoản của tôi',
-            showBackButton: showBack,
-            body: const Center(child: VLoading(size: 40)),
-          );
+          return _frame(context, showBack, const Center(child: VLoading(size: 40)));
         }
 
         if (state.status == IamLoadStatus.failure || state.profile == null) {
-          return VPageScaffold(
-            title: 'Tài khoản của tôi',
-            showBackButton: showBack,
-            body: Center(
+          return _frame(
+            context,
+            showBack,
+            Center(
               child: Padding(
                 padding: const EdgeInsets.all(VSpacing.screenMobile),
                 child: Column(
@@ -390,6 +394,17 @@ class _MyAccountScaffold extends StatelessWidget {
     final wide = isWideLayout(context);
     final showBack = MediaQuery.sizeOf(context).width < VBreakpoints.desktop;
 
+    if (wide && WebPageScaffold.appliesTo(context)) {
+      return WebPageScaffold(
+        title: 'Tài khoản của tôi',
+        body: MyAccountWide(
+          data: accountData,
+          onEdit: onEdit,
+          onResetPassword: onResetPassword,
+        ),
+      );
+    }
+
     return VPageScaffold(
       title: 'Tài khoản của tôi',
       showBackButton: showBack,
@@ -401,8 +416,6 @@ class _MyAccountScaffold extends StatelessWidget {
               data: accountData,
               onEdit: onEdit,
               onResetPassword: onResetPassword,
-              onLogout: onLogout,
-              loggingOut: loggingOut,
             )
           : MyAccountNarrow(
               data: accountData,

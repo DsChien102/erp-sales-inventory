@@ -1,3 +1,4 @@
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -238,13 +239,10 @@ class _OrganizationAuditLogsViewState
             state.items.map(TenantAuditUiMapper.fromSummary).toList(growable: false);
         final rangeSub = _rangeSubtitle(state.filters.range);
 
-        return VPageScaffold(
-          title: 'Lịch sử quản trị',
-          subtitle: _buildSubtitle(state),
-          showBackButton: true,
-          contentMaxWidth: VPageScaffold.fullWidth,
-          body: wide
-              ? AuditWide(
+        final webHead = wide && WebPageScaffold.appliesTo(context);
+        final auditWide = !wide
+            ? null
+            : AuditWide(
                   searchController: _searchController,
                   isFilterActive: isFilterActive,
                   selectedCategory: state.filters.eventCategory,
@@ -271,8 +269,27 @@ class _OrganizationAuditLogsViewState
                   },
                   onItemTap: (item) => _openDetail(context, item),
                   onLoadMore: () => cubit.loadNextPage(),
-                )
-              : AuditNarrow(
+                );
+        if (webHead) {
+          return WebPageScaffold(
+            title: 'Lịch sử quản trị',
+            subtitle: _buildSubtitle(state),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                WebListCard(children: [Expanded(child: auditWide!)]),
+              ],
+            ),
+          );
+        }
+
+        return VPageScaffold(
+          title: 'Lịch sử quản trị',
+          subtitle: _buildSubtitle(state),
+          showBackButton: true,
+          contentMaxWidth: VPageScaffold.fullWidth,
+          body: auditWide ??
+              AuditNarrow(
                   searchController: _searchController,
                   isFilterActive: isFilterActive,
                   selectedCategory: state.filters.eventCategory,

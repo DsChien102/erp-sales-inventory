@@ -1,3 +1,4 @@
+import 'package:erp/core/widgets/web_list/web_list.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
@@ -77,13 +78,19 @@ class AdminTable extends StatelessWidget {
       );
     }
 
+    // Web ≥ 1024: bảng nằm trong thẻ trang (`WebListCard`) nên không tự vẽ khung.
+    final inCard = WebPageScaffold.appliesTo(context);
     final table = Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(VRadius.card),
-        border: Border.all(color: colors.borderDefault),
-      ),
-      clipBehavior: Clip.antiAlias,
+      decoration: inCard
+          ? BoxDecoration(
+              border: Border(bottom: BorderSide(color: colors.borderDefault)),
+            )
+          : BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(VRadius.card),
+              border: Border.all(color: colors.borderDefault),
+            ),
+      clipBehavior: inCard ? Clip.none : Clip.antiAlias,
       child: content,
     );
 
@@ -253,18 +260,20 @@ class AdminTablePage extends StatelessWidget {
         return false;
       },
       child: SingleChildScrollView(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
+        child: WebPageScaffold.appliesTo(context)
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1120),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
