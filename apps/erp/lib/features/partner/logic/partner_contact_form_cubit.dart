@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:erp/core/bloc/safe_emit.dart';
 
 import '../data/models/partner_enums.dart';
 import '../data/models/partner_inputs.dart';
@@ -6,7 +7,7 @@ import '../data/partner_repository.dart';
 import 'partner_contact_form_state.dart';
 import 'partner_error_messages.dart';
 
-final class PartnerContactFormCubit extends Cubit<PartnerContactFormState> {
+final class PartnerContactFormCubit extends Cubit<PartnerContactFormState> with SafeEmit<PartnerContactFormState> {
   PartnerContactFormCubit({required PartnerRepository repository})
     : _repository = repository,
       super(const PartnerContactFormState());

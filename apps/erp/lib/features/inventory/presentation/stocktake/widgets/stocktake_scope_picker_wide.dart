@@ -4,6 +4,7 @@ import 'package:erp/features/inventory/logic/stocktake/stocktake_create_state.da
 import 'package:erp/features/inventory/logic/stocktake/stocktake_create_view.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_dropdown.dart';
 import 'package:flutter/material.dart';
+import '../../patterns/inventory_meta_text.dart';
 
 /// Ô tìm + thả xuống hoặc dòng đã chọn phạm vi sản phẩm / lô trên web (Q11).
 class StocktakeScopePickerWide extends StatefulWidget {
@@ -77,7 +78,7 @@ class _StocktakeScopePickerWideState extends State<StocktakeScopePickerWide> {
               id: p.id,
               isLot: false,
               title: p.name,
-              subtitle: '${p.code} · ${p.lineCount} mặt hàng',
+              subtitle: joinMeta([p.code, '${p.lineCount} mặt hàng']),
             ),
           );
           if (results.length >= 8) break;

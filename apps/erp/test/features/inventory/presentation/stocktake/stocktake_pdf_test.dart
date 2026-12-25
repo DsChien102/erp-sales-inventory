@@ -15,5 +15,10 @@ void main() {
 
     final cancelledBytes = await buildStocktakePdf(t7f7CancelledSession());
     expect(cancelledBytes, isNotEmpty);
+
+    final noCodeBytes = await buildStocktakePdf(
+      t7f7WithoutCodes(t7f7AdjustedSession()),
+    );
+    expect(noCodeBytes, isNotEmpty);
   });
 }

@@ -3,6 +3,7 @@ import 'package:erp/features/inventory/data/supplier_program/supplier_program_mo
 import 'package:erp/features/inventory/presentation/patterns/inventory_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../patterns/inventory_meta_text.dart';
 
 /// Ô tìm + thả xuống chọn sản phẩm trên P2 web (Q8 — `.t7pf-ps`, `.t7pf-menu`, `t7.css:1455-1458, 1471-1473`).
 class ProgramProductDropdown extends StatefulWidget {
@@ -324,7 +325,7 @@ class _ProductMenuRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${product.code} · ${product.baseUom}',
+                      joinMeta([product.code, product.baseUom]),
                       style: VTypography.caption.copyWith(
                         fontSize: 12, // t7.css:1457
                         height: 1.55,

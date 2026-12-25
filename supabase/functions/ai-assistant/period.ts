@@ -133,7 +133,16 @@ export function resolvePeriod(
   }
 }
 
+/** Tuần của `range` (kỳ tuan_nay) đã đủ thứ Hai – Chủ nhật chưa. */
+export function isFullWeek(range: Range): boolean {
+  return diffDays(range.from, range.to) === 6
+}
+
 export function previousPeriod(ky: Ky, range: Range): Range {
+  // "Tuần trước" là trọn thứ Hai – Chủ nhật, kể cả khi tuần này chưa hết.
+  if (ky === 'tuan_nay') {
+    return { from: addDays(range.from, -7), to: addDays(range.from, -1) }
+  }
   if (ky === 'thang_nay') {
     const prevStart = addMonths(monthStart(range.from), -1)
     const length = diffDays(range.from, range.to) + 1

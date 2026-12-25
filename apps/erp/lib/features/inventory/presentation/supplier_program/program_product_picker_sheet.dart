@@ -1,6 +1,7 @@
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import '../patterns/inventory_meta_text.dart';
 
 Future<List<String>?> showProgramProductPickerSheet({
   required BuildContext context,
@@ -91,7 +92,7 @@ class _ProgramProductPickerBodyState extends State<_ProgramProductPickerBody> {
           for (final p in filtered)
             VListRow(
               title: p.name,
-              subtitle: '${p.code} · ${p.baseUom}',
+              subtitle: joinMeta([p.code, p.baseUom]),
               type: VListRowType.selection,
               selected: _selectedIds.contains(p.productId),
               trailing: widget.allowMultiple

@@ -100,10 +100,16 @@ final class SalesOrderPaymentVm extends Equatable {
     this.originalOrderBreakdown,
     this.returnSlipBreakdowns = const [],
     this.offsetMinor = 0,
-  });
+    int? netPaidMinor,
+  }) : netPaidMinor = netPaidMinor ?? paidTotalMinor;
 
   final int orderTotalMinor;
+
+  /// Tổng đã thu (gồm cấn trừ nhận), chưa trừ hoàn. Dùng để chặn huỷ đơn.
   final int paidTotalMinor;
+
+  /// "Đã thanh toán" = Σ thu − Σ hoàn, gồm cấn trừ (TH-05 US-03.3 AC-01).
+  final int netPaidMinor;
   final int outstandingMinor;
   final int paidCashAmountMinor;
   final int paidBankAmountMinor;
@@ -149,6 +155,7 @@ final class SalesOrderPaymentVm extends Equatable {
     bool clearOriginalOrderBreakdown = false,
     List<SalesOrderPaymentReturnSlipBreakdownVm>? returnSlipBreakdowns,
     int? offsetMinor,
+    int? netPaidMinor,
   }) {
     return SalesOrderPaymentVm(
       orderTotalMinor: orderTotalMinor ?? this.orderTotalMinor,
@@ -169,6 +176,7 @@ final class SalesOrderPaymentVm extends Equatable {
           : (originalOrderBreakdown ?? this.originalOrderBreakdown),
       returnSlipBreakdowns: returnSlipBreakdowns ?? this.returnSlipBreakdowns,
       offsetMinor: offsetMinor ?? this.offsetMinor,
+      netPaidMinor: netPaidMinor ?? this.netPaidMinor,
     );
   }
 
@@ -188,5 +196,6 @@ final class SalesOrderPaymentVm extends Equatable {
     originalOrderBreakdown,
     returnSlipBreakdowns,
     offsetMinor,
+    netPaidMinor,
   ];
 }

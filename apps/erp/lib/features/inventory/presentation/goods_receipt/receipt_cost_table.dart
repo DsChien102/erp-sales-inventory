@@ -312,24 +312,25 @@ class _ReceiptCostRow extends StatelessWidget {
                         color: colors.textPrimary,
                       ),
                     ),
-                    Text.rich(
-                      TextSpan(
-                        style: sub12,
-                        children: [
-                          TextSpan(text: row.code),
-                          if (row.offer != null) ...[
-                            const TextSpan(text: ' · '),
-                            TextSpan(
-                              text: row.offer!,
-                              style: sub12.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: colors.info, // t7.css:1224
+                    if (row.code.isNotEmpty || row.offer != null)
+                      Text.rich(
+                        TextSpan(
+                          style: sub12,
+                          children: [
+                            if (row.code.isNotEmpty) TextSpan(text: row.code),
+                            if (row.offer != null) ...[
+                              if (row.code.isNotEmpty) const TextSpan(text: ' · '),
+                              TextSpan(
+                                text: row.offer!,
+                                style: sub12.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.info, // t7.css:1224
+                                ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
                     if (row.lotLines.isNotEmpty)
                       for (final lotLine in row.lotLines)
                         Padding(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/media/catalog_storage_image.dart';
 import 'package:erp/features/sales/data/models.dart';
 import 'package:erp/features/sales/presentation.dart';
 
@@ -46,6 +47,37 @@ void main() {
     expect(find.byKey(const Key('card_compose_suggest_product-1')), findsOneWidget);
     expect(find.text('Thuoc A'), findsOneWidget);
     expect(find.text('Biet duoc A · lọ'), findsOneWidget);
+  });
+
+  testWidgets('suggestion shows the product image, icon when absent', (tester) async {
+    const withImage = SalesSellableProductVm(
+      productId: 'product-img',
+      sku: 'SKU-IMG',
+      displayName: 'Thuoc co anh',
+      units: _units,
+      imageRef: 'tenant/products/a.jpg',
+    );
+    await _pumpSearch(
+      tester,
+      searchProducts: (_, {limit = 50}) async => const [withImage, _product],
+    );
+    await tester.enterText(
+      find.byKey(const Key('input_compose_product_search')),
+      'thuoc',
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    Finder imageIn(String id) => find.descendant(
+      of: find.byKey(Key('card_compose_suggest_$id')),
+      matching: find.byType(CatalogStorageImage),
+    );
+    expect(
+      tester.widget<CatalogStorageImage>(imageIn('product-img')).storageReference,
+      'tenant/products/a.jpg',
+    );
+    expect(imageIn('product-1'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('focus opens the overlay with default suggestions on an empty query', (
@@ -293,6 +325,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(events.last, isFalse);
   });
+
+  // Web/desktop dùng mật độ compact, ô tìm hẹp hơn màn hình: menu phải giữ bề rộng cố định, nếu không
+  // MenuAnchor đo intrinsic và vỡ vì VEmptyState có LayoutBuilder.
+  for (final failed in [false, true]) {
+    testWidgets(
+      '${failed ? 'error' : 'empty'} panel lays out with compact density (web)',
+      (tester) async {
+        await _pumpSearch(
+          tester,
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.all(100),
+          searchProducts: (_, {limit = 50}) async =>
+              failed ? throw Exception('catalog down') : const [],
+        );
+
+        await tester.enterText(
+          find.byKey(const Key('input_compose_product_search')),
+          'abc',
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          find.byKey(Key('wgt_compose_product_${failed ? 'error' : 'empty'}')),
+          findsOneWidget,
+        );
+      },
+    );
+  }
 }
 
 Future<void> _pumpSearch(
@@ -302,17 +364,22 @@ Future<void> _pumpSearch(
   ValueChanged<SalesSellableProductVm>? onSelectProduct,
   SalesComposeSearchStyle style = SalesComposeSearchStyle.narrow,
   ValueChanged<bool>? onMenuOpenChanged,
+  VisualDensity visualDensity = VisualDensity.standard,
+  EdgeInsets padding = EdgeInsets.zero,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: VTheme.lightTheme,
+      theme: VTheme.lightTheme.copyWith(visualDensity: visualDensity),
       home: Scaffold(
-        body: SalesComposeProductSearchBar(
-          searchProducts: searchProducts,
-          resolveBarcode: resolveBarcode ?? (_) async => const [],
-          onSelectProduct: onSelectProduct ?? (_) {},
-          style: style,
-          onMenuOpenChanged: onMenuOpenChanged,
+        body: Padding(
+          padding: padding,
+          child: SalesComposeProductSearchBar(
+            searchProducts: searchProducts,
+            resolveBarcode: resolveBarcode ?? (_) async => const [],
+            onSelectProduct: onSelectProduct ?? (_) {},
+            style: style,
+            onMenuOpenChanged: onMenuOpenChanged,
+          ),
         ),
       ),
     ),

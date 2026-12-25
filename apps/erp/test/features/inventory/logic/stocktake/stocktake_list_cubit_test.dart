@@ -28,6 +28,22 @@ void main() {
       await cubit.close();
     });
 
+    test('leave_before_loaded', () async {
+      // Rời tab khi danh sách chưa về: bỏ qua kết quả, không ném lỗi.
+      for (final repo in [
+        FakeStocktakeRepository(),
+        FakeStocktakeRepository(
+          listError: const AppException(AppErrorCode.network),
+        ),
+      ]) {
+        final cubit = StocktakeListCubit(repository: repo);
+        final loading = cubit.load();
+        await cubit.close();
+        await expectLater(loading, completes);
+        expect(cubit.state.status, StocktakeListStatus.loading);
+      }
+    });
+
     test('list_error_network_flag', () async {
       final repo = FakeStocktakeRepository(
         listError: const AppException(

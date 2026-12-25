@@ -243,7 +243,7 @@ einvoice:
   verify_provider_connection: 20261031003_einvoice_provider_connection_rpcs.sql
 
 iam:
-  _audit_event_category: 20260826004_iam_audit_logs_v2_rebuild.sql
+  _audit_event_category: 20261221001_iam_payment_account.sql
   _audit_redact: 20260826004_iam_audit_logs_v2_rebuild.sql
   _create_tenant_for_owner: 20261009001_iam_create_tenant_for_owner.sql
   _dispatch_email_job: 20261009004_iam_email_dispatch.sql
@@ -284,10 +284,11 @@ iam:
   get_last_selected_tenant: 20260811008_iam_user_preferences.sql
   get_my_platform_user_profile: 20260911002_iam_patch_search_phone_status_casts.sql
   get_password_reset_operation: 20260811021_iam_password_reset_operations.sql
+  get_payment_account: 20261221001_iam_payment_account.sql
   get_session_context: 20260914001_iam_get_session_context_multi_tenant.sql
   get_tenant: 20260811015_iam_tenant_profile_legal.sql
   get_tenant_audit_log: 20260826004_iam_audit_logs_v2_rebuild.sql
-  get_tenant_context: 20260811024_iam_patch_owner_role_canonicalization.sql
+  get_tenant_context: 20261220002_iam_tenant_context_inactive_membership.sql
   get_tenant_invitation: 20260826001_iam_fix_utc_now_offset.sql
   get_tenant_member: 20260820004_iam_tenant_member_detail_user_info.sql
   has_permission: 20260811024_iam_patch_owner_role_canonicalization.sql
@@ -310,9 +311,10 @@ iam:
   resend_tenant_invitation: 20260826002_iam_tenant_audit_history_v2_payloads.sql
   retry_email_jobs: 20261009004_iam_email_dispatch.sql
   revoke_tenant_invitation: 20260916005_iam_patch_invitation_membership_store_scope.sql
+  save_payment_account: 20261221001_iam_payment_account.sql
   search_tenant_audit_logs_v2: 20260826004_iam_audit_logs_v2_rebuild.sql
   set_last_selected_tenant: 20260811008_iam_user_preferences.sql
-  switch_tenant_context: 20260811024_iam_patch_owner_role_canonicalization.sql
+  switch_tenant_context: 20261220003_iam_switch_tenant_reject_inactive.sql
   update_my_platform_user_profile: 20260826002_iam_tenant_audit_history_v2_payloads.sql
   update_tenant_profile: 20260826002_iam_tenant_audit_history_v2_payloads.sql
   upsert_legal_profile: 20260826002_iam_tenant_audit_history_v2_payloads.sql
@@ -438,12 +440,12 @@ partner:
 pricing:
   _auto_disable_overlapping_customer_price_rules: 20260810001_pricing_patch_overwrite_disabled_rules.sql
   _customer_price_rule_history_snapshot: 20260725012_pricing_customer_price_rule_history_s10.sql
-  _customer_price_rule_reenable_context: 20260725009_pricing_customer_price_rule_reenable_s7.sql
+  _customer_price_rule_reenable_context: 20261220001_pricing_reject_pending_price_band.sql
   _customer_price_rule_result: 20260805001_pricing_patch_customer_phone_snapshot.sql
   _get_customer_price_rule_detail_s3: 20260805001_pricing_patch_customer_phone_snapshot.sql
   _raise_pricing_error: 20260725004_pricing_customer_price_rule_s1.sql
   _remembered_price_outcome: 20260725011_pricing_remembered_price_from_order_s9.sql
-  create_customer_price_rule: 20260810001_pricing_patch_overwrite_disabled_rules.sql
+  create_customer_price_rule: 20261220001_pricing_reject_pending_price_band.sql
   delete_customer_price_rule: 20260725014_pricing_customer_price_rule_lifecycle_eligibility.sql
   disable_customer_price_rule: 20260725008_pricing_customer_price_rule_disable_s6.sql
   evaluate_sales_manual_price: 20260830003_pricing_sales_working_state_preview_group_a.sql
@@ -456,7 +458,7 @@ pricing:
   save_remembered_price_from_order: 20260725011_pricing_remembered_price_from_order_s9.sql
   search_customer_price_rules: 20260805001_pricing_patch_customer_phone_snapshot.sql
   search_products_for_price_rule: 20261210001_pricing_search_products_for_price_rule.sql
-  update_customer_price_rule: 20260810001_pricing_patch_overwrite_disabled_rules.sql
+  update_customer_price_rule: 20261220001_pricing_reject_pending_price_band.sql
 
 receivable:
   _assert_actor: 20261124001_receivable_customer_collections.sql
@@ -739,3 +741,11 @@ bootstrap_grandfathered:
   - 20261216002_einvoice_fix_undetermined_return_type.sql
   - 20261216003_catalog_drop_stale_create_product_overload.sql
   - 20261216004_partner_search_hide_system_partner.sql
+  - 20261219001_pricing_require_price_band.sql
+  - 20261220001_pricing_reject_pending_price_band.sql
+  - 20261220002_iam_tenant_context_inactive_membership.sql
+  - 20261220003_iam_switch_tenant_reject_inactive.sql
+  - 20261221001_iam_payment_account.sql
+  - 20261221002_catalog_sellable_primary_image.sql
+  - 20261221003_sales_discard_abandoned_return_drafts.sql
+  - 20261222001_receivable_history_source_context.sql

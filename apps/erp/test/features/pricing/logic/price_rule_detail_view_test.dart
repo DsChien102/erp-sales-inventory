@@ -109,6 +109,14 @@ void main() {
       issueCodes: const [],
     );
     expect(priceRuleShowsReview(emptyReview), isFalse);
+
+    final disabledBelowFloor = _dtoWithOutcome(
+      derivedStatus: CustomerPriceRuleDerivedStatus.disabled,
+      warningCodes: const ['below_floor_price'],
+      issueCodes: const [],
+    );
+    expect(priceRuleIsBelowFloor(disabledBelowFloor), isTrue);
+    expect(priceRuleShowsReview(disabledBelowFloor), isFalse);
   });
 
   test('floor text', () {

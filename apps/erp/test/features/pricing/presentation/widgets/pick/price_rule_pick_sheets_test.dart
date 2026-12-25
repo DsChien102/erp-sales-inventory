@@ -431,7 +431,7 @@ void main() {
       expect(find.text('Vỉ'), findsOneWidget);
       expect(find.text('Không có giá sàn'), findsNWidgets(2));
       expect(find.text('Viên'), findsOneWidget);
-      expect(find.text('Chưa có giá'), findsNWidgets(2));
+      expect(find.text('Chưa có khung giá'), findsNWidgets(2));
       expect(find.text('Thùng (20 hộp)'), findsOneWidget);
 
       // Thùng (20 hộp) có floorPriceHidden: true -> không có dòng giá sàn
@@ -491,6 +491,47 @@ void main() {
 
       expect(picked?.product.productId, 'sp1');
       expect(picked?.unit.productUnitId, 'u2');
+
+      await cubit.close();
+    });
+
+    testWidgets('product-unit: unit without price band is not tappable', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final repo = FakeCustomerPriceRuleRepository(productOptions: _products);
+      final cubit = PriceRuleProductPickCubit(
+        repository: repo,
+        debounce: Duration.zero,
+      )..load();
+      PriceRuleProductUnitPickResult? picked;
+
+      await tester.pumpWidget(
+        _hostApp(
+          onOpen: (context) async {
+            picked = await showVBottomSheet<PriceRuleProductUnitPickResult>(
+              context: context,
+              semanticLabel: 'Chọn sản phẩm & đơn vị',
+              child: BlocProvider.value(
+                value: cubit,
+                child: const PriceRuleProductUnitPickSheet(),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      // u3 (Viên) không có listPriceMinor → BR-05: không chọn được.
+      await tester.tap(find.byKey(const ValueKey('price_rule_pick_unit_u3')));
+      await tester.pumpAndSettle();
+
+      expect(picked, isNull);
+      expect(find.text('Chọn sản phẩm & đơn vị'), findsOneWidget);
 
       await cubit.close();
     });

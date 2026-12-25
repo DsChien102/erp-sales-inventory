@@ -321,6 +321,34 @@ void main() {
       await cubit.close();
     });
 
+    test('abandoned_lines', () async {
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(),
+        programs: T7f5FakeSupplierProgramRepository(),
+      );
+      await seedT7f5Draft(cubit, 'first');
+      final key = cubit.state.draft.lines.first.key;
+      expect(cubit.state.abandonedLineKeys, isEmpty);
+
+      cubit.selectLine(null);
+      expect(cubit.state.abandonedLineKeys, {key});
+
+      // Nhập đủ thì thôi báo; thêm lô trống sau đó cũng chưa báo.
+      cubit.updateLine(
+        key,
+        (l) => l.copyWith(
+          unitPriceVnd: 70000,
+          lots: [
+            l.lots.first.copyWith(code: 'L1', expiryText: '31/10/2028', quantity: 5),
+          ],
+        ),
+      );
+      expect(cubit.state.abandonedLineKeys, isEmpty);
+      cubit.addLot(key);
+      expect(cubit.state.abandonedLineKeys, isEmpty);
+      await cubit.close();
+    });
+
     testWidgets('hints_debounced_per_line', (tester) async {
       final cubit = ReceiptDraftCubit(
         repository: receiptRepo,

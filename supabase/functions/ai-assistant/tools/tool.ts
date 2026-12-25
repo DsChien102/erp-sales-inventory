@@ -1,3 +1,4 @@
+import type { UnsupportedReason } from '../messages.ts'
 import type { ToolDeclaration } from '../model/model_client.ts'
 import { type Range, resolvePeriod } from '../period.ts'
 import type { TableBlock } from '../types.ts'
@@ -27,6 +28,7 @@ export type ToolOutcome =
   | {
     kind: 'unsupported'
     status: 'ngoai_pham_vi' | 'chua_ho_tro' | 'tu_choi'
+    reason?: UnsupportedReason // chỉ khi chua_ho_tro
   }
 
 export interface Tool {

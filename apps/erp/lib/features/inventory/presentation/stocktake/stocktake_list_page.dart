@@ -114,6 +114,7 @@ class _StocktakeListViewState extends State<_StocktakeListView>
         if (isWide) {
           return WarehouseWebFrame(
             active: WarehouseTab.stocktakes,
+            fillChild: true,
             child: StocktakeListWide(
               state: state,
               searchController: _searchController,

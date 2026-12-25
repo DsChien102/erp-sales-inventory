@@ -4,8 +4,10 @@ import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/catalog/data/models.dart';
 import 'package:erp/features/catalog/logic/product_list_cubit.dart';
 import 'package:erp/features/catalog/logic/product_list_filter.dart';
+import 'package:erp/features/catalog/presentation/pages/product_catalog_tab_page.dart';
 import 'package:erp/features/catalog/presentation/widgets/list/product_list_parts.dart';
 import 'package:erp/features/catalog/presentation/widgets/list/product_list_wide.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -269,5 +271,35 @@ void main() {
     await tester.pump();
 
     expect(opened, ['p1']);
+  });
+
+  testWidgets('selecting the hovered row keeps the brand highlight, not black', (tester) async {
+    final repo = PagedProductRepository(_items());
+    await pumpListPage(tester, repo, size: _wide);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(_row('p1')));
+    await tester.pumpAndSettle();
+
+    final cubit = tester.widget<ProductCatalogTabPage>(find.byType(ProductCatalogTabPage)).cubit;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VTheme.lightTheme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+          child: child!,
+        ),
+        home: ProductCatalogTabPage(cubit: cubit, compact: false, selectedId: 'p1'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final ink = Material.of(
+      tester.element(_in(_row('p1'), 'Sản phẩm 1')),
+    );
+    final brand = VTheme.lightTheme.extension<VColorScheme>()!.surfaceBrand;
+    expect(ink, paints..rect(color: brand));
+    expect(ink, isNot(paints..rect(color: const Color(0xFF000000))));
   });
 }

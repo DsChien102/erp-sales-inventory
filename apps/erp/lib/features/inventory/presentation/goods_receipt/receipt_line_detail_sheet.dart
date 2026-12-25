@@ -4,6 +4,7 @@ import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.d
 import 'package:erp/features/inventory/logic/goods_receipt/receipt_view.dart';
 import 'package:erp/features/inventory/logic/inventory_format.dart';
 import 'package:flutter/material.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// Sheet "Chi tiết dòng hàng" trên iPhone khi xem phiếu đã ghi (Q15, D2).
 class ReceiptLineDetailSheet extends StatelessWidget {
@@ -134,7 +135,7 @@ class ReceiptLineDetailSheet extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${line.productCode} · ${formatQuantity(line.receivedQty)} ${line.unitName}',
+                        joinMeta([line.productCode, '${formatQuantity(line.receivedQty)} ${line.unitName}']),
                         style: VTypography.bodySmall.copyWith(
                           fontSize: 13,
                           height: 18 / 13, // t7.css:2660

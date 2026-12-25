@@ -97,6 +97,14 @@ String fmtCalcQty(num q) {
   return (closing: run.alt.closingValue, cogs: run.alt.cogsValue);
 }
 
+/// Đơn giá cuối kỳ của hàng còn tồn, đã trừ chiết khấu NCC như bình quân liên
+/// hoàn; `periodicAvg` là số chưa trừ nên không so trực tiếp được.
+num? periodicUnitCostAfterRebate(CostRunLineView l) {
+  final avg = l.periodicAvg;
+  if (avg == null || l.closingQty <= 0) return avg;
+  return avg + l.rebateValue / l.closingQty;
+}
+
 int balanceDiffSum(List<CostRunLineView> lines) {
   return lines.fold<int>(0, (s, l) => s + l.balanceDiff);
 }

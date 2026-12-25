@@ -57,6 +57,7 @@ abstract final class IamAuditEvents {
 
   static const tenantProfileUpdated = 'iam.tenant.profile_updated';
   static const tenantLegalProfileUpdated = 'iam.tenant.legal_profile_updated';
+  static const tenantPaymentAccountUpdated = 'iam.tenant.payment_account_updated';
   static const tenantActivated = 'iam.tenant.activated';
   static const tenantOwnerActivated = 'iam.tenant.owner_activated';
 
@@ -78,6 +79,7 @@ abstract final class IamAuditEvents {
     memberRoleAssigned,
     tenantProfileUpdated,
     tenantLegalProfileUpdated,
+    tenantPaymentAccountUpdated,
     tenantActivated,
     tenantOwnerActivated,
     invitationCreated,

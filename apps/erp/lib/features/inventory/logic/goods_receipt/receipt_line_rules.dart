@@ -3,6 +3,7 @@ import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.d
 import 'package:erp/features/inventory/data/models/lot_date.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft.dart';
+import 'package:erp/features/inventory/logic/supplier_program/supplier_program_rules.dart';
 
 /// Kiểm tra tính hợp lệ của một dòng hàng nháp
 String? lineInvalidReason(
@@ -73,8 +74,8 @@ String? lineInvalidReason(
     return 'Nhập giá mua';
   }
 
-  if (line.freeQty >= line.totalQuantity) {
-    return 'SL tặng phải nhỏ hơn số lượng nhận';
+  if (freeQtyExceeds(line)) {
+    return 'Hàng tặng phải nhỏ hơn số lượng nhận';
   }
 
   if (line.tierPercent != null) {
@@ -84,6 +85,35 @@ String? lineInvalidReason(
   }
 
   return null;
+}
+
+/// SL tặng (ĐVT cơ sở) nằm trong SL nhận: mỗi `mua + tặng` đơn vị thực nhận có `tặng` đơn vị miễn phí.
+/// Null khi gợi ý không phải mua X tặng Y.
+num? _freeWithinReceived(ReceiptLineDraft line, ProgramHint hint) {
+  final buy = hint.buyQty ?? 0;
+  final free = hint.freeQty ?? 0;
+  if (hint.kind != ProgramKind.buyXGetY || buy <= 0 || free <= 0) return null;
+  return (line.totalBaseQuantity / (buy + free)).floor() * free;
+}
+
+/// SL tặng được hưởng (ĐVT cơ sở) theo SL trả tiền hiện tại của dòng; null khi không phải mua X tặng Y.
+num? entitledFreeBase(ReceiptLineDraft line) {
+  final hint = line.hint;
+  if (hint == null || hint.kind != ProgramKind.buyXGetY) return null;
+  final buy = hint.buyQty ?? 0;
+  final free = hint.freeQty ?? 0;
+  if (buy <= 0 || free <= 0) return null;
+  return (line.paidQuantity * line.unit.rate / buy).floor() * free;
+}
+
+/// Nhắc khi SL nhận chưa gồm đủ hàng tặng (vd. mua 10 tặng 1 mà SL nhận mới là 10).
+String? missingFreeHint(ReceiptLineDraft line) {
+  final entitled = entitledFreeBase(line);
+  if (entitled == null || entitled <= line.freeQty * line.unit.rate) {
+    return null;
+  }
+  final total = line.paidQuantity * line.unit.rate + entitled;
+  return 'SL nhận gồm cả hàng tặng. Nếu đã nhận đủ hàng tặng, nhập tổng ${formatProgramQuantity(total)} ${line.product.baseUom}.';
 }
 
 /// Tự động điền ưu đãi từ gợi ý chương trình NCC
@@ -104,8 +134,9 @@ ReceiptLineDraft applyHint(ReceiptLineDraft line, ProgramHint? hint) {
       if (!line.tierEdited) {
         tierPercent = null;
       }
-      if (!line.freeEdited && hint.suggestedFreeQty != null) {
-        final suggested = hint.suggestedFreeQty!;
+      final suggested =
+          _freeWithinReceived(line, hint) ?? hint.suggestedFreeQty;
+      if (!line.freeEdited && suggested != null) {
         final rate = line.unit.rate;
         if (rate > 0 && suggested % rate == 0) {
           freeQty = suggested ~/ rate;
@@ -133,6 +164,10 @@ ReceiptLineDraft applyHint(ReceiptLineDraft line, ProgramHint? hint) {
     clearTierPercent: shouldClearTier,
   );
 }
+
+/// SL tặng không nhỏ hơn SL nhận; chưa nhập SL nhận thì chưa so được.
+bool freeQtyExceeds(ReceiptLineDraft line) =>
+    line.totalQuantity > 0 && line.freeQty >= line.totalQuantity;
 
 /// Lỗi theo từng ô của một lô trong ngăn sửa web (Q4).
 class ReceiptLotIssues extends Equatable {
@@ -246,7 +281,7 @@ ReceiptLineIssues lineFieldIssues(
   return ReceiptLineIssues(
     lots: lotIssues,
     priceBad: line.unitPriceVnd <= 0,
-    free: line.freeQty >= line.totalQuantity ? 'Phải nhỏ hơn SL nhận' : null,
+    free: freeQtyExceeds(line) ? 'Phải nhỏ hơn SL nhận' : null,
     tier: (line.tierPercent != null &&
             (line.tierPercent! < 0 || line.tierPercent! > 100))
         ? 'Mức giảm từ 0 đến 100%'

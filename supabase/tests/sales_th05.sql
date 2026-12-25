@@ -772,6 +772,79 @@ begin
     'RETURN_QUANTITY_EXCEEDED');
 
   -- =========================================================================
+  -- C13b Phiếu nháp bị bỏ dở: phiếu mới thay phiếu cũ, không chặn huỷ đơn
+  -- (đơn nợ 100%: nháp 1 bỏ dở → nháp 2 → huỷ đơn)
+  -- =========================================================================
+  v_res := public._th05_finalize(v_ta, v_ua, v_store, v_anbinh,
+    jsonb_build_array(public._th05_line(v_p1, v_u1, 1000000, 100000)),
+    null, v_today + 7, 'c13b-key');
+  v_order := (v_res ->> 'salesOrderId')::uuid;
+  if v_order is null then
+    raise exception 'FAIL: C13b setup finalize failed: %', v_res;
+  end if;
+  reset role;
+  select id into v_orig_line from sales.sales_order_lines
+    where tenant_id = v_ta and sales_order_id = v_order limit 1;
+  set local role authenticated;
+  declare
+    v_lines jsonb := jsonb_build_array(jsonb_build_object(
+      'kind', 'returnLine', 'original_sales_order_line_id', v_orig_line,
+      'product_id', v_p1, 'product_unit_id', v_u1, 'quantity_micros', 1000000,
+      'reason_code', 'OTHER', 'condition_code', 'GOOD'));
+    v_draft1 uuid;
+    v_draft2 uuid;
+    v_status1 text;
+    v_status2 text;
+    v_ref2 text;
+    v_pre jsonb;
+  begin
+    v_draft1 := (sales.start_return_exchange(
+      command_id => gen_random_uuid()::text, tenant_id => v_ta, actor_id => v_ua,
+      sales_order_id => v_order, entry_source => 'standard', lines => v_lines,
+      idempotency_key => 'c13b-start-1', payload_hash => 'h',
+      correlation_id => gen_random_uuid()::text) ->> 'returnExchangeId')::uuid;
+    v_draft2 := (sales.start_return_exchange(
+      command_id => gen_random_uuid()::text, tenant_id => v_ta, actor_id => v_ua,
+      sales_order_id => v_order, entry_source => 'standard', lines => v_lines,
+      idempotency_key => 'c13b-start-2', payload_hash => 'h',
+      correlation_id => gen_random_uuid()::text) ->> 'returnExchangeId')::uuid;
+    reset role;
+    select status into v_status1 from sales.return_exchange_orders where id = v_draft1;
+    select status, reference_number into v_status2, v_ref2
+      from sales.return_exchange_orders where id = v_draft2;
+    set local role authenticated;
+    if v_status1 is distinct from 'cancelled' or v_status2 is distinct from 'draft'
+       or v_ref2 is null or v_ref2 not like '%-02' then
+      raise exception 'FAIL: C13b expected cancelled/draft/-02, got %/%/%', v_status1, v_status2, v_ref2;
+    end if;
+
+    -- Máy còn mở phiếu cũ không xác nhận được nữa.
+    perform public._th05_expect_err(
+      format($f$select sales.confirm_return_exchange(
+        command_id => %L, tenant_id => %L, actor_id => %L, return_exchange_id => %L,
+        idempotency_key => 'c13b-confirm-old', payload_hash => 'h',
+        correlation_id => %L, expected_version => 2)$f$,
+        gen_random_uuid()::text, v_ta, v_ua, v_draft1, gen_random_uuid()::text),
+      'RETURN_EXCHANGE_BLOCKED');
+
+    -- Còn nháp 2 vẫn huỷ được đơn; nháp 2 bị bỏ theo.
+    v_pre := sales.precheck_sales_order_cancellation(
+      query_id => gen_random_uuid()::text, tenant_id => v_ta, actor_id => v_ua,
+      sales_order_id => v_order);
+    if (v_pre ->> 'allowed')::boolean is distinct from true then
+      raise exception 'FAIL: C13b precheck should allow cancellation, got %', v_pre;
+    end if;
+    perform public._th05_cancel(v_ta, v_ua, v_order, 'c13b-cancel');
+    reset role;
+    select status into v_status2 from sales.return_exchange_orders where id = v_draft2;
+    select lifecycle_status into v_status1 from sales.sales_orders where id = v_order;
+    set local role authenticated;
+    if v_status1 is distinct from 'cancelled' or v_status2 is distinct from 'cancelled' then
+      raise exception 'FAIL: C13b expected order and draft cancelled, got %/%', v_status1, v_status2;
+    end if;
+  end;
+
+  -- =========================================================================
   -- C16 ✱ Tìm đơn không dấu
   -- =========================================================================
   v_res := sales.search_sales_orders(

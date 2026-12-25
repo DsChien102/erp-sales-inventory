@@ -617,9 +617,9 @@ Scenario: SC-02 — Mời lại người đã bị loại
 
 - FR-01: Trang chủ ▸ bấm tên tổ chức → sheet "Chọn tổ chức": ô "Tìm theo tên hoặc mã tổ chức"; mỗi dòng tên + vai trò.
 - FR-02: Chọn → "Chuyển sang `<tên>`? — Dữ liệu và quyền truy cập sẽ được tải lại theo tổ chức đã chọn." ("Quay lại" / "Chuyển tổ chức") → `switch_tenant_context` → "Đang chuyển tổ chức — Đang tải dữ liệu và quyền truy cập của `<tên>`." → "Đã chuyển sang `<tên>`."
-- FR-03: Lỗi → "Không thể chuyển sang `<tên>`."; thiếu cửa hàng hoạt động → `CONTEXT_INVALID`.
+- FR-03: Lỗi → "Không thể chuyển sang `<tên>`."; thiếu cửa hàng hoạt động → `CONTEXT_INVALID`. Không chuyển được sang tổ chức mà mình bị tạm ngừng (`MEMBERSHIP_INACTIVE`) hoặc đã bị loại (`MEMBERSHIP_REMOVED`).
 - FR-04: Không có nút "Tạo tổ chức" (BR-01).
-- FR-05: Lưu tổ chức chọn gần nhất (`set_last_selected_tenant`); lần sau kiểm lại trước khi dùng (BR-63).
+- FR-05: Danh sách tải lại mỗi lần mở sheet, chỉ gồm tổ chức có membership hoạt động. Lưu tổ chức chọn gần nhất (`set_last_selected_tenant`); lần sau kiểm lại trước khi dùng (BR-63).
 
 **Tiêu chí nghiệm thu**
 
@@ -628,8 +628,8 @@ Scenario: SC-02 — Mời lại người đã bị loại
 
 #### US-04.2 — Mất quyền khi đang dùng
 
-- FR-01: Bị loại khỏi tổ chức đang dùng, hoặc không còn membership hoạt động → tải lại session. Còn tổ chức khác thì vào tổ chức đó; hết thì `/no-organization` ("Bạn chưa thuộc tổ chức nào").
-- FR-02: Bị tạm ngừng membership → cùng đường với FR-01 (`PERMISSION_DENIED` rồi tải lại session).
+- FR-01: Bị loại khỏi tổ chức đang dùng, hoặc không còn membership hoạt động → tải lại session. Còn tổ chức khác thì đóng các màn đang mở, về Trang chủ của tổ chức đó và báo "Bạn đã bị tạm ngừng ở "…"" / "Bạn không còn là thành viên của "…"" kèm tên tổ chức đã chuyển sang, nút "Đã hiểu"; hết thì `/no-organization` ("Bạn chưa thuộc tổ chức nào").
+- FR-02: Bị tạm ngừng membership → cùng đường với FR-01 (`PERMISSION_DENIED` rồi tải lại session). Không còn tổ chức khác thì `/no-organization` hiện "Bạn đã bị tạm ngừng truy cập — Chủ cửa hàng đã tạm ngừng quyền truy cập của bạn vào tổ chức "…". Hãy liên hệ Chủ cửa hàng để được kích hoạt lại."; nút "Kiểm tra lại" (tải lại session), "Đăng xuất". `get_tenant_context` trả `invalidated` / `membershipInactive` cho thành viên tạm ngừng, `membershipRemoved` cho thành viên đã loại.
 
 **Quy tắc:** BR-34, BR-54.
 
@@ -705,7 +705,7 @@ Scenario: SC-01 — MST trùng tổ chức khác
 **Yêu cầu chức năng**
 
 - FR-01: `/more/users` "Người dùng": tab "Thành viên" / "Lời mời"; ô "Tìm tên hoặc email"; "`<n>` thành viên" / "`<n>` lời mời".
-- FR-02: Thẻ thành viên: tên, email, vai trò, nhãn "Chủ sở hữu", trạng thái (Hoạt động / Tạm ngừng / Đã loại); bảng web thêm cột "Hoạt động gần nhất" (chỉ hiện khi đang hoạt động, còn lại "—").
+- FR-02: Thẻ thành viên: tên, email, vai trò, nhãn "Chủ sở hữu" (bảng web rút gọn thành "C", rê chuột hiện đủ chữ), trạng thái (Hoạt động / Tạm ngừng / Đã loại); bảng web thêm cột "Hoạt động gần nhất" (chỉ hiện khi đang hoạt động, còn lại "—").
 - FR-03: Thẻ lời mời: email, vai trò, trạng thái (Đang chờ / Sắp hết hạn / Hết hạn / Đã chấp nhận / Đã từ chối / Đã thu hồi), trạng thái gửi ("Lỗi gửi"), hạn còn lại (BR-49).
 - FR-04: "Bộ lọc thành viên": Trạng thái (Tất cả / Hoạt động / Tạm ngừng), Vai trò 🔧 theo danh mục thật: Chủ cửa hàng / Nhân viên bán hàng / Kế toán / Thủ kho (hiện là "Quản trị / Bán hàng / Kế toán", KI-11), Sắp xếp (Tên A–Z / Z–A).
 - FR-05: "Bộ lọc lời mời": Trạng thái (Tất cả / Đang chờ / Hết hạn / Thu hồi), Kết quả gửi (Đã gửi / Gửi lỗi), Thời gian (7 ngày / 30 ngày / Tùy chọn).
@@ -852,7 +852,7 @@ Scenario: SC-02 — Không loại được Owner
 
 #### US-08.4 — Đăng xuất
 
-- FR-01: "Đăng xuất khỏi Mosaic Retail? — Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng ứng dụng." ("Quay lại" / "Đăng xuất") → `signOut` → `/login`; xoá dữ liệu phiên trong bộ nhớ (Tài khoản của tôi; tab Thêm và thanh bên đăng xuất ngay). Lỗi → toast "Đăng xuất thất bại".
+- FR-01: "Đăng xuất khỏi Mosaic Retail? — Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng ứng dụng." ("Quay lại" / "Đăng xuất") → `signOut` → `/login`; xoá dữ liệu phiên trong bộ nhớ (hỏi xác nhận ở Tài khoản của tôi và thanh bên web; tab Thêm đăng xuất ngay). Lỗi → toast "Đăng xuất thất bại".
 
 ---
 

@@ -527,7 +527,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repo.callsOf('search').where((c) => c.args['page'] == 2).length, 1);
-      expect(find.text('Đã ở cuối danh sách'), findsOneWidget);
+      // Web bỏ dòng "Đã ở cuối danh sách".
+      expect(find.text('Đã ở cuối danh sách'), findsNothing);
     });
 
     testWidgets('840x900: tax code column hidden, no overflow', (tester) async {

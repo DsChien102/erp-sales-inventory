@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,10 +13,13 @@ import '../../logic/stock/stock_list_state.dart';
 import '../../logic/stock/stock_list_view.dart';
 import '../hub/warehouse_segmented.dart';
 import '../hub/warehouse_web_search_field.dart';
+import '../patterns/inventory_meta_text.dart';
 import '../patterns/inventory_states.dart';
 import 'stock_indicator_badge.dart';
 
 /// Màn Tồn kho web (>= 1024) đặt trong `WarehouseWebFrame` (Q19–Q21; stock-web.js).
+/// Chiếm hết chiều cao khung cho: bộ lọc, dòng tên cột và chân bảng đứng yên,
+/// chỉ các dòng sản phẩm cuộn (như Đơn hàng, Sản phẩm).
 
 // R4 (review T7-F1): bảng HTML tự co — đo trên proto-stock__loaded-1280 cột
 // Sản phẩm ≈ 248, Chỉ báo ≈ 226; hai cột này chia phần dư theo tỉ lệ đó, các
@@ -93,13 +98,15 @@ class _StockListWideState extends State<StockListWide> {
     final vColors = context.vColors;
 
     if (state.status == StockListStatus.denied) {
-      return _WebCard(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: InventoryDenied(
-            what: 'xem tồn kho',
-            next: 'Bạn chưa được cấp quyền xem tồn kho. Liên hệ chủ cửa hàng nếu cần.',
-            onExit: () => context.go('/warehouse'),
+      return SingleChildScrollView(
+        child: _WebCard(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: InventoryDenied(
+              what: 'xem tồn kho',
+              next: 'Bạn chưa được cấp quyền xem tồn kho. Liên hệ chủ cửa hàng nếu cần.',
+              onExit: () => context.go('/warehouse'),
+            ),
           ),
         ),
       );
@@ -126,26 +133,12 @@ class _StockListWideState extends State<StockListWide> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildToolbar(context, showCounts: false, allProducts: const []),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                const minTableWidth = 960.0;
-                final tableWidth = constraints.maxWidth < minTableWidth
-                    ? minTableWidth
-                    : constraints.maxWidth;
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SizedBox(
-                    width: tableWidth,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildTableHeader(vColors),
-                        for (var i = 0; i < 6; i++) _SkeletonRow(vColors: vColors),
-                      ],
-                    ),
-                  ),
-                );
-              },
+            Expanded(
+              child: _buildTable(
+                vColors,
+                itemCount: 6,
+                itemBuilder: (_, _) => _SkeletonRow(vColors: vColors),
+              ),
             ),
           ],
         ),
@@ -175,63 +168,91 @@ class _StockListWideState extends State<StockListWide> {
           _StaleStrip(onRefresh: cubit.refresh),
           const SizedBox(height: 16), // t7.css:1057
         ],
-        _WebCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildToolbar(context, showCounts: true, allProducts: data.products),
-              if (visible.isEmpty)
-                _NoResultBlock(
-                  onReset: () {
-                    searchController.clear();
-                    cubit.clearSearchAndFilter();
-                  },
-                )
-              else ...[
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    const minTableWidth = 960.0;
-                    final tableWidth = constraints.maxWidth < minTableWidth
-                        ? minTableWidth
-                        : constraints.maxWidth;
-                    return SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: SizedBox(
-                        width: tableWidth,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildTableHeader(vColors),
-                            for (final item in visible)
-                              _StockTableRow(
-                                key: Key('stock_row_${item.productId}'),
-                                item: item,
-                                filter: state.filter,
-                                onTap: () => onOpenDetail(item),
-                              ),
-                          ],
-                        ),
+        Expanded(
+          child: _WebCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildToolbar(context, showCounts: true, allProducts: data.products),
+                if (visible.isEmpty)
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: _NoResultBlock(
+                        onReset: () {
+                          searchController.clear();
+                          cubit.clearSearchAndFilter();
+                        },
                       ),
-                    );
-                  },
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), // t7.css:626
-                  child: Text(
-                    'Hiển thị ${visible.length} / ${data.products.length} sản phẩm',
-                    style: VTypography.bodySmall.copyWith(
-                      fontSize: 13, // t7.css:626 --sh-fs-sm
-                      height: 20 / 13,
-                      fontWeight: FontWeight.w400, // t7.css:626
-                      color: vColors.textSecondary,
+                    ),
+                  )
+                else ...[
+                  Expanded(
+                    child: _buildTable(
+                      vColors,
+                      // Đổi bộ lọc / từ khoá thì danh sách về lại đầu.
+                      listKey: ValueKey((state.filter, state.query)),
+                      itemCount: visible.length,
+                      itemBuilder: (_, i) => _StockTableRow(
+                        key: Key('stock_row_${visible[i].productId}'),
+                        item: visible[i],
+                        filter: state.filter,
+                        divider: i < visible.length - 1,
+                        onTap: () => onOpenDetail(visible[i]),
+                      ),
                     ),
                   ),
-                ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), // t7.css:626
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: vColors.borderDefault)),
+                    ),
+                    child: Text(
+                      'Hiển thị ${visible.length} / ${data.products.length} sản phẩm',
+                      style: VTypography.bodySmall.copyWith(
+                        fontSize: 13, // t7.css:626 --sh-fs-sm
+                        height: 20 / 13,
+                        fontWeight: FontWeight.w400, // t7.css:626
+                        color: vColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ],
+    );
+  }
+
+  /// Dòng tên cột đứng yên, các dòng cuộn dọc; thẻ hẹp hơn 960 thì cả bảng cuộn ngang.
+  Widget _buildTable(
+    VColorScheme vColors, {
+    Key? listKey,
+    required int itemCount,
+    required IndexedWidgetBuilder itemBuilder,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: math.max(constraints.maxWidth, 960),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildTableHeader(vColors),
+              Expanded(
+                child: ListView.builder(
+                  key: listKey,
+                  padding: EdgeInsets.zero,
+                  itemCount: itemCount,
+                  itemBuilder: itemBuilder,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -381,11 +402,13 @@ class _StockTableRow extends StatefulWidget {
     super.key,
     required this.item,
     required this.filter,
+    required this.divider,
     required this.onTap,
   });
 
   final StockOverviewItem item;
   final StockFilter filter;
+  final bool divider;
   final VoidCallback onTap;
 
   @override
@@ -400,7 +423,7 @@ class _StockTableRowState extends State<_StockTableRow> {
     final vColors = context.vColors;
     final item = widget.item;
     final lot = item.nearestLot;
-    final subCode = item.isLotTracked ? '${item.code} · theo lô' : item.code;
+    final subCode = joinMeta([item.code, if (item.isLotTracked) 'theo lô']);
     final thresholdLabel = stockThresholdLabel(item);
     final isZero = item.available == 0;
 
@@ -425,9 +448,11 @@ class _StockTableRowState extends State<_StockTableRow> {
             constraints: const BoxConstraints(minHeight: 56), // t7.css:610
             decoration: BoxDecoration(
               color: _hovered ? vColors.background : vColors.surface, // t7.css:612
-              border: Border(
-                bottom: BorderSide(color: vColors.borderDefault), // t7.css:610
-              ),
+              border: widget.divider
+                  ? Border(
+                      bottom: BorderSide(color: vColors.borderDefault), // t7.css:610
+                    )
+                  : null,
             ),
             padding: const EdgeInsets.symmetric(vertical: 8), // t7.css:610
             child: Row(
@@ -452,17 +477,18 @@ class _StockTableRowState extends State<_StockTableRow> {
                             color: vColors.textPrimary,
                           ),
                         ),
-                        Text(
-                          subCode,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: VTypography.caption.copyWith(
-                            fontSize: 12, // t7.css:615
-                            height: 16 / 12, // t7.css:615
-                            fontWeight: FontWeight.w400, // t7.css:615
-                            color: vColors.textSecondary,
+                        if (subCode.isNotEmpty)
+                          Text(
+                            subCode,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: VTypography.caption.copyWith(
+                              fontSize: 12, // t7.css:615
+                              height: 16 / 12, // t7.css:615
+                              fontWeight: FontWeight.w400, // t7.css:615
+                              color: vColors.textSecondary,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -766,7 +792,7 @@ class _StartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vColors = context.vColors;
-    return _WebCard(
+    final card = _WebCard(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20), // t7.css:573
         child: Row(
@@ -821,6 +847,7 @@ class _StartCard extends StatelessWidget {
         ),
       ),
     );
+    return SingleChildScrollView(child: card);
   }
 }
 

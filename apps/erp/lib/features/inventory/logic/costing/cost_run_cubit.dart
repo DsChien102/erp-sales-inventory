@@ -13,7 +13,7 @@ class CostRunCubit extends Cubit<CostRunState> {
   static const _uuid = Uuid();
   String? _pendingPublishKey;
 
-  void startDraft(CostRunKind kind, DateTime period) {
+  Future<void> startDraft(CostRunKind kind, DateTime period) async {
     _pendingPublishKey = null;
     emit(
       CostRunState(
@@ -22,6 +22,17 @@ class CostRunCubit extends Cubit<CostRunState> {
         period: period,
       ),
     );
+    try {
+      final overview = await _repo.overview();
+      if (isClosed) return;
+      emit(state.copyWith(method: overview.method));
+    } catch (e) {
+      if (isClosed || state.phase != CostRunPhase.draft) return;
+      if (AppException.from(e).code == InventoryErrorCode.permissionDenied) {
+        emit(state.copyWith(phase: CostRunPhase.denied));
+      }
+      // Lỗi khác: chỉ ẩn dòng phương pháp, vẫn cho tính.
+    }
   }
 
   Future<void> load(String runId) async {

@@ -18,6 +18,9 @@ final class PriceRuleUnitOption extends Equatable {
   final int? floorPriceMinor;
   final bool floorPriceHidden;
 
+  /// BR-05: đơn vị chưa có khung giá hiện hành thì không tạo được giá riêng.
+  bool get hasPriceBand => listPriceMinor != null;
+
   @override
   List<Object?> get props => [
     productUnitId,

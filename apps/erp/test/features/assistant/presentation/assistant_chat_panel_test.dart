@@ -73,10 +73,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('empty: greeting + 4 suggestions; wide uses 2-column grid', (tester) async {
+  testWidgets('empty: greeting + 3 suggestions; wide uses 2-column grid', (tester) async {
     await pump(tester, wide: true);
     expect(find.text('Hỏi Mosaic Retail'), findsOneWidget);
     expect(find.text(assistantGreeting), findsOneWidget);
+    expect(assistantSuggestions, hasLength(3));
     for (final s in assistantSuggestions) {
       expect(find.text(s), findsOneWidget);
     }

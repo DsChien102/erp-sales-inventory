@@ -154,7 +154,7 @@ class ReturnExchangeRepository {
 
   Future<ReturnExchangeValuationDto> evaluate({
     required String returnExchangeId,
-    required int expectedSourceVersion,
+    int? expectedSourceVersion,
   }) => _guard(() async {
     final raw = await _rpc.call(
       'sales',

@@ -8,6 +8,7 @@ import 'package:erp/features/inventory/presentation/stock_policy/policy_fields.d
 import 'package:erp/features/inventory/presentation/stock_policy/policy_rulers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// Sheet sửa số ngày cận hạn riêng của một SP trên iPhone `.t7tem.t7epm` (Q15, Q19, Q25).
 class ExpiryProductSheet extends StatefulWidget {
@@ -154,7 +155,7 @@ class _ExpiryProductSheetState extends State<ExpiryProductSheet> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${p.code} · Số ngày cận hạn riêng',
+                              joinMeta([p.code, 'Số ngày cận hạn riêng']),
                               style: VTypography.bodySmall.copyWith(
                                 fontSize: 13,
                                 height: 18 / 13,

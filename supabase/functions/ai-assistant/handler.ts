@@ -131,7 +131,6 @@ export async function handleRequest(
   if (!cfg) {
     console.error('ANTHROPIC_API_KEY chưa được cấu hình')
   } else {
-    console.log('ai-trace model', cfg.model, cfg.effort)
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     try {

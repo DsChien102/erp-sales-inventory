@@ -10,6 +10,7 @@ import 'package:erp/features/inventory/logic/reports/supplier_purchase_cubit.dar
 import 'package:erp/features/inventory/presentation/hub/warehouse_tabs.dart';
 import 'package:erp/features/inventory/presentation/hub/warehouse_web_blocks.dart';
 import 'package:erp/features/inventory/presentation/hub/warehouse_web_frame.dart';
+import 'package:erp/features/inventory/presentation/reports/widgets/report_web_body.dart';
 import 'package:erp/features/inventory/presentation/reports/widgets/report_web_foot.dart';
 import 'package:erp/features/inventory/presentation/reports/widgets/report_web_toolbar.dart';
 import 'package:flutter/material.dart';
@@ -76,6 +77,7 @@ class _SupplierPurchaseWideState extends State<SupplierPurchaseWide> {
       },
     );
 
+    final hasTable = !isLoading && !isError && data!.suppliers.isNotEmpty;
     Widget content;
     if (isLoading) {
       content = const _NpLoadingBody();
@@ -94,33 +96,32 @@ class _SupplierPurchaseWideState extends State<SupplierPurchaseWide> {
         description: 'Đổi khoảng ngày để xem dữ liệu khác.',
       );
     } else {
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _NpHead(totals: data.totals),
-          _NpTable(
-            suppliers: data.suppliers,
-            totalLanded: data.totals.landed,
-            openSupplierId: _openSupplierId,
-            onToggle: _toggle,
-          ),
-          ReportWebFoot(
-            left:
-                '${reportPeriodRange(state.period)} · Số liệu đến ${asOfText(data.asOf)}',
-            right: 'Bấm một nhà cung cấp để xem sản phẩm đã nhập',
-          ),
-        ],
+      content = _NpTable(
+        top: _NpHead(totals: data.totals),
+        foot: ReportWebFoot(
+          left:
+              '${reportPeriodRange(state.period)} · Số liệu đến ${asOfText(data.asOf)}',
+          right: 'Bấm một nhà cung cấp để xem sản phẩm đã nhập',
+        ),
+        scrollKey: ValueKey(state.period),
+        suppliers: data.suppliers,
+        totalLanded: data.totals.landed,
+        openSupplierId: _openSupplierId,
+        onToggle: _toggle,
       );
     }
 
     return WarehouseWebFrame(
       active: WarehouseTab.reports,
+      fillChild: true,
       child: WarehouseWebCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             toolbar,
-            content,
+            Expanded(
+              child: hasTable ? content : SingleChildScrollView(child: content),
+            ),
           ],
         ),
       ),
@@ -257,12 +258,18 @@ class _NpHead extends StatelessWidget {
 
 class _NpTable extends StatelessWidget {
   const _NpTable({
+    required this.top,
+    required this.foot,
+    required this.scrollKey,
     required this.suppliers,
     required this.totalLanded,
     required this.openSupplierId,
     required this.onToggle,
   });
 
+  final Widget top;
+  final Widget foot;
+  final Key scrollKey;
   final List<SupplierPurchaseRow> suppliers;
   final int totalLanded;
   final String? openSupplierId;
@@ -306,9 +313,10 @@ class _NpTable extends StatelessWidget {
       );
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
+    return ReportWebBody(
+      scrollKey: scrollKey,
+      head: [
+        top,
         // Header row matching exact flex ratios of body rows
         Row(
           children: [
@@ -325,17 +333,24 @@ class _NpTable extends StatelessWidget {
             ),
           ],
         ),
-        for (final s in suppliers) ...[
-          _NpRow(
-            supplier: s,
-            maxLanded: maxLanded,
-            totalLanded: totalLanded,
-            isOpen: s.supplierId == openSupplierId,
-            onTap: () => onToggle(s.supplierId),
-          ),
-          if (s.supplierId == openSupplierId) _NpProducts(supplier: s),
-        ],
       ],
+      rows: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, s) in suppliers.indexed) ...[
+            _NpRow(
+              supplier: s,
+              maxLanded: maxLanded,
+              totalLanded: totalLanded,
+              isOpen: s.supplierId == openSupplierId,
+              divider: i < suppliers.length - 1,
+              onTap: () => onToggle(s.supplierId),
+            ),
+            if (s.supplierId == openSupplierId) _NpProducts(supplier: s),
+          ],
+        ],
+      ),
+      foot: foot,
     );
   }
 }
@@ -346,6 +361,7 @@ class _NpRow extends StatelessWidget {
     required this.maxLanded,
     required this.totalLanded,
     required this.isOpen,
+    required this.divider,
     required this.onTap,
   });
 
@@ -353,6 +369,7 @@ class _NpRow extends StatelessWidget {
   final int maxLanded;
   final int totalLanded;
   final bool isOpen;
+  final bool divider;
   final VoidCallback onTap;
 
   @override
@@ -385,7 +402,7 @@ class _NpRow extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: 56), // t7.css:610
           decoration: BoxDecoration(
-            border: isOpen
+            border: isOpen || !divider
                 ? null // t7.css:1574
                 : Border(bottom: BorderSide(color: colors.borderDefault)),
           ),

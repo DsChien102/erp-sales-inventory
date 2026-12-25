@@ -10,6 +10,7 @@ final class ComposeLineIdentity extends Equatable {
     required this.productName,
     required this.unitLabel,
     required this.catalogUnitPrice,
+    this.imageRef,
   });
 
   final String lineId;
@@ -21,6 +22,9 @@ final class ComposeLineIdentity extends Equatable {
   /// Giá gốc lúc resolve/thêm dòng từ catalog — anchor trước preview.
   final MoneyDto catalogUnitPrice;
 
+  /// Ảnh chính của sản phẩm (URL hoặc khoá lưu trữ).
+  final String? imageRef;
+
   ComposeLineIdentity copyWith({
     String? lineId,
     String? productId,
@@ -28,6 +32,7 @@ final class ComposeLineIdentity extends Equatable {
     String? productName,
     String? unitLabel,
     MoneyDto? catalogUnitPrice,
+    String? imageRef,
   }) {
     return ComposeLineIdentity(
       lineId: lineId ?? this.lineId,
@@ -36,6 +41,7 @@ final class ComposeLineIdentity extends Equatable {
       productName: productName ?? this.productName,
       unitLabel: unitLabel ?? this.unitLabel,
       catalogUnitPrice: catalogUnitPrice ?? this.catalogUnitPrice,
+      imageRef: imageRef ?? this.imageRef,
     );
   }
 
@@ -48,5 +54,6 @@ final class ComposeLineIdentity extends Equatable {
     unitLabel,
     catalogUnitPrice.amountMinor,
     catalogUnitPrice.currencyCode,
+    imageRef,
   ];
 }

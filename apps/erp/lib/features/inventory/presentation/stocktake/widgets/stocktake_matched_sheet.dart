@@ -4,6 +4,7 @@ import 'package:erp/features/inventory/logic/inventory_format.dart';
 import 'package:erp/features/inventory/logic/stocktake/stocktake_count_view.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_canvas_sheet.dart';
 import 'package:flutter/material.dart';
+import '../../patterns/inventory_meta_text.dart';
 
 /// Sheet "Mặt hàng khớp" iPhone (Q15b — `mobileMatchedSheet`, `stocktake.js:288-298`, `t7.css:2013-2028`).
 Future<void> showStocktakeMatchedSheet(
@@ -74,7 +75,7 @@ class _MatchedGroupList extends StatelessWidget {
                               ),
                               const SizedBox(height: 2), // t7.css:2022
                               Text(
-                                '${stocktakeLotText(items[i])} · ${items[i].productCode}',
+                                joinMeta([stocktakeLotText(items[i]), items[i].productCode]),
                                 style: VTypography.bodySmall.copyWith(
                                   fontSize: 13,
                                   height: 18 / 13, // t7.css:2024

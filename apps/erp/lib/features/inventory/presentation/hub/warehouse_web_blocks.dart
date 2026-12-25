@@ -121,7 +121,7 @@ class WarehouseStartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vColors = context.vColors;
-    return WarehouseWebCard(
+    final card = WarehouseWebCard(
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -186,5 +186,6 @@ class WarehouseStartCard extends StatelessWidget {
         ),
       ),
     );
+    return SingleChildScrollView(child: card);
   }
 }

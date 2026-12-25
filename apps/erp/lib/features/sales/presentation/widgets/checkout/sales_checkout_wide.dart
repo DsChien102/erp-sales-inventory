@@ -3,10 +3,12 @@ import 'package:erp/core/formatting/money_formatter.dart';
 import 'package:erp/features/sales/logic/sales_checkout_state.dart';
 import 'package:erp/features/sales/logic/sales_checkout_view.dart';
 import 'package:erp/features/sales/logic/sales_draft_list_view.dart';
+import 'package:erp/features/sales/logic/sales_transfer_account_cubit.dart';
 import 'package:erp/features/sales/presentation/models/sales_order/sales_checkout_draft_args.dart';
 import 'package:erp/features/sales/presentation/models/sales_order/sales_checkout_vm.dart';
 import 'package:flutter/material.dart';
 
+import '../transfer_qr/sales_transfer_qr.dart';
 import '../web/sales_money_field.dart';
 import '../web/sales_web_panel.dart';
 import 'package:erp/core/widgets/web_list/web_list.dart';
@@ -430,8 +432,10 @@ class _WebPayInputs extends StatelessWidget {
       totalMinor: vm.displayedTotalAmountMinor,
       isWalkIn: vm.isWalkIn,
     );
+    // Trả vượt tổng thì không hiện mã, tránh khách quét sai số tiền.
+    final showQr = showBank && vm.bankPaidMinor > 0 && !vm.isOverPaid;
 
-    return Column(
+    final fields = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showCash) ...[
@@ -518,6 +522,19 @@ class _WebPayInputs extends StatelessWidget {
             ],
           ),
       ],
+    );
+
+    return SalesTransferQrLayout(
+      fields: fields,
+      qr: showQr
+          ? SalesTransferQrPanel(
+              amountMinor: vm.bankPaidMinor,
+              content: checkoutTransferContent(
+                isWalkIn: vm.isWalkIn,
+                phone: vm.customerPhone,
+              ),
+            )
+          : null,
     );
   }
 }

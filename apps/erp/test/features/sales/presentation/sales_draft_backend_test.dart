@@ -460,6 +460,19 @@ void main() {
       );
     });
 
+    test('restored line carries the product image', () async {
+      sales.restoreDto = SalesOrderDraftForRestoreDto(
+        draft: _savedDraft,
+        savedAt: _savedDraft.savedAt,
+        savedByActorId: _savedDraft.savedByActorId,
+      );
+      catalog.productsById[_product.productId] = _product;
+
+      final result = await SalesDraftBackend.bindRestore(di)('draft-saved-1');
+
+      expect(result.lines.single.identity.imageRef, 'tenant/products/a.jpg');
+    });
+
     test('Catalog outage restores as retryable instead of unsellable', () async {
       sales.restoreDto = SalesOrderDraftForRestoreDto(
         draft: _savedDraft,
@@ -628,6 +641,7 @@ const _unit = SellableProductUnitDto(
 );
 
 const _product = SellableProductDto(
+  primaryImageUrl: 'tenant/products/a.jpg',
   productId: '11111111-1111-1111-1111-111111111111',
   sku: 'SKU-001',
   displayName: 'Thuoc A',

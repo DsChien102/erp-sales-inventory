@@ -108,6 +108,71 @@ void main() {
     expect(find.text('7.500.000 ₫'), findsOneWidget);
   });
 
+  testWidgets('lịch sử: thu ở một đơn và hoàn tiền ghi rõ phương thức, người làm, lúc nào', (
+    tester,
+  ) async {
+    ReceivableHistoryItem item(
+      ReceivableHistoryKind kind,
+      int amount,
+      String code, {
+      String? context,
+      String method = 'cash',
+      String? reference,
+    }) => ReceivableHistoryItem(
+      kind: kind,
+      occurredAt: DateTime(2026, 11, 12, 9, 10),
+      amountMinor: amount,
+      paymentMethodCode: method,
+      externalReference: reference,
+      sourceContext: context,
+      actorDisplayName: 'Nguyễn An',
+      orderCode: code,
+    );
+    const collection = ReceivableHistoryKind.orderCollection;
+    repo.enqueueHistory(
+      ReceivableHistoryPage(
+        nextCursor: null,
+        items: [
+          item(collection, 1000, 'DH-A', context: 'checkout'),
+          item(
+            collection,
+            2000,
+            'DH-B',
+            context: 'additional_collection',
+            method: 'manualBankTransfer',
+            reference: 'FT01',
+          ),
+          item(collection, 3000, 'DH-C', context: 'return_exchange'),
+          item(collection, 4000, 'DH-D'),
+          item(
+            ReceivableHistoryKind.refund,
+            5000,
+            'DH-E',
+            context: 'return_exchange',
+            method: 'manualBankTransfer',
+            reference: 'confirm:abc',
+          ),
+        ],
+      ),
+    );
+    await open(tester);
+    for (final t in [
+      'Thu 1.000 · Tiền mặt',
+      'Trả khi mua đơn DH-A',
+      'Thu 2.000 · Chuyển khoản FT01',
+      'Thu thêm cho đơn DH-B',
+      'Thu 3.000 · Tiền mặt',
+      'Thu khi đổi/trả đơn DH-C',
+      'Vào: đơn DH-D',
+      'Hoàn 5.000 · Chuyển khoản',
+      'Hoàn khi đổi/trả đơn DH-E',
+    ]) {
+      expect(find.text(t, skipOffstage: false), findsOneWidget, reason: t);
+    }
+    expect(find.text('12/11 09:10 · Nguyễn An', skipOffstage: false), findsNWidgets(5));
+    expect(find.textContaining('confirm:', skipOffstage: false), findsNothing);
+  });
+
   testWidgets('paid-off: không còn nợ, ẩn nút Thu tiền', (tester) async {
     repo.enqueueCustomer(_detail(orders: const []));
     await open(tester);

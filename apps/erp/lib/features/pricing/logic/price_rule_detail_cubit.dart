@@ -1,5 +1,6 @@
 import 'package:c45_design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:erp/core/bloc/safe_emit.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../data/customer_price_rule_repository.dart';
@@ -11,7 +12,7 @@ import 'pricing_error_messages.dart';
 /// Cubit chi tiết giá riêng (S3) + disable (S6) + reenable (S7).
 ///
 /// SG-05: reenable bỏ qua duplicate_active_rule; nếu trùng tắt giá cũ, bật giá này.
-final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> {
+final class PriceRuleDetailCubit extends Cubit<PriceRuleDetailState> with SafeEmit<PriceRuleDetailState> {
   PriceRuleDetailCubit({
     required CustomerPriceRuleRepository repository,
   }) : _repository = repository,

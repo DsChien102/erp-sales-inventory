@@ -2,6 +2,7 @@ import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/catalog/presentation/pages/product_control_center_page.dart';
 import 'package:erp/features/catalog/presentation/pages/product_measurement_units_page.dart';
 import 'package:erp/features/catalog/presentation/pages/product_readiness_checklist_page.dart';
+import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -110,8 +111,9 @@ void main() {
     expect(find.byType(TextField), findsNothing);
 
     // Close the page
-    await tester.tap(find.text('Lưu thay đổi'));
+    await tester.tap(find.byWidgetPredicate((w) => w is VIcon && w.icon == VIcons.arrowBack).last);
     await tester.pumpAndSettle();
+    expect(find.text('Thiết lập đơn vị cơ sở'), findsNothing);
   });
 
   testWidgets('e2e_e04_u01_fr03_01: base unit search suggests on focus and filters by match', (

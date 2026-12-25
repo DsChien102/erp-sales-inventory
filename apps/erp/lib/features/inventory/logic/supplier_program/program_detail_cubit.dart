@@ -1,3 +1,4 @@
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/inventory/data/core/idempotency_key.dart';
 import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
@@ -8,7 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 const _versionConflictOverride =
     'Chương trình đã được sửa ở nơi khác. Tải lại để xem bản mới.';
 
-class ProgramDetailCubit extends Cubit<ProgramDetailState> {
+class ProgramDetailCubit extends Cubit<ProgramDetailState> with SafeEmit<ProgramDetailState> {
   final SupplierProgramRepository _repository;
   final String Function() _newKey;
 

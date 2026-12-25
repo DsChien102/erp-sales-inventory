@@ -674,7 +674,8 @@ begin
   v_found := false;
   for v_it in select e from jsonb_array_elements(v_res -> 'items') e loop
     if v_it ->> 'kind' = 'order_collection' and v_it ->> 'amountMinor' = '2000000'
-       and v_it ->> 'salesOrderId' = v_o2::text then
+       and v_it ->> 'salesOrderId' = v_o2::text
+       and v_it ->> 'sourceContext' = 'checkout' then
       v_found := true;
     end if;
   end loop;
@@ -1160,6 +1161,24 @@ begin
       'true');
   end;
 
+
+  -- A17 khoản khách trả thêm khi đổi/trả có trong lịch sử, không lộ khoá nội bộ.
+  -- Chèn thẳng giao dịch vì chỉ kiểm hàm đọc; để cuối tệp cho khỏi lệch các ca trên.
+  execute 'reset role';
+  insert into receivable.sales_payment_transactions (
+    id, tenant_id, sales_order_settlement_id, transaction_type, direction, amount_minor,
+    currency_code, payment_method_code, external_reference, source_context, source_type,
+    source_id, status, initiated_by_user_id, occurred_at)
+  select gen_random_uuid(), s.tenant_id, s.id, 'collection', 'inflow', 5123,
+         'VND', 'cash', 'confirm:th06-a17', 'return_exchange', 'return_exchange_order',
+         gen_random_uuid(), 'confirmed', v_ua, clock_timestamp() + interval '1 hour'
+  from receivable.sales_order_settlements s where s.sales_order_id = v_o2;
+  execute 'set local role authenticated';
+  v_it := receivable.list_customer_receivable_history(v_ta, v_ua, v_tuan) -> 'items' -> 0;
+  perform public._th06_expect('A17 kind', v_it ->> 'kind', 'order_collection');
+  perform public._th06_expect('A17 số tiền', v_it ->> 'amountMinor', '5123');
+  perform public._th06_expect('A17 nguồn', v_it ->> 'sourceContext', 'return_exchange');
+  perform public._th06_expect('A17 mã giao dịch', coalesce(v_it ->> 'externalReference', 'null'), 'null');
 
   raise notice 'receivable_th06: OK';
 end;

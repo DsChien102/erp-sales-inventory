@@ -290,6 +290,7 @@ class ReceivableHistoryItem extends Equatable {
     required this.amountMinor,
     this.paymentMethodCode,
     this.externalReference,
+    this.sourceContext,
     this.actorDisplayName,
     this.orderCode,
     this.sourceOrderCode,
@@ -304,6 +305,7 @@ class ReceivableHistoryItem extends Equatable {
     amountMinor: _int(j['amountMinor']),
     paymentMethodCode: _str(j['paymentMethodCode']),
     externalReference: _str(j['externalReference']),
+    sourceContext: _str(j['sourceContext']),
     actorDisplayName: _str(j['actorDisplayName']),
     orderCode: _str(j['orderCode']),
     sourceOrderCode: _str(j['sourceOrderCode']),
@@ -317,6 +319,10 @@ class ReceivableHistoryItem extends Equatable {
   final int amountMinor;
   final String? paymentMethodCode;
   final String? externalReference;
+
+  /// Khoản thu phát sinh lúc nào: `checkout`, `additional_collection`,
+  /// `return_exchange`…; null khi DB chưa trả khoá này.
+  final String? sourceContext;
   final String? actorDisplayName;
   final String? orderCode;
   final String? sourceOrderCode;
@@ -331,6 +337,7 @@ class ReceivableHistoryItem extends Equatable {
     amountMinor,
     paymentMethodCode,
     externalReference,
+    sourceContext,
     actorDisplayName,
     orderCode,
     sourceOrderCode,

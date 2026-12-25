@@ -41,6 +41,15 @@ export function dueLabel(overdueDays: number, dueDate: string | null, today: str
   return `Hẹn ${d}/${m}`
 }
 
+/**
+ * Khách chỉ quá hạn một phần: kèm số tiền quá hạn ("Quá hạn 3 ngày · 300.000đ", chữ như TH-06
+ * US-01.2 FR-04), để không hiểu nhầm cả số còn nợ đã quá hạn.
+ */
+export function customerDueLabel(due: string, overdueMinor: number, outstandingMinor: number): string {
+  if (overdueMinor <= 0 || overdueMinor >= outstandingMinor) return due
+  return `${due} · ${String(overdueMinor).replace(/\B(?=(\d{3})+$)/g, '.')}đ`
+}
+
 async function listCustomers(loc: Loc, sapXep: SapXep, topN: number, ctx: ToolContext): Promise<ToolOutcome> {
   const byAmount = sapXep === 'so_no'
   const overdueOnly = loc === 'qua_han'
@@ -56,13 +65,19 @@ async function listCustomers(loc: Loc, sapXep: SapXep, topN: number, ctx: ToolCo
   const summary = isRecord(page.summary) ? page.summary : {}
   const partial = byAmount && typeof page.nextCursor === 'string'
 
-  const customers = asArray(page.items).map((r) => ({
-    id: r.customerId,
-    khach: String(r.displayName ?? ''),
-    tinh_trang: dueLabel(num(r.maxOverdueDays), dateOrNull(r.nextDueDate), ctx.today),
-    no_qua_han: num(r.overdueAmountMinor),
-    con_no: num(r.outstandingMinor),
-  }))
+  const customers = asArray(page.items).map((r) => {
+    const due = dueLabel(num(r.maxOverdueDays), dateOrNull(r.nextDueDate), ctx.today)
+    const no_qua_han = num(r.overdueAmountMinor)
+    const con_no = num(r.outstandingMinor)
+    return {
+      id: r.customerId,
+      due,
+      khach: String(r.displayName ?? ''),
+      tinh_trang: customerDueLabel(due, no_qua_han, con_no),
+      no_qua_han,
+      con_no,
+    }
+  })
   if (byAmount) customers.sort((a, b) => b.con_no - a.con_no || a.khach.localeCompare(b.khach, 'vi'))
   const top = customers.slice(0, topN)
 
@@ -77,8 +92,9 @@ async function listCustomers(loc: Loc, sapXep: SapXep, topN: number, ctx: ToolCo
       ...(overdueOnly ? [{ khoa: 'no_qua_han', ten: 'Nợ quá hạn', kieu: 'tien' as const }] : []),
       { khoa: 'con_no', ten: 'Còn nợ', kieu: 'tien' },
     ],
-    dong: top.map(({ id, no_qua_han, ...o }) => ({
-      o: overdueOnly ? { ...o, no_qua_han } : o,
+    dong: top.map(({ id, due, no_qua_han, ...o }) => ({
+      // Bảng quá hạn đã có cột "Nợ quá hạn" nên nhãn không cần lặp lại số tiền.
+      o: overdueOnly ? { ...o, tinh_trang: due, no_qua_han } : o,
       ...(typeof id === 'string' ? { mo: { loai: 'khach_hang' as const, id } } : {}),
     })),
   }
@@ -91,7 +107,7 @@ async function listCustomers(loc: Loc, sapXep: SapXep, topN: number, ctx: ToolCo
       tong_no_qua_han: num(summary.overdueAmountMinor),
       so_khach_qua_han: num(summary.overdueCustomerCount),
       ...(partial ? { ghi_chu: `Chỉ xét ${SORT_SCOPE} khách có nợ khẩn nhất, có thể còn khách nợ nhiều hơn.` } : {}),
-      dong: top.map(({ id: _id, ...r }) => r),
+      dong: top.map(({ id: _id, due: _due, ...r }) => r),
     }),
     ...(top.length > 0 ? { block } : {}),
   }

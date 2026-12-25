@@ -1,9 +1,10 @@
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_repository.dart';
 import 'package:erp/features/inventory/logic/supplier_program/program_list_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class ProgramListCubit extends Cubit<ProgramListState> {
+class ProgramListCubit extends Cubit<ProgramListState> with SafeEmit<ProgramListState> {
   final SupplierProgramRepository _repository;
 
   ProgramListCubit({

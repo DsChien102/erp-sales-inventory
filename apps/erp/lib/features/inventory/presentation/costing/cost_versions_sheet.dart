@@ -118,7 +118,7 @@ class _CostVersionsSheetBody extends StatelessWidget {
                             ),
                             const SizedBox(height: 4), // t7.css:1703
                             Text(
-                              'Sản phẩm đang dùng giá tạm theo ${methodLabel.toLowerCase()} cho tới lần công bố đầu tiên.',
+                              'Sản phẩm đang dùng giá tạm theo bình quân liên hoàn cho tới lần công bố đầu tiên.',
                               style: VTypography.bodySmall.copyWith(
                                 fontSize: 13, // t7.css:1705
                                 height: 18 / 13,

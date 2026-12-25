@@ -13,7 +13,6 @@ class UnitsFormController {
     required this.onStartAdd,
     required this.onCancelAdd,
     required this.onSubmitAdd,
-    required this.onChangedInput,
   });
 
   final TextEditingController baseUnit;
@@ -29,7 +28,4 @@ class UnitsFormController {
   final VoidCallback onStartAdd;
   final VoidCallback onCancelAdd;
   final VoidCallback onSubmitAdd;
-
-  /// Ô tên đơn vị đổi chữ (chọn từ gợi ý hoặc gõ) → trang dựng lại.
-  final VoidCallback onChangedInput;
 }

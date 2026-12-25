@@ -368,7 +368,7 @@ abstract final class ReturnExchangeJson {
     required String tenantId,
     required String actorId,
     required String returnExchangeId,
-    required int expectedSourceVersion,
+    int? expectedSourceVersion,
   }) {
     return <String, dynamic>{
       'query_id': queryId,

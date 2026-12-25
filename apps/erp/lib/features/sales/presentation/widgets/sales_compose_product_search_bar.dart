@@ -7,6 +7,7 @@ import 'package:c45_design_system/design_system.dart';
 
 import '../models/shared/sales_sellable_product_vm.dart';
 import '../support/sales_external_lookups.dart';
+import 'sales_product_thumbnail.dart';
 import 'package:erp/core/formatting/money_formatter.dart';
 enum SalesComposeSearchStyle { narrow, web }
 
@@ -486,6 +487,9 @@ class _SalesComposeProductSearchBarState extends State<SalesComposeProductSearch
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
       shadowColor: const WidgetStatePropertyAll(Colors.transparent),
       padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+      // Mật độ compact (web) trừ 8px vào minimumSize → menu đo intrinsic và vỡ
+      // với LayoutBuilder trong VEmptyState. Giữ bề rộng cố định.
+      visualDensity: VisualDensity.standard,
     );
 
     return LayoutBuilder(
@@ -627,13 +631,12 @@ class _SuggestionTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          VIconBox(
+          SalesProductThumbnail(
             icon: VIcons.image,
             size: 48,
             iconSize: 22,
-            backgroundColor: colors.surfaceAlt,
             iconColor: colors.textMuted,
-            borderRadius: VRadius.r8,
+            imageRef: product.imageRef,
           ),
           const VGap.horizontalSm(),
           Expanded(

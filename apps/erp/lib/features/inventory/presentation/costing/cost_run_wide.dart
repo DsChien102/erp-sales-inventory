@@ -1,6 +1,5 @@
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/costing/costing_models.dart';
-import 'package:erp/features/inventory/data/stock/stock_models.dart';
 import 'package:erp/features/inventory/logic/costing/cost_run_state.dart';
 import 'package:erp/features/inventory/logic/costing/cost_run_view.dart';
 import 'package:erp/features/inventory/logic/costing/costing_rules.dart';
@@ -78,7 +77,16 @@ class _CostRunWideState extends State<CostRunWide> {
     Widget body;
     Widget? footer;
 
-    if (state.phase == CostRunPhase.error) {
+    if (state.phase == CostRunPhase.denied) {
+      body = const WarehouseWebCard(
+        child: _RunCenter(
+          icon: VIcons.lock,
+          tone: InventoryIconTone.neutral,
+          title: 'Bạn chưa có quyền xem giá vốn',
+          description: 'Liên hệ chủ cửa hàng nếu cần.',
+        ),
+      );
+    } else if (state.phase == CostRunPhase.error) {
       body = WarehouseWebCard(
         child: _RunCenter(
           icon: VIcons.error,
@@ -161,7 +169,8 @@ class _CostRunWideState extends State<CostRunWide> {
     } else if (state.phase == CostRunPhase.draft || run == null) {
       final period = state.period ?? DateTime.now();
       final cutOff = draftCutOff(state.kind, period);
-      final (mLabel, mSentence) = methodCopy(run?.method ?? CostMethod.moving);
+      final method = run?.method ?? state.method;
+      final methodText = method == null ? null : methodCopy(method);
       body = Align(
         alignment: Alignment.topCenter,
         child: Padding(
@@ -273,48 +282,49 @@ class _CostRunWideState extends State<CostRunWide> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8), // t7.css:1392
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: VIcon(
-                              icon: VIcons.info,
-                              size: 16,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                text: mLabel,
-                                style: VTypography.caption.copyWith(
-                                  fontSize: 12,
-                                  height: 1.55,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.textPrimary,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text:
-                                        ' — $mSentence Theo chính sách của cửa hàng.',
-                                    style: VTypography.caption.copyWith(
-                                      fontSize: 12,
-                                      height: 1.55,
-                                      fontWeight: FontWeight.w400,
-                                      color: colors.textSecondary,
-                                    ),
-                                  ),
-                                ],
+                    if (methodText != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8), // t7.css:1392
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: VIcon(
+                                icon: VIcons.info,
+                                size: 16,
+                                color: colors.textSecondary,
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text.rich(
+                                TextSpan(
+                                  text: methodText.$1,
+                                  style: VTypography.caption.copyWith(
+                                    fontSize: 12,
+                                    height: 1.55,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.textPrimary,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text:
+                                          ' — ${methodText.$2} Theo chính sách của cửa hàng.',
+                                      style: VTypography.caption.copyWith(
+                                        fontSize: 12,
+                                        height: 1.55,
+                                        fontWeight: FontWeight.w400,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                     const SizedBox(height: 12),
                     VButton(
                       label: 'Tính giá vốn',

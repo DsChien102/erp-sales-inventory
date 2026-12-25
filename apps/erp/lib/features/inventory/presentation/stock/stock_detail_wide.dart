@@ -6,6 +6,7 @@ import 'package:erp/features/inventory/logic/stock/stock_detail_state.dart';
 import 'package:erp/features/inventory/logic/stock/stock_detail_view.dart';
 import 'package:erp/features/inventory/logic/stock/stock_indicator_rules.dart';
 import 'package:flutter/material.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// Nội dung hộp 900 Chi tiết tồn (và chế độ So sánh NCC) trên web (`>= 1024`) — Q5–Q10 (`stock-detail-web.js`, `t7.css:648-687`).
 class StockDetailWide extends StatelessWidget {
@@ -52,9 +53,9 @@ class StockDetailWide extends StatelessWidget {
         ? 'So sánh nhà cung cấp'
         : (detail?.name ?? initialName ?? 'Chi tiết tồn kho');
     final subtitle = isSuppliers
-        ? '${detail.name} · ${detail.code} · giá theo ${detail.uom}'
+        ? joinMeta([detail.name, detail.code, 'giá theo ${detail.uom}'])
         : (detail != null
-            ? '${detail.code} · ${detail.uom}${detail.isLotTracked ? ' · theo lô' : ''}'
+            ? joinMeta([detail.code, '${detail.uom}${detail.isLotTracked ? ' · theo lô' : ''}'])
             : (initialSubtitle ?? ''));
 
     return ColoredBox(

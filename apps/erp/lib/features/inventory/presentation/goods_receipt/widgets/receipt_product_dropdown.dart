@@ -3,6 +3,7 @@ import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.d
 import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_dropdown.dart';
 import 'package:flutter/material.dart';
+import '../../patterns/inventory_meta_text.dart';
 
 /// Ô tìm + danh sách thả xuống thêm sản phẩm cuối tờ phiếu web (Q8 — `.t7ln4-addrow` + `.t7ln4-dd`, `t7.css:539, 1247, 1263-1266`).
 class ReceiptProductDropdown extends StatefulWidget {
@@ -206,7 +207,7 @@ class _DropdownOptionRow extends StatelessWidget {
           const SizedBox(width: 10), // t7.css:1264
           Expanded(
             child: Text(
-              '${product.code} · $unitsText',
+              joinMeta([product.code, unitsText]),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: VTypography.caption.copyWith(

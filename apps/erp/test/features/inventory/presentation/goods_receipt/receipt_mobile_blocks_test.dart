@@ -67,17 +67,17 @@ void main() {
       await tester.pumpWidget(
         wrap(
           ReceiptFlowField(
-            label: 'SL tặng',
+            label: 'Trong đó hàng tặng',
             controller: controller,
             suffix: 'tuýp',
-            description: 'Gồm trong số lượng nhận.',
-            errorText: 'SL tặng phải nhỏ hơn số lượng nhận',
+            description: 'Không tính tiền. Không có thì bỏ trống.',
+            errorText: 'Hàng tặng phải nhỏ hơn số lượng nhận',
           ),
         ),
       );
 
-      expect(find.text('SL tặng phải nhỏ hơn số lượng nhận'), findsOneWidget);
-      expect(find.text('Gồm trong số lượng nhận.'), findsNothing);
+      expect(find.text('Hàng tặng phải nhỏ hơn số lượng nhận'), findsOneWidget);
+      expect(find.text('Không tính tiền. Không có thì bỏ trống.'), findsNothing);
     });
   });
 }

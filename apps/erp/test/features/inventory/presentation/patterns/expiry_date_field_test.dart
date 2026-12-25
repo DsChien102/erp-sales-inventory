@@ -43,6 +43,22 @@ void main() {
       expect(find.text('Hạn dùng chưa đúng dạng'), findsOneWidget);
     });
 
+    testWidgets('digits_only_adds_slashes', (tester) async {
+      String? changed;
+      await tester.pumpWidget(
+        wrap(
+          InventoryExpiryField(
+            label: 'Hạn dùng',
+            errorText: 'Hạn dùng chưa đúng dạng',
+            value: '',
+            onChanged: (v) => changed = v,
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), '30x062027');
+      expect(changed, '30/06/2027');
+    });
+
     testWidgets('valid_date_no_error', (tester) async {
       await tester.pumpWidget(
         wrap(

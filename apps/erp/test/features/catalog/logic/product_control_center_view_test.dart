@@ -223,6 +223,18 @@ void main() {
       ),
       'Đã cấu hình – chờ Giá cơ sở',
     );
+    expect(
+      s(
+        _pcc(
+          band: const ProductPriceBandCardDto(
+            isPendingCalculation: true,
+            isWaitingStoreRule: true,
+          ),
+        ),
+        ProductPccRow.priceBand,
+      ),
+      'Chờ khung giá cửa hàng',
+    );
     expect(s(pcc, ProductPccRow.stock), '24 hộp');
     expect(s(_pcc(stock: 0), ProductPccRow.stock), '0 hộp (Hết hàng)');
     expect(s(pcc, ProductPccRow.history), 'Cập nhật khung giá · 2026-11-20');

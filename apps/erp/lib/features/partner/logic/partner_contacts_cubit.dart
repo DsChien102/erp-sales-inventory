@@ -4,9 +4,10 @@ import '../data/models/partner_error_codes.dart';
 import '../data/partner_repository.dart';
 import 'partner_contacts_state.dart';
 import 'partner_error_messages.dart';
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 
-final class PartnerContactsCubit extends Cubit<PartnerContactsState> {
+final class PartnerContactsCubit extends Cubit<PartnerContactsState> with SafeEmit<PartnerContactsState> {
   PartnerContactsCubit({required PartnerRepository repository})
     : _repository = repository,
       super(const PartnerContactsInitial());

@@ -185,8 +185,9 @@ class RecordedRebate {
           (rawReason == null || rawReason.trim().isEmpty) ? null : rawReason,
       inventoryPartVnd: (json['inventory_part_vnd'] as num?)?.toInt(),
       cogsPartVnd: (json['cogs_part_vnd'] as num?)?.toInt(),
-      recordedAt: DateTime.tryParse(json['recorded_at'] as String? ?? '') ??
-          DateTime.now(),
+      recordedAt:
+          DateTime.tryParse(json['recorded_at'] as String? ?? '')?.toLocal() ??
+              DateTime.now(),
       recordedByName: json['recorded_by_name'] as String? ?? '',
       allocations: ((json['allocations'] as List?) ?? const [])
           .map(

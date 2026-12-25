@@ -291,6 +291,7 @@ class ReceiptReviewWide extends StatelessWidget {
                                       fieldKey:
                                           const Key('receipt_freight_cost'),
                                       controller: freightController,
+                                      hintText: '0',
                                       textAlign: TextAlign.right,
                                       suffix: 'đ',
                                       keyboardType: TextInputType.number,
@@ -336,6 +337,7 @@ class ReceiptReviewWide extends StatelessWidget {
                                       fieldKey:
                                           const Key('receipt_trade_discount'),
                                       controller: discountController,
+                                      hintText: '0',
                                       textAlign: TextAlign.right,
                                       suffix: 'đ',
                                       isBad: tooLarge,

@@ -30,7 +30,7 @@ RouteBase get $salesDraftShellRoute => ShellRouteData.$route(
     GoRouteData.$route(
       path: '/sales/compose',
       name: 'sales.compose',
-      hasOverriddenOnExit: false,
+      hasOverriddenOnExit: true,
       factory: $SalesComposeRoute._fromState,
     ),
   ],

@@ -6,6 +6,7 @@ import 'package:erp/features/inventory/presentation/patterns/inventory_subroute_
 import 'package:erp/features/inventory/presentation/stock/stock_list_page.dart';
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/core/router/app_router.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,6 +97,11 @@ class _BoxBodyState extends State<_BoxBody> {
               builder: (_) => const AlertDialog(title: Text('Dialog trên hộp')),
             ),
             child: const Text('Mở hộp thoại'),
+          ),
+          IconButton(
+            tooltip: 'Đóng hộp',
+            onPressed: () {},
+            icon: const Icon(Icons.close),
           ),
         ],
       ),
@@ -216,6 +222,37 @@ void main() {
         findsNothing,
       );
       expect(mounts, 1);
+    });
+
+    testWidgets('box_tooltip_hover_in_and_out', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final router = _buildMiniRouter(onMount: () {});
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: VTheme.lightTheme, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      router.push('/warehouse/stock/nob');
+      await tester.pumpAndSettle();
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byTooltip('Đóng hộp')));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Đóng hộp'), findsOneWidget);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Đóng hộp'), findsNothing);
     });
 
     testWidgets('box_size_and_height', (tester) async {

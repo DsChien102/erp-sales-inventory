@@ -57,6 +57,7 @@ class _StockPolicyPageState extends State<StockPolicyPage> {
               backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               body: WarehouseWebFrame(
                 active: WarehouseTab.policy,
+                fillChild: true,
                 child: StockPolicyWide(
                   cubit: _cubit,
                   state: state,

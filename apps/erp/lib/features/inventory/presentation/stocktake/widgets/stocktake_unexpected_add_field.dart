@@ -8,6 +8,7 @@ import 'package:erp/features/inventory/presentation/patterns/inventory_text_link
 import 'package:erp/features/inventory/presentation/patterns/inventory_top_toast.dart';
 import 'package:erp/features/inventory/presentation/stocktake/widgets/stocktake_unexpected_sheet.dart';
 import 'package:flutter/material.dart';
+import '../../patterns/inventory_meta_text.dart';
 
 /// Hàng cuối bảng Đếm mù web: ô "Thêm hàng thực tế" thả xuống mở lên trên (Q10, D1 — `.t7cn-addrow`, `t7.css:1338-1340`).
 class StocktakeUnexpectedAddField extends StatefulWidget {
@@ -177,7 +178,7 @@ class _StocktakeUnexpectedAddFieldState
               const SizedBox(width: 10), // t7.css:1264
               Expanded(
                 child: Text(
-                  '${item.code} · ${item.uom}',
+                  joinMeta([item.code, item.uom]),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: VTypography.caption.copyWith(

@@ -176,14 +176,16 @@ class PartnerListWide extends StatelessWidget {
                           PartnerTableColumn('Trạng thái', width: 160),
                         ],
                         rows: [for (final item in items) _buildRow(context, item)],
-                        footer: _buildFooter(
-                          context,
-                          isFirstLoad: isFirstLoad,
-                          isLoadingMore: isLoadingMore,
-                          hasReachedMax: hasReachedMax,
-                          shownCount: items.length,
-                          total: headerTotal,
-                        ),
+                        // Hết danh sách thì bỏ chân bảng, không hiện "Đã ở cuối danh sách".
+                        footer: hasReachedMax
+                            ? null
+                            : _buildFooter(
+                                context,
+                                isFirstLoad: isFirstLoad,
+                                isLoadingMore: isLoadingMore,
+                                shownCount: items.length,
+                                total: headerTotal,
+                              ),
                       ),
               ),
             ],
@@ -279,7 +281,6 @@ class PartnerListWide extends StatelessWidget {
     BuildContext context, {
     required bool isFirstLoad,
     required bool isLoadingMore,
-    required bool hasReachedMax,
     required int shownCount,
     required int total,
   }) {
@@ -288,9 +289,6 @@ class PartnerListWide extends StatelessWidget {
 
     if (isFirstLoad) {
       return Text('Đang tải…', style: style);
-    }
-    if (hasReachedMax) {
-      return Center(child: Text('Đã ở cuối danh sách', style: style));
     }
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,

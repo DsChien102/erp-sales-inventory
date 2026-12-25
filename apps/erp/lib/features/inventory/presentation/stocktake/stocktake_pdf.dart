@@ -99,7 +99,10 @@ Future<Uint8List> buildStocktakePdf(
             data: [
               for (final line in adjustedLines)
                 [
-                  '${line.productName}\n${line.productCode}',
+                  [
+                    line.productName,
+                    if (line.productCode.trim().isNotEmpty) line.productCode,
+                  ].join('\n'),
                   line.lotCode ?? 'Không theo lô',
                   formatQuantity((line.bookQty ?? 0).toDouble()),
                   formatQuantity((line.firstQty ?? 0).toDouble()),

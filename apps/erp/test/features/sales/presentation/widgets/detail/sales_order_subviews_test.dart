@@ -198,7 +198,7 @@ void main() {
     expect(find.text('Tình trạng hiện tại'), findsOneWidget);
     expect(find.text('Trạng thái'), findsOneWidget);
     expect(find.text('Đã thanh toán'), findsOneWidget);
-    expect(find.text('Đã thanh toán (TM)'), findsOneWidget);
+    expect(find.text('Đã thanh toán (Tiền mặt)'), findsOneWidget);
     expect(find.text('Thu tiền · Tiền mặt'), findsOneWidget);
   });
 

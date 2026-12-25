@@ -112,7 +112,7 @@ class ProgramRow {
       startedOn: DateTime.tryParse(json['started_on'] as String? ?? '') ??
           DateTime.now(),
       endedAt: json['ended_at'] is String
-          ? DateTime.tryParse(json['ended_at'] as String)
+          ? DateTime.tryParse(json['ended_at'] as String)?.toLocal()
           : null,
       productIds: ((json['product_ids'] as List?) ?? const [])
           .map((e) => e.toString())
@@ -172,8 +172,9 @@ class ProgramReceipt {
       receiptLineId: json['receipt_line_id'] as String,
       paidQty: (json['paid_qty'] as num?) ?? 0,
       purchaseAmountVnd: (json['purchase_amount_vnd'] as num?)?.toInt() ?? 0,
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
-          DateTime.now(),
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '')?.toLocal() ??
+              DateTime.now(),
     );
   }
 }
@@ -215,10 +216,10 @@ class ProgramDetail {
       revision: (programJson['revision'] as num?)?.toInt() ?? 1,
       isLocked: programJson['is_locked'] as bool? ?? false,
       reachedAt: programJson['reached_at'] != null
-          ? DateTime.tryParse(programJson['reached_at'] as String)
+          ? DateTime.tryParse(programJson['reached_at'] as String)?.toLocal()
           : null,
       endedAt: programJson['ended_at'] != null
-          ? DateTime.tryParse(programJson['ended_at'] as String)
+          ? DateTime.tryParse(programJson['ended_at'] as String)?.toLocal()
           : null,
       products: ((json['products'] as List?) ?? const [])
           .map(

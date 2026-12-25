@@ -153,6 +153,57 @@ void main() {
     expect(noPay.outstanding, isNull);
   });
 
+  test('đơn chưa đổi/trả: hiện số hiện tại, gồm thu nợ và cấn trừ sau bán', () {
+    // Đơn 10tr: lúc bán trả 2tr, thu nợ 6tr, nhận cấn trừ 0,5tr.
+    final money = orderDetailMoney(
+      vm: _sampleVm(totalAmountMinor: 10000000),
+      payment: _samplePayment(
+        orderTotalMinor: 10000000,
+        paidTotalMinor: 8500000,
+        outstandingMinor: 1500000,
+        original: const SalesOrderPaymentOriginalBreakdownVm(
+          orderTotalMinor: 10000000,
+          paidCashMinor: 2000000,
+          paidBankMinor: 0,
+          outstandingMinor: 8000000,
+        ),
+      ),
+      showCurrentHoldings: false,
+      hasReturns: false,
+    );
+    expect(money.total, 10000000);
+    expect(money.paid, 8500000);
+    expect(money.outstanding, 1500000);
+  });
+
+  test('sau đổi/trả: đã thanh toán trừ phần đã hoàn / cấn trừ đi', () {
+    // Đơn 4tr đã trả đủ, trả hàng 0,5tr cấn trừ sang đơn khác.
+    final money = orderDetailMoney(
+      vm: _sampleVm(
+        totalAmountMinor: 4000000,
+        currentItems: const [
+          SalesOrderDetailItemVm(
+            lineId: 'c1',
+            productName: 'Hàng công nợ',
+            unitName: 'cái',
+            quantity: 7,
+            unitPriceMinor: 500000,
+            totalAmountMinor: 3500000,
+          ),
+        ],
+      ),
+      payment: _samplePayment(
+        orderTotalMinor: 3500000,
+        paidTotalMinor: 4000000,
+      ).copyWith(netPaidMinor: 3500000),
+      showCurrentHoldings: true,
+      hasReturns: true,
+    );
+    expect(money.total, 3500000);
+    expect(money.paid, 3500000);
+    expect(money.outstanding, 0);
+  });
+
   test('foot state', () {
     final loading = orderDetailFoot(
       const SalesOrderDetailState(

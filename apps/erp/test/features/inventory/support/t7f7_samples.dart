@@ -556,3 +556,47 @@ class T7F7StocktakeRepository extends FakeStocktakeRepository {
     return cancelResult;
   }
 }
+
+/// Cùng phiên [s] nhưng mọi mặt hàng không có mã (cửa hàng bỏ trống ô mã).
+StocktakeSession t7f7WithoutCodes(StocktakeSession s) => StocktakeSession(
+  id: s.id,
+  code: s.code,
+  scopeKind: s.scopeKind,
+  scopeLabel: s.scopeLabel,
+  counterName: s.counterName,
+  reason: s.reason,
+  status: s.status,
+  resultKind: s.resultKind,
+  openedAt: s.openedAt,
+  firstSubmittedAt: s.firstSubmittedAt,
+  completedAt: s.completedAt,
+  completedByName: s.completedByName,
+  cancelledAt: s.cancelledAt,
+  cancelReason: s.cancelReason,
+  adjustmentValueVnd: s.adjustmentValueVnd,
+  stockChanges: s.stockChanges,
+  lines: [
+    for (final l in s.lines)
+      _line(
+        productCode: '',
+        lineId: l.lineId,
+        productId: l.productId,
+        productName: l.productName,
+        lotId: l.lotId,
+        lotCode: l.lotCode,
+        expiryDate: l.expiryDate,
+        isExpired: l.isExpired,
+        uom: l.uom,
+        isUnexpected: l.isUnexpected,
+        draftQty: l.draftQty,
+        needsRecount: l.needsRecount,
+        lossReason: l.lossReason,
+        firstQty: l.firstQty,
+        recountQty: l.recountQty,
+        bookQty: l.bookQty,
+        variance: l.variance,
+        adjustQty: l.adjustQty,
+        adjustValueVnd: l.adjustValueVnd,
+      ),
+  ],
+);

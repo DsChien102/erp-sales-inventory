@@ -57,6 +57,33 @@ void main() {
     });
   });
 
+  for (final (width, shown) in [(390.0, false), (1280.0, true)]) {
+    testWidgets('MorePage ${width.toInt()}: mục chưa mở ${shown ? 'vẫn hiện' : 'không hiện'}', (tester) async {
+      tester.view.physicalSize = Size(width, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final cubit = IamFeatureAccessCubit(
+        session: sessionFromSnapshot(
+          const SessionSnapshot(isAuthenticated: true, userId: 'u1', role: 'store_owner', isOwner: true, permissions: []),
+        ),
+      );
+      await cubit.load();
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        MaterialApp(theme: VTheme.lightTheme, home: Scaffold(body: MorePage(accessCubit: cubit))),
+      );
+      await tester.pumpAndSettle();
+
+      for (final title in ['Khách hàng & NCC', 'Đơn nhập', 'Báo cáo']) {
+        expect(find.text(title), shown ? findsOneWidget : findsNothing, reason: title);
+      }
+      for (final title in ['Công nợ phải thu', 'Kho', 'Giá riêng', 'Người dùng & vai trò', 'Đăng xuất']) {
+        expect(find.text(title), findsOneWidget, reason: title);
+      }
+    });
+  }
+
   testWidgets('MorePage hides IAM hub without open capability', (tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;

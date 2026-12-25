@@ -8,7 +8,9 @@ import 'core/config/env.dart';
 import 'core/config/env_banner.dart';
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
+import 'core/session/session_controller.dart';
 import 'core/supabase/supabase_module.dart';
+import 'features/tenant_context/presentation/tenant_access_lost_listener.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,7 +43,11 @@ class ErpApp extends StatelessWidget {
       themeMode: ThemeMode.light,
       routerConfig: appRouter,
       builder: (context, child) => EnvBanner(
-        child: child ?? const SizedBox.shrink(),
+        child: TenantAccessLostListener(
+          session: getIt<SessionController>(),
+          router: appRouter,
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/inventory/data/core/idempotency_key.dart';
 import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
@@ -11,7 +12,7 @@ import 'package:erp/features/inventory/logic/stocktake/stocktake_rules.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:c45_design_system/design_system.dart';
 
-class StocktakeCountCubit extends Cubit<StocktakeCountState> {
+class StocktakeCountCubit extends Cubit<StocktakeCountState> with SafeEmit<StocktakeCountState> {
   StocktakeCountCubit({
     required StocktakeRepository repository,
     required this.sessionId,

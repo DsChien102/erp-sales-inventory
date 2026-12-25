@@ -145,6 +145,33 @@ void main() {
     expect(cubit.state.settlement?.receivableReverseMinor, 150000);
   });
 
+  test('đổi/trả lần hai: gửi version của đơn, không gửi version ghi trong phiếu', () async {
+    // Phiếu nháp chưa có kế hoạch nên mapper điền tạm version phiếu (1).
+    final repos = _Repos(
+      detail: detail(version: 1, plan: _planWithSourceVersion(1)),
+      orderVersion: 2,
+    );
+    final cubit = build(repos);
+    addTearDown(cubit.close);
+
+    await cubit.loadAndEvaluate();
+
+    expect(repos.returnExchange.evaluateCalls.single.expectedSourceVersion, 2);
+    expect(cubit.state.status, SalesReturnExchangeSettlementStatus.ready);
+  });
+
+  test('không đọc được đơn thì để RPC tự lấy version hiện tại', () async {
+    final repos = _Repos(detail: detail());
+    repos.orders.detailError = const AppException('NETWORK');
+    final cubit = build(repos);
+    addTearDown(cubit.close);
+
+    await cubit.loadAndEvaluate();
+
+    expect(repos.returnExchange.evaluateCalls.single.expectedSourceVersion, isNull);
+    expect(cubit.state.status, SalesReturnExchangeSettlementStatus.ready);
+  });
+
   test('settlement_default_method_cash', () async {
     const initial = SalesReturnExchangeSettlementState(
       orderId: 'order-1',
@@ -809,6 +836,24 @@ void main() {
 }
 
 /// Ghi thứ tự lời gọi giữa hai repository (`calls`) và trả lỗi theo hàng đợi cho `confirm`.
+ReturnExchangeSettlementPlanDto _planWithSourceVersion(int version) =>
+    ReturnExchangeSettlementPlanDto(
+      currencyCode: 'VND',
+      netDifferenceMinor: 0,
+      collectAmountMinor: 0,
+      refundAmountMinor: 0,
+      receivableCreateAmountMinor: 0,
+      receivableReverseAmountMinor: 0,
+      processedCollectMinor: 0,
+      processedRefundMinor: 0,
+      pendingReceivableCreateMinor: 0,
+      pendingReceivableReverseMinor: 0,
+      remainderCollectMinor: 0,
+      remainderRefundMinor: 0,
+      sourceOrderVersion: version,
+      sourceSettlementVersion: 0,
+    );
+
 final class _Repos {
   _Repos({
     required ReturnExchangeDetailDto detail,
@@ -817,6 +862,7 @@ final class _Repos {
     ReturnExchangeResultDto? confirmResult,
     List<Object?> commandErrorsQueue = const <Object?>[],
     bool walkIn = false,
+    int orderVersion = 7,
   }) {
     returnExchange = _OrderedReturnExchangeRepository(calls, commandErrorsQueue)
       ..detailResult = detail
@@ -828,7 +874,7 @@ final class _Repos {
         order: SalesOrderDto(
           salesOrderId: detail.result.salesOrderId,
           orderNumber: 'DH-000129',
-          version: 1,
+          version: orderVersion,
           lifecycleStatus: SalesOrderLifecycleStatus.completed,
           lockStatus: SalesOrderLockStatus.unlocked,
           total: const MoneyDto(amountMinor: 1000000, currencyCode: 'VND'),
@@ -873,7 +919,7 @@ final class _OrderedReturnExchangeRepository extends FakeReturnExchangeRepositor
   @override
   Future<ReturnExchangeValuationDto> evaluate({
     required String returnExchangeId,
-    required int expectedSourceVersion,
+    int? expectedSourceVersion,
   }) {
     _calls.add('evaluate');
     return super.evaluate(

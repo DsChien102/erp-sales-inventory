@@ -6,7 +6,6 @@ const assistantSuggestions = <String>[
   'Hôm nay bán được bao nhiêu?',
   'Hàng nào sắp hết, nên nhập bao nhiêu?',
   'Khách nào đang nợ?',
-  '5 mặt hàng bán chạy tháng này?',
 ];
 
 /// Dải câu gợi ý ở màn trống: web `Wrap` khe 8, iPhone cuộn ngang nền xanh nhạt.

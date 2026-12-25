@@ -123,23 +123,27 @@ void main() {
       expect(find.byKey(const Key('cost_version_chevron_0')), findsNothing);
     });
 
-    testWidgets('versions_dialog_empty', (tester) async {
-      await _openDialog(
-        tester,
-        repo: _FakeCostingRepo()..result = t7f2CostVersionsEmptyNob(),
-        productId: 'nob',
-        name: 'Nobivac DHPPi',
-        code: 'SP-000184',
-        uom: 'hộp',
-      );
-      expect(find.text('Chưa có giá vốn chính thức'), findsOneWidget);
-      expect(
-        find.text(
-          'Sản phẩm đang dùng giá tạm theo bình quân liên hoàn cho tới lần công bố đầu tiên.',
-        ),
-        findsOneWidget,
-      );
-    });
+    // Chưa công bố lần nào thì giá tạm luôn là liên hoàn, kể cả khi chọn cuối kỳ.
+    for (final method in CostMethod.values) {
+      testWidgets('versions_dialog_empty_${method.name}', (tester) async {
+        await _openDialog(
+          tester,
+          repo: _FakeCostingRepo()..result = t7f2CostVersionsEmptyNob(),
+          productId: 'nob',
+          name: 'Nobivac DHPPi',
+          code: 'SP-000184',
+          uom: 'hộp',
+          method: method,
+        );
+        expect(find.text('Chưa có giá vốn chính thức'), findsOneWidget);
+        expect(
+          find.text(
+            'Sản phẩm đang dùng giá tạm theo bình quân liên hoàn cho tới lần công bố đầu tiên.',
+          ),
+          findsOneWidget,
+        );
+      });
+    }
 
     testWidgets('versions_dialog_error_retry', (tester) async {
       final repo = _FakeCostingRepo()..error = const AppException('NETWORK_ERROR');

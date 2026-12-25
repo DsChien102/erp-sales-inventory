@@ -12,17 +12,20 @@ import 'package:erp/features/inventory/presentation/patterns/inventory_router_re
 import 'warehouse_tabs.dart';
 
 /// Khung trang Kho web (Q10, Q12; hub-web.js:30-54, t7.css:528, 1045-1057).
-/// Khung sở hữu vùng cuộn; [child] không tự cuộn.
+/// Mặc định khung sở hữu vùng cuộn, [child] không tự cuộn. Với [fillChild],
+/// tiêu đề và thanh tab đứng yên, [child] chiếm phần còn lại và tự cuộn.
 class WarehouseWebFrame extends StatefulWidget {
   const WarehouseWebFrame({
     super.key,
     required this.active,
     required this.child,
+    this.fillChild = false,
     this.stickyBottom,
   });
 
   final WarehouseTab active;
   final Widget child;
+  final bool fillChild;
   final Widget? stickyBottom;
 
   @override
@@ -64,93 +67,92 @@ class _WarehouseWebFrameState extends State<WarehouseWebFrame>
   @override
   Widget build(BuildContext context) {
     final vColors = context.vColors;
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(32, 24, 32, 24), // như Đơn hàng
+      child: BlocBuilder<WarehouseHubCubit, WarehouseHubState>(
+        bloc: _cubit,
+        builder: (context, state) {
+          final summary = state is WarehouseHubLoaded ? state.summary : null;
+          final subtitle = summary != null ? warehouseHeadSubtitle(summary) : null;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Đầu trang: cùng cỡ chữ `WebListPageHead`.
+              Text(
+                'Kho',
+                style: VTypography.headingH2.copyWith(
+                  fontSize: 28,
+                  height: 36 / 28,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                  color: vColors.textPrimary,
+                ),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: VTypography.bodyDefault.copyWith(
+                    height: 22 / 14,
+                    color: vColors.textSecondary,
+                  ),
+                ),
+              // Thanh tab
+              Container(
+                margin: const EdgeInsets.only(
+                  top: 16, // t7.css:1051
+                  bottom: 20, // t7.css:1051
+                ),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: vColors.borderStrong, // t7.css:1051
+                      width: 1,
+                    ),
+                  ),
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final tab in WarehouseTab.values) ...[
+                        if (tab != WarehouseTab.stock)
+                          const SizedBox(width: 4), // t7.css:1051
+                        _WarehouseTabButton(
+                          key: Key('warehouse_tab_${tab.name}'),
+                          tab: tab,
+                          isActive: tab == widget.active,
+                          count: summary != null
+                              ? warehouseTabCount(
+                                  tab.name,
+                                  summary,
+                                )
+                              : 0,
+                          onTap: () {
+                            if (tab == widget.active) return;
+                            context.go(tab.route);
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (widget.fillChild) Expanded(child: widget.child) else widget.child,
+            ],
+          );
+        },
+      ),
+    );
 
     return Material(
       color: vColors.background,
       child: Column(
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(32, 24, 32, 24), // như Đơn hàng
-                child: BlocBuilder<WarehouseHubCubit, WarehouseHubState>(
-                  bloc: _cubit,
-                  builder: (context, state) {
-                    final summary = state is WarehouseHubLoaded ? state.summary : null;
-                    final subtitle = summary != null ? warehouseHeadSubtitle(summary) : null;
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Đầu trang: cùng cỡ chữ `WebListPageHead`.
-                        Text(
-                          'Kho',
-                          style: VTypography.headingH2.copyWith(
-                            fontSize: 28,
-                            height: 36 / 28,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.5,
-                            color: vColors.textPrimary,
-                          ),
-                        ),
-                        if (subtitle != null)
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: VTypography.bodyDefault.copyWith(
-                              height: 22 / 14,
-                              color: vColors.textSecondary,
-                            ),
-                          ),
-                        // Thanh tab
-                        Container(
-                          margin: const EdgeInsets.only(
-                            top: 16, // t7.css:1051
-                            bottom: 20, // t7.css:1051
-                          ),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(
-                                color: vColors.borderStrong, // t7.css:1051
-                                width: 1,
-                              ),
-                            ),
-                          ),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final tab in WarehouseTab.values) ...[
-                                  if (tab != WarehouseTab.stock)
-                                    const SizedBox(width: 4), // t7.css:1051
-                                  _WarehouseTabButton(
-                                    key: Key('warehouse_tab_${tab.name}'),
-                                    tab: tab,
-                                    isActive: tab == widget.active,
-                                    count: summary != null
-                                        ? warehouseTabCount(
-                                            tab.name,
-                                            summary,
-                                          )
-                                        : 0,
-                                    onTap: () {
-                                      if (tab == widget.active) return;
-                                      context.go(tab.route);
-                                    },
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                        widget.child,
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ),
+            child: widget.fillChild ? content : SingleChildScrollView(child: content),
           ),
           ?widget.stickyBottom,
         ],

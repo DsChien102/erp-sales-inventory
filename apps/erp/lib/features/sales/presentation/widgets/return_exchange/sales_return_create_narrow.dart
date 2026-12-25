@@ -238,6 +238,7 @@ class SalesReturnCreateNarrow extends StatelessWidget {
                   for (final ex in state.exchangeEdits)
                     _NarrowExchangeRow(
                       edit: ex,
+                      shortageText: state.exchangeShortageText(ex),
                       isSaving: isSaving,
                       onChanged: (qty) => onExchangeQuantityChanged(
                         ex.productUnitId,
@@ -441,11 +442,13 @@ class _NarrowReturnRow extends StatelessWidget {
 class _NarrowExchangeRow extends StatelessWidget {
   const _NarrowExchangeRow({
     required this.edit,
+    required this.shortageText,
     required this.isSaving,
     required this.onChanged,
   });
 
   final SalesExchangeLineEdit edit;
+  final String? shortageText;
   final bool isSaving;
   final ValueChanged<int> onChanged;
 
@@ -484,6 +487,15 @@ class _NarrowExchangeRow extends StatelessWidget {
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
+                if (shortageText != null)
+                  Text(
+                    shortageText!,
+                    key: Key('txt_exchange_shortage_${edit.productUnitId}'),
+                    style: VTypography.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colors.danger,
+                    ),
+                  ),
               ],
             ),
           ),

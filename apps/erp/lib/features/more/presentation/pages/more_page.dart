@@ -70,9 +70,12 @@ class _MoreView extends StatelessWidget {
       builder: (context, access) {
         final blocked = tenantBlocked;
         final isOwner = access.canOpenIamHub;
+        // Điện thoại: không hiện các mục chưa mở (chỉ web còn hiện mờ).
+        final showDisabled = MediaQuery.sizeOf(context).width >= VBreakpoints.desktop;
         final menuItems = <Widget>[
           for (final entry in kMoreEntries)
-            if (entry.isVisible(isOwner: isOwner, isBlocked: blocked))
+            if ((entry.enabled || showDisabled) &&
+                entry.isVisible(isOwner: isOwner, isBlocked: blocked))
               _MoreMenuItem(
                 icon: entry.icon,
                 title: entry.title,

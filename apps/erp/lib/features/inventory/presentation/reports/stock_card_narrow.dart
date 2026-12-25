@@ -12,6 +12,7 @@ import 'package:erp/features/inventory/presentation/reports/reports_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// SCR-055 Thẻ kho — bản iPhone < 1024 (Q8, D2, D3, D5).
 class StockCardNarrow extends StatelessWidget {
@@ -123,7 +124,7 @@ class StockCardNarrow extends StatelessWidget {
       backgroundColor: colors.background,
       appBar: VAppBar(
         title: 'Thẻ kho',
-        subtitle: '${p.name} · ${p.code} · ${p.uom}',
+        subtitle: joinMeta([p.name, p.code, p.uom]),
         leading: IconButton(
           tooltip: 'Quay lại',
           icon: VIcon(

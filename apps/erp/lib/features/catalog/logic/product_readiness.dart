@@ -382,10 +382,12 @@ abstract final class ProductControlCenterAssembler {
     final hasBaseUnit = model.baseUnitName != null && model.baseUnitName!.trim().isNotEmpty;
     final hasStock = model.stockQuantity != null;
     final hasBasePrice = model.basePriceAmount != null;
-    final hasMaterializedPriceBand = model.listBeforeVat != null && model.listAfterVat != null;
     final hasConfiguredPriceBand = model.priceBandSourceType != null;
-    final isPendingCustomConfig =
-        model.priceBandSourceType == PriceBandSourceType.customConfig && !hasMaterializedPriceBand;
+    // Khung tự động đang chờ: máy chủ lưu giá 0, không NULL (migration 20260722001).
+    final isPendingPriceBand =
+        (model.priceBandSourceType == PriceBandSourceType.customConfig ||
+            model.priceBandSourceType == PriceBandSourceType.ruleBased) &&
+        (model.listAfterVat ?? 0) == 0;
 
     final filteredCustomFieldGroups = model.customFieldGroupCards
         .map((g) {
@@ -464,7 +466,10 @@ abstract final class ProductControlCenterAssembler {
         status: model.priceBandStatus,
         unitName: hasBaseUnit ? model.baseUnitName : null,
         isMissing: !hasConfiguredPriceBand,
-        isPendingCalculation: isPendingCustomConfig,
+        isPendingCalculation: isPendingPriceBand,
+        isWaitingStoreRule: isPendingPriceBand &&
+            model.priceBandSourceType == PriceBandSourceType.ruleBased &&
+            (model.basePriceAmount ?? 0) > 0,
         missingMessage: !hasConfiguredPriceBand ? 'Thiếu khung giá bán' : null,
         sourceType: model.priceBandSourceType,
         storePriceRuleName: model.storePriceRuleName,
@@ -485,6 +490,8 @@ abstract final class ProductListItemAssembler {
   static ProductListItemDto toDto(ProductListItemReadRow row) {
     final readiness = ProductReadinessEvaluator.compute(row.facts);
     final stockLabel = row.stockQuantity?.toString();
+    // Khung giá chờ được lưu giá 0: chưa có giá, không phải giá 0 đ.
+    final isPendingPrice = !row.facts.hasPriceBand && (row.listAfterVat ?? 0) == 0;
 
     return ProductListItemDto(
       id: row.id,
@@ -495,10 +502,10 @@ abstract final class ProductListItemAssembler {
       primaryImageUrl: row.primaryImageUrl,
       businessStatus: row.businessStatus,
       readinessSummary: ReadinessSummaryDto.fromDomain(readiness),
-      listBeforeVat: row.listBeforeVat,
-      floorBeforeVat: row.floorBeforeVat,
-      listAfterVat: row.listAfterVat,
-      floorAfterVat: row.floorAfterVat,
+      listBeforeVat: isPendingPrice ? null : row.listBeforeVat,
+      floorBeforeVat: isPendingPrice ? null : row.floorBeforeVat,
+      listAfterVat: isPendingPrice ? null : row.listAfterVat,
+      floorAfterVat: isPendingPrice ? null : row.floorAfterVat,
       baseUnit: row.baseUnit,
       stockQuantity: row.stockQuantity,
       stockLabel: stockLabel,

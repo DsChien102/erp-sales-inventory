@@ -75,6 +75,38 @@ void main() {
       expect(result.single.baseUnit, isNull);
     });
 
+    test('pending zero price band treated as no price band', () {
+      Map<String, Object?> unit(String id, {required bool floorHidden}) => {
+        'product_unit_id': id,
+        'unit_name': id,
+        'is_base_unit': false,
+        'list_price_minor': 0,
+        'floor_price_minor': floorHidden ? null : 0,
+        'floor_price_hidden': floorHidden,
+      };
+      final result = priceRuleProductOptionsFromJson({
+        'items': [
+          {
+            'product_id': 'sp1',
+            'product_name': 'Dây dắt',
+            'currency_code': 'VND',
+            'units': [
+              unit('u1', floorHidden: false),
+              unit('u2', floorHidden: true),
+            ],
+          },
+        ],
+      });
+
+      expect(result.single.units, hasLength(2));
+      for (final u in result.single.units) {
+        expect(u.hasPriceBand, isFalse);
+        expect(u.listPriceMinor, isNull);
+        expect(u.floorPriceMinor, isNull);
+        expect(u.floorPriceHidden, isFalse);
+      }
+    });
+
     test('malformed entries skipped', () {
       expect(priceRuleProductOptionsFromJson(null), isEmpty);
       expect(priceRuleProductOptionsFromJson({'items': 'x'}), isEmpty);

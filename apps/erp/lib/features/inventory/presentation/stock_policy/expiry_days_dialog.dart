@@ -4,6 +4,7 @@ import 'package:erp/features/inventory/logic/stock_policy/stock_policy_cubit.dar
 import 'package:erp/features/inventory/logic/stock_policy/stock_policy_rules.dart';
 import 'package:erp/features/inventory/logic/stock_policy/stock_policy_state.dart';
 import 'package:erp/features/inventory/logic/stock_policy/stock_policy_view.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_meta_text.dart';
 import 'package:erp/features/inventory/presentation/patterns/k7_edit_cell.dart';
 import 'package:erp/features/inventory/presentation/stock_policy/policy_dialog_frame.dart';
 import 'package:erp/features/inventory/presentation/stock_policy/policy_fields.dart';
@@ -286,7 +287,7 @@ class _ExpiryDaysDialogBodyState extends State<_ExpiryDaysDialogBody> {
           return PolicyDialogFrame(
             title: _isProduct ? p!.name : 'Số ngày cận hạn mặc định',
             subtitle: _isProduct
-                ? '${p!.code} · Số ngày cận hạn riêng'
+                ? joinMeta([p!.code, 'Số ngày cận hạn riêng'])
                 : 'Áp cho mọi sản phẩm không có số ngày riêng.',
             body: body,
             footer: Row(

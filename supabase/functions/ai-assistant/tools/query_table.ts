@@ -1,3 +1,4 @@
+import { KIND_LABELS } from './movement_labels.ts'
 import type { ColumnKind, OpenTarget, TableBlock } from '../types.ts'
 import { UUID_RE } from './tool.ts'
 
@@ -36,7 +37,7 @@ const LABELS: Record<string, string> = {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}/
 
-// Giá trị mã trong view ⇒ chữ hiển thị (cột trang_thai, loai_dong).
+// Giá trị mã trong view ⇒ chữ hiển thị (cột trang_thai, loai_dong, loai).
 const VALUE_LABELS: Record<string, Record<string, string>> = {
   trang_thai: {
     hoan_tat: 'Hoàn tất',
@@ -45,6 +46,7 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
     inactive: 'Ngừng',
   },
   loai_dong: { ban: 'Bán', doi: 'Đổi', tra: 'Trả', huy: 'Huỷ' },
+  loai: KIND_LABELS,
 }
 
 function label(key: string): string {

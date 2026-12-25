@@ -4,6 +4,7 @@ import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
 import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft_cubit.dart';
 import 'package:erp/features/inventory/presentation/goods_receipt/receipt_lines_page.dart';
+import 'package:erp/features/inventory/presentation/goods_receipt/widgets/receipt_inline_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -77,6 +78,15 @@ void main() {
     );
   }
 
+  /// Số ô trong ngăn sửa đang tô đỏ.
+  int badFields(WidgetTester tester) => tester
+      .widgetList<ReceiptInlineField>(find.byType(ReceiptInlineField))
+      .where((f) => f.isBad)
+      .length;
+
+  Color? textColor(WidgetTester tester, String text) =>
+      tester.widget<Text>(find.text(text)).style?.color;
+
   group('ReceiptLinesPage Wide (1280)', () {
     testWidgets('lines_wide_several', (tester) async {
       useInventoryTestSurface(const Size(1280, 800));
@@ -106,7 +116,7 @@ void main() {
       expect(find.text('Thêm lô khác'), findsOneWidget);
       expect(find.text('Nhà cung cấp chưa có ưu đãi cho sản phẩm này.'), findsOneWidget);
       expect(find.text('Xoá dòng'), findsOneWidget);
-      expect(find.text('Nhập hạn dùng'), findsOneWidget);
+      expect(find.text('Nhập hạn dùng'), findsNothing); // đã báo dưới ô
 
       final saveBtn = tester.widget<VButton>(
         find.widgetWithText(VButton, 'Lưu dòng'),
@@ -149,15 +159,88 @@ void main() {
       await cubit.close();
     });
 
-    testWidgets('lines_wide_first_errors', (tester) async {
+    testWidgets('lines_wide_new_line_not_red', (tester) async {
       useInventoryTestSurface(const Size(1280, 800));
       final cubit = await createSeededCubit(set: 'first');
       await tester.pumpWidget(buildApp(cubit));
       await tester.pumpAndSettle();
 
+      // Vừa chọn sản phẩm: chỉ nhắc, chưa ô nào đỏ; vẫn chưa lưu được.
+      expect(badFields(tester), 0);
+      expect(find.text('Phải nhỏ hơn SL nhận'), findsNothing);
+      expect(find.text('Nhập mã lô'), findsOneWidget); // chỉ ở chân ngăn
+      expect(textColor(tester, 'Nhập mã lô'), isNot(VColorScheme.light.danger));
+      expect(
+        tester.widget<VButton>(find.widgetWithText(VButton, 'Lưu dòng')).onPressed,
+        isNull,
+      );
+
+      // Đóng dở rồi mở lại: lúc này mới báo đỏ mọi chỗ thiếu.
+      final key = cubit.state.draft.lines.first.key;
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('receipt_draft_row_$key')));
+      await tester.pumpAndSettle();
       expect(find.textContaining('Thiếu mã lô'), findsOneWidget);
       expect(find.textContaining('Thiếu hạn dùng'), findsOneWidget);
-      expect(find.text('Nhập mã lô'), findsNWidgets(2)); // field error + footer why
+      expect(find.text('Nhập mã lô'), findsOneWidget); // chỉ dưới ô
+      expect(badFields(tester), 4); // mã lô, hạn dùng, SL, đơn giá
+      await cubit.close();
+    });
+
+    testWidgets('lines_wide_red_after_leaving_field', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(),
+        programs: T7f5FakeSupplierProgramRepository(),
+      );
+      await cubit.load();
+      cubit.selectSupplier(t7f5Suppliers[1]);
+      final key = cubit.addProduct(kProdAmox, kUnitAmoxHop);
+      cubit.selectLine(key);
+      await tester.pumpWidget(buildApp(cubit));
+      await tester.pumpAndSettle();
+      final qty = find.byKey(Key('drawer_untracked_qty_$key'));
+      final price = find.byKey(Key('drawer_price_$key'));
+      final free = find.byKey(Key('drawer_free_$key'));
+      expect(badFields(tester), 0);
+
+      // Dấu * của ô bắt buộc màu đỏ, chữ nhãn thì không.
+      final label = tester.widget<Text>(find.text('SL nhận *'));
+      final star = (label.textSpan! as TextSpan).children!.single as TextSpan;
+      expect(star.text, ' *');
+      expect(star.style?.color, VColorScheme.light.danger);
+      expect(label.style?.color, isNot(VColorScheme.light.danger));
+
+      // Đi qua ô mà không gõ gì: không đỏ.
+      await tester.showKeyboard(qty);
+      await tester.showKeyboard(price);
+      await tester.pumpAndSettle();
+      expect(badFields(tester), 0);
+
+      // Gõ rồi xoá trống, rời ô: chỉ ô đó đỏ.
+      await tester.enterText(qty, '5');
+      await tester.enterText(qty, '');
+      await tester.pumpAndSettle();
+      expect(badFields(tester), 0); // còn đang ở trong ô
+      await tester.showKeyboard(price);
+      await tester.pumpAndSettle();
+      expect(badFields(tester), 1);
+      // Ô số lượng không có câu báo riêng nên chân ngăn vẫn nhắc.
+      expect(find.text('Nhập số lượng nhận.'), findsOneWidget);
+
+      // SL tặng quá SL nhận: báo khi rời ô, sửa đúng thì hết ngay.
+      await tester.enterText(qty, '10');
+      await tester.enterText(free, '10');
+      await tester.showKeyboard(price);
+      await tester.pumpAndSettle();
+      expect(find.text('Phải nhỏ hơn SL nhận'), findsOneWidget);
+      await tester.enterText(free, '2');
+      await tester.pumpAndSettle();
+      expect(find.text('Phải nhỏ hơn SL nhận'), findsNothing);
+      expect(badFields(tester), 0);
+
+      await tester.pump(const Duration(milliseconds: 500));
       await cubit.close();
     });
 
@@ -203,6 +286,31 @@ void main() {
       await cubit.close();
     });
 
+    testWidgets('lines_wide_expiry_digits_only', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final cubit = await createSeededCubit(set: 'several');
+      await tester.pumpWidget(buildApp(cubit));
+      await tester.pumpAndSettle();
+      String expiry() => cubit.state.draft.lines[2].lots.first.expiryText;
+      final field = find.byKey(
+        Key('drawer_lot_expiry_${cubit.state.draft.lines[2].lots.first.key}'),
+      );
+
+      await tester.enterText(field, 'abc');
+      expect(expiry(), isEmpty);
+      await tester.enterText(field, '30062027');
+      expect(expiry(), '30/06/2027');
+      await tester.enterText(field, '');
+      await tester.enterText(field, '062027');
+      expect(expiry(), '06/2027');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<VButton>(find.widgetWithText(VButton, 'Lưu dòng')).onPressed,
+        isNotNull,
+      );
+      await cubit.close();
+    });
+
     testWidgets('lines_wide_close_drawer', (tester) async {
       useInventoryTestSurface(const Size(1280, 800));
       final cubit = await createSeededCubit(set: 'several');
@@ -239,6 +347,8 @@ void main() {
 
       expect(find.text('Lô 1'), findsOneWidget);
       expect(find.text('Lô 2'), findsOneWidget);
+      expect(find.text('Trong đó hàng tặng'), findsOneWidget);
+      expect(find.text('Không tính tiền. Không có thì bỏ trống.'), findsOneWidget);
       expect(find.text('Xoá lô'), findsNWidgets(2));
       expect(find.text('gồm 2 tặng'), findsOneWidget);
 
@@ -248,9 +358,87 @@ void main() {
       await cubit.close();
     });
 
+    testWidgets('lines_wide_auto_filled_offer', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final programs = T7f5FakeSupplierProgramRepository()
+        ..setHint(kSupMd, kProdAmox, t7f5HintPnBxgy); // mua 10 tặng 1
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(),
+        programs: programs,
+      );
+      await cubit.load();
+      cubit.selectSupplier(t7f5Suppliers[1]);
+      final key = cubit.addProduct(kProdAmox, kUnitAmoxHop);
+      cubit.selectLine(key);
+      await tester.pumpWidget(buildApp(cubit));
+      await tester.pumpAndSettle();
+      final qty = find.byKey(Key('drawer_untracked_qty_$key'));
+      final free = find.byKey(Key('drawer_free_$key'));
+      String text(Finder f) => tester.widget<TextField>(f).controller!.text;
+      Future<void> enter(Finder f, String v) async {
+        await tester.enterText(f, v);
+        await tester.pump(const Duration(milliseconds: 500)); // chờ lấy ưu đãi
+        await tester.pumpAndSettle();
+      }
+
+      // Số 0 chỉ là gợi ý mờ.
+      expect(text(free), isEmpty);
+      expect(tester.widget<TextField>(free).decoration!.hintText, '0');
+
+      await enter(qty, '10');
+      expect(text(free), isEmpty);
+      await enter(qty, '11');
+      expect(text(free), '1');
+
+      // Đã tự sửa thì app không ghi đè nữa.
+      await enter(free, '2');
+      await enter(qty, '33');
+      expect(text(free), '2');
+      await cubit.close();
+    });
+
+    testWidgets('lines_wide_tier_follows_offer', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final programs = T7f5FakeSupplierProgramRepository();
+      final cubit = await createSeededCubit(
+        set: 'editor_untracked',
+        programRepo: programs,
+      );
+      final key = cubit.state.draft.lines.first.key;
+      cubit.updateLine(key, (l) => l.copyWith(unitPriceVnd: 9500));
+      await tester.pumpWidget(buildApp(cubit));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      final tier = find.byKey(Key('drawer_tier_$key'));
+      String text() => tester.widget<TextField>(tier).controller!.text;
+      expect(text(), '3');
+
+      programs.setHint(
+        kSupMd,
+        kProdAmox,
+        const ProgramHint(
+          programId: kProgMdTier,
+          programName: 'Giảm theo bậc Amox · Minh Dũng',
+          kind: ProgramKind.tierDiscount,
+          tier: (minQty: 300, percent: 5, discountVnd: 1425000),
+        ),
+      );
+      await tester.enterText(find.byKey(Key('drawer_untracked_qty_$key')), '300');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(text(), '5');
+
+      // Gõ số lẻ kiểu Việt Nam.
+      await tester.enterText(tier, '2,5');
+      await tester.pumpAndSettle();
+      expect(cubit.state.draft.lines.first.tierPercent, 2.5);
+      await cubit.close();
+    });
+
     testWidgets('lines_wide_free_error', (tester) async {
       useInventoryTestSurface(const Size(1280, 800));
       final cubit = await createSeededCubit(set: 'editor_free_error');
+      cubit.openLines(); // vào lại bước 2 với dòng còn sai
       await tester.pumpWidget(buildApp(cubit));
       await tester.pumpAndSettle();
 

@@ -78,6 +78,18 @@ String moneyWithSpace(int v) {
   return v < 0 ? '\u2212$grouped đ' : '$grouped đ';
 }
 
+/// Đơn giá: tròn đồng thì như [moneyWithSpace], có phần lẻ thì thêm 2 chữ số
+/// ("10.151,26 đ") để nhân với số lượng vẫn ra đúng tổng.
+String unitMoneyWithSpace(num v, {bool signed = false}) {
+  final cents = (v * 100).round();
+  final fraction = cents.abs() % 100;
+  final whole = MoneyFormatter.formatMinorPlain(cents.abs() ~/ 100);
+  final sign = cents < 0 ? '\u2212' : (signed && cents > 0 ? '+' : '');
+  final decimals =
+      fraction == 0 ? '' : ',${fraction.toString().padLeft(2, '0')}';
+  return '$sign$whole$decimals đ';
+}
+
 String formatUnitCostOrTemp(num? unitCost, String uom) {
   if (unitCost == null) return 'Giá tạm';
   return '${moneyWithSpace(unitCost.round())}/$uom';

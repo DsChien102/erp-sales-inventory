@@ -301,7 +301,7 @@ Bảng đầy đủ. Các user story ở mục 4 dẫn lại mã này. Mã giữ
 | Mã | Quy tắc | Ở đâu |
 |---|---|---|
 | BR-40 | Chỉ huỷ đơn `completed` **chưa thu tiền ròng** (`net_collected = 0`). Đã thu → `PAYMENT_ALREADY_COLLECTED`, hướng sang đổi/trả | precheck / confirm cancellation |
-| BR-41 | Chặn khi: đã có phiếu huỷ (`COMPETING_CANCELLATION`), có phiếu đổi/trả đã xác nhận (`RETURN_EXCHANGE_CONFLICT`), đang có phiếu đổi/trả nháp (`DRAFT_RETURN_ACTIVE`), đơn đã huỷ (`ORDER_ALREADY_CANCELLED`) | như trên |
+| BR-41 | Chặn khi: đã có phiếu huỷ (`COMPETING_CANCELLATION`), có phiếu đổi/trả đã xác nhận (`RETURN_EXCHANGE_CONFLICT`), đơn đã huỷ (`ORDER_ALREADY_CANCELLED`). Phiếu đổi/trả **nháp** không chặn: huỷ đơn thì máy chủ tự bỏ nháp; chỉ báo `DRAFT_RETURN_ACTIVE` khi phiếu đang được lưu / xác nhận đúng lúc đó | như trên |
 | BR-42 | Sheet "Hủy đơn hàng?" hiện điều chỉnh dự kiến (công nợ giảm; tồn kho: xem KI-01), lý do tuỳ chọn (danh mục: Khách yêu cầu huỷ, Tạo trùng đơn, Lý do khác), cảnh báo "sẽ chuyển sang Đã hủy và không thể mở lại" | cancel sheet |
 | BR-43 | Xác nhận: đơn → `cancelled`, `version + 1`; điều chỉnh nghĩa vụ = −nghĩa vụ hiện tại; giữ nguyên snapshot, giao dịch, phiếu. Ghi `sales_order_cancelled.v1`. Hoàn nguyên tồn kho làm ở Theme 7 (`BC-IO-13`) | confirm cancellation |
 
@@ -318,8 +318,10 @@ Bảng đầy đủ. Các user story ở mục 4 dẫn lại mã này. Mã giữ
 | BR-50 | Màn quyết toán: phương thức thu/hoàn (Tiền mặt / Chuyển khoản), số khách trả ngay (khi khách trả thêm), ngày hẹn cho phần nợ; sheet "Xác nhận đổi/trả?" tóm tắt thu / hoàn / ghi nợ / giảm nợ | settlement page |
 | BR-51 | Xác nhận trong 1 transaction: kiểm lại version đơn, settlement, phiếu, giá; ghi giao dịch thu / hoàn; ghi điều chỉnh nghĩa vụ = chênh lệch; phiếu → `completed`; cập nhật trạng thái trả hàng; `version` đơn + 1. Ngày hẹn của phần nợ mới lưu vào `sales_orders.payment_due_date` | `confirm_return_exchange`, KI-05 |
 | BR-52 | Xác nhận đổi/trả **chưa** ghi tồn kho. Nhận hàng trả / xuất hàng đổi làm ở Theme 7 (`BC-IO-07`, `BC-IO-04`) | KI-01 |
-| BR-53 | Rời màn đổi/trả khi có thay đổi: hỏi "Bỏ thay đổi?"; bỏ thì huỷ phiếu nháp (`cancel_return_exchange`). Không có danh sách phiếu đổi/trả nháp | discard dialog |
+| BR-53 | Rời màn đổi/trả khi có thay đổi: hỏi "Bỏ thay đổi?"; bỏ thì huỷ phiếu nháp (`cancel_return_exchange`). Tải lại trang / đóng tab giữa chừng thì nháp nằm lại; lập phiếu mới cho đơn đó hoặc huỷ đơn thì máy chủ tự bỏ nháp cũ. Không có danh sách phiếu đổi/trả nháp | discard dialog |
 | BR-54 | Phiếu đã xác nhận không sửa, không xoá. Xem chi tiết, in / chia sẻ phiếu đổi/trả (PDF) | `get_return_exchange_detail` |
+| BR-55 | Mỗi tổ chức có tối đa **một** tài khoản nhận tiền (ngân hàng, số tài khoản 4–19 chữ số/chữ cái, tên chủ tài khoản). Chỉ Chủ được sửa; mọi thành viên đang hoạt động đọc được để hiện mã. Lưu theo `version`, có ghi nhật ký (che số tài khoản) | `iam.get_payment_account`, `iam.save_payment_account` |
+| BR-56 | Mã VietQR do app tự dựng theo chuẩn NAPAS, số tiền = phần chuyển khoản đang nhập; không gọi dịch vụ ngoài. Nội dung (không dấu, ≤ 25 ký tự): thanh toán `Thanh toan <SĐT>` / `Thanh toan khach le`, đổi/trả `Thanh toan <mã đơn>`. Trả vượt tổng thì không hiện mã. App **không** tự biết tiền đã về: người bán tự kiểm tra rồi hoàn tất. Thiếu tài khoản hoặc lỗi tải mã không chặn bán | `core/vietqr` |
 
 ---
 
@@ -483,6 +485,7 @@ Dùng làm truy vấn kiểm thử sau mỗi kịch bản:
 | | US-02.4 Hoàn tất đơn an toàn | SG-06 |
 | | US-02.5 Xem kết quả bán hàng | SG-07 |
 | | US-02.6 Xem, in, chia sẻ phiếu bán hàng | SG-07, SG-16 |
+| | US-02.7 Mã VietQR khi chuyển khoản | SG-06, SG-13, Thiết lập |
 | EP-03 Tra cứu & theo dõi | US-03.1 Danh sách, tìm kiếm, lọc đơn | SG-08 |
 | | US-03.2 Xem chi tiết đơn | SG-09 |
 | | US-03.3 Xem thanh toán & công nợ của đơn | SG-09b |
@@ -619,6 +622,7 @@ Scenario: SC-02 — Tạo nhanh khách trùng SĐT
 **Yêu cầu chức năng**
 
 - FR-01: Ô "Tìm tên, SKU hoặc barcode" trên SG-02; gợi ý chỉ gồm sản phẩm sẵn sàng bán. Không thấy → "Không tìm thấy sản phẩm — Thử tên, SKU hoặc barcode khác."; lỗi mạng → "Không thể tìm sản phẩm — Không tải được danh sách sản phẩm. Vui lòng thử lại." + "Thử lại".
+- FR-01b: Gợi ý, dòng hàng trong đơn (kể cả mở lại nháp) và ô chọn hàng đổi hiện **ảnh chính** của sản phẩm (`primary_image_url`); sản phẩm chưa có ảnh hoặc tải lỗi thì hiện biểu tượng.
 - FR-02: Quét barcode khớp đúng một sản phẩm–đơn vị → thêm ngay; khớp nhiều → cho chọn.
 - FR-03: Sản phẩm nhiều đơn vị → sheet "Chọn đơn vị bán" (SG-03), mỗi đơn vị hiện "<giá> · Tồn <N>"; "Xác nhận".
 - FR-04: Thêm lại cùng sản phẩm–đơn vị → cộng 1 vào dòng có sẵn.
@@ -632,7 +636,7 @@ Scenario: SC-02 — Tạo nhanh khách trùng SĐT
 
 - AC-01: Thêm 2 lần cùng "Amoxicillin — Hộp" → 1 dòng số lượng 2.
 - AC-02: "Amoxicillin — Hộp" và "Amoxicillin — Vỉ" → 2 dòng.
-- AC-03: Sản phẩm ngừng bán không xuất hiện trong gợi ý; nếu đã nằm trong nháp cũ thì dòng báo "Sản phẩm không còn bán được." và hoàn tất bị chặn `PRODUCT_NOT_SELLABLE`.
+- AC-03: Sản phẩm ngừng bán không xuất hiện trong gợi ý; nếu đã nằm trong nháp cũ thì dòng báo "Sản phẩm đã ngừng kinh doanh." và hoàn tất bị chặn `PRODUCT_NOT_SELLABLE`.
 - AC-04: Xoá dòng cuối → đơn quay về trạng thái trống, "Thanh toán" vô hiệu.
 
 **Trường hợp biên**
@@ -1011,6 +1015,25 @@ Scenario: SC-02 — Nháp bị sửa ở máy khác
 - AC-02: Sau khi thu thêm tiền / đổi trả → lần mở phiếu tiếp theo tạo phiên bản mới, bản cũ `superseded`.
 - AC-03: Đổi tên sản phẩm sau khi bán → phiếu vẫn dùng tên lúc bán.
 
+#### US-02.7 — Mã VietQR khi chuyển khoản
+
+**Bối cảnh.** Thêm 2026-12-21 theo yêu cầu chủ sản phẩm. Khách quét mã thay vì gõ tay số tài khoản và số tiền.
+
+**Yêu cầu chức năng**
+
+- FR-01: Thiết lập → "Tài khoản nhận tiền" (`/more/payment-account`, chỉ Chủ): chọn ngân hàng (tìm không dấu), số tài khoản, tên chủ tài khoản (tự đổi chữ hoa không dấu), xem trước mã để quét thử trước khi lưu.
+- FR-02: SG-06 Chuyển khoản / Kết hợp hiện khung mã (SG06-E04b): số tiền, ngân hàng, số tài khoản, chủ tài khoản, nội dung; sao chép được số tài khoản và nội dung.
+- FR-03: SG-13 trên web, khách trả thêm bằng chuyển khoản: cùng khung mã, số tiền = "Khách thanh toán ngay".
+- FR-04: Chưa cài → Chủ có nút "Thiết lập", lưu xong quay lại đúng đơn đang thanh toán; nhân viên thấy "Nhờ chủ cửa hàng thiết lập…".
+
+**Quy tắc:** BR-55, BR-56.
+
+**Tiêu chí nghiệm thu**
+
+- AC-01: Đơn 26.000, chuyển khoản → app ngân hàng quét ra đúng ngân hàng, số tài khoản, 26.000 và nội dung.
+- AC-02: Đổi số tiền chuyển khoản → mã đổi theo.
+- AC-03: Nhân viên gọi lưu tài khoản → bị từ chối `PERMISSION_DENIED`.
+
 ---
 
 ### 4.4 EP-03 — Tra cứu & theo dõi
@@ -1084,7 +1107,7 @@ Scenario: SC-02 — Nháp bị sửa ở máy khác
 **Yêu cầu chức năng**
 
 - FR-01: SG-09b "Thanh toán & công nợ": "Tình trạng hiện tại" (Tổng đơn, Đã thanh toán, Còn phải thu, Hẹn thanh toán, Trạng thái).
-- FR-02: "Từ đơn hàng gốc": tổng gốc, "Đã thanh toán (TM)", "Đã thanh toán (CK)".
+- FR-02: "Từ đơn hàng gốc": tổng gốc, "Đã thanh toán (Tiền mặt)", "Đã thanh toán (Chuyển khoản)".
 - FR-03: Mỗi phiếu đổi/trả (mới nhất trước): "Từ phiếu đổi/trả <số>" một dòng ghi đúng chiều tiền theo `netDifference` của máy chủ: "Khách trả thêm +23.000đ" / "Hoàn cho khách −95.000đ" / "Không chênh lệch 0đ"; máy chủ cũ chưa trả `netDifference` thì dùng `customerPaysExtra` (T5-F6, 2026-12-13).
 - FR-04: "Giao dịch": danh sách thu / hoàn (loại, phương thức, số tiền, thời gian, mã giao dịch).
 - FR-05: Bỏ thẻ "Xem công nợ — Mở sổ công nợ của khách hàng" (hiện chỉ hiện toast, không có sổ công nợ — KI-07).
@@ -1172,7 +1195,7 @@ Thay bằng TH-06 US-02.1. Còn lại ở TH-05:
 - AC-01: Đơn bán nợ 100% (chưa trả đồng nào) → huỷ được.
 - AC-02: Đơn đã thu 1 đồng → không huỷ được.
 - AC-03: Đơn đã có phiếu đổi/trả → không huỷ được (`RETURN_EXCHANGE_CONFLICT`).
-- AC-04: Đơn đang có phiếu đổi/trả nháp (máy khác đang lập) → `DRAFT_RETURN_ACTIVE`.
+- AC-04: Đơn còn phiếu đổi/trả nháp (bỏ dở, hoặc máy khác đang lập) → vẫn huỷ được; phiếu nháp chuyển `cancelled`, máy kia không xác nhận được nữa.
 
 #### US-05.2 — Xác nhận huỷ đơn
 
@@ -1274,6 +1297,7 @@ Scenario: SC-02 — Đơn đã thu tiền
 - FR-01: "Chọn hàng đổi" → sheet tìm sản phẩm ("Tìm tên, SKU hoặc barcode", "Chạm sản phẩm để thêm vào phiếu.", "Còn <N>").
 - FR-02: Giá hàng đổi lấy theo TH-04 tại lúc đổi (`preview_return_exchange_pricing`), theo khách của đơn gốc; hiện "<giá>/<đv>".
 - FR-03: Chỉnh số lượng hàng đổi; 0 thì bỏ dòng.
+- FR-03b: Số lượng hàng đổi vượt tồn bán được → dòng báo ngay "Chỉ còn <N> <đv> bán được." (hết thì "Đã hết hàng."), nút "Tiếp tục" mờ. Đổi lấy chính sản phẩm đang trả (cùng đơn vị) thì cộng cả số đang trả. Máy chủ vẫn kiểm lại khi xác nhận.
 - FR-04: Hàng đổi có thể là sản phẩm bất kỳ đang bán được, kể cả chính sản phẩm đang trả.
 - FR-05: Không tải được giá → giữ dòng; lưu / xác nhận vẫn tính lại giá trên server.
 
@@ -1398,7 +1422,7 @@ Scenario: SC-02 — Trả hàng của đơn còn nợ
 | SG-03 | Chọn đơn vị bán | Bottom sheet | từ SG-02 | US-01.3 |
 | SG-04 | Chọn / tạo nhanh khách | Bottom sheet | từ SG-02 | US-01.2 |
 | SG-05 | Điều chỉnh giá | Bottom sheet | từ SG-02 | US-01.4, 01.5 |
-| SG-06 | Thanh toán | Màn | `/sales/checkout` | US-02.2…02.4 |
+| SG-06 | Thanh toán | Màn | `/sales/checkout` | US-02.2…02.4, US-02.7 |
 | SG-07 | Kết quả bán hàng | Màn | `/sales/result/:orderId` | US-02.5, 02.6 |
 | SG-08 | Đơn hàng | Tab | `/orders` | US-03.1 |
 | SG-09 | Chi tiết đơn hàng | Màn (iPhone) / hộp 900 trên bảng Đơn hàng (web) | `/orders/:orderId` (đường cũ `/sales/orders/:orderId` chuyển hướng) | US-03.2 |
@@ -1408,7 +1432,7 @@ Scenario: SC-02 — Trả hàng của đơn còn nợ
 | SG-10 | Huỷ đơn | Bottom sheet | từ SG-09 | US-05.1, 05.2 |
 | SG-11 | ~~Thu tiền~~ (đã gỡ 2026-11-18, thay bằng TH-06 CN-03) | — | — | — |
 | SG-12 | Lập phiếu đổi/trả | Màn | `/sales/orders/:orderId/returns/new` | US-06.1…06.4 |
-| SG-13 | Quyết toán đổi/trả | Màn | `…/returns/:id/settle` | US-06.5, 06.6 |
+| SG-13 | Quyết toán đổi/trả | Màn | `…/returns/:id/settle` | US-06.5, 06.6, US-02.7 |
 | SG-14 | Kết quả đổi/trả | Màn | `…/returns/:id/result` | US-06.7 |
 | SG-15 | Chi tiết phiếu đổi/trả | Màn (iPhone) / hộp 640 trên màn mở nó (web) | `…/returns/:id/detail` | US-06.7 |
 | SG-16 | Xem trước phiếu (PDF) | Màn | `/sales/orders/:orderId/preview`, `…/returns/:id/preview` | US-02.6, 03.6, 06.7 |
@@ -1624,6 +1648,7 @@ Lỗi: "Không thể tải đơn vị bán"; không có đơn vị: "Không có 
 | SG06-E02 | Phương thức | chip "Tiền mặt" / "Chuyển khoản" / "Kết hợp" |
 | SG06-E03 | Số tiền mặt | "Tự động bằng tổng đơn." / "Có thể nhập số tiền khác." |
 | SG06-E04 | Số tiền chuyển khoản + Mã giao dịch | "Nhập mã giao dịch", "Không bắt buộc." |
+| SG06-E04b | Khung VietQR (BR-55, BR-56) | web: bên phải ô nhập, hiện khi phần chuyển khoản > 0; iPhone: trên "Mã giao dịch", Kết hợp luôn hiện, có "Phóng to mã cho khách quét". Chưa cài: "Chưa có tài khoản nhận tiền" (Chủ có nút "Thiết lập") |
 | SG06-E05 | ~~Tiền thừa~~ | bỏ (rà luồng 2026-12-06): không cho trả thừa, xem SG06-E07 |
 | SG06-E06 | Thẻ công nợ | "Công nợ phát sinh <số>" + "Ngày hẹn thanh toán" ("Chọn ngày hẹn", "Bắt buộc khi phát sinh công nợ.") / "Không phát sinh công nợ." |
 | SG06-E07 | Lỗi vượt tổng | "Số tiền thanh toán không được vượt quá tổng cần trả." |
@@ -1795,8 +1820,10 @@ Sheet "Thao tác"
 │ Hẹn thanh toán        15/10/2026 │
 │ Trạng thái    Thanh toán một phần│
 │ TỪ ĐƠN HÀNG GỐC                  │
-│ Đã thanh toán (TM)     300.000 ₫ │
-│ Đã thanh toán (CK)     100.000 ₫ │
+│ Đã thanh toán (Tiền mặt)         │
+│                        300.000 ₫ │
+│ Đã thanh toán (Chuyển khoản)     │
+│                        100.000 ₫ │
 │ TỪ PHIẾU ĐỔI/TRẢ #DT0001         │
 │ Giảm nợ                −200.000 ₫│
 │ GIAO DỊCH                        │
@@ -1902,7 +1929,7 @@ Màn "Thu tiền" ở chi tiết đơn đã gỡ ngày 2026-11-18. Thu sau bán:
 Trường hợp hoàn tiền
 │ Cần hoàn tiền                    │
 │ Chênh lệch −600.000 ₫            │
-│ Phương thức hoàn [●Tiền mặt][CK] │
+│ Hoàn: [●Tiền mặt][Chuyển khoản]  │
 │ Hoàn cho khách         400.000 ₫ │
 │ Giảm nợ đơn này        200.000 ₫ │
 │ Phần khách chưa thanh toán cho   │
@@ -2097,7 +2124,7 @@ PDF phiếu: dựng trên máy (sales_receipt_pdf_generator, sales_slip_pdf_gene
 | `CANCELLATION_BLOCKED` + `PAYMENT_ALREADY_COLLECTED` | đã thu tiền | "Đơn đã có thanh toán, vui lòng đổi/trả" |
 | … + `COMPETING_CANCELLATION` / `ORDER_ALREADY_CANCELLED` | đã huỷ | "Đơn đã được hủy." |
 | … + `RETURN_EXCHANGE_CONFLICT` | đã đổi/trả | "Đơn đã có phiếu đổi/trả, không thể hủy." |
-| … + `DRAFT_RETURN_ACTIVE` | có phiếu đang lập | "Đơn đang có phiếu đổi/trả chưa hoàn tất." |
+| … + `DRAFT_RETURN_ACTIVE` | có phiếu đang được lưu / xác nhận cùng lúc | "Đơn đang có phiếu đổi/trả chưa hoàn tất." |
 | `RETURN_EXCHANGE_BLOCKED` | đơn huỷ / hết hàng trả / Khách lẻ nợ / thiếu ngày hẹn | "Không thể đổi/trả" + lý do |
 | `RETURN_QUANTITY_EXCEEDED` | trả vượt | "Số lượng trả vượt số còn có thể trả." |
 | `PRICE_CHANGED` | giá hàng đổi / giá dòng đổi | "Giá đã thay đổi. Vui lòng quay lại kiểm tra." |
@@ -2143,7 +2170,7 @@ PDF phiếu: dựng trên máy (sales_receipt_pdf_generator, sales_slip_pdf_gene
 | KI-20 | Lọc "Hôm nay / 7 ngày / 30 ngày" tính theo giờ thiết bị, mã đơn theo giờ VN | **Giữ nguyên** (thiết bị đặt giờ VN) | — |
 | KI-21 | SG-01 chỉ tải 1 trang 50 nháp, bỏ `has_more` ⇒ nháp thứ 51 trở đi không hiện (US-01.7 EC-02) | Đã sửa 8-B2: tải thêm khi cuộn theo `next_cursor` | P8 |
 | KI-22 | SG-01 không có "Tạo bởi" cho nháp của người khác: app chỉ tra được tên của chính mình, UUID bị `creatorLabel` loại (US-01.7 FR-02) | Đã sửa 8-B2: RPC trả `created_by_name`, app hiển thị đúng | P8 |
-| KI-23 | SG-06 có thẻ QR mẫu cứng ('Mosaic Retail · ACB', số tài khoản giả) khi chọn Chuyển khoản / Kết hợp | Đã sửa 8-B2 R1: bỏ thẻ QR mẫu | P8 |
+| KI-23 | SG-06 có thẻ QR mẫu cứng ('Mosaic Retail · ACB', số tài khoản giả) khi chọn Chuyển khoản / Kết hợp | Đã sửa 8-B2 R1: bỏ thẻ QR mẫu. 2026-12-21: có lại QR thật theo tài khoản cửa hàng (US-02.7) | P8 |
 | KI-24 | Rà luồng prototype Theme 5 (2026-12-06, người dùng chốt), cả web lẫn iPhone. Flutter đang khác: (1) SG-06 / SG-07 có "Tiền thừa" và cho nhập vượt tổng; (2) SG-06 thiếu các trạng thái D-04 lỗi kiểm tra, D-06 đang hoàn tất (khoá màn), D-07 đang tra kết quả, D-08 chưa xác định, D-09 bị chặn khi hoàn tất; (3) SG-08 dòng đơn chỉ có giờ, không có ngày; (4) SG-09 đơn huỷ vẫn ghi còn phải thu, SG-09b đơn sau trả ghi "Hoàn một phần" + "Khách trả thêm 0đ"; (5) SG-10 ghi "Hoàn lại 9 mặt hàng" (là 9 đơn vị · 3 mặt hàng), không có lý do chọn nhanh, lỗi bị chặn là toast nằm dưới lớp phủ; (6) SG-12 không ghi "còn trả", không chặn dòng đã trả hết (**T5-F7 sửa**); (7) SG-13 câu xác nhận theo kế hoạch server (không nhắc công nợ / ngày hẹn — **T5-F7 sửa**), cấn trừ mặc định chỉ tick một đơn (TH-06 tick hết — **đã đúng** trong cubit, khoá test ở T5-F7 Q18), banner giá đổi có "Tải lại" thay vì quay lại (**T5-F7 sửa**); (8) SG-14 có ←, nút phiếu bấm được khi đang xử lý (**T5-F8 sửa**); (9) SG-16b có ⋮ thay thanh đáy chung (**T5-F8 sửa**); (10) SG-04 lỗi tải khách không có "Thử lại", tạo nhanh không bắt SĐT; (11) SG-05 không hiện giá riêng / giá sàn, không nhắc dòng đang dùng giá riêng; ô tiền dùng dấu phẩy; (12) TH-08 HD-07 "Xem trước" vẫn bấm được khi người mua thiếu thông tin / chưa kết nối, HD-09 chờ gửi tự động hiện "Đã gửi" (**T5-F9 sửa**) | Làm theo prototype đã chốt (`specs/themes/theme-05/03.design/prototype/html`, cases.js ghi "Rà luồng 2026-12-06"). BR-10, BR-18, US-02.x FR-03 / AC-01 / SC-01 đã sửa ở trên | P8 (UI) |
 
 ---
@@ -2168,7 +2195,7 @@ App **không có** các phần dưới đây: không màn, không nút, không t
 | Quick flow "Trả toàn bộ & hoàn tiền" từ màn huỷ | Không có (KI-19) |
 | Đặt chỗ hàng, kiểm khả dụng theo lô khi bán | Theme 7 |
 | Sổ công nợ khách, cấn trừ công nợ giữa các đơn, thu nợ gộp, thu sau bán | Theme 6 — [TH-06](TH-06-cong-no.md) |
-| Payment gateway, ví, QR động, đối soát ngân hàng | Tiền mặt, chuyển khoản nhập tay |
+| Payment gateway, ví, tự nhận biết tiền về, đối soát ngân hàng | Tiền mặt, chuyển khoản nhập tay; có mã VietQR để khách quét (US-02.7) |
 | Thuế, làm tròn theo cấu hình, đa tiền tệ | Thuế = 0, làm tròn = 0, chỉ VND |
 | Mã khuyến mại, chương trình ưu đãi | Không có (TH-04) |
 | Nhớ giá tự động từ đơn | Không có (TH-04 KI-02); chỉ "Lưu làm giá riêng" chủ động |

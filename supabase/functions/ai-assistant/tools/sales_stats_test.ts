@@ -36,13 +36,29 @@ Deno.test('so_sanh_ky_truoc gọi 2 lần, lần 2 là kỳ trước', async () 
   )
   assertEquals(calls.length, 2)
   assertEquals(calls[0].args.p_from, '2026-11-16')
-  assertEquals(calls[1].args.p_from, '2026-11-13')
+  assertEquals(calls[1].args.p_from, '2026-11-09')
   assertEquals(calls[1].args.p_to, '2026-11-15')
   if (out.kind !== 'data') throw new Error('expected data')
   assertEquals(
     (out.forModel as { ky_truoc: { tong: number } }).ky_truoc.tong,
     100,
   )
+  assertEquals(
+    (out.forModel as { ghi_chu?: string }).ghi_chu,
+    'Tuần này mới tính đến 18/11, tuần trước tính trọn thứ Hai – Chủ nhật.',
+  )
+})
+
+Deno.test('so_sanh_ky_truoc: tuần đã đủ 7 ngày hoặc kỳ khác thì không ghi chú', async () => {
+  for (const [ky, today] of [['tuan_nay', '2026-11-22'], ['thang_nay', '2026-11-18']]) {
+    const { rpc } = fakeRpc({ 'sales.get_sales_stats': STATS(100) })
+    const out = await salesStatsTool.run(
+      { chi_so: 'doanh_thu', ky, so_sanh_ky_truoc: true },
+      makeCtx(rpc, today),
+    )
+    if (out.kind !== 'data') throw new Error('expected data')
+    assertEquals('ghi_chu' in (out.forModel as object), false)
+  }
 })
 
 Deno.test('chi_so lạ ⇒ bad_args, không gọi RPC', async () => {
@@ -114,4 +130,56 @@ Deno.test('tiêu đề bảng có dấu tiếng Việt', async () => {
     if (out.kind !== 'data') throw new Error('expected data')
     assertEquals(out.block?.tieu_de, title)
   }
+})
+
+Deno.test('cột đầu mang tên của nhóm', async () => {
+  const { rpc } = fakeRpc({ 'sales.get_sales_stats': STATS(1, [{ key: 'k', label: 'L', value: 1 }]) })
+  const expected = { ngay: 'Ngày', san_pham: 'Sản phẩm', khach_hang: 'Khách hàng', nhan_vien: 'Nhân viên' }
+  for (const [nhom, ten] of Object.entries(expected)) {
+    const out = await salesStatsTool.run({ chi_so: 'doanh_thu', nhom_theo: nhom }, makeCtx(rpc))
+    if (out.kind !== 'data') throw new Error('expected data')
+    assertEquals(out.block?.cot[0].ten, ten)
+  }
+})
+
+const P1 = '0aef7ef9-f6b4-456e-9020-8e6b73ed3f46'
+const P2 = '1aef7ef9-f6b4-456e-9020-8e6b73ed3f46'
+const QTY = STATS(1172, [{ key: P1, label: 'Vòng cổ', value: 132 }, { key: P2, label: 'Hàng cũ', value: 5 }])
+
+Deno.test('số lượng bán theo sản phẩm có đơn vị; sản phẩm không tra được thì để trống', async () => {
+  const { rpc, calls } = fakeRpc({
+    'sales.get_sales_stats': QTY,
+    'ai.run_query': { cot: ['san_pham_id', 'don_vi'], dong: [{ san_pham_id: P1, don_vi: 'cái' }], bi_cat: false },
+  })
+  const out = await salesStatsTool.run({ chi_so: 'so_luong_ban', nhom_theo: 'san_pham' }, makeCtx(rpc))
+  if (out.kind !== 'data') throw new Error('expected data')
+  assertEquals(calls[1].args, {
+    p_tenant_id: 'tenant-1',
+    p_sql: `select san_pham_id, don_vi from ai_read.ton_kho where san_pham_id in ('${P1}', '${P2}')`,
+  })
+  assertEquals(out.block?.cot.map((c) => c.ten), ['Sản phẩm', 'ĐVT', 'Số lượng bán'])
+  assertEquals(out.block?.dong.map((d) => d.o.dvt), ['cái', null])
+  assertEquals((out.forModel as { dong: unknown[] }).dong, [
+    { nhan: 'Vòng cổ', gia_tri: 132, dvt: 'cái' },
+    { nhan: 'Hàng cũ', gia_tri: 5 },
+  ])
+})
+
+Deno.test('không tra được đơn vị ⇒ vẫn trả bảng, chỉ thiếu cột ĐVT', async () => {
+  const { rpc } = fakeRpc({ 'sales.get_sales_stats': QTY, 'ai.run_query': new Error('hỏng') })
+  const out = await salesStatsTool.run({ chi_so: 'so_luong_ban', nhom_theo: 'san_pham' }, makeCtx(rpc))
+  if (out.kind !== 'data') throw new Error('expected data')
+  assertEquals(out.block?.cot.map((c) => c.khoa), ['nhom', 'gia_tri'])
+  assertEquals(out.block?.dong[0].o, { nhom: 'Vòng cổ', gia_tri: 132 })
+})
+
+Deno.test('nhóm theo khách: chỉ khách lẻ được đánh dấu là gộp', async () => {
+  const rows = [{ key: 'c-1', label: 'Khách công nợ', value: 300 }, { key: 'walk_in', label: 'Khách lẻ', value: 100 }]
+  const { rpc } = fakeRpc({ 'sales.get_sales_stats': STATS(400, rows) })
+  const out = await salesStatsTool.run({ chi_so: 'doanh_thu', nhom_theo: 'khach_hang' }, makeCtx(rpc))
+  if (out.kind !== 'data') throw new Error('expected data')
+  assertEquals((out.forModel as { dong: unknown[] }).dong, [
+    { nhan: 'Khách công nợ', gia_tri: 300 },
+    { nhan: 'Khách lẻ', gia_tri: 100, khach_le: true },
+  ])
 })

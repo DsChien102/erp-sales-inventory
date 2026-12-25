@@ -14,6 +14,7 @@ import '../sales_amount_highlight_row.dart';
 import '../sales_compose_order_note_tile.dart';
 import '../sales_compose_product_search_bar.dart';
 import '../sales_order_line_row.dart';
+import '../sales_product_thumbnail.dart';
 import 'sales_compose_parts.dart';
 
 /// SG-02 iPhone / hẹp (< 1024) — theo `compose.js` + `t5.css:1592-1650`, `:2321-2323`.
@@ -580,6 +581,9 @@ class _ComposeLinesAndSummary extends StatelessWidget {
                   ),
                 SalesOrderLineRow(
                   key: Key('row_compose_line_${lines[i].identity.lineId}'),
+                  image: SalesProductThumbnail(
+                    imageRef: lines[i].identity.imageRef,
+                  ),
                   productName: lines[i].identity.productName,
                   unitPriceLabel: lines[i].unitPriceLabel,
                   quantity: lines[i].input.quantity,

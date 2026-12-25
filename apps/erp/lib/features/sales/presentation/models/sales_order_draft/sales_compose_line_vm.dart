@@ -57,6 +57,7 @@ final class SalesComposeLineVm extends Equatable {
         productName: selection.productName,
         unitLabel: selection.unitLabel,
         catalogUnitPrice: selection.unitPrice,
+        imageRef: selection.imageRef,
       ),
       input: const ComposeLineUserInput(quantity: 1),
       pricing: ComposeLinePricingNotReady(
@@ -131,6 +132,7 @@ final class SalesComposeLineVm extends Equatable {
         productName: persisted.productName,
         unitLabel: persisted.unitName,
         catalogUnitPrice: catalogUnitPrice,
+        imageRef: local.identity.imageRef,
       ),
       input: ComposeLineUserInput(
         quantity: quantity,
@@ -184,10 +186,29 @@ final class SalesComposeLineVm extends Equatable {
     SalesPricingLineResult result, {
     required int contextVersion,
   }) {
+    // Dòng bị chặn (vd sản phẩm ngừng bán) thì máy chủ không tính được giá và
+    // trả 0 → giữ giá đang có, đừng hiện 0đ.
+    final unpriced =
+        result.blockingCodes.isNotEmpty && result.appliedUnitPrice.amountMinor == 0;
+    final applied = pricing.appliedUnitPrice;
     return copyWith(
       pricing: ComposeLinePricingReady(
         contextVersion: contextVersion,
-        amounts: ComposePricedAmounts.fromPreviewLine(result),
+        amounts: unpriced
+            ? ComposePricedAmounts(
+                listUnitPrice: resolvedListPrice,
+                appliedUnitPrice: applied,
+                unitDiscount: MoneyDto(
+                  amountMinor: 0,
+                  currencyCode: applied.currencyCode,
+                ),
+                lineTotal: MoneyDto(
+                  amountMinor: applied.amountMinor * input.quantity,
+                  currencyCode: applied.currencyCode,
+                ),
+                floorUnitPrice: pricing.floorUnitPrice,
+              )
+            : ComposePricedAmounts.fromPreviewLine(result),
         meta: ComposePricingMeta.fromPreviewLine(result),
       ),
     );
@@ -361,8 +382,26 @@ extension SalesComposeLineDisplay on SalesComposeLineVm {
 
   int get listAmountMinor => resolvedListPrice.amountMinor * input.quantity;
 
-  String? get warningText => stock?.warningText(identity.unitLabel);
-  SalesStockWarningLevel get warningLevel => stock?.warningLevel ?? SalesStockWarningLevel.none;
+  /// Lý do dòng đang chặn "Thanh toán"; `null` khi không bị chặn.
+  String? get blockedText {
+    final codes = pricing.blockingCodes;
+    if (codes.isEmpty) return null;
+    return switch (codes.first) {
+      'PRODUCT_NOT_SELLABLE' ||
+      'PRODUCT_UNAVAILABLE' ||
+      'PRODUCT_NOT_FOUND' => 'Sản phẩm đã ngừng kinh doanh.',
+      'UNIT_UNAVAILABLE' => 'Đơn vị bán không còn hợp lệ.',
+      'CUSTOMER_INVALID' => 'Khách hàng không còn hợp lệ để áp giá.',
+      'MANUAL_PRICE_INVALID' => 'Giá điều chỉnh không hợp lệ.',
+      'CATALOG_UNAVAILABLE' => 'Chưa kiểm tra được sản phẩm. Vui lòng thử lại.',
+      _ => 'Không tính được giá bán.',
+    };
+  }
+
+  String? get warningText => blockedText ?? stock?.warningText(identity.unitLabel);
+  SalesStockWarningLevel get warningLevel => blockedText != null
+      ? SalesStockWarningLevel.out
+      : stock?.warningLevel ?? SalesStockWarningLevel.none;
   int get maxQuantity => stock?.maxQuantity ?? 9999;
 
   bool get hasSpecialPricing =>

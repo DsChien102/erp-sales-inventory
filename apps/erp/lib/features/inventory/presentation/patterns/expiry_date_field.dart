@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/models/lot_date.dart';
+import 'package:erp/features/inventory/presentation/patterns/lot_date_input_formatter.dart';
 
 /// Ô nhập ngày hạn dùng / ngày sản xuất.
 /// Tự nhận diện các định dạng dd/mm/yyyy, mm/yyyy, yyyy qua `LotDate.tryParseAuto`.
@@ -70,7 +71,8 @@ class _InventoryExpiryFieldState extends State<InventoryExpiryField> {
             controller: _controller,
             hintText: 'dd/mm/yyyy',
             prefixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-            keyboardType: TextInputType.datetime,
+            keyboardType: TextInputType.number,
+            inputFormatters: const [LotDateInputFormatter()],
             onChanged: (val) {
               widget.onChanged(val);
             },

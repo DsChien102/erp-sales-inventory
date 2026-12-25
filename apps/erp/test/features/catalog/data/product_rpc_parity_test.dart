@@ -245,6 +245,22 @@ void main() {
         expect(result.inactiveCount, 5);
       });
 
+      test('search_products: khung giá chờ (giá 0) không phải giá 0 đ', () async {
+        Map<String, dynamic> row(String id, {required bool band}) => {
+          'product_id': id,
+          'name': id,
+          'has_price_band': band,
+          'list_price_after_vat': 0,
+          'floor_price_after_vat': 0,
+          'updated_at': '2026-01-01T00:00:00.000Z',
+        };
+        rpc.nextRowsResult = [row('pending', band: false), row('free', band: true)];
+
+        final result = await repository.search(criteria: app_search.ProductSearchCriteria());
+        expect(result.items.first.listAfterVat, isNull);
+        expect(result.items.last.listAfterVat, 0);
+      });
+
       test('search_products missing total_count defaults to items.length', () async {
         rpc.nextRowsResult = [
           {
@@ -497,6 +513,28 @@ void main() {
         expect(pccDto.priceBand.sourceType, app_enum.PriceBandSourceType.customConfig);
         expect(pccDto.priceBand.isPendingCalculation, isTrue);
         expect(pccDto.priceBand.missingMessage, isNull);
+
+        // Máy chủ lưu khung chờ với giá 0 (20260722001); có giá cơ sở là chờ khung cửa hàng.
+        Future<app_pcc.ProductPriceBandCardDto> band(double? basePrice) async {
+          rpc.nextRowsResult = [
+            {
+              'get_product_control_center': {
+                ...ccRaw,
+                'price_band_source_type': 'ruleBased',
+                'list_price_after_vat': 0,
+                'list_price_before_vat': 0,
+                'base_price_after_vat': basePrice,
+                'base_price_amount': basePrice,
+              },
+            },
+          ];
+          return (await repository.getControlCenter(productId)).priceBand;
+        }
+
+        final waitingBase = await band(null);
+        expect(waitingBase.isPendingCalculation, isTrue);
+        expect(waitingBase.isWaitingStoreRule, isFalse);
+        expect((await band(1000)).isWaitingStoreRule, isTrue);
 
         // R1-2: empty rows -> PRODUCT_NOT_FOUND
         rpc.nextRowsResult = [];
@@ -770,6 +808,7 @@ void main() {
               'product_id': validUuid,
               'sku': 'SKU1',
               'display_name': 'SP 1',
+              'primary_image_url': 'tenant/products/a.jpg',
               'is_sellable': true,
               'currency_code': 'VND',
               'list_price_minor': 10000,
@@ -800,6 +839,7 @@ void main() {
         expect(rpc.calls.first.params, _expectedSearchSellableParams);
         expect(res.length, 1);
         expect(res.first.displayName, 'SP 1');
+        expect(res.first.primaryImageUrl, 'tenant/products/a.jpg');
       });
 
       test('H1 18: resolve_sellable_barcode params', () async {

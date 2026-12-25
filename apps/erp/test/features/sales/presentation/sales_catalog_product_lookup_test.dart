@@ -41,6 +41,16 @@ void main() {
     expect(result.single.units.single.floorUnitPrice?.amountMinor, 100000);
     expect(result.single.stockQuantity, 12);
     expect(result.single.availabilityLabel, 'Tồn 12');
+    expect(result.single.imageRef, 'tenant/products/a.jpg');
+    final selection = SalesProductSelection.fromProductUnit(
+      product: result.single,
+      unit: result.single.units.single,
+    );
+    final line = SalesComposeLineVm.fromProductSelection(
+      lineId: 'line-1',
+      selection: selection,
+    );
+    expect(line.identity.imageRef, 'tenant/products/a.jpg');
   });
 
   test('availabilityLabel maps positive stock to Tồn X and zero or negative stock to Hết hàng', () async {
@@ -190,6 +200,7 @@ const _unit = SellableProductUnitDto(
 );
 
 const _product = SellableProductDto(
+  primaryImageUrl: 'tenant/products/a.jpg',
   productId: '11111111-1111-1111-1111-111111111111',
   sku: 'SKU-001',
   displayName: 'Thuoc A',

@@ -21,8 +21,13 @@ bool canRetryMessage(ChatMessage message) => switch (message) {
   UserMessage() => false,
 };
 
+/// Cột đơn vị tính do máy chủ gửi kèm bảng số lượng bán.
+const unitColumnKey = 'dvt';
+
+/// Bảng xếp hạng: tên + một số, có thể kèm cột đơn vị ở giữa.
 bool isRankTable(List<TableColumn> columns) =>
-    columns.length == 2 && isNumericKind(columns[1].kind);
+    (columns.length == 2 || (columns.length == 3 && columns[1].key == unitColumnKey)) &&
+    isNumericKind(columns.last.kind);
 
 /// Cột nổi bên phải = cột SỐ cuối cùng (không tính cột đầu); các cột còn lại trừ cột đầu vào dòng phụ.
 ({List<TableColumn> middle, TableColumn? end}) listColumns(List<TableColumn> columns) {

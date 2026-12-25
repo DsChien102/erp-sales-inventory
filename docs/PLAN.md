@@ -15,9 +15,9 @@ Code đã xong, báo cáo đồ án đã nộp. Đang ở bước **kiểm thử
 | Theme 4 — Giá riêng | [TH-04](requirements/TH-04-chinh-sach-gia.md) | ✅ | Kiểm tay |
 | Theme 5 — Bán hàng & đơn hàng | [TH-05](requirements/TH-05-ban-hang-va-don-hang.md) | ✅ | Kiểm tay |
 | Theme 6 — Công nợ phải thu | [TH-06](requirements/TH-06-cong-no.md) | ✅ | Kiểm tay |
-| Theme 7 — Kho & giá vốn | [TH-07](requirements/TH-07-kho.md) | ✅ | Kiểm tay |
+| Theme 7 — Kho & giá vốn | [TH-07](requirements/TH-07-kho.md) | ✅ | Web ✅ kiểm tay xong 2026-12-25; còn iPhone |
 | Theme 8 — Hoá đơn điện tử | [TH-08](requirements/TH-08-hoa-don-dien-tu.md) | ✅ | Kiểm tay tới bước xem trước |
-| Trợ lý AI | [AI-0](requirements/AI-0-yeu-cau.md) | ✅ | Kiểm tay, bộ câu thử |
+| Trợ lý AI | [AI-0](requirements/AI-0-yeu-cau.md) | ✅ | Web ✅ kiểm tay xong 2026-12-25; phần sửa góp ý đã deploy, chưa hỏi lại |
 | Báo cáo đồ án, sơ đồ | [DATN.md](../DATN.md) | ✅ đã nộp | **Không sửa** `DATN.md`, `DATN_DoSyChien.docx` |
 
 ## Mốc kiểm thử 2026-12-16
@@ -26,12 +26,12 @@ Code đã xong, báo cáo đồ án đã nộp. Đang ở bước **kiểm thử
 - `tools/db_check.sh` (local): 32/32 file test SQL, không còn nợ đã biết.
 - `ai-assistant`: 126 test Deno đạt (`deno test --allow-env`).
 - `dart analyze`: không lỗi, không cảnh báo. `check_feature_imports`: còn 83 chỗ sai phân lớp có từ trước, để nguyên.
-- Dev: đã dựng lại DB tới migration `20261216003`, deploy `einvoice-processor` và `ai-assistant`, Vault đủ 4 khoá, 2 cron chạy.
+- Dev: đã áp migration tới `20261221003`, deploy `einvoice-processor` và `ai-assistant`, Vault đủ 4 khoá, 2 cron chạy.
 
 ## Việc còn lại
 
 1. Người dùng test app trên Dev, báo lỗi để sửa.
-2. Trợ lý AI: nạp `scripts/ai/seed_demo_sales.sql` lên Dev, chạy `scripts/ai/run_eval.ts` ở mức `low`. Đạt thì chốt `CLAUDE_EFFORT`, không đạt mới thử `medium`. Sau đó gỡ log `ai-trace` trong `supabase/functions/ai-assistant`.
+2. Trợ lý AI: đã test tay trên web ngày 25/12/2026, đạt 26/27 câu ở mức `low` nên giữ `low` ([kết quả](testing/AI-tro-ly.md)). Đã sửa các góp ý sau khi test và gỡ log `ai-trace`. Bản sửa đã deploy ngày 25/12/2026, chưa hỏi lại trên trợ lý thật (người dùng bỏ qua).
 3. Kịch bản demo bảo vệ (chờ chọn demo trên web hay iPhone).
 4. Merge `dev` → `main`, gắn tag `v2.0.0` (người dùng tự quyết thời điểm).
 

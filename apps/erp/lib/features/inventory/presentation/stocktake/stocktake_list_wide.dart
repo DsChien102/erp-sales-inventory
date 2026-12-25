@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Tab Kiểm kê web ≥ 1024 (Q5–Q6 — `webStocktakeListPage`, `stocktake-web.js:11-45`).
+/// Chiếm hết chiều cao khung cho: chỉ các dòng phiên cuộn.
 class StocktakeListWide extends StatelessWidget {
   const StocktakeListWide({
     super.key,
@@ -76,6 +77,7 @@ class StocktakeListWide extends StatelessWidget {
 
     final hasQuery = state.query.trim().isNotEmpty;
     final groups = stocktakeGroups(state.visible);
+    final last = groups.closed.lastOrNull ?? groups.open.lastOrNull;
     final refNow = now ?? DateTime.now();
 
     return CallbackShortcuts(
@@ -118,83 +120,95 @@ class StocktakeListWide extends StatelessWidget {
                   ],
                 ),
               ),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final cols = _TableCols.forWidth(constraints.maxWidth);
-                  if (state.status == StocktakeListStatus.loading) {
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final cols = _TableCols.forWidth(constraints.maxWidth);
+                    if (state.status == StocktakeListStatus.loading) {
+                      return Column(
+                        children: [
+                          _TableHeader(cols: cols),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: _LoadingSkeletonRows(
+                                key: const Key('stocktake_loading_skeleton'),
+                                cols: cols,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    if (state.visible.isEmpty) {
+                      return SingleChildScrollView(
+                        child: WarehouseNoResult(
+                          title: 'Không tìm thấy phiên kiểm kê',
+                          description: 'Thử từ khóa khác.',
+                          actionLabel: 'Xóa tìm kiếm',
+                          onReset: onClearQuery,
+                        ),
+                      );
+                    }
+                    Widget rowOf(StocktakeListRow row) => _StocktakeTableRow(
+                      row: row,
+                      now: refNow,
+                      cols: cols,
+                      divider: !identical(row, last),
+                      onOpen: () => onOpen(row),
+                    );
                     return Column(
                       children: [
                         _TableHeader(cols: cols),
-                        _LoadingSkeletonRows(
-                          key: const Key('stocktake_loading_skeleton'),
-                          cols: cols,
+                        Expanded(
+                          child: ListView(
+                            // Đổi từ khoá thì danh sách về lại đầu.
+                            key: ValueKey(state.query),
+                            padding: EdgeInsets.zero,
+                            children: [
+                              if (groups.open.isNotEmpty) ...[
+                                _GroupHeader(
+                                  label: 'CẦN LÀM',
+                                  count: groups.open.length,
+                                ),
+                                for (final row in groups.open) rowOf(row),
+                              ],
+                              if (groups.closed.isNotEmpty) ...[
+                                _GroupHeader(
+                                  label: 'ĐÃ KẾT THÚC',
+                                  count: groups.closed.length,
+                                ),
+                                for (final row in groups.closed) rowOf(row),
+                              ],
+                            ],
+                          ),
+                        ),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ), // t7.css:628
+                          decoration: BoxDecoration(
+                            border: Border(
+                              top: BorderSide(color: colors.borderDefault),
+                            ),
+                          ),
+                          child: Text(
+                            hasQuery
+                                ? 'Hiển thị ${state.visible.length} / ${state.all.length} phiên'
+                                : 'Phiên đã kết thúc giữ 30 ngày gần nhất',
+                            style: VTypography.bodySmall.copyWith(
+                              fontSize: 13,
+                              height: 18 / 13, // t7.css:628
+                              fontWeight: FontWeight.w400,
+                              color: colors.textSecondary,
+                            ),
+                          ),
                         ),
                       ],
                     );
-                  }
-                  if (state.visible.isEmpty) {
-                    return WarehouseNoResult(
-                      title: 'Không tìm thấy phiên kiểm kê',
-                      description: 'Thử từ khóa khác.',
-                      actionLabel: 'Xóa tìm kiếm',
-                      onReset: onClearQuery,
-                    );
-                  }
-                  return Column(
-                    children: [
-                      _TableHeader(cols: cols),
-                      if (groups.open.isNotEmpty) ...[
-                        _GroupHeader(
-                          label: 'CẦN LÀM',
-                          count: groups.open.length,
-                        ),
-                        for (final row in groups.open)
-                          _StocktakeTableRow(
-                            row: row,
-                            now: refNow,
-                            cols: cols,
-                            onOpen: () => onOpen(row),
-                          ),
-                      ],
-                      if (groups.closed.isNotEmpty) ...[
-                        _GroupHeader(
-                          label: 'ĐÃ KẾT THÚC',
-                          count: groups.closed.length,
-                        ),
-                        for (final row in groups.closed)
-                          _StocktakeTableRow(
-                            row: row,
-                            now: refNow,
-                            cols: cols,
-                            onOpen: () => onOpen(row),
-                          ),
-                      ],
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ), // t7.css:628
-                        decoration: BoxDecoration(
-                          border: Border(
-                            top: BorderSide(color: colors.borderDefault),
-                          ),
-                        ),
-                        child: Text(
-                          hasQuery
-                              ? 'Hiển thị ${state.visible.length} / ${state.all.length} phiên'
-                              : 'Phiên đã kết thúc giữ 30 ngày gần nhất',
-                          style: VTypography.bodySmall.copyWith(
-                            fontSize: 13,
-                            height: 18 / 13, // t7.css:628
-                            fontWeight: FontWeight.w400,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
+                  },
+                ),
               ),
             ],
           ),
@@ -372,12 +386,14 @@ class _StocktakeTableRow extends StatefulWidget {
     required this.row,
     required this.now,
     required this.cols,
+    required this.divider,
     required this.onOpen,
   });
 
   final StocktakeListRow row;
   final DateTime now;
   final _TableCols cols;
+  final bool divider;
   final VoidCallback onOpen;
 
   @override
@@ -407,7 +423,9 @@ class _StocktakeTableRowState extends State<_StocktakeTableRow> {
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
             color: _hovered ? colors.background : colors.surface,
-            border: Border(bottom: BorderSide(color: colors.borderDefault)),
+            border: widget.divider
+                ? Border(bottom: BorderSide(color: colors.borderDefault))
+                : null,
           ),
           child: Row(
             children: [

@@ -1,3 +1,4 @@
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/inventory/data/core/idempotency_key.dart';
 import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
@@ -7,7 +8,7 @@ import 'package:erp/features/inventory/logic/stocktake/stocktake_create_state.da
 import 'package:erp/features/inventory/logic/stocktake/stocktake_create_view.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class StocktakeCreateCubit extends Cubit<StocktakeCreateState> {
+class StocktakeCreateCubit extends Cubit<StocktakeCreateState> with SafeEmit<StocktakeCreateState> {
   StocktakeCreateCubit({
     required StocktakeRepository repository,
     this.initialProductId,

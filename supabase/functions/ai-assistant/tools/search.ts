@@ -1,13 +1,32 @@
 import { vnDate } from '../period.ts'
 import type { TableBlock } from '../types.ts'
 import { redactPersonal } from './redact.ts'
-import { asArray, clampInt, isRecord, pickEnum, type Tool } from './tool.ts'
+import { asArray, clampInt, isRecord, pickEnum, type Tool, type ToolContext } from './tool.ts'
 
 const LOAI = ['san_pham', 'khach_hang', 'don_ban'] as const
 
 function num(v: unknown): number | null {
   const n = Number(v)
   return v === null || v === undefined || !Number.isFinite(n) ? null : n
+}
+
+async function searchPartners(
+  ctx: ToolContext,
+  role: 'customer' | 'supplier',
+  keyword: string,
+  limit: number,
+): Promise<{ id: unknown; ten: unknown }[]> {
+  const res = await ctx.rpc('partner', 'search_partners', {
+    p_tenant_id: ctx.tenantId,
+    p_query: keyword,
+    p_role: role,
+    p_limit: limit,
+  })
+  // RPC trả bảng 1 dòng { items, page, limit, total }
+  const first = Array.isArray(res) ? res[0] : res
+  return asArray(isRecord(first) ? first.items : null)
+    .slice(0, limit)
+    .map((r) => ({ id: r.partner_id ?? r.id, ten: r.display_name ?? r.name }))
 }
 
 export const searchTool: Tool = {
@@ -74,22 +93,19 @@ export const searchTool: Tool = {
     }
 
     if (loai.value === 'khach_hang') {
-      const res = await ctx.rpc('partner', 'search_partners', {
-        p_tenant_id: ctx.tenantId,
-        p_query: keyword,
-        p_role: 'customer',
-        p_limit: limit,
-      })
-      // RPC trả bảng 1 dòng { items, page, limit, total }
-      const first = Array.isArray(res) ? res[0] : res
-      const list = asArray(isRecord(first) ? first.items : null).slice(
-        0,
-        limit,
-      )
-      const items = list.map((r) => ({
-        id: r.partner_id ?? r.id,
-        ten: r.display_name ?? r.name,
-      }))
+      const items = await searchPartners(ctx, 'customer', keyword, limit)
+      const suppliers = items.length === 0 ? await searchPartners(ctx, 'supplier', keyword, limit) : []
+      if (suppliers.length > 0) {
+        return {
+          kind: 'data',
+          forModel: redactPersonal({
+            ket_qua: [],
+            nha_cung_cap: suppliers.map((s) => s.ten),
+            ghi_chu:
+              'Đây là nhà cung cấp, không phải khách hàng. Không tìm lại bằng từ khoá ngắn hơn. Nếu đang hỏi nợ thì gọi bao_khong_ho_tro (chua_ho_tro, no_nha_cung_cap).',
+          }),
+        }
+      }
       const block: TableBlock = {
         loai: 'bang',
         tieu_de: 'Khách hàng tìm thấy',

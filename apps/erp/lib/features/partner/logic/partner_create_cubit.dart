@@ -1,3 +1,4 @@
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -11,7 +12,7 @@ import 'partner_create_form_validator.dart';
 import 'partner_create_state.dart';
 import 'partner_error_messages.dart';
 
-final class PartnerCreateCubit extends Cubit<PartnerCreateState> {
+final class PartnerCreateCubit extends Cubit<PartnerCreateState> with SafeEmit<PartnerCreateState> {
   PartnerCreateCubit({
     required PartnerType partnerType,
     required PartnerRepository repository,

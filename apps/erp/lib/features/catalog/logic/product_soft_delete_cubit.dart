@@ -1,10 +1,11 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:erp/core/bloc/safe_emit.dart';
 
 import '../data/product_repository.dart';
 import 'catalog_error_messages.dart';
 import 'product_soft_delete_state.dart';
 
-class ProductSoftDeleteCubit extends Cubit<ProductSoftDeleteState> {
+class ProductSoftDeleteCubit extends Cubit<ProductSoftDeleteState> with SafeEmit<ProductSoftDeleteState> {
   ProductSoftDeleteCubit({
     required ProductRepository productRepository,
   }) : _productRepository = productRepository,

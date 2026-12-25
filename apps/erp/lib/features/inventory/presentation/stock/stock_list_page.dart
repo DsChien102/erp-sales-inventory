@@ -133,6 +133,7 @@ class _StockListViewState extends State<_StockListView>
     if (wide) {
       return WarehouseWebFrame(
         active: WarehouseTab.stock,
+        fillChild: true,
         child: StockListWide(
           cubit: cubit,
           state: state,

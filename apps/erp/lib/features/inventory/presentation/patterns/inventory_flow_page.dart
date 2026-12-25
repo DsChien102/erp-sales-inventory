@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/widgets/flow/content_width_cap.dart';
 import 'package:flutter/material.dart';
 
 /// Khung trang toàn màn cho các luồng nhiều bước trên web (Q18 — `.t7hw-page.t7rn`, `t7.css:528, 1175-1213`).
@@ -39,6 +42,23 @@ class InventoryFlowPage extends StatelessWidget {
 
   final Widget body;
   final Widget? footer;
+
+  static const _bodyPadding = EdgeInsets.symmetric(
+    horizontal: 32,
+    vertical: 24,
+  ); // t7.css:1176
+
+  /// Trang có [width] (form 720): nút ở thanh dưới thẳng hai mép form, không
+  /// theo bề ngang rộng hơn của khung ngoài.
+  Widget _alignFooter(BuildContext context, Widget footer) {
+    final formWidth = width;
+    if (formWidth == null) return footer;
+    final column = formWidth + _bodyPadding.horizontal;
+    return ContentWidthCap(
+      maxWidth: math.min(column, ContentWidthCap.of(context) ?? column),
+      child: footer,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -166,21 +186,22 @@ class InventoryFlowPage extends StatelessWidget {
           Expanded(
             child: scrollBody
                 ? SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 24,
-                    ), // t7.css:1176
-                    child: buildInner(body),
+                    child: CappedContent(
+                      child: Padding(
+                        padding: _bodyPadding,
+                        child: buildInner(body),
+                      ),
+                    ),
                   )
-                : Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 24,
-                    ), // t7.css:1176
-                    child: buildInner(body),
+                : CappedContent(
+                    shrinkHeight: false,
+                    child: Padding(
+                      padding: _bodyPadding,
+                      child: buildInner(body),
+                    ),
                   ),
           ),
-          ?footer,
+          if (footer != null) _alignFooter(context, footer!),
         ],
       ),
     );
@@ -327,70 +348,75 @@ class InventoryFlowFooter extends StatelessWidget {
         color: colors.surface, // t7.css:1208
         border: Border(top: BorderSide(color: colors.borderDefault)),
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 32,
-        vertical: 12,
-      ), // t7.css:1208
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (banner != null) ...[
-            banner!,
-            const SizedBox(height: 8), // t7.css:1500 (.t7rb-ferr)
-          ],
-          Row(
+      // Nền kéo hết bề ngang, nút thẳng cột với nội dung phía trên.
+      child: CappedContent(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 32,
+            vertical: 12,
+          ), // t7.css:1208
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (leading != null) ...[
-                leading!,
-                const SizedBox(width: 12),
+              if (banner != null) ...[
+                banner!,
+                const SizedBox(height: 8), // t7.css:1500 (.t7rb-ferr)
               ],
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 8), // t7.css:1209
-                  child: hasWarning
-                      ? Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            VIcon(
-                              icon: VIcons.warning,
-                              size: 18, // t7.css:1322
-                              color: colors.warning,
-                            ),
-                            const SizedBox(width: 6), // t7.css:1322
-                            Flexible(
-                              child: Text(
-                                warning!,
-                                textAlign: TextAlign.right,
-                                style: VTypography.bodySmall.copyWith(
-                                  fontSize: 13,
-                                  height: 18 / 13, // t7.css:1209, 1322
-                                  fontWeight: FontWeight.w600, // t7.css:1322
+              Row(
+                children: [
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8), // t7.css:1209
+                      child: hasWarning
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                VIcon(
+                                  icon: VIcons.warning,
+                                  size: 18, // t7.css:1322
                                   color: colors.warning,
                                 ),
+                                const SizedBox(width: 6), // t7.css:1322
+                                Flexible(
+                                  child: Text(
+                                    warning!,
+                                    textAlign: TextAlign.right,
+                                    style: VTypography.bodySmall.copyWith(
+                                      fontSize: 13,
+                                      height: 18 / 13, // t7.css:1209, 1322
+                                      fontWeight: FontWeight.w600, // t7.css:1322
+                                      color: colors.warning,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Text(
+                              reason,
+                              textAlign: TextAlign.right,
+                              style: VTypography.bodySmall.copyWith(
+                                fontSize: 13,
+                                height: 18 / 13, // t7.css:1209
+                                fontWeight: FontWeight.w400,
+                                color: colors.textSecondary,
                               ),
                             ),
-                          ],
-                        )
-                      : Text(
-                          reason,
-                          textAlign: TextAlign.right,
-                          style: VTypography.bodySmall.copyWith(
-                            fontSize: 13,
-                            height: 18 / 13, // t7.css:1209
-                            fontWeight: FontWeight.w400,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                ),
+                    ),
+                  ),
+                  for (var i = 0; i < actions.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8), // t7.css:1208
+                    actions[i],
+                  ],
+                ],
               ),
-              for (var i = 0; i < actions.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8), // t7.css:1208
-                actions[i],
-              ],
             ],
           ),
-        ],
+        ),
       ),
     );
   }

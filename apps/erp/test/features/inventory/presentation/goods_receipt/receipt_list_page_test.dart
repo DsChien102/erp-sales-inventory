@@ -344,6 +344,32 @@ void main() {
       expect(find.text('Hiển thị 5 / 5 phiếu nhận'), findsOneWidget);
     });
 
+    testWidgets('web_only_rows_scroll', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 500),
+        location: '/warehouse/receipts',
+      );
+      await tester.pumpAndSettle();
+
+      final fixed = [
+        find.byKey(const Key('warehouse_tab_receipts')),
+        find.byKey(const Key('receipt_supplier_all')),
+        find.text('Lập phiếu nhận'),
+        find.text('Tổng giá gốc'),
+        find.text('Hiển thị 5 / 5 phiếu nhận'),
+      ];
+      final before = [for (final f in fixed) tester.getTopLeft(f)];
+      final row = find.byKey(const Key('receipt_row_$kReceiptPn01'));
+      final top = tester.getTopLeft(row).dy;
+
+      await tester.drag(row, const Offset(0, -40));
+      await tester.pumpAndSettle();
+
+      expect([for (final f in fixed) tester.getTopLeft(f)], before);
+      expect(tester.getTopLeft(row).dy, lessThan(top));
+    });
+
     testWidgets('web_1024_no_overflow', (tester) async {
       await pumpInventoryApp(
         tester,

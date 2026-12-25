@@ -1,14 +1,15 @@
 # TH-04 — Chính sách giá (giá riêng theo khách hàng)
 
 > **Vai trò:** **đặc tả chuẩn (source of truth)** cho app sau refactor. Theme đã hoàn thành: **code hiện tại là phạm vi chuẩn**. Mọi quy tắc mặc định = hành vi code hiện tại (SCOPE: giữ 100% chức năng, giữ RPC). Gắn 🔧 = code hiện tại **sai**, phải sửa khi refactor. Làm theo tài liệu, không chép lỗi của code cũ.
-> **Phiên bản:** 3.4 · **Ngày:** 2026-12-06 (3.3: 2026-11-06; 3.2: 2026-11-06; 3.1: 2026-11-05; 3.0: 2026-10-07) · **Branch đối chiếu:** `refactor/simple-arch` @ `47b4cb188`
+> **Phiên bản:** 3.5 · **Ngày:** 2026-12-19 (3.4: 2026-12-06; 3.3: 2026-11-06; 3.2: 2026-11-06; 3.1: 2026-11-05; 3.0: 2026-10-07) · **Branch đối chiếu:** `refactor/simple-arch` @ `47b4cb188`
 > **Bản 3.1:** bỏ nhập Excel (EP-04, PR-09, BR-25…BR-33, KI-03, kịch bản 5) và màn "Chọn cách thêm" (PR-03): nút thêm mở thẳng form. Người dùng chốt 2026-11-04 (plan 6-A1 Q9, 6-A2 Q10).
 > **Bản 3.2:** đã sửa theo 6-B (KI-02, 04, 05, 07, 08, 10, 11, 13, 14; KI-15 ở 6-A): bỏ 🔧 ở các mục đó; lọc "Trạng thái" chọn một (Q3); lịch sử bỏ nhóm "Nguồn" (Q6); chữ ký RPC `search_*` / `update_*` mới; `iam._member_display_name`; "Người tắt" / "Cập nhật bởi" là tên thành viên.
 > **Bản 3.3:** đã dọn module pricing và xoá phần nhập Excel, 2 RPC create/update context trong DB ở 6-C.
 > **Bản 3.4:** rà luồng prototype 2026-12-06 (người dùng chốt): bộ lọc danh sách thêm trạng thái "Chưa hiệu lực", bỏ nguồn "Nhập Excel", thời gian có "Mọi lúc" (US-01.3 FR-02, BR-23).
+> **Bản 3.5:** 2026-12-19 (người dùng chốt khi rà kịch bản kiểm thử): BR-05 chặn đơn vị chưa có khung giá khi tạo / sửa / bật lại, ô chọn làm mờ đơn vị đó (KI-16, migration `20261219001`, `20261220001`: khung giá chờ 0 đ cũng tính là chưa có khung giá); giá riêng đã xoá không xem được trên app, lịch sử chỉ lưu trong DB (KI-17).
 > **Thay thế:** bản 2.1 (2026-10-06) và `Theme 4_ Chính sách giá và ưu đãi.md` (v1). Spec v1 có 6 epic; bản này gồm **EP02 (giá riêng)** và thứ tự áp giá khi bán (một phần EP05). Phần còn lại ở [mục 8](#8-ngoài-phạm-vi-so-với-spec-v1).
 > **Nguồn đối chiếu:**
-> - DB: schema `pricing`, migration `20260725001`…`20260725018`, `20260805001/002`, `20260810001`, `20260830003` (áp giá khi bán).
+> - DB: schema `pricing`, migration `20260725001`…`20260725018`, `20260805001/002`, `20260810001`, `20260830003` (áp giá khi bán), `20261219001`, `20261220001` (BR-05).
 > - App: `apps/erp/lib/features/pricing/presentation/` (9 trang, 5 cubit, 35 widget); module `modules/pricing/`; chỗ dùng ở `features/sales/`.
 >
 > **Cách đọc:** mục 1–3 là mô hình chung và dữ liệu; mục 4 chia theo epic → user story (bối cảnh, FR, BR, AC, EC, kịch bản Gherkin); mục 5 đặc tả từng màn hình (trạng thái, thành phần, phác thảo); mục 6 RPC và thông điệp lỗi; mục 7 phân quyền và vấn đề đã biết; mục 8 ngoài phạm vi; mục 9 kế hoạch refactor và kiểm thử.
@@ -136,7 +137,7 @@ Trạng thái hiển thị (`derived_status`) được suy ra theo thứ tự:
 | Hết hiệu lực | `effective_to < hôm nay` |
 | Chưa hiệu lực | `effective_from > hôm nay` |
 | Đang áp dụng | Các trường hợp còn lại |
-| Đã xoá | `status = deleted`: không hiện trong danh sách; vẫn xem được lịch sử |
+| Đã xoá | `status = deleted`: không hiện trong danh sách, chi tiết và lịch sử báo `NOT_FOUND` (không xem được trên app). Dòng lịch sử `deleted` vẫn lưu trong DB để đối chiếu (KI-17) |
 
 
 ### 2.3 Chênh lệch hiển thị
@@ -177,7 +178,7 @@ Số BR giữ từ bản 2.1; BR-33…35 (trước đây bỏ trống) dùng cho
 | BR-02 | Giá phải lớn hơn 0. Tiền tệ là mã 3 chữ in hoa và phải trùng tiền tệ của khung giá sản phẩm | CHECK, `REFERENCE_INVALID` |
 | BR-03 | `effective_from` bắt buộc; `effective_to` để trống hoặc phải ≥ `effective_from` | CHECK `customer_price_rules_period_valid` |
 | BR-04 | Khi tạo/sửa, khách hàng phải tồn tại, có vai trò `customer` và đang `active` (TH-03) | `partner._get_customer_snapshot_for_pricing` |
-| BR-05 | Khi tạo/sửa, sản phẩm và đơn vị phải bán được và có khung giá hợp lệ (TH-02) | `catalog._get_product_price_band_snapshot_for_pricing` |
+| BR-05 | Khi tạo/sửa/bật lại, sản phẩm phải đang kinh doanh, đơn vị đang bật và **có khung giá hiện hành** (giá niêm yết > 0, TH-02; khung giá chờ 0 đ ở TH-02 mục 2.4.3 và khung nhập tay 0 đ tính là chưa có). Thiếu khung giá → `REFERENCE_INVALID` (bật lại: `product_unit_reference_invalid`). Ô chọn đơn vị làm mờ, không cho chọn đơn vị chưa có khung giá | `catalog._get_product_price_band_snapshot_for_pricing`, `create_/update_customer_price_rule`, `_customer_price_rule_reenable_context` (`20261220001`) |
 | BR-06 | Ghi chú và lý do tắt tối đa 500 ký tự. Lý do khi lưu thay đổi tối đa 200 ký tự. Lý do thay đổi được lưu vào **dòng lịch sử `updated`** (`new_value.reason`), không ghi vào ghi chú của giá riêng | CHECK, `price_rule_save_confirm_sheet`, `update_customer_price_rule` |
 | BR-07 | Tạo mới có `idempotency_key`: gửi lại cùng key và cùng nội dung thì trả về kết quả cũ; cùng key mà nội dung khác thì báo `IDEMPOTENCY_CONFLICT` | `create_customer_price_rule` |
 | BR-08 | Mọi thao tác sửa, tắt, bật lại, xoá đều kiểm `expected_version`; lệch thì báo `STATE_CHANGED` | các RPC ghi |
@@ -394,6 +395,7 @@ Khác ▸ "Giá riêng" ─▶ Danh sách (PR-01) ──[+]──▶ Form (PR-04
 - AC-01: Khách ngừng hoạt động / không có vai trò khách không có trong PR-05; gọi thẳng RPC → `REFERENCE_INVALID`.
 - AC-02: Sản phẩm chưa có đơn vị bán → PR-07 web "Chưa có đơn vị bán — Sản phẩm này chưa được cấu hình đơn vị bán."; iPhone trong sheet gộp hiện nhóm "Chưa có đơn vị bán — không chọn được" (không bấm được).
 - AC-03: Không tìm thấy → "Không tìm thấy khách hàng / sản phẩm — Thử từ khóa khác hoặc kiểm tra chính tả."
+- AC-04: Đơn vị chưa có khung giá hiện hành (kể cả khung giá chờ 0 đ) → dòng mờ, không chọn được (web cột giá "—"; iPhone "Chưa có khung giá"); gọi thẳng RPC → `REFERENCE_INVALID` (BR-05, KI-16).
 
 #### US-02.3 — Nhập giá và xem chênh lệch
 
@@ -440,7 +442,7 @@ Khác ▸ "Giá riêng" ─▶ Danh sách (PR-01) ──[+]──▶ Form (PR-04
 
 - AC-01: Giá riêng A (01/01–không giới hạn), tạo B (01/07–không giới hạn) + ghi đè → A `deleted`, B `active`.
 - AC-02: A đã tắt nhưng trùng hiệu lực với B → vẫn bị xoá khi ghi đè (BR-14, KI-06).
-- AC-03: Lịch sử của A có "Xóa giá riêng" với id của B.
+- AC-03: Trong DB, lịch sử của A có dòng `deleted` (`reason_code = AUTO_REPLACED_BY_RULE`) với id của B; trên app A không mở được (KI-17).
 
 **Kịch bản**
 
@@ -454,7 +456,7 @@ Scenario: SC-01 — Giá mới từ giữa năm
   When tôi bấm "Ghi đè & Lưu"
   Then giá riêng 95.000 "Đang áp dụng" hoặc "Chưa hiệu lực"
   And giá riêng 100.000 không còn trong danh sách
-  And lịch sử giá riêng 100.000 có "Xóa giá riêng"
+  And trong DB giá riêng 100.000 có dòng lịch sử "deleted" trỏ tới giá 95.000
 ```
 
 #### US-02.7 — Lưu tạo mới
@@ -885,6 +887,8 @@ Số KI giữ từ bản 2.1.
 | KI-13 | Tên gọi còn "Nhớ giá" / "giá nhớ": menu "Giá riêng / Nhớ giá — …& nhớ giá bán", tiêu đề danh sách, bộ lọc, màn nhập "Nhập giá nhớ", chế độ "Cập nhật giá nhớ hiện tại", kết quả "…dòng giá nhớ" | **Sửa** thành "Giá riêng" (BR-34); phần màn nhập bỏ cùng EP-04 | P6 — **Đã sửa (6-B)** |
 | KI-14 | Thông điệp mâu thuẫn quy tắc ghi đè: banner trùng "Không thể lưu rule mới…"; sheet bật lại ghi "tự động **tắt** giá riêng trùng" (thực tế là xoá) | **Sửa** câu (US-02.4 FR-04, US-03.3 FR-02) | P6 — **Đã sửa (6-B)** |
 | KI-15 | Chữ sai / lỗi thô: "Giá nhập phải >= 0" (thực tế > 0), cột "Giá nhỏ", toast "Lỗi: `<mã>`" | **Sửa** (toast lỗi thô xong ở 6-A); hai chữ trên màn nhập bỏ cùng EP-04 | P6 — **Đã sửa (6-A)** |
+| KI-16 | Server chỉ kiểm SP đang kinh doanh + đơn vị đang bật, không kiểm khung giá: đơn vị chưa có khung giá vẫn lưu được giá riêng (giá niêm yết / sàn "—", bỏ qua kiểm giá sàn); ô chọn vẫn cho chọn | **Sửa** (BR-05): chặn ở create / update / bật lại; ô chọn làm mờ, iPhone ghi "Chưa có khung giá" | **Đã sửa** 2026-12-19 (`20261219001`), 2026-12-20 bổ sung khung giá chờ 0 đ (`20261220001`) |
+| KI-17 | Giá riêng bị ghi đè (`deleted`) không còn lối xem chi tiết hay lịch sử trên app (RPC chi tiết / lịch sử lọc `status <> 'deleted'`) | **Giữ nguyên**: lịch sử chỉ lưu trong DB để đối chiếu; sửa mục 2.2, US-02.6 AC-03 | — |
 
 ---
 

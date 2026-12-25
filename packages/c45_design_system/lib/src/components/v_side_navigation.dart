@@ -242,7 +242,9 @@ class _NavButtonState extends State<_NavButton> {
                 focusNode: widget.focusNode,
                 borderRadius: radius,
                 focusColor: colors.primary.withValues(alpha: 0.12),
-                hoverColor: widget.selected ? Colors.transparent : colors.surfaceHoverStrong,
+                // Màu đục cho cả hai trạng thái: đổi sang `transparent` lúc đang hover thì
+                // InkHighlight giữ độ đục cũ và vẽ thành đen.
+                hoverColor: widget.selected ? colors.surfaceBrand : colors.surfaceHoverStrong,
                 highlightColor: Colors.transparent,
                 splashColor: Colors.transparent,
                 onFocusChange: (v) => setState(() => _focused = v),

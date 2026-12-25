@@ -3,9 +3,11 @@ import 'package:erp/core/formatting/money_formatter.dart';
 import 'package:erp/features/sales/data/models.dart';
 import 'package:erp/features/sales/logic/sales_return_exchange_settlement_state.dart';
 import 'package:erp/features/sales/logic/sales_return_exchange_view.dart';
+import 'package:erp/features/sales/logic/sales_transfer_account_cubit.dart';
 import 'package:flutter/material.dart';
 
 import '../sales_return_entitled_settlement.dart';
+import '../transfer_qr/sales_transfer_qr.dart';
 import '../web/sales_money_field.dart';
 import '../web/sales_web_panel.dart';
 import 'package:erp/core/widgets/web_list/web_list.dart';
@@ -330,6 +332,9 @@ class SalesReturnSettleWide extends StatelessWidget {
   }) {
     final settled = state.settledNowMinor ?? collectMinor;
     final outstanding = state.outstandingCollectMinor;
+    final showQr = state.paymentMethod == SalesPaymentMethod.manualBankTransfer &&
+        settled > 0 &&
+        settled <= collectMinor;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -372,91 +377,99 @@ class SalesReturnSettleWide extends StatelessWidget {
         Divider(height: 1, color: colors.borderDefault),
         Padding(
           padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Khách thanh toán ngay',
-                style: VTypography.bodySmall.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              SalesWebMoneyField(
-                key: const Key('txt_sg12_settlement_amount'),
-                amountMinor: settled,
-                readOnly: state.isWalkIn || isConfirming,
-                onChanged: (value) => onSettledNowChanged(value),
-              ),
-              if (state.isWalkIn) ...[
-                const SizedBox(height: 6),
+          child: SalesTransferQrLayout(
+            qr: showQr
+                ? SalesTransferQrPanel(
+                    amountMinor: settled,
+                    content: returnTransferContent(state.orderNumber),
+                  )
+                : null,
+            fields: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  'Thu đủ, không phát sinh công nợ.',
-                  style: VTypography.caption.copyWith(color: colors.textSecondary),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Text(
-                'Phương thức thu',
-                style: VTypography.bodySmall.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320 /* bằng ô tiền, returns-web.js */),
-                child: _WebMethodSegmented(
-                  key: const Key('seg_sg12_settlement_method'),
-                  selected: state.paymentMethod,
-                  onChanged: isConfirming ? null : onPaymentMethodChanged,
-                ),
-              ),
-              const SizedBox(height: 16),
-              // returns-web.js: nhãn | số trải hai đầu trong cột 320, số màu chữ chính.
-              SizedBox(
-                width: 320,
-                child: Row(
-                  children: [
-                    Text(
-                      'Công nợ phát sinh',
-                      style: VTypography.bodyDefault.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      MoneyFormatter.formatMinor(outstanding),
-                      style: VTypography.bodyDefaultMono.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (outstanding > 0) ...[
-                const SizedBox(height: 14), // t5.css:1165
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 320),
-                  child: VDatePicker(
-                    key: const Key('fld_sg12_due_date'),
-                    label: 'Ngày hẹn thanh toán',
-                    required: true,
-                    hintText: 'Chọn ngày hẹn',
-                    value: state.paymentDueDate,
-                    firstDate: DateTime(
-                      (today ?? DateTime.now()).year,
-                      (today ?? DateTime.now()).month,
-                      (today ?? DateTime.now()).day,
-                    ),
-                    lastDate: DateTime((today ?? DateTime.now()).year + 2),
-                    onChanged: isConfirming ? null : onDueDateChanged,
+                  'Khách thanh toán ngay',
+                  style: VTypography.bodySmall.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colors.textSecondary,
                   ),
                 ),
+                const SizedBox(height: 8),
+                SalesWebMoneyField(
+                  key: const Key('txt_sg12_settlement_amount'),
+                  amountMinor: settled,
+                  readOnly: state.isWalkIn || isConfirming,
+                  onChanged: (value) => onSettledNowChanged(value),
+                ),
+                if (state.isWalkIn) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Thu đủ, không phát sinh công nợ.',
+                    style: VTypography.caption.copyWith(color: colors.textSecondary),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Text(
+                  'Phương thức thu',
+                  style: VTypography.bodySmall.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 320 /* bằng ô tiền, returns-web.js */),
+                  child: _WebMethodSegmented(
+                    key: const Key('seg_sg12_settlement_method'),
+                    selected: state.paymentMethod,
+                    onChanged: isConfirming ? null : onPaymentMethodChanged,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // returns-web.js: nhãn | số trải hai đầu trong cột 320, số màu chữ chính.
+                SizedBox(
+                  width: 320,
+                  child: Row(
+                    children: [
+                      Text(
+                        'Công nợ phát sinh',
+                        style: VTypography.bodyDefault.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        MoneyFormatter.formatMinor(outstanding),
+                        style: VTypography.bodyDefaultMono.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (outstanding > 0) ...[
+                  const SizedBox(height: 14), // t5.css:1165
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 320),
+                    child: VDatePicker(
+                      key: const Key('fld_sg12_due_date'),
+                      label: 'Ngày hẹn thanh toán',
+                      required: true,
+                      hintText: 'Chọn ngày hẹn',
+                      value: state.paymentDueDate,
+                      firstDate: DateTime(
+                        (today ?? DateTime.now()).year,
+                        (today ?? DateTime.now()).month,
+                        (today ?? DateTime.now()).day,
+                      ),
+                      lastDate: DateTime((today ?? DateTime.now()).year + 2),
+                      onChanged: isConfirming ? null : onDueDateChanged,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ],

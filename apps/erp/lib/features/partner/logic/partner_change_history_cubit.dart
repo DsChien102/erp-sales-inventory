@@ -1,3 +1,4 @@
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -6,7 +7,7 @@ import '../data/partner_repository.dart';
 import 'partner_action_log_diff.dart';
 import 'partner_change_history_state.dart';
 
-class PartnerChangeHistoryCubit extends Cubit<PartnerChangeHistoryState> {
+class PartnerChangeHistoryCubit extends Cubit<PartnerChangeHistoryState> with SafeEmit<PartnerChangeHistoryState> {
   PartnerChangeHistoryCubit({required PartnerRepository repository})
     : _repository = repository,
       super(const PartnerChangeHistoryState());

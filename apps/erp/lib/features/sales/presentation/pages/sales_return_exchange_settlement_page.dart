@@ -1,7 +1,9 @@
 import 'package:erp/core/session/session_controller.dart';
+import 'package:erp/features/iam/data/payment_account_repository.dart';
 import 'package:erp/features/sales/data/return_exchange_repository.dart';
 import 'package:erp/features/sales/data/sales_order_repository.dart';
 import 'package:erp/features/sales/logic/sales_compose_view.dart';
+import 'package:erp/features/sales/logic/sales_transfer_account_cubit.dart';
 import 'package:erp/features/sales/logic/sales_return_exchange_view.dart';
 import 'package:erp/features/sales/presentation.dart';
 import 'package:erp/features/sales/presentation/widgets/sales_receivable_changed_dialog.dart';
@@ -118,8 +120,17 @@ class _SalesReturnExchangeSettlementPageState
   Widget build(BuildContext context) {
     final wide = composeUsesWebLayout(MediaQuery.sizeOf(context));
 
-    return BlocProvider.value(
-      value: _cubit,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: _cubit),
+        // Lười: chỉ đọc tài khoản khi khung QR hiện ra lần đầu.
+        BlocProvider(
+          create: (_) => SalesTransferAccountCubit(
+            repository: GetIt.instance<PaymentAccountRepository>(),
+            canSetUp: GetIt.instance<SessionController>().isOwner,
+          )..load(),
+        ),
+      ],
       child: BlocConsumer<SalesReturnExchangeSettlementCubit,
           SalesReturnExchangeSettlementState>(
         listenWhen: (a, b) => !a.receivableChanged && b.receivableChanged,

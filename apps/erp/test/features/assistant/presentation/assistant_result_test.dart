@@ -87,6 +87,25 @@ void main() {
     expect(find.text('18.720.000đ'), findsOneWidget);
   });
 
+  testWidgets('390 bảng số lượng bán có ĐVT: vẫn xếp hạng, đơn vị đứng sau số', (tester) async {
+    const block = TableBlock(
+      title: 'Số lượng bán theo sản phẩm',
+      columns: [
+        TableColumn(key: 'nhom', name: 'Sản phẩm', kind: ColumnKind.chu),
+        TableColumn(key: 'dvt', name: 'ĐVT', kind: ColumnKind.chu),
+        TableColumn(key: 'gia_tri', name: 'Số lượng bán', kind: ColumnKind.so),
+      ],
+      rows: [
+        data.TableRow(cells: {'nhom': 'Thuốc tẩy giun', 'dvt': 'viên', 'gia_tri': 1040}),
+        data.TableRow(cells: {'nhom': 'Hàng cũ', 'dvt': null, 'gia_tri': 5}),
+      ],
+    );
+    await pumpWithRouter(tester, const AssistantResultList(block: block), width: 390);
+    expect(find.text('1.040 viên'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('ĐVT'), findsNothing);
+  });
+
   testWidgets('1280 ordersBlock: đầu cột Mã đơn không viết hoa; bấm 4.250.000đ mở đơn o-131; 3 chevronRight', (tester) async {
     final pushed = await pumpWithRouter(tester, const AssistantResultTable(block: ordersBlock), width: 1280);
     expect(find.text('Mã đơn'), findsOneWidget);

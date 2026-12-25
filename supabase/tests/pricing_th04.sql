@@ -161,6 +161,124 @@ begin
   v_cust4 := public._th04_person(v_ta, v_ua, 'Khach Hang 4', '0911000004');
 
   -- =========================================================================
+  -- Ca 0: BR-05 — đơn vị chưa có khung giá (không có khung, hoặc khung chờ 0đ) → REFERENCE_INVALID
+  -- =========================================================================
+  declare
+    v_p0 uuid;
+    v_u0 uuid;
+    v_u0_noband uuid;
+    v_cust0 uuid := public._th04_person(v_ta, v_ua, 'Khach Hang Ca0', '0911000000');
+    v_rule0 uuid := gen_random_uuid();
+  begin
+    v_res := catalog.create_guided_product(
+      p_tenant_id => v_ta,
+      p_actor_id => v_ua,
+      p_name => 'Thuoc P0 TH04 khong khung gia',
+      p_reference_id => 'REF-P0',
+      p_new_unit_name => 'Chai'
+    );
+    v_p0 := (v_res ->> 'product_id')::uuid;
+    reset role;
+    select id into v_u0 from catalog.product_units where product_id = v_p0 and is_base_unit = true;
+    insert into catalog.product_units (
+      tenant_id, product_id, unit_name, conversion_rate_to_base, is_base_unit, is_active
+    ) values (
+      v_ta, v_p0, 'Loc', 6, false, true
+    ) returning id into v_u0_noband;
+
+    -- Tiền đề: đơn vị cơ bản có khung chờ 0đ (TH-02 2.4.3), đơn vị quy đổi không có khung nào.
+    if not exists (
+      select 1 from catalog.product_unit_price_bands
+      where product_unit_id = v_u0 and status = 'active' and list_price_before_vat = 0
+    ) or exists (
+      select 1 from catalog.product_unit_price_bands where product_unit_id = v_u0_noband
+    ) then
+      raise exception 'FAIL: Ca 0 setup expected pending band on base unit and no band on conversion unit';
+    end if;
+    set local role authenticated;
+
+    -- 0a) Tạo: khung chờ 0đ
+    perform public._th04_expect_err(
+      format(
+        'select pricing.create_customer_price_rule(%L, %L, %L, %L, %L, 50000, ''VND'', ''2026-01-01''::date, ''idem-ca0-pending'')',
+        v_ta, gen_random_uuid(), v_cust0, v_p0, v_u0
+      ),
+      'REFERENCE_INVALID'
+    );
+
+    -- 0b) Tạo: không có khung giá
+    perform public._th04_expect_err(
+      format(
+        'select pricing.create_customer_price_rule(%L, %L, %L, %L, %L, 50000, ''VND'', ''2026-01-01''::date, ''idem-ca0-noband'')',
+        v_ta, gen_random_uuid(), v_cust0, v_p0, v_u0_noband
+      ),
+      'REFERENCE_INVALID'
+    );
+
+    -- Có khung giá thật → tạo được; sau đó đưa khung về trạng thái chờ 0đ.
+    perform catalog.set_product_unit_price_band(
+      p_tenant_id => v_ta,
+      p_product_id => v_p0,
+      p_product_unit_id => v_u0,
+      p_source_type => 'manual',
+      p_list_price_before_vat => 60000,
+      p_list_price_after_vat => 60000,
+      p_floor_price_before_vat => 40000,
+      p_floor_price_after_vat => 40000
+    );
+    perform pricing.create_customer_price_rule(
+      p_tenant_id => v_ta,
+      p_rule_id => v_rule0,
+      p_customer_id => v_cust0,
+      p_product_id => v_p0,
+      p_product_unit_id => v_u0,
+      p_rule_price_minor => 50000,
+      p_currency_code => 'VND',
+      p_effective_from => '2026-01-01'::date,
+      p_idempotency_key => 'idem-ca0-ok'
+    );
+    perform catalog.set_product_unit_price_band(
+      p_tenant_id => v_ta,
+      p_product_id => v_p0,
+      p_product_unit_id => v_u0,
+      p_source_type => 'ruleBased',
+      p_list_price_before_vat => 0,
+      p_list_price_after_vat => 0
+    );
+
+    -- 0c) Sửa
+    perform public._th04_expect_err(
+      format(
+        'select pricing.update_customer_price_rule(%L, %L, 1, 55000, ''2026-01-01''::date)',
+        v_ta, v_rule0
+      ),
+      'REFERENCE_INVALID'
+    );
+
+    -- 0d) Bật lại: bước kiểm trước báo mã chặn, lệnh bật lại bị từ chối
+    perform pricing.disable_customer_price_rule(
+      p_tenant_id => v_ta,
+      p_rule_id => v_rule0,
+      p_expected_version => 1,
+      p_reason => 'Test Ca 0'
+    );
+    v_res := pricing.precheck_customer_price_rule_reenable(v_ta, v_rule0, 2, current_date);
+    if not coalesce(
+      (v_res -> 'validation_outcome' -> 'blocking_codes') ? 'product_unit_reference_invalid',
+      false
+    ) then
+      raise exception 'FAIL: Ca 0 reenable precheck expected product_unit_reference_invalid: %', v_res;
+    end if;
+    perform public._th04_expect_err(
+      format(
+        'select pricing.reenable_customer_price_rule(%L, %L, 2, current_date)',
+        v_ta, v_rule0
+      ),
+      'REFERENCE_INVALID'
+    );
+  end;
+
+  -- =========================================================================
   -- Ca 1: create_customer_price_rule idempotency
   -- =========================================================================
   v_res := pricing.create_customer_price_rule(

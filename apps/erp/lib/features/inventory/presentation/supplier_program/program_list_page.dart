@@ -11,6 +11,7 @@ import 'package:erp/features/inventory/presentation/supplier_program/program_lis
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../patterns/inventory_meta_text.dart';
 
 class ProgramListPage extends StatelessWidget {
   final String? initialSupplierId;
@@ -142,7 +143,7 @@ class _ProgramListViewState extends State<_ProgramListView>
           ProgramFilterItem(
             id: p.productId,
             label: p.name,
-            subtitle: '${p.code} · ${p.baseUom}',
+            subtitle: joinMeta([p.code, p.baseUom]),
           ),
       ],
       selectedId: state.productId,

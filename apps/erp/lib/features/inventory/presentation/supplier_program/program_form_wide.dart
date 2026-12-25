@@ -13,6 +13,7 @@ import 'package:erp/features/inventory/presentation/patterns/inventory_text_link
 import 'package:erp/features/inventory/presentation/supplier_program/widgets/program_form_section.dart';
 import 'package:erp/features/inventory/presentation/supplier_program/widgets/program_product_dropdown.dart';
 import 'package:flutter/material.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// P2 Tạo / sửa chương trình — web (≥ 1024) (Q8, D1, D6 — `program-form-web.js`, `t7.css:1444-1473`).
 class ProgramFormWide extends StatefulWidget {
@@ -504,7 +505,7 @@ class _ProgramFormWideState extends State<ProgramFormWide> {
                                       ),
                                     ),
                                     Text(
-                                      '${chosenProducts[i].code} · ${chosenProducts[i].baseUom}',
+                                      joinMeta([chosenProducts[i].code, chosenProducts[i].baseUom]),
                                       style: VTypography.caption.copyWith(
                                         fontSize: 12,
                                         height: 1.55,

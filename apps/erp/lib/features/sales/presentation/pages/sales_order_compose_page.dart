@@ -11,6 +11,7 @@ import '../lookups/sales_catalog_product_lookup.dart';
 import '../lookups/sales_partner_customer_lookup.dart';
 import '../lookups/sales_pricing_lookup.dart';
 import '../orchestration/sales_manual_price_orchestrator.dart';
+import '../support/sales_compose_leave_guard.dart';
 import '../widgets/common/sales_toast.dart';
 import '../widgets/compose/sales_compose_narrow.dart';
 import '../widgets/compose/sales_compose_wide.dart';
@@ -50,10 +51,12 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
       prepareCheckout: SalesCheckoutOrchestrator.bind(),
       applyManualPriceFlow: SalesManualPriceOrchestrator.bind(),
     )..hydrate();
+    SalesComposeLeaveGuard.register(_confirmRouteExit);
   }
 
   @override
   void dispose() {
+    SalesComposeLeaveGuard.unregister(_confirmRouteExit);
     _cubit.close();
     super.dispose();
   }
@@ -200,6 +203,7 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
         productId: line.identity.productId,
         sku: '',
         displayName: line.identity.productName,
+        imageRef: line.identity.imageRef,
         units: [
           SalesProductUnitVm(
             productUnitId: line.identity.productUnitId,
@@ -256,6 +260,8 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
     }
   }
 
+  /// `closeAfterSave`: trả `true` khi được phép đóng màn (đã lưu, hoặc nháp
+  /// không còn để lưu).
   Future<bool> _saveDraft({required bool closeAfterSave}) async {
     final result = await _cubit.saveDraft();
     if (!mounted) return false;
@@ -274,13 +280,8 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
       case SalesDraftSaveResult.saved:
         _showDraftSavedToast();
     }
-    if (closeAfterSave) {
-      setState(() => _allowPop = true);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _leaveToHome();
-      });
-      return result == SalesDraftSaveResult.saved;
-    }
+    // Đang đóng màn: nơi gọi tự rời đi.
+    if (closeAfterSave) return true;
     await _cubit.startNewDraft();
     if (!mounted) return false;
     await context.read<SalesDraftListCubit>().load();
@@ -301,25 +302,41 @@ class _SalesOrderComposePageState extends State<SalesOrderComposePage> {
       _leaveToHome();
       return;
     }
-    if (_leaveSheetOpen) return;
+    if (!await _confirmLeave() || !mounted) return;
+    setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _leaveToHome();
+    });
+  }
+
+  /// Hỏi khi còn thay đổi chưa lưu; `true` = được rời màn.
+  Future<bool> _confirmLeave() async {
+    if (_leaveSheetOpen) return false;
     _leaveSheetOpen = true;
     final action = await showSalesComposeLeaveSheet(context);
-    if (!mounted) return;
     _leaveSheetOpen = false;
-    if (action == null || action == SalesComposeLeaveAction.continueEditing) {
-      return;
+    if (!mounted) return false;
+    return switch (action) {
+      null || SalesComposeLeaveAction.continueEditing => false,
+      SalesComposeLeaveAction.saveAndClose => _saveDraft(closeAfterSave: true),
+      SalesComposeLeaveAction.discardAndClose => true,
+    };
+  }
+
+  /// `onExit` của route (thanh bên, Back trình duyệt). Chỉ hỏi khi người dùng
+  /// đang ở màn soạn / nháp; màn thanh toán, kết quả nằm trên thì cho qua.
+  Future<bool> _confirmRouteExit() async {
+    if (!mounted || _allowPop || !_cubit.state.shouldConfirmLeave) return true;
+    final top = GoRouter.of(context)
+        .routerDelegate
+        .currentConfiguration
+        .last
+        .matchedLocation;
+    if (!top.startsWith('/sales/compose') && !top.startsWith('/sales/drafts')) {
+      return true;
     }
-    switch (action) {
-      case SalesComposeLeaveAction.continueEditing:
-        return;
-      case SalesComposeLeaveAction.saveAndClose:
-        await _saveDraft(closeAfterSave: true);
-      case SalesComposeLeaveAction.discardAndClose:
-        setState(() => _allowPop = true);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _leaveToHome();
-        });
-    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    return _confirmLeave();
   }
 
   Future<void> _checkout() async {

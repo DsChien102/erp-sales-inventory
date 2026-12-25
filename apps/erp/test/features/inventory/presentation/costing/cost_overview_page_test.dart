@@ -1,5 +1,7 @@
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
+import 'package:erp/core/errors/app_exception.dart';
+import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
 import 'package:erp/features/inventory/data/costing/costing_models.dart';
 import 'package:erp/features/inventory/data/costing/costing_repository.dart';
 import 'package:erp/features/inventory/data/hub/warehouse_hub_repository.dart';
@@ -95,6 +97,33 @@ Widget _wrap({
 }
 
 void main() {
+  for (final size in const [Size(1280, 900), Size(390, 844)]) {
+    testWidgets('không có quyền: báo đúng lý do ${size.width}', (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        _wrap(
+          size: size,
+          costing: _FakeCostingRepo()
+            ..overviewError =
+                const AppException(InventoryErrorCode.permissionDenied),
+          programs: _FakeProgramsRepo(),
+          hub: _FakeHubRepo(
+            WarehouseHubSummary(
+              activated: true,
+              warehouseName: 'Kho chính',
+              productCount: 8,
+            ),
+          ),
+          child: const CostOverviewPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Bạn chưa có quyền xem giá vốn'), findsOneWidget);
+      expect(find.text('Không tải được dữ liệu giá vốn'), findsNothing);
+    });
+  }
+
   testWidgets('wide_todo shows strip, continue close button, and opens ready run',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 900));

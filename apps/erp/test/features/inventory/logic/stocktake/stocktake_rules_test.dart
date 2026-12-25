@@ -88,6 +88,23 @@ void main() {
         'OXY-01 · Không\u00a0theo\u00a0lô · Bán\u00a0được',
       );
     });
+
+    test('stocktakeLineSub bỏ phần mã khi hàng không có mã', () {
+      const noCode = StocktakeLine(
+        lineId: 'l1',
+        productId: 'p1',
+        productName: 'Bát ăn',
+        productCode: '',
+        isExpired: false,
+        uom: 'cái',
+        isUnexpected: false,
+        needsRecount: false,
+      );
+      expect(
+        stocktakeLineSub(noCode),
+        'Không\u00a0theo\u00a0lô · Bán\u00a0được',
+      );
+    });
   });
 }
 

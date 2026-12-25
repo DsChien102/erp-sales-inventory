@@ -84,6 +84,13 @@ abstract final class TenantAuditEventCatalog {
       icon: VIcons.description,
       searchAliases: ['hồ sơ pháp lý', 'mã số thuế', 'legal profile'],
     ),
+    IamAuditEvents.tenantPaymentAccountUpdated: TenantAuditEventCatalogEntry(
+      eventCode: IamAuditEvents.tenantPaymentAccountUpdated,
+      title: 'Cập nhật tài khoản nhận tiền',
+      category: TenantAuditEventCategory.organization,
+      icon: VIcons.creditCard,
+      searchAliases: ['tài khoản ngân hàng', 'số tài khoản', 'payment account'],
+    ),
     IamAuditEvents.tenantActivated: TenantAuditEventCatalogEntry(
       eventCode: IamAuditEvents.tenantActivated,
       title: 'Kích hoạt tổ chức',

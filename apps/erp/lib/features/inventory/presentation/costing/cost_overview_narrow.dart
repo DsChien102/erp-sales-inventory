@@ -83,7 +83,10 @@ class CostOverviewNarrow extends StatelessWidget {
       );
     }
 
-    if (state.status == CostOverviewStatus.error || data == null) {
+    final denied = state.status == CostOverviewStatus.denied;
+    if (denied ||
+        state.status == CostOverviewStatus.error ||
+        data == null) {
       return Scaffold(
         backgroundColor: colors.background,
         appBar: VAppBar(
@@ -102,12 +105,18 @@ class CostOverviewNarrow extends StatelessWidget {
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: InventoryEmpty(
-                    title: 'Không tải được dữ liệu giá vốn',
-                    description: 'Kiểm tra kết nối rồi thử lại.',
-                    actionLabel: 'Thử lại',
-                    onAction: onRetry,
-                  ),
+                  child: denied
+                      ? InventoryDenied(
+                          what: 'xem giá vốn',
+                          next: 'Liên hệ chủ cửa hàng nếu cần.',
+                          onExit: onBack,
+                        )
+                      : InventoryEmpty(
+                          title: 'Không tải được dữ liệu giá vốn',
+                          description: 'Kiểm tra kết nối rồi thử lại.',
+                          actionLabel: 'Thử lại',
+                          onAction: onRetry,
+                        ),
                 ),
               ),
             ),

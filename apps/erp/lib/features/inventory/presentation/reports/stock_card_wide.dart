@@ -18,6 +18,7 @@ import 'package:erp/features/inventory/presentation/reports/widgets/report_stat_
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// SCR-055 Thẻ kho — bản web ≥ 1024 (Q7, D2, D5, D6, Q1f).
 class StockCardWide extends StatefulWidget {
@@ -86,7 +87,7 @@ class _StockCardWideState extends State<StockCardWide> {
     final title = name != null && name.isNotEmpty ? 'Thẻ kho · $name' : 'Thẻ kho';
     final range = reportPeriodRange(state.period);
     final subtitle = (!isLoading && !isError && data != null)
-        ? '${data.product.code} · ${data.product.uom} · $range · Số liệu đến ${asOfText(data.asOf)}'
+        ? joinMeta([data.product.code, '${data.product.uom} · $range · Số liệu đến ${asOfText(data.asOf)}'])
         : null;
 
     Widget body;

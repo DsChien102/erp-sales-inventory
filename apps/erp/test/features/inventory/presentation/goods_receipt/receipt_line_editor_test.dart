@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/inventory_test_surface.dart';
+import '../../support/t7f4_samples.dart';
 import '../../support/t7f5_samples.dart';
 
 void main() {
@@ -97,7 +98,7 @@ void main() {
       expect(find.text('+ Thêm lô khác'), findsOneWidget);
       expect(find.text('Giá & ưu đãi'), findsOneWidget);
       expect(find.text('Giá mua / tuýp *'), findsOneWidget);
-      expect(find.text('SL tặng'), findsOneWidget);
+      expect(find.text('Trong đó hàng tặng'), findsOneWidget);
       expect(find.text('Mua 10 tặng 1 Frontline · Phương Nam'), findsOneWidget);
       expect(find.text('Tặng 2 tuýp (mua 10 tặng 1)'), findsOneWidget);
       expect(find.text('Tổng nhận'), findsOneWidget);
@@ -124,6 +125,57 @@ void main() {
       await cubit.close();
     });
 
+    testWidgets('editor_narrow_auto_filled_free', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final programs = T7f5FakeSupplierProgramRepository()
+        ..setHint(kSupMd, kProdAmox, t7f5HintPnBxgy); // mua 10 tặng 1
+      final cubit = ReceiptDraftCubit(
+        repository: T7f5FakeGoodsReceiptRepository(),
+        programs: programs,
+      );
+      await cubit.load();
+      cubit.selectSupplier(t7f5Suppliers[1]);
+      final key = cubit.addProduct(kProdAmox, kUnitAmoxHop);
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OPEN_EDITOR'));
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextField); // SL nhận, giá mua, hàng tặng
+      TextField free() => tester.widget<TextField>(fields.at(2));
+      expect(free().controller!.text, isEmpty);
+      expect(free().decoration!.hintText, '0');
+
+      await tester.enterText(fields.first, '11');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(free().controller!.text, '1');
+      await cubit.close();
+    });
+
+    testWidgets('editor_narrow_expiry_digits_only', (tester) async {
+      useInventoryTestSurface(const Size(390, 844));
+      final cubit = await seed('editor_incomplete');
+      final key = cubit.state.draft.lines.first.key;
+      await tester.pumpWidget(buildApp(cubit, lineKey: key));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OPEN_EDITOR'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+ Ngày sản xuất'));
+      await tester.pumpAndSettle();
+
+      final dates = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.hintText == 'dd/mm/yyyy',
+      );
+      expect(dates, findsNWidgets(2)); // hạn dùng, ngày sản xuất
+      await tester.enterText(dates.at(0), '30a062027');
+      await tester.enterText(dates.at(1), '062025');
+      final lot = cubit.state.draft.lines.first.lots.first;
+      expect(lot.expiryText, '30/06/2027');
+      expect(lot.manufactureText, '06/2025');
+      await cubit.close();
+    });
+
     testWidgets('editor_narrow_free_error', (tester) async {
       useInventoryTestSurface(const Size(390, 844));
       final cubit = await seed('editor_free_error');
@@ -134,7 +186,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('SL tặng phải nhỏ hơn số lượng nhận'),
+        find.text('Hàng tặng phải nhỏ hơn số lượng nhận'),
         findsWidgets,
       );
       final btn = tester.widget<VButton>(find.widgetWithText(VButton, 'Xong'));

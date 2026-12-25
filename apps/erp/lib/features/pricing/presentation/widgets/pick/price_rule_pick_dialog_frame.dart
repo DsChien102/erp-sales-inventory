@@ -174,13 +174,16 @@ class PriceRulePickDialogRow extends StatelessWidget {
   final bool selected;
   final bool showBottomBorder;
   final String label;
-  final VoidCallback onTap;
+
+  /// `null` → hàng mờ, không bấm được (vd đơn vị chưa có khung giá, BR-05).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
-    return Semantics(
-      button: true,
+    final row = Semantics(
+      button: onTap != null,
+      enabled: onTap != null,
       selected: selected,
       label: label,
       child: Material(
@@ -203,6 +206,7 @@ class PriceRulePickDialogRow extends StatelessWidget {
         ),
       ),
     );
+    return onTap == null ? Opacity(opacity: 0.5, child: row) : row;
   }
 }
 

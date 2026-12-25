@@ -44,6 +44,7 @@ class _PricingFormPageState extends State<PricingFormPage> {
   late final PriceRuleFormCubit _cubit;
   final TextEditingController _priceController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
+  final FocusNode _priceFocusNode = FocusNode();
   bool _leaving = false;
   bool _leaveDialogOpen = false;
 
@@ -60,6 +61,7 @@ class _PricingFormPageState extends State<PricingFormPage> {
       repository: getIt<CustomerPriceRuleRepository>(),
     );
     PricingLeaveGuard.register(_confirmLeave);
+    _priceFocusNode.addListener(_onPriceFocusChanged);
 
     final initial = _cubit.state;
     if (initial is PriceRuleFormEditing && initial.seed > 0) {
@@ -70,6 +72,8 @@ class _PricingFormPageState extends State<PricingFormPage> {
   @override
   void dispose() {
     PricingLeaveGuard.unregister(_confirmLeave);
+    _priceFocusNode.removeListener(_onPriceFocusChanged);
+    _priceFocusNode.dispose();
     _priceController.dispose();
     _noteController.dispose();
     _cubit.close();
@@ -89,6 +93,11 @@ class _PricingFormPageState extends State<PricingFormPage> {
       text: noteText,
       selection: TextSelection.collapsed(offset: noteText.length),
     );
+  }
+
+  /// Web: banner dưới giá sàn chỉ hiện khi rời ô giá (nhập xong).
+  void _onPriceFocusChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onPriceChanged(int? amountDong) {
@@ -461,6 +470,8 @@ class _PricingFormPageState extends State<PricingFormPage> {
                 child: PriceRuleFormWide(
                   form: form,
                   priceController: _priceController,
+                  priceFocusNode: _priceFocusNode,
+                  isPriceEditing: _priceFocusNode.hasFocus,
                   noteController: _noteController,
                   onClose: _requestLeave,
                   onCancel: _requestLeave,

@@ -78,6 +78,22 @@ void main() {
   }
 
   group('StocktakeResultDialog (1280x800)', () {
+    testWidgets('result_dialog_no_code_no_blank_line', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final repo = T7F7StocktakeRepository(
+        session: t7f7WithoutCodes(t7f7AdjustedSession()),
+      );
+
+      await tester.pumpWidget(buildDialogHost(repo));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StocktakeResultDialog), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is Text && w.data == ''),
+        findsNothing,
+      );
+    });
+
     testWidgets('result_dialog_adjusted', (tester) async {
       useInventoryTestSurface(const Size(1280, 800));
       final repo = T7F7StocktakeRepository(session: t7f7AdjustedSession());

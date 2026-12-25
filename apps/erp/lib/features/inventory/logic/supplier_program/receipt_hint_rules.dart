@@ -7,6 +7,7 @@ List<String> hintLines(
   ProgramHint h,
   String uom, {
   num paidQty = 0,
+  num? entitledFree,
 }) {
   final lines = <String>[];
   switch (h.kind) {
@@ -22,7 +23,7 @@ List<String> hintLines(
         );
       }
     case ProgramKind.buyXGetY:
-      final n = h.suggestedFreeQty ?? 0;
+      final n = entitledFree ?? h.suggestedFreeQty ?? 0;
       final buy = h.buyQty ?? 0;
       final free = h.freeQty ?? 0;
       if (n <= 0) {

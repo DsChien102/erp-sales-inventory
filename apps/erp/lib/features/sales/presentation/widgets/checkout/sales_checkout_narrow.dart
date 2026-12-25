@@ -3,10 +3,12 @@ import 'package:erp/core/formatting/money_formatter.dart';
 import 'package:erp/features/sales/logic/sales_checkout_state.dart';
 import 'package:erp/features/sales/logic/sales_checkout_view.dart';
 import 'package:erp/features/sales/logic/sales_draft_list_view.dart';
+import 'package:erp/features/sales/logic/sales_transfer_account_cubit.dart';
 import 'package:erp/features/sales/presentation/models/sales_order/sales_checkout_draft_args.dart';
 import 'package:erp/features/sales/presentation/models/sales_order/sales_checkout_vm.dart';
 import 'package:flutter/material.dart';
 
+import '../transfer_qr/sales_transfer_qr.dart';
 import 'sales_checkout_status.dart';
 import 'sales_percent_segment.dart';
 
@@ -266,6 +268,17 @@ class SalesCheckoutNarrow extends StatelessWidget {
         const SizedBox(height: 12),
       ],
       if (vm.paymentMode != SalesPaymentMode.cash) ...[
+        if (mixed || (vm.bankPaidMinor > 0 && !vm.isOverPaid)) ...[
+          SalesTransferQrCard(
+            // Trả vượt tổng thì không hiện mã, tránh khách quét sai số tiền.
+            amountMinor: vm.isOverPaid ? 0 : vm.bankPaidMinor,
+            content: checkoutTransferContent(
+              isWalkIn: vm.isWalkIn,
+              phone: vm.customerPhone,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

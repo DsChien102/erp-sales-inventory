@@ -4,6 +4,7 @@ import 'package:erp/features/inventory/data/supplier_program/supplier_program_mo
 import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft.dart';
 import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft_view.dart';
 import 'package:erp/features/inventory/logic/inventory_format.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_meta_text.dart';
 import 'package:flutter/material.dart';
 
 /// Sheet chi tiết dòng hàng ở bước 3 iPhone (Q15 — `reviewLineSheet`, `receipt.js:281-290`).
@@ -47,7 +48,10 @@ class ReceiptLineSheet extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              'Mã: ${line.product.code} · ĐVT: ${line.unit.name}',
+              joinMeta([
+                if (line.product.code.isNotEmpty) 'Mã: ${line.product.code}',
+                'ĐVT: ${line.unit.name}',
+              ]),
               style: VTypography.bodySmall.copyWith(
                 fontSize: 13,
                 color: colors.textSecondary,

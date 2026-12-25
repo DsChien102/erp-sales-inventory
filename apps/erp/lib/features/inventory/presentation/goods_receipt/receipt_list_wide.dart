@@ -12,6 +12,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 /// Tab "Nhận hàng" trên web >= 1024 (Q11, Q17 — `webReceiptListPage`, `receipt-web.js:11-43`).
+/// Chiếm hết chiều cao khung cho: chỉ các dòng phiếu (và cột NCC khi dài) cuộn.
 class ReceiptListWide extends StatelessWidget {
   const ReceiptListWide({
     super.key,
@@ -93,14 +94,10 @@ class ReceiptListWide extends StatelessWidget {
                       onNewReceipt: () =>
                           context.push('/warehouse/receipts/new'),
                     ),
-                    _TableOrScroll(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const _TableHeader(),
-                          for (var i = 0; i < 5; i++)
-                            _SkeletonRow(index: i),
-                        ],
+                    Expanded(
+                      child: _Table(
+                        itemCount: 5,
+                        itemBuilder: (_, i) => _SkeletonRow(index: i),
                       ),
                     ),
                   ],
@@ -112,90 +109,90 @@ class ReceiptListWide extends StatelessWidget {
             final delegate = GoRouter.of(context).routerDelegate;
 
             return WarehouseWebCard(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final mainWidth = constraints.maxWidth - 240;
-                  return IntrinsicHeight(
-                    child: Row(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SupplierSidebar(
+                    totalCount: state.openCount,
+                    suppliers: state.suppliers,
+                    selectedId: state.supplierId,
+                    onSelect: cubit.setSupplier,
+                  ),
+                  Expanded(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _SupplierSidebar(
-                          totalCount: state.openCount,
-                          suppliers: state.suppliers,
-                          selectedId: state.supplierId,
-                          onSelect: cubit.setSupplier,
+                        _ToolRow(
+                          searchController: searchController,
+                          searchFocusNode: searchFocusNode,
+                          onChanged: cubit.setQuery,
+                          onNewReceipt: () =>
+                              context.push('/warehouse/receipts/new'),
                         ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _ToolRow(
-                                maxWidth: mainWidth,
-                                searchController: searchController,
-                                searchFocusNode: searchFocusNode,
-                                onChanged: cubit.setQuery,
-                                onNewReceipt: () =>
-                                    context.push('/warehouse/receipts/new'),
+                        if (visible.isEmpty)
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: WarehouseNoResult(
+                                title: 'Không tìm thấy phiếu nhận phù hợp.',
+                                description: '',
+                                actionLabel: 'Xóa tìm kiếm và bộ lọc',
+                                onReset: () {
+                                  searchController.clear();
+                                  cubit.clearFilters();
+                                },
                               ),
-                              if (visible.isEmpty)
-                                WarehouseNoResult(
-                                  title: 'Không tìm thấy phiếu nhận phù hợp.',
-                                  description: '',
-                                  actionLabel: 'Xóa tìm kiếm và bộ lọc',
-                                  onReset: () {
-                                    searchController.clear();
-                                    cubit.clearFilters();
-                                  },
-                                )
-                              else ...[
-                                _TableOrScroll(
-                                  maxWidth: mainWidth,
-                                  child: ListenableBuilder(
-                                    listenable: delegate,
-                                    builder: (context, _) {
-                                      final openId = _openReceiptId(context);
-                                      return Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          const _TableHeader(),
-                                          for (final row in visible)
-                                            _ReceiptRow(
-                                              row: row,
-                                              isOpen: row.receiptId == openId,
-                                              onTap: () => context.push(
-                                                '/warehouse/receipts/${Uri.encodeComponent(row.receiptId)}',
-                                                extra: row.receiptNo,
-                                              ),
-                                            ),
-                                        ],
-                                      );
-                                    },
+                            ),
+                          )
+                        else ...[
+                          Expanded(
+                            child: ListenableBuilder(
+                              listenable: delegate,
+                              builder: (context, _) {
+                                final openId = _openReceiptId(context);
+                                return _Table(
+                                  // Đổi NCC / từ khoá thì danh sách về lại đầu.
+                                  listKey: ValueKey(
+                                    (state.supplierId, state.query),
                                   ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 12,
-                                  ), // t7.css:626
-                                  child: Text(
-                                    'Hiển thị ${visible.length} / ${state.openCount} phiếu nhận',
-                                    style: VTypography.bodySmall.copyWith(
-                                      fontSize: 13,
-                                      height: 18 / 13, // t7.css:626
-                                      fontWeight: FontWeight.w400,
-                                      color: colors.textSecondary,
+                                  itemCount: visible.length,
+                                  itemBuilder: (context, i) => _ReceiptRow(
+                                    row: visible[i],
+                                    isOpen: visible[i].receiptId == openId,
+                                    divider: i < visible.length - 1,
+                                    onTap: () => context.push(
+                                      '/warehouse/receipts/${Uri.encodeComponent(visible[i].receiptId)}',
+                                      extra: visible[i].receiptNo,
                                     ),
                                   ),
-                                ),
-                              ],
-                            ],
+                                );
+                              },
+                            ),
                           ),
-                        ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ), // t7.css:626
+                            decoration: BoxDecoration(
+                              border: Border(
+                                top: BorderSide(color: colors.borderDefault),
+                              ),
+                            ),
+                            child: Text(
+                              'Hiển thị ${visible.length} / ${state.openCount} phiếu nhận',
+                              style: VTypography.bodySmall.copyWith(
+                                fontSize: 13,
+                                height: 18 / 13, // t7.css:626
+                                fontWeight: FontWeight.w400,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                  );
-                },
+                  ),
+                ],
               ),
             );
           },
@@ -224,50 +221,53 @@ class _SupplierSidebar extends StatelessWidget {
 
     return Container(
       width: 240, // t7.css:1075-1076
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 12,
-      ), // t7.css:1076
       decoration: BoxDecoration(
         border: Border(
           right: BorderSide(color: colors.borderDefault), // t7.css:1076
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8), // t7.css:1077
-            child: Text(
-              'Nhà cung cấp',
-              style: VTypography.caption.copyWith(
-                fontSize: 12,
-                height: 18 / 12, // t7.css:1077
-                fontWeight: FontWeight.w700,
-                color: colors.textSecondary,
+      child: SingleChildScrollView(
+        primary: false,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: 12,
+        ), // t7.css:1076
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8), // t7.css:1077
+              child: Text(
+                'Nhà cung cấp',
+                style: VTypography.caption.copyWith(
+                  fontSize: 12,
+                  height: 18 / 12, // t7.css:1077
+                  fontWeight: FontWeight.w700,
+                  color: colors.textSecondary,
+                ),
               ),
             ),
-          ),
-          _SupplierItem(
-            itemKey: const Key('receipt_supplier_all'),
-            bgKey: const Key('receipt_supplier_bg_all'),
-            label: 'Tất cả NCC',
-            count: totalCount,
-            selected: selectedId == null,
-            onTap: () => onSelect(null),
-          ),
-          for (final s in suppliers) ...[
-            const SizedBox(height: 2), // t7.css:1076
             _SupplierItem(
-              itemKey: Key('receipt_supplier_${s.id}'),
-              bgKey: Key('receipt_supplier_bg_${s.id}'),
-              label: s.name,
-              count: s.count,
-              selected: selectedId == s.id,
-              onTap: () => onSelect(s.id),
+              itemKey: const Key('receipt_supplier_all'),
+              bgKey: const Key('receipt_supplier_bg_all'),
+              label: 'Tất cả NCC',
+              count: totalCount,
+              selected: selectedId == null,
+              onTap: () => onSelect(null),
             ),
+            for (final s in suppliers) ...[
+              const SizedBox(height: 2), // t7.css:1076
+              _SupplierItem(
+                itemKey: Key('receipt_supplier_${s.id}'),
+                bgKey: Key('receipt_supplier_bg_${s.id}'),
+                label: s.name,
+                count: s.count,
+                selected: selectedId == s.id,
+                onTap: () => onSelect(s.id),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -360,14 +360,12 @@ class _SupplierItemState extends State<_SupplierItem> {
 
 class _ToolRow extends StatelessWidget {
   const _ToolRow({
-    this.maxWidth,
     required this.searchController,
     required this.searchFocusNode,
     required this.onChanged,
     required this.onNewReceipt,
   });
 
-  final double? maxWidth;
   final TextEditingController searchController;
   final FocusNode searchFocusNode;
   final ValueChanged<String> onChanged;
@@ -405,34 +403,48 @@ class _ToolRow extends StatelessWidget {
         horizontal: 16,
         vertical: 12,
       ), // t7.css:1058
-      child: maxWidth != null
-          ? buildRow(maxWidth!)
-          : LayoutBuilder(
-              builder: (context, constraints) => buildRow(constraints.maxWidth),
-            ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => buildRow(constraints.maxWidth),
+      ),
     );
   }
 }
 
-class _TableOrScroll extends StatelessWidget {
-  const _TableOrScroll({this.maxWidth, required this.child});
+/// Dòng tên cột đứng yên, các dòng cuộn dọc; hẹp hơn 660 thì cả bảng cuộn ngang.
+class _Table extends StatelessWidget {
+  const _Table({
+    this.listKey,
+    required this.itemCount,
+    required this.itemBuilder,
+  });
 
-  final double? maxWidth;
-  final Widget child;
+  final Key? listKey;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
 
   @override
   Widget build(BuildContext context) {
-    Widget wrap(double available) {
-      if (available >= 660) return child;
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(width: 660, child: child),
-      );
-    }
-
-    if (maxWidth != null) return wrap(maxWidth!);
+    final table = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _TableHeader(),
+        Expanded(
+          child: ListView.builder(
+            key: listKey,
+            padding: EdgeInsets.zero,
+            itemCount: itemCount,
+            itemBuilder: itemBuilder,
+          ),
+        ),
+      ],
+    );
     return LayoutBuilder(
-      builder: (context, constraints) => wrap(constraints.maxWidth),
+      builder: (context, constraints) => constraints.maxWidth >= 660
+          ? table
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(width: 660, child: table),
+            ),
     );
   }
 }
@@ -510,11 +522,13 @@ class _ReceiptRow extends StatefulWidget {
   const _ReceiptRow({
     required this.row,
     required this.isOpen,
+    required this.divider,
     required this.onTap,
   });
 
   final ReceiptListRow row;
   final bool isOpen;
+  final bool divider;
   final VoidCallback onTap;
 
   @override
@@ -559,9 +573,9 @@ class _ReceiptRowState extends State<_ReceiptRow> {
             child: Container(
               height: 56, // t7.css:610
               decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: colors.borderDefault),
-                ),
+                border: widget.divider
+                    ? Border(bottom: BorderSide(color: colors.borderDefault))
+                    : null,
               ),
               child: Row(
                 children: [

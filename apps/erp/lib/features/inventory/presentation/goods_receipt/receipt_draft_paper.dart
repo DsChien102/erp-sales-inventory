@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/formatting/money_formatter.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
@@ -85,61 +87,65 @@ class ReceiptDraftPaper extends StatelessWidget {
           const SizedBox(height: 8), // t7.css:1239
           // Bảng: HTML không ngắt giữa từ — tờ phiếu hẹp (cửa sổ 1024) thì bảng tràn, cuộn ngang.
           _MinWidthTable(
-            children: [
-              // Table header
-              Container(
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: colors.borderStrong), // t7.css:1240
+            builder: (tableWidth) {
+              final lotWidth = _lotColumnWidth(context, tableWidth);
+              return [
+                // Table header
+                Container(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: colors.borderStrong), // t7.css:1240
+                    ),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 10), // t7.css:1240
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text('Hàng hoá', style: thStyle),
+                        ),
+                      ),
+                      SizedBox(
+                        width: lotWidth,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text('Lô · Hạn dùng · SL', style: thStyle),
+                        ),
+                      ),
+                      _th('SL', _qtyWidth, thStyle),
+                      _th('Đơn giá', _priceWidth, thStyle),
+                      _th('Thành tiền', _amountWidth, thStyle),
+                    ],
                   ),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 10), // t7.css:1240
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 3, // proto 1280: Hàng hoá ≈243 / Lô ≈159 (table-layout auto)
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text('Hàng hoá', style: thStyle),
+                if (draft.lines.isEmpty)
+                  CustomPaint(
+                    painter: ReceiptDashedDividerPainter(color: colors.borderDefault),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 28,
+                      ), // t7.css:1261
+                      child: Text(
+                        'Chưa có mặt hàng nào. Tìm sản phẩm ở dưới để thêm.',
+                        textAlign: TextAlign.center,
+                        style: label13,
                       ),
                     ),
-                    Expanded(
-                      flex: 2,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text('Lô · Hạn dùng · SL', style: thStyle),
-                      ),
+                  )
+                else
+                  for (final line in draft.lines)
+                    _DraftLineRow(
+                      line: line,
+                      lotWidth: lotWidth,
+                      isBad: state.abandonedLineKeys.contains(line.key) &&
+                          lineInvalidReason(line, knownLots: knownLots) != null,
+                      isSelected: line.key == state.selectedLineKey,
+                      onTap: () => onSelectLine(line.key),
                     ),
-                    _th('SL', 88, thStyle),
-                    _th('Đơn giá', 72, thStyle),
-                    _th('Thành tiền', 98, thStyle),
-                  ],
-                ),
-              ),
-              if (draft.lines.isEmpty)
-                CustomPaint(
-                  painter: ReceiptDashedDividerPainter(color: colors.borderDefault),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 28,
-                    ), // t7.css:1261
-                    child: Text(
-                      'Chưa có mặt hàng nào. Tìm sản phẩm ở dưới để thêm.',
-                      textAlign: TextAlign.center,
-                      style: label13,
-                    ),
-                  ),
-                )
-              else
-                for (final line in draft.lines)
-                  _DraftLineRow(
-                    line: line,
-                    isBad: lineInvalidReason(line, knownLots: knownLots) != null,
-                    isSelected: line.key == state.selectedLineKey,
-                    onTap: () => onSelectLine(line.key),
-                  ),
-            ],
+              ];
+            },
           ),
           // Add row (.t7ln4-addrow)
           Padding(
@@ -227,6 +233,30 @@ class ReceiptDraftPaper extends StatelessWidget {
     );
   }
 
+  /// Bề rộng cột Lô: đủ để mỗi lô nằm một dòng, lấy từ chỗ trống của cột Hàng hoá
+  /// (cột Lô chiếm 2/5 tới 3/5 phần của hai cột; mã lô quá dài thì mới xuống dòng).
+  double _lotColumnWidth(BuildContext context, double tableWidth) {
+    final shared = tableWidth - _qtyWidth - _priceWidth - _amountWidth;
+    var needed = 0.0;
+    for (final line in state.draft.lines) {
+      if (!line.product.isLotTracked) continue;
+      for (final lot in line.lots) {
+        final painter = TextPainter(
+          text: TextSpan(
+            style: DefaultTextStyle.of(context).style,
+            children: [_lotSpan(context.vColors, line, lot, isBad: true)],
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        needed = math.max(needed, painter.width.ceilToDouble() + 1);
+        painter.dispose();
+      }
+    }
+    return (needed + 16).clamp(shared * 0.4, shared * 0.6); // 16 = lề hai bên ô
+  }
+
   Widget _th(String label, double width, TextStyle style) {
     return SizedBox(
       width: width,
@@ -256,12 +286,14 @@ class ReceiptDraftPaper extends StatelessWidget {
 class _DraftLineRow extends StatelessWidget {
   const _DraftLineRow({
     required this.line,
+    required this.lotWidth,
     required this.isBad,
     required this.isSelected,
     required this.onTap,
   });
 
   final ReceiptLineDraft line;
+  final double lotWidth;
   final bool isBad;
   final bool isSelected;
   final VoidCallback onTap;
@@ -328,7 +360,6 @@ class _DraftLineRow extends StatelessWidget {
             children: [
               // Col 1: Hàng hoá
               Expanded(
-                flex: 3, // proto 1280: Hàng hoá ≈243 / Lô ≈159 (table-layout auto)
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Column(
@@ -343,38 +374,42 @@ class _DraftLineRow extends StatelessWidget {
                           color: colors.textPrimary,
                         ),
                       ),
-                      Text.rich(
-                        TextSpan(
-                          style: sub12,
-                          children: [
-                            TextSpan(text: line.product.code),
-                            if (offer != null) ...[
-                              const TextSpan(text: ' · '),
-                              TextSpan(
-                                text: offer,
-                                style: sub12.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.info, // t7.css:1224
+                      if (line.product.code.isNotEmpty || offer != null)
+                        Text.rich(
+                          TextSpan(
+                            style: sub12,
+                            children: [
+                              if (line.product.code.isNotEmpty) TextSpan(text: line.product.code),
+                              if (offer != null) ...[
+                                if (line.product.code.isNotEmpty) const TextSpan(text: ' · '),
+                                TextSpan(
+                                  text: offer,
+                                  style: sub12.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.info, // t7.css:1224
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
               ),
               // Col 2: Lô · Hạn dùng · SL
-              Expanded(
-                flex: 2,
+              SizedBox(
+                width: lotWidth,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: line.product.isLotTracked
                       ? Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            for (final lot in line.lots) _buildLotLine(colors, lot, sub13, mono13),
+                            for (final lot in line.lots)
+                              Text.rich(
+                                _lotSpan(colors, line, lot, isBad: isBad),
+                              ),
                           ],
                         )
                       : Text(
@@ -385,7 +420,7 @@ class _DraftLineRow extends StatelessWidget {
               ),
               // Col 3: SL
               SizedBox(
-                width: 88,
+                width: _qtyWidth,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Column(
@@ -411,7 +446,7 @@ class _DraftLineRow extends StatelessWidget {
               ),
               // Col 4: Đơn giá
               SizedBox(
-                width: 72,
+                width: _priceWidth,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
@@ -425,7 +460,7 @@ class _DraftLineRow extends StatelessWidget {
               ),
               // Col 5: Thành tiền
               SizedBox(
-                width: 98,
+                width: _amountWidth,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
@@ -441,53 +476,71 @@ class _DraftLineRow extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildLotLine(
-    VColorScheme colors,
-    ReceiptLotEntry lot,
-    TextStyle sub12,
-    TextStyle mono12,
-  ) {
-    final danger12 = sub12.copyWith(
-      fontWeight: FontWeight.w600,
-      color: colors.danger, // t7.css:1246
-    );
-    final muted12 = sub12.copyWith(color: colors.textMuted);
+const double _qtyWidth = 88;
+const double _priceWidth = 72;
+const double _amountWidth = 98;
 
-    return Text.rich(
+/// `Mã lô · Hạn dùng · SL` của một lô; chỗ thiếu tô đỏ khi [isBad].
+TextSpan _lotSpan(
+  VColorScheme colors,
+  ReceiptLineDraft line,
+  ReceiptLotEntry lot, {
+  required bool isBad,
+}) {
+  final sub = VTypography.bodySmall.copyWith(
+    fontSize: 13,
+    height: 20 / 13, // t7.css:1241
+    color: colors.textSecondary,
+  );
+  final mono = VTypography.bodySmall.copyWith(
+    fontFamily: VTypography.monoFontFamily,
+    fontFeatures: const [FontFeature.tabularFigures()],
+    fontSize: 13,
+    height: 20 / 13, // t7.css:1241
+    color: colors.textPrimary,
+  );
+  final muted = sub.copyWith(color: colors.textMuted);
+  final missing = isBad
+      ? sub.copyWith(
+          fontWeight: FontWeight.w600,
+          color: colors.danger, // t7.css:1246
+        )
+      : muted;
+
+  return TextSpan(
+    style: sub,
+    children: [
+      if (lot.code.trim().isNotEmpty)
+        TextSpan(text: lot.code.trim(), style: mono)
+      else
+        TextSpan(text: 'Thiếu mã lô', style: missing),
+      const TextSpan(text: ' · '),
+      if (lot.expiryText.trim().isNotEmpty)
+        TextSpan(text: lot.expiryText.trim(), style: mono)
+      else if (line.product.expiryRequired)
+        TextSpan(text: 'Thiếu hạn dùng', style: missing)
+      else
+        TextSpan(text: '—', style: muted),
+      const TextSpan(text: ' · '),
       TextSpan(
-        style: sub12,
-        children: [
-          if (lot.code.trim().isNotEmpty)
-            TextSpan(text: lot.code.trim(), style: mono12)
-          else
-            TextSpan(text: 'Thiếu mã lô', style: danger12),
-          const TextSpan(text: ' · '),
-          if (lot.expiryText.trim().isNotEmpty)
-            TextSpan(text: lot.expiryText.trim(), style: mono12)
-          else if (line.product.expiryRequired)
-            TextSpan(text: 'Thiếu hạn dùng', style: danger12)
-          else
-            TextSpan(text: '—', style: muted12),
-          const TextSpan(text: ' · '),
-          TextSpan(
-            text: lot.quantity > 0 ? formatQuantity(lot.quantity.toDouble()) : '—',
-            style: mono12,
-          ),
-        ],
+        text: lot.quantity > 0 ? formatQuantity(lot.quantity.toDouble()) : '—',
+        style: mono,
       ),
-    );
-  }
+    ],
+  );
 }
 
 /// Bảng tờ phiếu giữ bề rộng tối thiểu [minWidth] (≈ nội dung không gãy giữa từ
 /// như `table-layout: auto`); hẹp hơn thì cuộn ngang thay vì ép cột.
 class _MinWidthTable extends StatelessWidget {
-  const _MinWidthTable({required this.children});
+  const _MinWidthTable({required this.builder});
 
   static const double minWidth = 560;
 
-  final List<Widget> children;
+  /// Nhận bề rộng thật của bảng.
+  final List<Widget> Function(double tableWidth) builder;
 
   @override
   Widget build(BuildContext context) {
@@ -495,7 +548,7 @@ class _MinWidthTable extends StatelessWidget {
       builder: (context, constraints) {
         final table = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+          children: builder(math.max(constraints.maxWidth, minWidth)),
         );
         if (constraints.maxWidth >= minWidth) return table;
         return SingleChildScrollView(

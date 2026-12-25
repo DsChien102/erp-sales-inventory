@@ -665,17 +665,18 @@ class _CountTableRowState extends State<_CountTableRow> {
                         color: colors.textPrimary,
                       ),
                     ),
-                    Text(
-                      widget.line.productCode,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: VTypography.caption.copyWith(
-                        fontSize: 12,
-                        height: 1.55, // shared/components.css:256
-                        fontWeight: FontWeight.w400,
-                        color: colors.textSecondary,
+                    if (widget.line.productCode.trim().isNotEmpty)
+                      Text(
+                        widget.line.productCode,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: VTypography.caption.copyWith(
+                          fontSize: 12,
+                          height: 1.55, // shared/components.css:256
+                          fontWeight: FontWeight.w400,
+                          color: colors.textSecondary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

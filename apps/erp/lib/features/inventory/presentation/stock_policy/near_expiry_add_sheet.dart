@@ -3,6 +3,7 @@ import 'package:erp/features/inventory/data/stock_policy/stock_policy_models.dar
 import 'package:erp/features/inventory/logic/stock_policy/stock_policy_cubit.dart';
 import 'package:erp/features/inventory/logic/stock_policy/stock_policy_view.dart';
 import 'package:flutter/material.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// Sheet Thêm sản phẩm đặt số ngày cận hạn riêng trên iPhone `.t7apm` (Q26, `t7.css:2692-2710`).
 /// Trả [StockPolicyProduct] khi chọn một dòng.
@@ -321,7 +322,7 @@ class _AddProductRow extends StatelessWidget {
                         ),
                         children: [
                           TextSpan(
-                            text: '${product.code} · ${lots.length} lô',
+                            text: joinMeta([product.code, '${lots.length} lô']),
                           ),
                           if (near != null && near.expiry != null) ...[
                             const TextSpan(text: ' · hạn gần nhất '),

@@ -569,9 +569,9 @@ Scenario: SC-01 — Lọc khách quá hạn
 - FR-02: Khối "Đơn còn nợ" (cũ trước, BR-12): mã đơn, ngày bán, tổng đơn, "Còn nợ <số>", nhãn hạn. Chạm → SG-09 (TH-05).
 - FR-03: Khối "Lịch sử thu & cấn trừ" (mới nhất trước, 20 dòng, "Xem thêm"):
   - Lần thu: "Thu <số> · Tiền mặt|Chuyển khoản <mã>" · thời gian · người thu · "Vào: DH-001 4.000.000, DH-002 6.000.000".
-  - Thu ở một đơn (lúc bán, hoặc dữ liệu cũ từ SG-11): "Thu <số> · đơn DH-…" (lấy từ giao dịch `additional_collection` / `checkout`).
+  - Thu ở một đơn: "Thu <số> · Tiền mặt|Chuyển khoản <mã>" · thời gian · người thu · dòng cuối theo nguồn giao dịch (`sourceContext`): `checkout` "Trả khi mua đơn DH-…"; `additional_collection` (dữ liệu cũ từ SG-11) "Thu thêm cho đơn DH-…"; `return_exchange` (khách trả thêm khi đổi hàng) "Thu khi đổi/trả đơn DH-…". (Đổi 2026-12-22)
   - Cấn trừ: "Cấn trừ <số> · từ trả hàng đơn DH-001 (phiếu #DT…) sang đơn DH-002".
-  - Hoàn tiền (đổi/trả): "Hoàn <số> · đơn DH-…".
+  - Hoàn tiền (đổi/trả): "Hoàn <số> · Tiền mặt|Chuyển khoản" · thời gian · người làm · "Hoàn khi đổi/trả đơn DH-…".
 - FR-04: Nút dưới "Thu tiền" (khi công nợ > 0) → CN-03.
 - FR-05: Khách hết nợ (vào từ PT-07 hoặc vừa thu xong) → "Không còn nợ", ẩn "Thu tiền", vẫn hiện lịch sử.
 - FR-06: Mỗi khối tải lỗi riêng có "Thử lại" (như TH-05 BR-35).
@@ -730,7 +730,7 @@ Scenario: SC-03 — Trả hàng của chính đơn còn nợ
 #### US-03.3 — Xem cấn trừ ở đơn và ở công nợ khách
 
 - FR-01: SG-09b (TH-05) "Giao dịch": dòng `offset` hiện "Cấn trừ · sang DH-002" (đơn nguồn) / "Cấn trừ · từ DH-001" (đơn nhận); chạm → mở đơn kia.
-- FR-02: SG-09b "Từ đơn hàng gốc" / "Đã thanh toán (TM)/(CK)" **không** cộng giao dịch `offset`; thêm dòng "Đã cấn trừ" khi có.
+- FR-02: SG-09b "Từ đơn hàng gốc" / "Đã thanh toán (Tiền mặt)/(Chuyển khoản)" **không** cộng giao dịch `offset`; thêm dòng "Đã cấn trừ" khi có.
 - FR-03: SG-09c (lịch sử đơn) thêm tên hoạt động "Cấn trừ công nợ" (sự kiện `receivable_offset_recorded.v1`) và "Ghi nhận thu nợ theo khách" (`sales_payment_recorded.v1` có `customerCollectionId`).
 - FR-04: Phiếu bán hàng phiên bản mới có dòng "Cấn trừ <số>" trong phần đã trả.
 - AC-01: Tổng "Đã thanh toán" của đơn nhận vẫn = Σ thu − Σ hoàn (gồm `offset`), như TH-05 US-03.3 AC-01.
@@ -739,7 +739,7 @@ Scenario: SC-03 — Trả hàng của chính đơn còn nợ
 
 #### US-04.1 — Vào công nợ từ menu Thêm, hồ sơ khách, chi tiết đơn
 
-- FR-01: Thêm: mục "Công nợ phải thu" — phụ đề "Khách đang nợ, quá hạn, thu tiền" — ngay dưới "Khách hàng & NCC" → CN-01. Web: mục con của "Thêm" trên thanh bên (PRODUCT.md).
+- FR-01: Thêm: mục "Công nợ phải thu" — phụ đề "Khách đang nợ, quá hạn, thu tiền" — đứng đầu danh sách trên điện thoại → CN-01. Web: mục con của "Thêm" trên thanh bên (PRODUCT.md).
 - FR-02: PT-07 (TH-03) khi đối tác có vai trò khách hàng: khối "Công nợ": "Còn nợ <số> · <n> đơn" + nhãn quá hạn, hoặc "Không còn nợ"; chạm → CN-02. Đối tác chỉ là NCC: không có khối.
 - FR-03: SG-09 (TH-05) khi đơn có khách: trong khối "Thanh toán & công nợ" thêm dòng "Xem công nợ của khách ›" → CN-02.
 - FR-04: Mục 'Báo cáo' của menu Thêm có phụ đề "Doanh thu, tồn kho, công nợ" — **giữ nguyên**, không nối vào TH-06.
@@ -895,7 +895,7 @@ Ví dụ trên: tick cả 3 đơn rồi sửa số thành 10.000.000 (chia cũ t
 
 Bỏ chọn DH-002 và DH-003
 │ Hoàn cho khách         500.000 ₫ │
-│ Phương thức hoàn [●Tiền mặt][CK] │
+│ Hoàn: [●Tiền mặt][Chuyển khoản]  │
 
 Đơn nguồn còn nợ (SC-03)
 │ Giảm nợ đơn này        600.000 ₫ │
@@ -946,7 +946,7 @@ RPC 🆕 ở schema `receivable`; RPC 🔧 là của TH-05, ở lại `sales`.
 |---|---|
 | `list_customer_receivables` (`p_filter` `all`/`overdue`) | `{summary {totalOutstandingMinor, customerCount, overdueCustomerCount, overdueAmountMinor, maxOverdueDays}, items [{customerId, displayName, phone, isActive, outstandingMinor, openOrderCount, overdueOrderCount, overdueAmountMinor, maxOverdueDays, nextDueDate}], nextCursor}` |
 | `get_customer_receivable` | `{customer {customerId, displayName, phone, isActive}, outstandingMinor, openOrderCount, overdueOrderCount, maxOverdueDays, openOrders [{salesOrderId, orderCode, completedAt, payableMinor, outstandingMinor, dueDate, overdueDays, settlementVersion}]}` |
-| `list_customer_receivable_history` | `{items [{kind, occurredAt, amountMinor, paymentMethodCode, externalReference, actorId, actorDisplayName, salesOrderId, orderCode, allocations, sourceOrderCode, targetOrderCode, returnExchangeReference}], nextCursor}`; `kind` ∈ `customer_collection` / `order_collection` / `offset` / `refund` |
+| `list_customer_receivable_history` | `{items [{kind, occurredAt, amountMinor, paymentMethodCode, externalReference, sourceContext, actorId, actorDisplayName, salesOrderId, orderCode, allocations, sourceOrderCode, targetOrderCode, returnExchangeReference}], nextCursor}`; `kind` ∈ `customer_collection` / `order_collection` / `offset` / `refund` |
 | `get_customer_receivable_summary` | `{outstandingMinor, openOrderCount, maxOverdueDays}` |
 
 `offset_target_order_ids` rỗng hoặc không gửi = không cấn trừ (giảm nợ rồi hoàn). `confirm_return_exchange` ghi giao dịch tiền trước, điều chỉnh nghĩa vụ sau.

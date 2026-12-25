@@ -141,6 +141,24 @@ class CostRunNarrow extends StatelessWidget {
       );
     }
 
+    if (state.phase == CostRunPhase.denied) {
+      return Scaffold(
+        backgroundColor: colors.background,
+        appBar: VAppBar(title: title, leading: backBtn),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: InventoryEmpty(
+              title: 'Bạn chưa có quyền xem giá vốn',
+              description: 'Liên hệ chủ cửa hàng nếu cần.',
+              actionLabel: 'Quay lại',
+              onAction: onBack,
+            ),
+          ),
+        ),
+      );
+    }
+
     if (state.phase == CostRunPhase.error) {
       return Scaffold(
         backgroundColor: colors.background,
@@ -218,7 +236,8 @@ class CostRunNarrow extends StatelessWidget {
                           ),
                       ],
                     ),
-                    _methodLine(context, run?.method ?? CostMethod.moving),
+                    if (run?.method ?? state.method case final method?)
+                      _methodLine(context, method),
                   ],
                 ),
               ),

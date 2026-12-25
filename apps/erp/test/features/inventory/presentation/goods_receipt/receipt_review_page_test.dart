@@ -285,6 +285,37 @@ void main() {
     });
   });
 
+  for (final (label, size) in [
+    ('wide', const Size(1280, 800)),
+    ('narrow', const Size(390, 844)),
+  ]) {
+    testWidgets('review_${label}_zero_is_placeholder', (tester) async {
+      useInventoryTestSurface(size);
+      final cubit = await createDoneCubit(freight: 0, discount: 0);
+      await tester.pumpWidget(buildApp(cubit));
+      await tester.pumpAndSettle();
+
+      for (final key in ['receipt_freight_cost', 'receipt_trade_discount']) {
+        final finder = find.byKey(Key(key));
+        TextField field() => tester.widget<TextField>(finder);
+        expect(field().controller!.text, isEmpty);
+        expect(field().decoration!.hintText, '0');
+
+        await tester.enterText(finder, '5');
+        await tester.pumpAndSettle();
+        expect(field().controller!.text, '5');
+      }
+      expect(cubit.state.draft.freightVnd, 5);
+      expect(cubit.state.draft.discountVnd, 5);
+
+      // Xoá hết thì về 0, ô trống lại.
+      await tester.enterText(find.byKey(const Key('receipt_freight_cost')), '');
+      await tester.pumpAndSettle();
+      expect(cubit.state.draft.freightVnd, 0);
+      await cubit.close();
+    });
+  }
+
   group('ReceiptReviewPage Narrow (390)', () {
     testWidgets('review_narrow_default', (tester) async {
       useInventoryTestSurface(const Size(390, 844));

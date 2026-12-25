@@ -10,6 +10,7 @@ import 'package:erp/features/inventory/presentation/patterns/inventory_flow_page
 import 'package:erp/features/inventory/presentation/patterns/inventory_icon_box.dart';
 import 'package:erp/features/inventory/presentation/supplier_rebate/projected_cost_section.dart';
 import 'package:flutter/material.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// P3 Chi tiết chương trình — web (≥ 1024) (Q10 — `program-detail-web.js`, `t7.css:1475-1488`).
 class ProgramDetailWide extends StatelessWidget {
@@ -122,22 +123,11 @@ class ProgramDetailWide extends StatelessWidget {
     final acts = programActions(state);
     final headActions = <Widget>[
       if (acts.canEnd)
-        OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: colors.danger,
-            side: BorderSide(color: colors.danger),
-            minimumSize: const Size(0, 40),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-            textStyle: VTypography.bodyDefault.copyWith(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+        VButton(
+          label: 'Kết thúc chương trình',
+          variant: VButtonVariant.secondary,
+          tone: VComponentTone.danger,
           onPressed: state.ending ? null : onEnd,
-          child: const Text('Kết thúc chương trình'),
         ),
       if (acts.primary == ProgramPrimary.edit) ...[
         if (acts.canEnd) const SizedBox(width: 8),
@@ -558,8 +548,13 @@ class _ProgramDetailCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.vColors;
     return Container(
+      padding: const EdgeInsets.all(1),
       decoration: BoxDecoration(
         color: colors.surface,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      // Viền vẽ sau cùng để nền xám dòng tổng không che mất ở góc bo.
+      foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: colors.borderDefault),
       ),
@@ -833,7 +828,7 @@ class _ProductTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${product.code} · ${product.baseUom}',
+                    joinMeta([product.code, product.baseUom]),
                     style: VTypography.caption.copyWith(
                       fontSize: 12,
                       height: 1.55,

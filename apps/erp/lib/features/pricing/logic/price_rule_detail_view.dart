@@ -59,7 +59,9 @@ List<String> priceRuleReviewIssues(CustomerPriceRuleDetailDto r) => [
 ];
 
 /// Có hiển thị khối "Cần kiểm tra" hay không (T4-F5 Q14).
+/// Giá đã tắt không còn áp dụng nên chỉ hiện banner "Giá riêng đã tắt".
 bool priceRuleShowsReview(CustomerPriceRuleDetailDto r) =>
+    r.derivedStatus != CustomerPriceRuleDerivedStatus.disabled &&
     (r.derivedStatus == CustomerPriceRuleDerivedStatus.needsReview ||
         priceRuleIsBelowFloor(r)) &&
     priceRuleReviewIssues(r).isNotEmpty;

@@ -106,15 +106,16 @@ class CostProductTable extends StatelessWidget {
                           color: colors.textPrimary,
                         ),
                       ),
-                      Text(
-                        l.code,
-                        style: VTypography.caption.copyWith(
-                          fontSize: 12,
-                          height: 16 / 12,
-                          fontWeight: FontWeight.w400,
-                          color: colors.textSecondary,
+                      if (l.code.trim().isNotEmpty)
+                        Text(
+                          l.code,
+                          style: VTypography.caption.copyWith(
+                            fontSize: 12,
+                            height: 16 / 12,
+                            fontWeight: FontWeight.w400,
+                            color: colors.textSecondary,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

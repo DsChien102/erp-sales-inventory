@@ -148,11 +148,14 @@ class UsersWide extends StatelessWidget {
                                 style: const TextStyle(fontWeight: FontWeight.w600),
                               ),
                               if (m.isOwner)
-                                const VBadge(
-                                  label: 'Chủ sở hữu',
-                                  tone: VComponentTone.primary,
-                                  variant: VBadgeVariant.soft,
-                                  isSmall: true,
+                                const Tooltip(
+                                  message: 'Chủ sở hữu',
+                                  child: VBadge(
+                                    label: 'C',
+                                    tone: VComponentTone.primary,
+                                    variant: VBadgeVariant.soft,
+                                    isSmall: true,
+                                  ),
                                 ),
                             ],
                           ),

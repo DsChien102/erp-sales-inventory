@@ -1,8 +1,10 @@
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/session/session_controller.dart';
+import 'package:erp/features/iam/data/payment_account_repository.dart';
 import 'package:erp/features/sales/data/models.dart';
 import 'package:erp/features/sales/data/sales_checkout_repository.dart';
 import 'package:erp/features/sales/logic/sales_compose_view.dart';
+import 'package:erp/features/sales/logic/sales_transfer_account_cubit.dart';
 import 'package:erp/features/sales/presentation.dart';
 import 'package:erp/features/sales/presentation/support/sales_checkout_exit_guard.dart';
 import 'package:erp/features/sales/presentation/widgets/checkout/sales_checkout_narrow.dart';
@@ -217,8 +219,17 @@ class _SalesCheckoutPageState extends State<SalesCheckoutPage> {
     final now = (widget.now ?? DateTime.now)();
     final wide = composeUsesWebLayout(MediaQuery.sizeOf(context));
 
-    return BlocProvider.value(
-      value: _cubit,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: _cubit),
+        // Lười: chỉ đọc tài khoản khi khung QR hiện ra lần đầu.
+        BlocProvider(
+          create: (_) => SalesTransferAccountCubit(
+            repository: GetIt.instance<PaymentAccountRepository>(),
+            canSetUp: GetIt.instance<SessionController>().isOwner,
+          )..load(),
+        ),
+      ],
       child: BlocConsumer<SalesCheckoutCubit, SalesCheckoutState>(
         listenWhen: (previous, current) =>
             previous.status != current.status ||

@@ -4,6 +4,7 @@ import 'package:erp/core/formatting/money_formatter.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
 import 'package:erp/features/inventory/logic/goods_receipt/receipt_view.dart';
 import 'package:erp/features/inventory/logic/inventory_format.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_meta_text.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_pdf_fonts.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -221,14 +222,15 @@ Future<Uint8List> buildReceiptPdf(ReceiptDetail detail) async {
                           r.name,
                           style: pw.TextStyle(font: fonts.bold, fontSize: 9),
                         ),
-                        pw.Text(
-                          r.offer != null ? '${r.code} · ${r.offer}' : r.code,
-                          style: pw.TextStyle(
-                            font: fonts.regular,
-                            fontSize: 8,
-                            color: PdfColors.grey700,
+                        if (r.code.isNotEmpty || r.offer != null)
+                          pw.Text(
+                            joinMeta([r.code, r.offer ?? '']),
+                            style: pw.TextStyle(
+                              font: fonts.regular,
+                              fontSize: 8,
+                              color: PdfColors.grey700,
+                            ),
                           ),
-                        ),
                         for (final lot in r.lots)
                           pw.Text(
                             lot,

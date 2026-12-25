@@ -88,6 +88,8 @@ class _AssistantWebComposerState extends State<AssistantWebComposer> {
   @override
   Widget build(BuildContext context) {
     final c = context.vColors;
+    // Mặc định Flutter dồn phần giãn dòng lên trên nên chữ thấp hơn bộ đếm và nút Gửi; chia đều để thẳng hàng.
+    final inputStyle = VTypography.bodyDefault.copyWith(leadingDistribution: TextLeadingDistribution.even);
     final canSend = !widget.waiting && !widget.locked && widget.controller.text.trim().isNotEmpty;
     final count = widget.controller.text.characters.length;
     final borderColor = widget.locked
@@ -124,7 +126,7 @@ class _AssistantWebComposerState extends State<AssistantWebComposer> {
                   inputFormatters: [
                     LengthLimitingTextInputFormatter(AskAssistantCubit.maxQuestionLength),
                   ],
-                  style: VTypography.bodyDefault.copyWith(color: c.textPrimary),
+                  style: inputStyle.copyWith(color: c.textPrimary),
                   decoration: InputDecoration(
                     isDense: true,
                     // Theme để filled: nền ô che góc bo của khung và đẩy chữ thêm 4 px.
@@ -138,7 +140,7 @@ class _AssistantWebComposerState extends State<AssistantWebComposer> {
                       vertical: 9,
                     ),
                     hintText: widget.locked ? assistantLockedHint : assistantHint,
-                    hintStyle: VTypography.bodyDefault.copyWith(color: c.textMuted),
+                    hintStyle: inputStyle.copyWith(color: c.textMuted),
                   ),
                 ),
               ),
@@ -154,6 +156,7 @@ class _AssistantWebComposerState extends State<AssistantWebComposer> {
                   style: VTypography.caption.copyWith(
                     color: c.textMuted,
                     fontFeatures: const [FontFeature.tabularFigures()],
+                    leadingDistribution: TextLeadingDistribution.even,
                   ),
                 ),
               ),

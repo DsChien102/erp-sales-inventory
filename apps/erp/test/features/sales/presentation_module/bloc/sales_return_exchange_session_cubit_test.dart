@@ -266,6 +266,98 @@ void main() {
     expect(cubit.state.fieldError, isNot(contains('policy')));
   });
 
+  group('hàng đổi vượt tồn', () {
+    Future<SalesReturnExchangeSessionCubit> withExchange({
+      required int? stock,
+      String productId = 'product-x',
+      String unitId = 'unit-x',
+    }) async {
+      final module = _Repos(
+        preview: ReturnExchangePricingPreviewDto(
+          lines: [
+            ReturnExchangePricedLineDto(
+              productUnitId: unitId,
+              unitPrice: const MoneyDto(amountMinor: 13000, currencyCode: 'VND'),
+              sourceCode: 'LIST',
+            ),
+          ],
+        ),
+      );
+      final cubit = build(module);
+      addTearDown(cubit.close);
+      await prepareReady(cubit);
+      await cubit.addExchangeProduct(
+        SalesProductSelection(
+          productId: productId,
+          productUnitId: unitId,
+          productName: 'Dây dắt',
+          sku: 'DD',
+          unitLabel: 'cái',
+          unitPrice: const MoneyDto(amountMinor: 13000, currencyCode: 'VND'),
+          stockQuantity: stock,
+        ),
+      );
+      return cubit;
+    }
+
+    String? textOf(SalesReturnExchangeSessionCubit cubit) =>
+        cubit.state.exchangeShortageText(cubit.state.exchangeEdits.single);
+
+    test('báo ngay và chặn Tiếp tục, đủ tồn thì cho đi tiếp', () async {
+      final cubit = await withExchange(stock: 36);
+
+      cubit.setExchangeQuantity('unit-x', 38 * QuantityDto.scale);
+      expect(textOf(cubit), 'Chỉ còn 36 cái bán được.');
+      expect(cubit.state.canProceed, isFalse);
+      expect(await cubit.saveAndGetReturnExchangeId(), isNull);
+      expect(cubit.state.fieldError, 'Không đủ tồn kho để đổi hàng.');
+
+      cubit.setExchangeQuantity('unit-x', 36 * QuantityDto.scale);
+      expect(textOf(cubit), isNull);
+      expect(cubit.state.canProceed, isTrue);
+    });
+
+    test('hết hàng', () async {
+      final cubit = await withExchange(stock: 0);
+      expect(textOf(cubit), 'Đã hết hàng.');
+      expect(cubit.state.canProceed, isFalse);
+    });
+
+    test('không rõ tồn thì để máy chủ kiểm', () async {
+      final cubit = await withExchange(stock: null);
+      expect(textOf(cubit), isNull);
+      expect(cubit.state.canProceed, isTrue);
+    });
+
+    test('đổi lấy chính sản phẩm đang trả: cộng số đang trả', () async {
+      final probe = build(_Repos());
+      addTearDown(probe.close);
+      await probe.load();
+      final line = probe.state.returnableLines.single;
+
+      final cubit = await withExchange(
+        stock: 0,
+        productId: line.product.productId,
+        unitId: line.unit.productUnitId,
+      );
+      expect(textOf(cubit), isNull);
+      cubit.setExchangeQuantity(line.unit.productUnitId, 2 * QuantityDto.scale);
+      expect(textOf(cubit), 'Chỉ còn 1 cái bán được.');
+    });
+
+    test('trả bằng đơn vị khác của cùng sản phẩm: không chặn nhầm', () async {
+      final probe = build(_Repos());
+      addTearDown(probe.close);
+      await probe.load();
+      final cubit = await withExchange(
+        stock: 0,
+        productId: probe.state.returnableLines.single.product.productId,
+        unitId: 'unit-khac',
+      );
+      expect(textOf(cubit), isNull);
+    });
+  });
+
   test('addExchangeProduct uses the server preview price and tenant context', () async {
     final module = _Repos(
       preview: const ReturnExchangePricingPreviewDto(

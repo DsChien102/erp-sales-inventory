@@ -73,6 +73,7 @@ Future<_RecordingUnits> _pump(
   required bool dialog,
   ProductListItemModel product = _withBase,
   int failUnits = 0,
+  ThemeData? theme,
 }) async {
   final getIt = GetIt.instance;
   await getIt.reset();
@@ -88,6 +89,7 @@ Future<_RecordingUnits> _pump(
 
   await tester.pumpWidget(
     MaterialApp(
+      theme: theme,
       home: Scaffold(
         body: ProductSubrouteScope(
           isDialog: dialog,
@@ -137,6 +139,32 @@ void main() {
       expect(find.text('Bật đơn vị'), findsOneWidget);
     });
 
+    testWidgets('deactivate_confirm_buttons_fill_$tag', (tester) async {
+      // Web dùng cỡ gọn (nút cao 40): nút trong `Expanded` chỉ giãn khi `fullWidth`.
+      await _pump(
+        tester,
+        dialog: dialog,
+        theme: VTheme.lightThemeForDensity(
+          dialog ? VDensityMode.compact : VDensityMode.comfortable,
+        ),
+      );
+      await tester.tap(find.byKey(const Key('btn_expand_conversion_unit_product-1-unit-vi')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tắt đơn vị'));
+      await tester.pumpAndSettle();
+
+      Rect button(String label) => tester.getRect(
+        find.descendant(
+          of: find.widgetWithText(VButton, label),
+          matching: find.byType(TextButton),
+        ),
+      );
+      final cancel = button('Huỷ');
+      final confirm = button('Tắt');
+      expect(cancel.width, moreOrLessEquals(confirm.width, epsilon: 0.5));
+      expect(confirm.left - cancel.right, moreOrLessEquals(16, epsilon: 0.5));
+    });
+
     testWidgets('off_unit_badge_$tag', (tester) async {
       await _pump(tester, dialog: dialog);
       expect(
@@ -148,54 +176,35 @@ void main() {
       );
     });
 
-    testWidgets('footer_disabled_initially_$tag', (tester) async {
-      await _pump(tester, dialog: dialog);
-      final save = tester.widget<VButton>(find.widgetWithText(VButton, 'Lưu thay đổi'));
-      expect(save.onPressed, isNull);
-    });
-
-    testWidgets('footer_saves_typed_base_unit_$tag', (tester) async {
+    testWidgets('no_footer_and_inline_forms_save_$tag', (tester) async {
       final repo = await _pump(tester, dialog: dialog, product: _noBase);
+      expect(find.text('Lưu thay đổi'), findsNothing);
+      expect(find.text('Huỷ'), findsNothing);
+
       await tester.tap(find.text('Thiết lập đơn vị cơ sở'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('input_base_unit_name')), 'Hộp');
+      FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
-
-      FocusManager.instance.primaryFocus?.unfocus(); // đóng gợi ý tên (overlay chắn chân)
+      await tester.tap(find.widgetWithText(VButton, 'Lưu'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lưu thay đổi'));
-      await tester.pumpAndSettle();
-
       expect(repo.setBaseCalls, 1);
-    });
 
-    testWidgets('footer_saves_typed_conversion_$tag', (tester) async {
-      final repo = await _pump(tester, dialog: dialog);
       await tester.tap(find.byKey(const Key('btn_add_conversion_unit')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('input_conversion_unit_name')), 'lốc');
+      await tester.enterText(find.byKey(const Key('input_conversion_unit_rate')), '5');
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
-
-      // tỉ lệ trống → toast lỗi, không gọi, không đóng
-      await tester.tap(find.text('Lưu thay đổi'));
-      await tester.pumpAndSettle();
-      expect(find.text('Tỷ lệ quy đổi phải > 0'), findsOneWidget);
-      expect(repo.addCalls, 0);
-      await tester.pump(const Duration(seconds: 6)); // toast iPhone nằm trên chân: đợi tắt
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byKey(const Key('input_conversion_unit_rate')), '5');
-      await tester.pump();
-      await tester.tap(find.text('Lưu thay đổi'));
+      await tester.tap(find.byKey(const Key('btn_submit_conversion_unit')));
       await tester.pumpAndSettle();
       expect(repo.addCalls, 1);
+      expect(find.byType(ProductMeasurementUnitsPage), findsOneWidget); // màn vẫn mở
     });
 
     testWidgets('units_load_error_retry_$tag', (tester) async {
       await _pump(tester, dialog: dialog, failUnits: 1);
       expect(find.text('Thử lại'), findsOneWidget);
-      if (dialog) expect(find.text('Lưu thay đổi'), findsNothing);
       expect(find.text('Chưa có đơn vị quy đổi.'), findsNothing);
 
       await tester.tap(find.text('Thử lại'));

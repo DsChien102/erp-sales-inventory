@@ -130,6 +130,7 @@ class ReceiptReviewNarrow extends StatelessWidget {
                     isNumber: true,
                     suffix: 'đ',
                     controller: freightController,
+                    hintText: '0',
                     keyboardType: TextInputType.number,
                     inputFormatters: const [DotMoneyInputFormatter()],
                     onChanged: onFreightChanged,
@@ -145,6 +146,7 @@ class ReceiptReviewNarrow extends StatelessWidget {
                     errorText:
                         tooLarge ? 'Lớn hơn tổng giá mua và chi phí' : null,
                     controller: discountController,
+                    hintText: '0',
                     keyboardType: TextInputType.number,
                     inputFormatters: const [DotMoneyInputFormatter()],
                     onChanged: onDiscountChanged,

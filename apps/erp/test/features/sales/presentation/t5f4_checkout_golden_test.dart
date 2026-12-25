@@ -9,6 +9,7 @@ import 'package:erp/features/sales/data/sales_order_repository.dart';
 import 'package:erp/features/sales/data/sales_payment_repository.dart';
 import 'package:erp/features/sales/data/sales_receipt_repository.dart';
 import 'package:erp/features/sales/logic/sales_transaction_result_cubit.dart';
+import 'package:erp/features/sales/logic/sales_transfer_account_cubit.dart';
 import 'package:erp/features/sales/logic/sales_transaction_result_state.dart';
 import 'package:erp/features/sales/presentation/pages/sales_checkout_invalid_entry_page.dart';
 import 'package:erp/features/sales/presentation/pages/sales_order_slip_preview_page.dart';
@@ -24,9 +25,11 @@ import 'package:erp/features/sales/presentation/widgets/sales_result_loading_vie
 import 'package:erp/features/sales/presentation/widgets/sales_transaction_result_action_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../iam/support/fake_payment_account_repository.dart';
 import '../../receivable/presentation/receivable_test_harness.dart'
     show loadInterFont, repoRoot;
 import '../support/fake_sales_checkout_repository.dart';
@@ -273,7 +276,18 @@ void main() {
                 onBackToCompose: _noop,
                 onBack: _noop,
               );
-        await capture(tester, name, width, widget);
+        await capture(
+          tester,
+          name,
+          width,
+          BlocProvider(
+            create: (_) => SalesTransferAccountCubit(
+              repository: FakePaymentAccountRepository(account: samplePaymentAccount),
+              canSetUp: true,
+            )..load(),
+            child: widget,
+          ),
+        );
       });
     }
   }

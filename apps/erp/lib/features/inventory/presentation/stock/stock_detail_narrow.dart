@@ -9,6 +9,7 @@ import 'package:erp/features/inventory/logic/stock/stock_list_view.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_states.dart';
 import 'package:erp/features/inventory/presentation/stock/stock_meter_bar.dart';
 import 'package:flutter/material.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// Trang Chi tiết tồn iPhone (`< 1024`) — Q11, Q13, Q14 (`stock.js:211-256`, `t7.css:1633-1665`).
 class StockDetailNarrow extends StatelessWidget {
@@ -47,7 +48,7 @@ class StockDetailNarrow extends StatelessWidget {
     final colors = context.vColors;
     final title = detail?.name ?? initialName ?? 'Chi tiết tồn kho';
     final subtitle = detail != null
-        ? '${detail.code} · ${detail.uom}${detail.isLotTracked ? ' · theo lô' : ''}'
+        ? joinMeta([detail.code, '${detail.uom}${detail.isLotTracked ? ' · theo lô' : ''}'])
         : initialSubtitle;
 
     return Scaffold(

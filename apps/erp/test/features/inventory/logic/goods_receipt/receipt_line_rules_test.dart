@@ -187,7 +187,7 @@ void main() {
         unitPriceVnd: 100000,
         freeQty: 10,
       );
-      expect(lineInvalidReason(line, knownLots: const []), 'SL tặng phải nhỏ hơn số lượng nhận');
+      expect(lineInvalidReason(line, knownLots: const []), 'Hàng tặng phải nhỏ hơn số lượng nhận');
     });
 
     test('invalid_tier_percent', () {
@@ -236,6 +236,47 @@ void main() {
       );
       final applied20 = applyHint(line, hint20);
       expect(applied20.freeQty, 2);
+    });
+
+    test('buy_x_get_y_free_is_inside_received_quantity', () {
+      ReceiptLineDraft lineOf(int qty) => ReceiptLineDraft(
+            key: 'k1',
+            product: dummyProductNone,
+            unit: dummyUnit,
+            lots: [
+              ReceiptLotEntry(
+                key: 'l1',
+                code: '',
+                expiryText: '',
+                manufactureText: '',
+                quantity: qty,
+              ),
+            ],
+            unitPriceVnd: 50000,
+          );
+      ProgramHint hintFor(num paid) => ProgramHint(
+            programId: 'p',
+            programName: 'Mua 10 tặng 1',
+            kind: ProgramKind.buyXGetY,
+            buyQty: 10,
+            freeQty: 1,
+            suggestedFreeQty: paid ~/ 10,
+          );
+
+      for (final (total, free) in [(9, 0), (10, 0), (11, 1), (21, 1), (22, 2), (100, 9)]) {
+        final first = applyHint(lineOf(total), hintFor(total));
+        expect(first.freeQty, free, reason: 'nhận $total');
+        // Lấy gợi ý lại ở bước Rà soát không được đổi kết quả.
+        final again = applyHint(first, hintFor(first.paidQuantity));
+        expect(again.freeQty, free, reason: 'nhận $total, lần 2');
+      }
+
+      expect(
+        missingFreeHint(applyHint(lineOf(10), hintFor(10))),
+        contains('nhập tổng 11 '),
+      );
+      expect(missingFreeHint(applyHint(lineOf(11), hintFor(11))), isNull);
+      expect(missingFreeHint(applyHint(lineOf(9), hintFor(9))), isNull);
     });
 
     test('manual_free_not_overwritten', () {
@@ -320,6 +361,7 @@ void main() {
       expect(issues.lots.first.expiry, 'Nhập hạn dùng như trên bao bì');
       expect(issues.lots.first.qtyBad, isTrue);
       expect(issues.priceBad, isTrue);
+      expect(issues.free, isNull); // chưa có SL nhận thì chưa so SL tặng
       expect(lineInvalidReason(tylEmpty, knownLots: const []), isNotNull);
 
       final valid = ReceiptLineDraft(

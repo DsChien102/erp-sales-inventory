@@ -12,6 +12,7 @@ class ReceiptDraftState extends Equatable {
     this.options,
     this.draft = const ReceiptDraft(),
     this.selectedLineKey,
+    this.abandonedLineKeys = const {},
     this.hintsLoading = false,
     this.submit = ReceiptSubmitStatus.idle,
     this.submitError,
@@ -24,6 +25,10 @@ class ReceiptDraftState extends Equatable {
   final ReceiptFormOptions? options;
   final ReceiptDraft draft;
   final String? selectedLineKey;
+
+  /// Dòng bị bỏ dở khi còn thiếu: chỉ các dòng này báo đỏ mọi chỗ thiếu.
+  /// Dòng đang nhập lần đầu thì chưa.
+  final Set<String> abandonedLineKeys;
   final bool hintsLoading;
   final ReceiptSubmitStatus submit;
   final String? submitError;
@@ -46,6 +51,7 @@ class ReceiptDraftState extends Equatable {
     ReceiptDraft? draft,
     String? selectedLineKey,
     bool clearSelectedLineKey = false,
+    Set<String>? abandonedLineKeys,
     bool? hintsLoading,
     ReceiptSubmitStatus? submit,
     String? submitError,
@@ -62,6 +68,7 @@ class ReceiptDraftState extends Equatable {
       selectedLineKey: clearSelectedLineKey
           ? null
           : (selectedLineKey ?? this.selectedLineKey),
+      abandonedLineKeys: abandonedLineKeys ?? this.abandonedLineKeys,
       hintsLoading: hintsLoading ?? this.hintsLoading,
       submit: submit ?? this.submit,
       submitError:
@@ -80,6 +87,7 @@ class ReceiptDraftState extends Equatable {
         options,
         draft,
         selectedLineKey,
+        abandonedLineKeys,
         hintsLoading,
         submit,
         submitError,

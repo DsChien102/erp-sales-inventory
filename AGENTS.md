@@ -23,7 +23,7 @@ apps/erp/lib/
 ```
 
 - Luồng: `Page → Cubit → Repository → RPC`. Không CommandBus/QueryBus, không mediator, không module package mới.
-- Phụ thuộc: `presentation → logic → data`. Feature khác chỉ dùng **repository** (`data/`) của nhau, không import `logic/`/`presentation/` của nhau. Kiểm bằng `dart run tool/check_feature_imports.dart`.
+- Phụ thuộc: `presentation → logic → data`. Feature khác chỉ dùng **repository** (`data/`) của nhau, không import `logic/`/`presentation/` của nhau. Kiểm bằng `cd apps/erp && dart run tool/check_feature_imports.dart`.
 - Page được import kiểu repository (`data/`) **chỉ để tạo cubit** (`BlocProvider(create: (_) => XCubit(repository: …))`); mọi lời gọi dữ liệu đi qua cubit.
 - Lỗi: repository ném `AppException` (`core/errors`), UI hiển thị `e.userMessage()`.
 - Nghiệp vụ và kiểm tra quyền nằm trong RPC Postgres (`iam.has_permission`); app chỉ hiển thị.
@@ -33,9 +33,9 @@ apps/erp/lib/
 
 - Trả lời người dùng bằng tiếng Việt.
 - **Không tự commit**: agent không chạy `git commit` / `--amend` / `push`; để thay đổi ở working tree, báo file đã sửa và gợi ý message. Chỉ người dùng commit (trừ khi người dùng bảo rõ trong lượt đó).
-- Làm theo `docs/requirements`. Mục 🔧 = code cũ sai, phải sửa khi chuyển; 🆕 = chưa có, phải làm. Không chép lỗi cũ.
+- Làm theo `docs/requirements`. Mục 🔧 = code cũ sai, phải sửa; 🆕 = chưa có, phải làm. Không chép lỗi cũ.
 - Giữ chữ ký RPC hiện có trừ khi tài liệu TH ghi sửa.
-- **Phạm vi kiểm thử:** khi sửa từng lỗi, **chỉ chạy test trong phạm vi đang sửa** (file/thư mục test liên quan trực tiếp của feature, `dart analyze lib test`, `dart run tool/check_feature_imports.dart`). **Không chạy test toàn app** (`flutter test`) ở từng lần sửa để tránh mất thời gian; chỉ chạy khi người dùng yêu cầu rõ hoặc trước khi merge. Mốc 2026-12-16: 8.463 đạt / 0 lỗi, nên test nào lỗi cũng là lỗi mới.
+- **Phạm vi kiểm thử:** khi sửa từng lỗi, **chỉ chạy test trong phạm vi đang sửa** (chạy trong `apps/erp`: file/thư mục test liên quan trực tiếp của feature, `dart analyze lib test`, `dart run tool/check_feature_imports.dart`). **Không chạy test toàn app** (`flutter test`) ở từng lần sửa để tránh mất thời gian; chỉ chạy khi người dùng yêu cầu rõ hoặc trước khi merge. Mốc 2026-12-16: 8.463 đạt / 0 lỗi, nên test nào lỗi cũng là lỗi mới.
 
 ## Supabase
 
@@ -53,7 +53,7 @@ apps/erp/lib/
 
 ```bash
 dart analyze apps/erp packages
-cd apps/erp && flutter test test/features/<feature>  # test phạm vi plan
+cd apps/erp && flutter test test/features/<feature>  # test phạm vi đang sửa
 cd apps/erp && flutter test                         # toàn app (mốc 2026-12-16: 0 lỗi)
 cd apps/erp && dart run tool/check_feature_imports.dart
 supabase db reset             # local

@@ -1,7 +1,7 @@
 /** Same CORS policy as `invitation-signup`: the web app calls `functions.invoke` (7-A1). */
 export const CORS_HEADERS: Readonly<Record<string, string>> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-c45-app',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 

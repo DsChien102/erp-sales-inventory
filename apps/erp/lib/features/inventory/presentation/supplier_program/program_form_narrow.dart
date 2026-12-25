@@ -8,6 +8,7 @@ import 'package:erp/features/inventory/presentation/goods_receipt/widgets/receip
 import 'package:erp/features/inventory/presentation/patterns/inventory_inset_group.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_states.dart';
 import 'package:flutter/material.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// P2 Tạo / sửa chương trình — iPhone (< 1024) (Q9 — `supplier.js:160-209`, `t7.css:2296-2338`).
 class ProgramFormNarrow extends StatefulWidget {
@@ -446,7 +447,7 @@ class _ProgramFormNarrowState extends State<ProgramFormNarrow> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${p.code} · ${p.baseUom}',
+                              joinMeta([p.code, p.baseUom]),
                               style: VTypography.monoNumeric.copyWith(
                                 fontSize: 12, // t7.css:2317
                                 height: 16 / 12,

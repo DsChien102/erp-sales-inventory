@@ -60,6 +60,7 @@ final class SellableProductDto {
     required this.floorPriceMinor,
     required this.availableStockMicros,
     required this.units,
+    this.primaryImageUrl,
   });
 
   final String productId;
@@ -73,6 +74,9 @@ final class SellableProductDto {
   final int? floorPriceMinor;
   final int? availableStockMicros;
   final List<SellableProductUnitDto> units;
+
+  /// Ảnh chính: URL hoặc khoá lưu trữ; `null` khi sản phẩm chưa có ảnh.
+  final String? primaryImageUrl;
 }
 
 final class SellableProductResolutionDto {
@@ -180,6 +184,10 @@ abstract final class CatalogSalesLookupParser {
         'product.available_stock_micros',
       ),
       units: units,
+      primaryImageUrl: _optionalText(
+        json['primary_image_url'],
+        'product.primary_image_url',
+      ),
     );
   }
 

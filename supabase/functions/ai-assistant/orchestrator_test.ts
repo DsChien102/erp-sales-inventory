@@ -1,7 +1,7 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1'
 import { FakeModelClient } from './model/fake_model_client.ts'
 import type { ModelResult } from './model/model_client.ts'
-import { MESSAGES } from './messages.ts'
+import { MESSAGES, UNSUPPORTED_REASONS } from './messages.ts'
 import { answerQuestion, MAX_TOOL_CALLS } from './orchestrator.ts'
 import { RpcError, type Tool, type ToolContext, type ToolOutcome } from './tools/tool.ts'
 import type { TableBlock } from './types.ts'
@@ -132,6 +132,20 @@ Deno.test('unsupported tu_choi / chua_ho_tro dùng câu cố định tương ứ
   }
 })
 
+Deno.test('chua_ho_tro có lý do ⇒ câu nói rõ lý do', async () => {
+  const u = tool(
+    'bao_khong_ho_tro',
+    () => Promise.resolve({ kind: 'unsupported', status: 'chua_ho_tro', reason: 'no_nha_cung_cap' }),
+  )
+  const r = await ask(new FakeModelClient([calls('bao_khong_ho_tro')]), [u])
+  assertEquals([r.status, r.answer], ['chua_ho_tro', UNSUPPORTED_REASONS.no_nha_cung_cap])
+})
+
+Deno.test('tự viết "chưa hỗ trợ" mà không gọi công cụ ⇒ vẫn là chua_ho_tro', async () => {
+  const r = await ask(new FakeModelClient([text('Mình chưa hỗ trợ câu này.')]), [dataTool()])
+  assertEquals([r.status, r.answer], ['chua_ho_tro', MESSAGES.chua_ho_tro])
+})
+
 Deno.test('chitchat_without_numbers', async () => {
   const r = await ask(new FakeModelClient([text('Chào bạn!')]), [dataTool()])
   assertEquals(r.status, 'tro_chuyen')
@@ -139,11 +153,22 @@ Deno.test('chitchat_without_numbers', async () => {
 })
 
 Deno.test('chitchat_with_numbers_blocked', async () => {
-  const r = await ask(new FakeModelClient([text('Hôm nay bán 2.000.000đ')]), [
-    dataTool(),
-  ])
+  const model = new FakeModelClient([text('Hôm nay bán 2.000.000đ'), text('Hôm nay bán 2.000.000đ')])
+  const r = await ask(model, [dataTool()])
   assertEquals(r.status, 'chua_ho_tro')
   assertEquals(r.answer, MESSAGES.chua_ho_tro)
+  assertEquals(model.requests.length, 2) // chỉ nhắc một lần
+})
+
+Deno.test('chép số từ lượt trước ⇒ bị nhắc gọi công cụ rồi trả lời được', async () => {
+  const model = new FakeModelClient([text('Tổng nợ là 1.917.000đ'), calls('cong_cu_a'), text('Tổng nợ là 5đ')])
+  const r = await ask(model, [dataTool()], {
+    history: [{ role: 'user', text: 'Khách nào đang nợ?' }, { role: 'assistant', text: 'Tổng nợ 1.917.000đ' }],
+  })
+  assertEquals([r.status, r.answer], ['ok', 'Tổng nợ là 5đ'])
+  assertEquals(r.blocks, [BLOCK])
+  assertEquals(model.requests[1].turns.slice(-2).map((t) => t.role), ['model', 'user'])
+  assertEquals(r.usage, { inputTokens: 30, outputTokens: 6 })
 })
 
 Deno.test('six_calls_capped_at_five', async () => {
@@ -268,6 +293,29 @@ Deno.test('chitchat_mentions_c45_not_blocked', async () => {
   assertEquals(r.status, 'tro_chuyen')
   assertEquals(r.answer, greet)
   // vẫn chặn khi có số thật
-  const r2 = await ask(new FakeModelClient([text('Hỏi Mosaic Retail: hôm nay bán 2.000.000đ')]), [dataTool()])
+  const madeUp = text('Hỏi Mosaic Retail: hôm nay bán 2.000.000đ')
+  const r2 = await ask(new FakeModelClient([madeUp, madeUp]), [dataTool()])
   assertEquals(r2.status, 'chua_ho_tro')
+})
+
+Deno.test('bảng tim_kiem bị bỏ khi id tìm được dùng cho công cụ sau, còn lại thì giữ', async () => {
+  const found: TableBlock = {
+    loai: 'bang',
+    tieu_de: 'Khách hàng tìm thấy',
+    cot: [],
+    dong: [{ o: { ten: 'Anh Tuấn' }, mo: { loai: 'khach_hang', id: 'kh-1' } }],
+  }
+  const search = tool('tim_kiem', () => Promise.resolve({ kind: 'data', forModel: {}, block: found }))
+  const next = (args: Record<string, unknown>): ModelResult => ({
+    kind: 'tool_calls',
+    calls: [{ name: 'cong_cu_a', args }],
+    raw: { role: 'model', parts: [] },
+    usage,
+  })
+  const run = (...steps: ModelResult[]) =>
+    ask(new FakeModelClient([calls('tim_kiem'), ...steps, text('Xong.')]), [search, dataTool()])
+
+  assertEquals((await run(next({ khach_hang_id: 'kh-1' }))).blocks, [BLOCK])
+  assertEquals((await run(next({ ky: 'hom_nay' }))).blocks, [found, BLOCK])
+  assertEquals((await run()).blocks, [found])
 })

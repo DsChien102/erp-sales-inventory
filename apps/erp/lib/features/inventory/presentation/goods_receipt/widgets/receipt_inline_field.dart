@@ -16,6 +16,7 @@ class ReceiptInlineField extends StatefulWidget {
     this.keyboardType,
     this.inputFormatters,
     this.onChanged,
+    this.onEditDone,
     this.fieldKey,
   });
 
@@ -29,6 +30,9 @@ class ReceiptInlineField extends StatefulWidget {
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
+
+  /// Gọi khi rời ô, chỉ khi đã gõ gì đó vào ô.
+  final VoidCallback? onEditDone;
   final Key? fieldKey;
 
   @override
@@ -38,6 +42,7 @@ class ReceiptInlineField extends StatefulWidget {
 class _ReceiptInlineFieldState extends State<ReceiptInlineField> {
   FocusNode? _ownedFocus;
   bool _focused = false;
+  bool _edited = false;
 
   FocusNode get _focus => widget.focusNode ?? (_ownedFocus ??= FocusNode());
 
@@ -54,10 +59,17 @@ class _ReceiptInlineFieldState extends State<ReceiptInlineField> {
       oldWidget.focusNode?.removeListener(_onFocusChange);
       _focus.addListener(_onFocusChange);
     }
+    // Ô được dùng lại cho dòng hàng khác.
+    if (oldWidget.controller != widget.controller) _edited = false;
   }
 
   void _onFocusChange() {
-    if (mounted) setState(() => _focused = _focus.hasFocus);
+    if (!mounted) return;
+    setState(() => _focused = _focus.hasFocus);
+    if (!_focused && _edited) {
+      _edited = false;
+      widget.onEditDone?.call();
+    }
   }
 
   @override
@@ -96,7 +108,10 @@ class _ReceiptInlineFieldState extends State<ReceiptInlineField> {
               textAlign: widget.textAlign,
               keyboardType: widget.keyboardType,
               inputFormatters: widget.inputFormatters,
-              onChanged: widget.onChanged,
+              onChanged: (v) {
+                _edited = true;
+                widget.onChanged?.call(v);
+              },
               style: VTypography.bodySmall.copyWith(
                 fontFamily: widget.isMono ? VTypography.monoFontFamily : null,
                 fontFeatures: widget.isMono
@@ -168,8 +183,14 @@ class ReceiptFieldBlock extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 8), // t7.css:78
-          child: Text(
-            required ? '$label *' : label,
+          child: Text.rich(
+            TextSpan(
+              text: label,
+              children: [
+                if (required)
+                  TextSpan(text: ' *', style: TextStyle(color: colors.danger)),
+              ],
+            ),
             style: VTypography.bodyDefault.copyWith(
               fontSize: 14,
               height: 20 / 14, // t7.css:78

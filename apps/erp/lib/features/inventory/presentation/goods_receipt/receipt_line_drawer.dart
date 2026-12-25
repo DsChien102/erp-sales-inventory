@@ -11,6 +11,8 @@ import 'package:erp/features/inventory/logic/supplier_program/receipt_hint_rules
 import 'package:erp/features/inventory/presentation/goods_receipt/receipt_cost_table.dart';
 import 'package:erp/features/inventory/presentation/goods_receipt/widgets/dot_money_input_formatter.dart';
 import 'package:erp/features/inventory/presentation/goods_receipt/widgets/receipt_inline_field.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_meta_text.dart';
+import 'package:erp/features/inventory/presentation/patterns/lot_date_input_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -37,11 +39,17 @@ class ReceiptLineDrawer extends StatefulWidget {
 class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
   final Map<String, TextEditingController> _controllers = {};
 
+  /// Ô người dùng đã gõ rồi rời đi; chỉ các ô này mới báo đỏ khi sai.
+  final Set<String> _checked = {};
+
   @override
   void didUpdateWidget(ReceiptLineDrawer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.state.selectedLineKey != widget.state.selectedLineKey) {
       _disposeControllers();
+      _checked.clear();
+    } else if (widget.state.editingLine case final line?) {
+      _syncAutoFilled(line);
     }
   }
 
@@ -65,6 +73,47 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
     );
   }
 
+  String _freeText(ReceiptLineDraft line) =>
+      line.freeQty > 0 ? formatQuantity(line.freeQty.toDouble()) : '';
+
+  String _tierText(ReceiptLineDraft line) =>
+      line.tierPercent != null ? formatQuantity(line.tierPercent!) : '';
+
+  /// Ưu đãi NCC tự điền hàng tặng / % giảm: đưa số mới vào ô đang mở,
+  /// trừ khi người dùng đã tự sửa ô đó.
+  void _syncAutoFilled(ReceiptLineDraft line) {
+    if (!line.freeEdited) _setText('${line.key}_free', _freeText(line));
+    if (!line.tierEdited) _setText('${line.key}_tier', _tierText(line));
+  }
+
+  void _setText(String id, String text) {
+    final c = _controllers[id];
+    if (c != null && c.text != text) c.text = text;
+  }
+
+  void _check(String id) => setState(() => _checked.add(id));
+
+  /// Các ô đang sai được phép báo đỏ: mọi ô nếu dòng từng bị bỏ dở, không thì chỉ ô đã gõ.
+  Set<String> _flaggedFields(ReceiptLineDraft line, ReceiptLineIssues issues) {
+    final k = line.key;
+    final bad = <String>{
+      if (issues.priceBad) '${k}_price',
+      if (issues.free != null) '${k}_free',
+      if (issues.tier != null) '${k}_tier',
+      if (line.product.isLotTracked)
+        for (final (i, lot) in issues.lots.indexed) ...{
+          if (lot.code != null) '${k}_${line.lots[i].key}_code',
+          if (lot.expiry != null) '${k}_${line.lots[i].key}_exp',
+          if (lot.qtyBad) '${k}_${line.lots[i].key}_qty',
+        }
+      else if (issues.lots.any((l) => l.qtyBad))
+        '${k}_untracked_qty',
+    };
+    return widget.state.abandonedLineKeys.contains(k)
+        ? bad
+        : bad.intersection(_checked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final line = widget.state.editingLine;
@@ -77,6 +126,12 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
     final knownLots = widget.state.options?.lots ?? const [];
     final reason = lineInvalidReason(line, knownLots: knownLots);
     final issues = lineFieldIssues(line, knownLots: knownLots);
+    final flagged = _flaggedFields(line, issues);
+    // Đã có câu báo lỗi ngay dưới ô thì chân ngăn không nhắc lại
+    // (ô số lượng, đơn giá chỉ viền đỏ, không có câu).
+    final hasFieldMessage = flagged.any(
+      (id) => !id.endsWith('_qty') && !id.endsWith('_price'),
+    );
     final otherUsedUnits = widget.state.draft.lines
         .where((l) => l.key != line.key && l.product.id == line.product.id)
         .map((l) => l.unit.id)
@@ -133,7 +188,7 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                             color: colors.textSecondary,
                           ),
                           children: [
-                            TextSpan(text: '${metaParts.join(' · ')} · '),
+                            TextSpan(text: '${joinMeta(metaParts)} · '),
                             WidgetSpan(
                               alignment: PlaceholderAlignment.baseline,
                               baseline: TextBaseline.alphabetic,
@@ -198,6 +253,9 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                                   cubit.changeUnit(line.key, p.units[i].id);
                                   _controllers.remove('${line.key}_price');
                                   _controllers.remove('${line.key}_free');
+                                  _checked
+                                    ..remove('${line.key}_price')
+                                    ..remove('${line.key}_free');
                                 },
                               ),
                             ),
@@ -219,6 +277,7 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                         i < issues.lots.length
                             ? issues.lots[i]
                             : const ReceiptLotIssues(),
+                        flagged,
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -265,7 +324,8 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                               : '',
                         ),
                         suffix: line.unit.name,
-                        isBad: issues.lots.isNotEmpty && issues.lots.first.qtyBad,
+                        isBad: flagged.contains('${line.key}_untracked_qty'),
+                        onEditDone: () => _check('${line.key}_untracked_qty'),
                         keyboardType: TextInputType.number,
                         inputFormatters: const [DotMoneyInputFormatter()],
                         onChanged: (v) {
@@ -301,7 +361,8 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                                   : '',
                             ),
                             suffix: 'đ',
-                            isBad: issues.priceBad,
+                            isBad: flagged.contains('${line.key}_price'),
+                            onEditDone: () => _check('${line.key}_price'),
                             keyboardType: TextInputType.number,
                             inputFormatters: const [DotMoneyInputFormatter()],
                             onChanged: (v) {
@@ -316,17 +377,21 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                       const SizedBox(width: 12), // t7.css:1256
                       Expanded(
                         child: ReceiptFieldBlock(
-                          label: 'SL tặng',
-                          errorText: issues.free,
-                          description: 'Gồm trong SL nhận.',
+                          label: 'Trong đó hàng tặng',
+                          errorText: flagged.contains('${line.key}_free')
+                              ? issues.free
+                              : null,
+                          description: 'Không tính tiền. Không có thì bỏ trống.',
                           child: ReceiptInlineField(
                             fieldKey: Key('drawer_free_${line.key}'),
                             controller: _ctrl(
                               '${line.key}_free',
-                              formatQuantity(line.freeQty.toDouble()),
+                              _freeText(line),
                             ),
+                            hintText: '0',
                             suffix: line.unit.name,
-                            isBad: issues.free != null,
+                            isBad: flagged.contains('${line.key}_free'),
+                            onEditDone: () => _check('${line.key}_free'),
                             keyboardType: TextInputType.number,
                             inputFormatters: const [DotMoneyInputFormatter()],
                             onChanged: (v) {
@@ -347,23 +412,24 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                     const SizedBox(height: 12),
                     ReceiptFieldBlock(
                       label: '% giảm theo bậc',
-                      errorText: issues.tier,
+                      errorText: flagged.contains('${line.key}_tier')
+                          ? issues.tier
+                          : null,
                       child: ReceiptInlineField(
                         fieldKey: Key('drawer_tier_${line.key}'),
                         controller: _ctrl(
                           '${line.key}_tier',
-                          line.tierPercent != null
-                              ? formatQuantity(line.tierPercent!)
-                              : '',
+                          _tierText(line),
                         ),
                         suffix: '%',
-                        isBad: issues.tier != null,
+                        isBad: flagged.contains('${line.key}_tier'),
+                        onEditDone: () => _check('${line.key}_tier'),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                         onChanged: (v) {
                           final trimmed = v.trim();
-                          final parsed = double.tryParse(trimmed);
+                          final parsed = double.tryParse(trimmed.replaceAll(',', '.'));
                           cubit.updateLine(
                             line.key,
                             (l) => trimmed.isEmpty
@@ -416,7 +482,7 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                     ),
                   ),
                 ),
-                if (reason != null)
+                if (reason != null && !hasFieldMessage)
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -429,7 +495,9 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                         style: VTypography.caption.copyWith(
                           fontSize: 12,
                           height: 16 / 12, // t7.css:1275
-                          color: colors.danger,
+                          color: flagged.isEmpty
+                              ? colors.textSecondary
+                              : colors.danger,
                         ),
                       ),
                     ),
@@ -457,7 +525,9 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
     ReceiptLotEntry lot,
     int index,
     ReceiptLotIssues lotIssues,
+    Set<String> flagged,
   ) {
+    final id = '${line.key}_${lot.key}';
     return CustomPaint(
       painter: ReceiptDashedDividerPainter(color: colors.borderDefault),
       child: Padding(
@@ -498,12 +568,13 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
             ReceiptFieldBlock(
               label: 'Mã lô',
               required: true,
-              errorText: lotIssues.code,
+              errorText: flagged.contains('${id}_code') ? lotIssues.code : null,
               child: ReceiptInlineField(
                 fieldKey: Key('drawer_lot_code_${lot.key}'),
-                controller: _ctrl('${line.key}_${lot.key}_code', lot.code),
+                controller: _ctrl('${id}_code', lot.code),
                 hintText: 'Mã trên bao bì',
-                isBad: lotIssues.code != null,
+                isBad: flagged.contains('${id}_code'),
+                onEditDone: () => _check('${id}_code'),
                 onChanged: (v) => cubit.updateLot(
                   line.key,
                   lot.key,
@@ -519,15 +590,19 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                   child: ReceiptFieldBlock(
                     label: 'Hạn dùng',
                     required: line.product.expiryRequired,
-                    errorText: lotIssues.expiry,
+                    errorText:
+                        flagged.contains('${id}_exp') ? lotIssues.expiry : null,
                     child: ReceiptInlineField(
                       fieldKey: Key('drawer_lot_expiry_${lot.key}'),
                       controller: _ctrl(
-                        '${line.key}_${lot.key}_exp',
+                        '${id}_exp',
                         lot.expiryText,
                       ),
                       hintText: 'dd/mm/yyyy',
-                      isBad: lotIssues.expiry != null,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: const [LotDateInputFormatter()],
+                      isBad: flagged.contains('${id}_exp'),
+                      onEditDone: () => _check('${id}_exp'),
                       onChanged: (v) => cubit.updateLot(
                         line.key,
                         lot.key,
@@ -544,13 +619,14 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
                     child: ReceiptInlineField(
                       fieldKey: Key('drawer_lot_qty_${lot.key}'),
                       controller: _ctrl(
-                        '${line.key}_${lot.key}_qty',
+                        '${id}_qty',
                         lot.quantity > 0
                             ? formatQuantity(lot.quantity.toDouble())
                             : '',
                       ),
                       suffix: line.unit.name,
-                      isBad: lotIssues.qtyBad,
+                      isBad: flagged.contains('${id}_qty'),
+                      onEditDone: () => _check('${id}_qty'),
                       keyboardType: TextInputType.number,
                       inputFormatters: const [DotMoneyInputFormatter()],
                       onChanged: (v) => cubit.updateLot(
@@ -587,7 +663,13 @@ class _ReceiptLineDrawerState extends State<ReceiptLineDrawer> {
     }
 
     final lines = <String>[
-      ...hintLines(hint, line.unit.name, paidQty: line.paidQuantity),
+      ...hintLines(
+        hint,
+        line.unit.name,
+        paidQty: line.paidQuantity,
+        entitledFree: entitledFreeBase(line),
+      ),
+      ?missingFreeHint(line),
       if (hint.kind == ProgramKind.volumeRebate)
         ...rebateEstimateLines(
           hint,

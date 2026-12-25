@@ -59,6 +59,7 @@ final class SalesSellableProductVm extends Equatable {
     this.warningLabel,
     this.stockQuantity,
     this.packLabel,
+    this.imageRef,
   });
 
   final String productId;
@@ -77,6 +78,9 @@ final class SalesSellableProductVm extends Equatable {
 
   /// Quy cách ngắn cho subtitle vcard (vd. `Hộp 20 viên`).
   final String? packLabel;
+
+  /// Ảnh chính (URL hoặc khoá lưu trữ).
+  final String? imageRef;
 
   SalesProductUnitVm? get defaultUnit {
     for (final unit in units) {
@@ -128,6 +132,7 @@ final class SalesSellableProductVm extends Equatable {
       warningLabel: warningLabel ?? this.warningLabel,
       stockQuantity: stockQuantity ?? this.stockQuantity,
       packLabel: packLabel ?? this.packLabel,
+      imageRef: imageRef,
     );
   }
 
@@ -145,6 +150,7 @@ final class SalesSellableProductVm extends Equatable {
     warningLabel,
     stockQuantity,
     packLabel,
+    imageRef,
   ];
 }
 
@@ -160,6 +166,7 @@ final class SalesProductSelection extends Equatable {
     this.stockQuantity,
     this.listUnitPrice,
     this.floorUnitPrice,
+    this.imageRef,
   });
 
   final String productId;
@@ -173,6 +180,7 @@ final class SalesProductSelection extends Equatable {
   final int? stockQuantity;
   final MoneyDto? listUnitPrice;
   final MoneyDto? floorUnitPrice;
+  final String? imageRef;
 
   factory SalesProductSelection.fromProductUnit({
     required SalesSellableProductVm product,
@@ -196,6 +204,7 @@ final class SalesProductSelection extends Equatable {
       stockQuantity: unit.stockQuantity ?? product.stockQuantity,
       listUnitPrice: list,
       floorUnitPrice: floor,
+      imageRef: product.imageRef,
     );
   }
 
@@ -210,5 +219,6 @@ final class SalesProductSelection extends Equatable {
     stockQuantity,
     listUnitPrice?.amountMinor,
     floorUnitPrice?.amountMinor,
+    imageRef,
   ];
 }

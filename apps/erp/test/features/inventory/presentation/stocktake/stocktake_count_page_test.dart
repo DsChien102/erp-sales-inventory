@@ -44,6 +44,22 @@ void main() {
   }
 
   group('StocktakeCountWide (1280x800)', () {
+    testWidgets('count_wide_no_code_no_blank_line', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      final session = t7f7WithoutCodes(t7f7CountingSession());
+      final repo = T7F7StocktakeRepository(session: session);
+
+      await tester.pumpWidget(buildPage(repo));
+      await tester.pumpAndSettle();
+
+      final shown = session.lines.firstWhere((l) => l.draftQty == null);
+      expect(find.text(shown.productName), findsWidgets);
+      expect(
+        find.byWidgetPredicate((w) => w is Text && w.data == ''),
+        findsNothing,
+      );
+    });
+
     testWidgets('count_wide_head', (tester) async {
       useInventoryTestSurface(const Size(1280, 800));
       final repo = T7F7StocktakeRepository(session: t7f7CountingSession());

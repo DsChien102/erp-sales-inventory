@@ -511,35 +511,53 @@ class _HistoryRow extends StatelessWidget {
   final ReceivableHistoryItem item;
   final bool first;
 
-  /// Chữ chép từ `historyRow` của prototype `cn02.js`.
+  /// Mọi dòng thu / hoàn cùng khuôn: số tiền + phương thức, lúc nào + ai làm,
+  /// thuộc đơn nào (TH-06 US-01.3 FR-03).
   (String title, List<String> meta) _text() {
     final amount = formatVndBare(item.amountMinor);
     final when = _stamp(item.occurredAt);
     final by = item.actorDisplayName;
+    final whenBy = '$when${by != null ? ' · $by' : ''}';
     switch (item.kind) {
       case ReceivableHistoryKind.customerCollection:
-        final method = item.paymentMethodCode == 'cash'
-            ? 'Tiền mặt'
-            : 'Chuyển khoản${item.externalReference != null ? ' ${item.externalReference}' : ''}';
         return (
-          'Thu $amount · $method',
+          'Thu $amount${_method(item.externalReference)}',
           [
-            '$when${by != null ? ' · $by' : ''}',
+            whenBy,
             'Vào: ${item.allocations.map((a) => '${a.orderCode} ${formatVndBare(a.amountMinor)}').join(', ')}',
           ],
         );
       case ReceivableHistoryKind.orderCollection:
-        return ('Thu $amount · đơn ${item.orderCode}', [when]);
+        final scope = switch (item.sourceContext) {
+          'checkout' => 'Trả khi mua đơn',
+          'additional_collection' => 'Thu thêm cho đơn',
+          'return_exchange' => 'Thu khi đổi/trả đơn',
+          _ => 'Vào: đơn',
+        };
+        return (
+          'Thu $amount${_method(item.externalReference)}',
+          [whenBy, '$scope ${item.orderCode}'],
+        );
       case ReceivableHistoryKind.offset:
         return (
           'Cấn trừ $amount · từ trả hàng đơn ${item.sourceOrderCode} '
               '(phiếu ${item.returnExchangeReference}) sang đơn ${item.targetOrderCode}',
-          ['$when${by != null ? ' · $by' : ''}'],
+          [whenBy],
         );
       case ReceivableHistoryKind.refund:
-        return ('Hoàn $amount · đơn ${item.orderCode}', [when]);
+        // externalReference của khoản hoàn là khoá nội bộ, không hiện.
+        return (
+          'Hoàn $amount${_method(null)}',
+          [whenBy, 'Hoàn khi đổi/trả đơn ${item.orderCode}'],
+        );
     }
   }
+
+  String _method(String? reference) => switch (item.paymentMethodCode) {
+    null => '',
+    'cash' => ' · Tiền mặt',
+    _ => ' · Chuyển khoản${reference != null ? ' $reference' : ''}',
+  };
 
   @override
   Widget build(BuildContext context) {

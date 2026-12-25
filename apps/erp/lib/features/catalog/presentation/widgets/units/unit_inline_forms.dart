@@ -101,7 +101,7 @@ class BaseUnitInlineForm extends StatelessWidget {
         TenantMeasurementUnitSearchField(
           controller: form.baseUnit,
           units: state.tenantUnits,
-          onChanged: (_) => form.onChangedInput(),
+          onChanged: (_) {},
           hintText: 'hộp, chai, gói, lọ, kg...',
           useVTextField: true,
           fieldKey: const Key('input_base_unit_name'),
@@ -158,7 +158,7 @@ class ConversionUnitInlineForm extends StatelessWidget {
                     controller: form.convName,
                     units: suggestions,
                     disabledUnitNames: base == null || base.isEmpty ? const [] : [base],
-                    onChanged: (_) => form.onChangedInput(),
+                    onChanged: (_) {},
                     hintText: 'hộp, thùng...',
                     useVTextField: true,
                     fieldKey: const Key('input_conversion_unit_name'),

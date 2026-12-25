@@ -129,6 +129,37 @@ void main() {
       expect(visible.map((p) => p.productId).toList(), ['INV-AMX']);
     });
 
+    test('search_ignores_accents_and_case', () {
+      StockOverviewItem item(String id, String name) => StockOverviewItem(
+            productId: id,
+            name: name,
+            code: '',
+            barcode: '',
+            uom: 'cái',
+            isLotTracked: false,
+            physical: 1,
+            available: 1,
+            hasExpired: false,
+            hasNearExpiry: false,
+            threshold: null,
+          );
+      final products = [
+        item('VC', 'Vòng cổ'),
+        item('TG', 'Thuốc tẩy giun'),
+        item('DD', 'Dây dắt'),
+      ];
+      List<String> search(String query) =>
+          visibleProducts(products, StockFilter.all, query)
+              .map((p) => p.productId)
+              .toList();
+
+      expect(search('vong co'), ['VC']);
+      expect(search(' TAY GIUN '), ['TG']);
+      expect(search('dây dắt'), ['DD']);
+      expect(search('day dat'), ['DD']);
+      expect(search('khong co'), isEmpty);
+    });
+
     test('filter_keeps_original_order', () {
       // In original list: INV-AMX is at index 1, INV-TYLO is at index 3 (both have LOW indicator)
       final visible = visibleProducts(

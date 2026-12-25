@@ -102,7 +102,10 @@ class SalesReturnExchangeSettlementCubit extends Cubit<SalesReturnExchangeSettle
 
       final valuation = await returnExchangeRepository.evaluate(
         returnExchangeId: state.returnExchangeId,
-        expectedSourceVersion: detail.settlementPlan.sourceOrderVersion,
+        // Version hiện tại của đơn, không lấy từ phiếu: phiếu nháp mới chưa có
+        // kế hoạch quyết toán, còn kế hoạch đã lưu có thể theo version cũ.
+        // RPC confirm vẫn đối chiếu lại version đơn và công nợ.
+        expectedSourceVersion: orderDetail?.order.version,
       );
       if (generation != _loadGeneration || isClosed) return;
 

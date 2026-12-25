@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertRejects } from 'jsr:@std/assert@1'
-import { dueLabel, receivableTool } from './receivable.ts'
+import { customerDueLabel, dueLabel, receivableTool } from './receivable.ts'
 import { queryTool } from './query.ts'
 import { buildTools, findTool } from './registry.ts'
 import { fakeRpc, makeCtx } from './test_util.ts'
@@ -84,6 +84,14 @@ Deno.test('dueLabel', () => {
   assertEquals(dueLabel(0, null, t), 'Không có hẹn')
 })
 
+Deno.test('customerDueLabel: chỉ kèm số tiền khi quá hạn một phần', () => {
+  assertEquals(customerDueLabel('Quá hạn 3 ngày', 300000, 317000), 'Quá hạn 3 ngày · 300.000đ')
+  assertEquals(customerDueLabel('Quá hạn 3 ngày', 12000000, 18000000), 'Quá hạn 3 ngày · 12.000.000đ')
+  assertEquals(customerDueLabel('Quá hạn 3 ngày', 500, 900), 'Quá hạn 3 ngày · 500đ')
+  assertEquals(customerDueLabel('Quá hạn 10 ngày', 600000, 600000), 'Quá hạn 10 ngày')
+  assertEquals(customerDueLabel('Hẹn 31/01', 0, 1000000), 'Hẹn 31/01')
+})
+
 Deno.test('mặc định: mọi khách nợ, giữ thứ tự mức khẩn của RPC', async () => {
   const { rpc, calls } = listRpc()
   const out = await receivableTool.run({}, makeCtx(rpc))
@@ -101,8 +109,9 @@ Deno.test('mặc định: mọi khách nợ, giữ thứ tự mức khẩn của
   assertEquals(block?.tieu_de, 'Công nợ khách')
   assertEquals(block?.cot.map((c) => c.khoa), ['khach', 'tinh_trang', 'con_no'])
   assertEquals(block?.dong[0].mo, { loai: 'khach_hang', id: 'c1' })
+  assertEquals(block?.dong[0].o, { khach: 'Lan', tinh_trang: 'Quá hạn 12 ngày · 180.000đ', con_no: 270000 })
   assertEquals(model.dong, [
-    { khach: 'Lan', tinh_trang: 'Quá hạn 12 ngày', no_qua_han: 180000, con_no: 270000 },
+    { khach: 'Lan', tinh_trang: 'Quá hạn 12 ngày · 180.000đ', no_qua_han: 180000, con_no: 270000 },
     { khach: 'Tuấn', tinh_trang: 'Đến hạn hôm nay', no_qua_han: 0, con_no: 90000 },
     { khach: 'Hùng', tinh_trang: 'Hẹn 30/11', no_qua_han: 0, con_no: 700000 },
   ])
@@ -123,6 +132,7 @@ Deno.test('qua_han: thêm cột nợ quá hạn, còn nợ vẫn đứng cuối'
   const { block } = data(await receivableTool.run({ loc: 'qua_han' }, makeCtx(rpc)))
   assertEquals(calls[0].args.p_filter, 'overdue')
   assertEquals(block?.tieu_de, 'Khách nợ quá hạn')
+  assertEquals(block?.dong[0].o.tinh_trang, 'Quá hạn 12 ngày')
   assertEquals(block?.dong[0].o.no_qua_han, 180000)
   assertEquals(block?.dong[0].o.con_no, 270000)
   assertEquals(block?.cot.map((c) => c.khoa), ['khach', 'tinh_trang', 'no_qua_han', 'con_no'])

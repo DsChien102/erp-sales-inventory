@@ -1,3 +1,4 @@
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -6,7 +7,7 @@ import '../data/models.dart';
 import 'catalog_error_messages.dart';
 import 'product_measurement_units_state.dart';
 
-class ProductMeasurementUnitsCubit extends Cubit<ProductMeasurementUnitsState> {
+class ProductMeasurementUnitsCubit extends Cubit<ProductMeasurementUnitsState> with SafeEmit<ProductMeasurementUnitsState> {
   ProductMeasurementUnitsCubit({
     required MeasurementUnitRepository measurementUnitRepository,
   }) : _measurementUnitRepository = measurementUnitRepository,

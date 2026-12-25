@@ -232,33 +232,38 @@ class _InventorySubrouteRoute<T> extends PageRoute<T> {
                 excluding: !isCurrent,
                 child: _wrapDismissAndMessenger(
                   context: overlayCtx,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      GestureDetector(
-                        key: const Key('inventory_subroute_scrim'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: dismissAction,
-                        child: ColoredBox(
-                          color: VColors.neutral900.withValues(alpha: 0.48),
-                        ),
-                      ),
-                      if (insetTop != null && _page.centerWithinBounds)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(16, insetTop, 16, 16), // shared/shell.css:112 + t7.css:1305
-                          child: Center(child: dialogBox),
-                        )
-                      else if (insetTop != null)
-                        Align(
-                          alignment: Alignment.topCenter,
-                          child: Padding(
-                            padding: EdgeInsets.only(top: insetTop),
-                            child: dialogBox,
+                  // Overlay riêng của hộp: nội dung hộp vẽ ở Overlay gốc nhưng thuộc cây của
+                  // navigator con, nên tooltip / menu trong hộp sẽ bám nhầm Overlay của
+                  // navigator đó (assert `node.depth > theater.depth`) và bị hộp che.
+                  child: Overlay.wrap(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        GestureDetector(
+                          key: const Key('inventory_subroute_scrim'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: dismissAction,
+                          child: ColoredBox(
+                            color: VColors.neutral900.withValues(alpha: 0.48),
                           ),
-                        )
-                      else
-                        Center(child: dialogBox),
-                    ],
+                        ),
+                        if (insetTop != null && _page.centerWithinBounds)
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(16, insetTop, 16, 16), // shared/shell.css:112 + t7.css:1305
+                            child: Center(child: dialogBox),
+                          )
+                        else if (insetTop != null)
+                          Align(
+                            alignment: Alignment.topCenter,
+                            child: Padding(
+                              padding: EdgeInsets.only(top: insetTop),
+                              child: dialogBox,
+                            ),
+                          )
+                        else
+                          Center(child: dialogBox),
+                      ],
+                    ),
                   ),
                 ),
               ),

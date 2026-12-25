@@ -403,7 +403,7 @@ Ví dụ: phiếu 1 400 × 100.000, phiếu 2 600 × 100.000 ⇒ `base` 100.000.
 | `get_receipt_program_hints(p_supplier_id, p_lines)` (bậc, SL tặng, chương trình loại 3 sẽ cộng) | G5-2b, dùng ở G5-3 |
 | `preview_supplier_rebate`, `record_supplier_rebate`, `get_projected_cost`, `compare_suppliers(p_product_id)` | G5-5b |
 
-Chỉ `is_owner` (quyền **Q-5b-1**) tạo / sửa / kết thúc chương trình, ghi nhận chiết khấu (`preview_supplier_rebate`, `record_supplier_rebate`), và xem số tiền ở `get_projected_cost`, `compare_suppliers`, `get_supplier_program` (`viewer_is_owner` + che `rebate` với nhân viên); nhân viên lập phiếu chỉ thấy gợi ý % / SL tặng / SL mua và tiến độ, tiền / bình quân / "Rẻ nhất" bị che (`financial_masked = true`). Mã lỗi mới: `PROGRAM_NOT_REACHED`, `PROGRAM_LOCKED`, `PROGRAM_SUPPLIER_INVALID`, `PROGRAM_UOM_MISMATCH`, `REBATE_AMOUNT_INVALID`, `REBATE_REASON_REQUIRED`; phiếu nhận thiếu NCC → `SUPPLIER_REQUIRED` (G5-3).
+Chỉ `is_owner` (quyền **Q-5b-1**) tạo / sửa / kết thúc chương trình, ghi nhận chiết khấu (`preview_supplier_rebate`, `record_supplier_rebate`), và xem số tiền ở `get_projected_cost`, `compare_suppliers`, `get_supplier_program` (`viewer_is_owner` + che `rebate` với nhân viên; tiền mua trong tiến độ chương trình **không che**, chốt 2026-12-22); nhân viên lập phiếu chỉ thấy gợi ý % / SL tặng / SL mua và tiến độ, tiền / bình quân / "Rẻ nhất" bị che (`financial_masked = true`). Mã lỗi mới: `PROGRAM_NOT_REACHED`, `PROGRAM_LOCKED`, `PROGRAM_SUPPLIER_INVALID`, `PROGRAM_UOM_MISMATCH`, `REBATE_AMOUNT_INVALID`, `REBATE_REASON_REQUIRED`; phiếu nhận thiếu NCC → `SUPPLIER_REQUIRED` (G5-3).
 
 ### GV-12.7 Màn hình (không có prototype / Screen Contract ⇒ plan vẽ khung ASCII, người dùng duyệt; dựng từ khuôn K1 / K4 / K6 / K7 + DS)
 

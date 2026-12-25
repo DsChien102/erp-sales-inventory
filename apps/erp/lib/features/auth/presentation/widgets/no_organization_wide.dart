@@ -2,17 +2,18 @@ import 'package:c45_design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/flow/flow_layout.dart';
+import 'no_organization_content.dart';
 
 /// Bố cục web của Chưa thuộc tổ chức (prototype `app/web/verify.js` `noOrgPage`, `.t1-noorg*`):
 /// thẻ ngang cột 560 giữa màn — ô tòa nhà 48 | tiêu đề, mô tả, hai nút (chính bên phải).
 class NoOrganizationWide extends StatelessWidget {
   const NoOrganizationWide({
     super.key,
-    required this.onEnterCode,
+    required this.content,
     required this.onSignOut,
   });
 
-  final VoidCallback onEnterCode;
+  final NoOrganizationContent content;
   final VoidCallback onSignOut;
 
   @override
@@ -29,7 +30,7 @@ class NoOrganizationWide extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const FlowIcon.medium(VIcons.apartment),
+                  FlowIcon.medium(content.icon, tone: content.tone),
                   const SizedBox(width: VSpacing.md),
                   Expanded(
                     child: Column(
@@ -38,7 +39,7 @@ class NoOrganizationWide extends StatelessWidget {
                         Semantics(
                           header: true,
                           child: VText(
-                            'Bạn chưa thuộc tổ chức nào',
+                            content.title,
                             variant: VTextVariant.headingH2,
                             color: colors.textPrimary,
                             style: const TextStyle(
@@ -50,7 +51,7 @@ class NoOrganizationWide extends StatelessWidget {
                         ),
                         const SizedBox(height: VSpacing.sm),
                         VText(
-                          'Bạn chưa được cấp quyền truy cập tổ chức nào. Hãy kiểm tra lời mời hoặc liên hệ Chủ cửa hàng.',
+                          content.description,
                           variant: VTextVariant.bodyDefault,
                           color: colors.textSecondary,
                         ),
@@ -69,9 +70,9 @@ class NoOrganizationWide extends StatelessWidget {
                                 onPressed: onSignOut,
                               ),
                               VButton(
-                                key: const Key('no_organization_invite'),
-                                label: 'Nhập mã lời mời',
-                                onPressed: onEnterCode,
+                                key: content.primaryKey,
+                                label: content.primaryLabel,
+                                onPressed: content.onPrimary,
                               ),
                             ],
                           ),

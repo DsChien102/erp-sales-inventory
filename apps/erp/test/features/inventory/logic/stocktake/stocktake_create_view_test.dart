@@ -112,6 +112,28 @@ void main() {
         expiredIcon: false,
       ));
 
+      const noCodeState = StocktakeCreateState(
+        status: StocktakeCreateStatus.ready,
+        options: StocktakeFormOptions(
+          allCount: 1,
+          products: [
+            StocktakeProductOption(
+              id: 'p',
+              name: 'Bát ăn',
+              code: '',
+              uom: 'cái',
+              lineCount: 1,
+            ),
+          ],
+          lots: [],
+          members: [],
+          me: '',
+        ),
+        scopeKind: StocktakeScopeKind.product,
+        selectedProductId: 'p',
+      );
+      expect(webPickedTarget(noCodeState)?.detail, 'Không theo lô · 1 mặt hàng');
+
       final expiredFromDetail = StocktakeCreateState(
         status: StocktakeCreateStatus.ready,
         options: opts,

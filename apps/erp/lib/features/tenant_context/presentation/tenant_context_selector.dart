@@ -6,11 +6,9 @@ import '../../../core/session/session_controller.dart';
 
 Future<void> openTenantContextSelector(BuildContext context) async {
   final cubit = context.read<SessionController>();
-  if (cubit.state.tenants.isEmpty &&
-      !cubit.state.tenantsLoading &&
-      cubit.state.selectorFailure == null) {
-    await cubit.loadAccessibleTenants();
-  }
+  if (cubit.state.tenantsLoading) return;
+  // Luôn tải lại: tổ chức có thể vừa bị tạm ngừng hoặc vừa được kích hoạt lại.
+  await cubit.loadAccessibleTenants();
   if (!context.mounted) return;
 
   await showSelectOrganizationBottomSheet(
@@ -19,16 +17,8 @@ Future<void> openTenantContextSelector(BuildContext context) async {
     emptyStateType: cubit.selectorEmptyStateType,
     onRetryLoad: cubit.retryLoadAccessibleTenants,
     onEmptyAction: () => cubit.loadAccessibleTenants(),
-    onConfirmSwitch: (org) async {
-      final ok = await cubit.switchTo(org.id);
-      if (!ok) {
-        final message = cubit.state.switchFailure?.message;
-        if (message != null && message.isNotEmpty) {
-          throw Exception(message);
-        }
-      }
-      return ok;
-    },
+    // Lỗi → "Không thể chuyển sang <tên>." (US-04.1 FR-03), không hiện mã kỹ thuật.
+    onConfirmSwitch: (org) => cubit.switchTo(org.id),
   );
   cubit.consumeOpenSelectorRequest();
 }

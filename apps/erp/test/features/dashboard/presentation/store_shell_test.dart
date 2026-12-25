@@ -7,6 +7,8 @@ import 'package:erp/features/dashboard/presentation/store_shell.dart';
 import 'package:erp/features/dashboard/presentation/widgets/erp_bottom_navigation.dart';
 import 'package:erp/features/iam/presentation.dart';
 import 'package:erp/features/more/presentation/pages/more_page.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_flow_page.dart';
+import 'package:erp/features/inventory/presentation/patterns/inventory_text_link.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +47,35 @@ class _CounterPageState extends State<_CounterPage> {
 }
 
 void main() {
+  test('shellRouteIsWarehouseFlow', () {
+    for (final p in [
+      '/warehouse/receipts/new',
+      '/warehouse/receipts/new/lines',
+      '/warehouse/receipts/new/review',
+      '/warehouse/stocktakes/new',
+      '/warehouse/stocktakes/s1/count',
+      '/warehouse/stocktakes/s1/recount',
+      '/warehouse/costing/new',
+      '/warehouse/costing/runs/x',
+      '/warehouse/supplier-programs/new',
+      '/warehouse/supplier-programs/p1/edit',
+      '/warehouse/supplier-programs/p1/rebate',
+    ]) {
+      expect(shellRouteIsWarehouseFlow(p), isTrue, reason: p);
+    }
+    for (final p in [
+      '/warehouse',
+      '/warehouse/receipts/r1',
+      '/warehouse/stocktakes/s1/result',
+      '/warehouse/costing/runs/x/result',
+      '/warehouse/supplier-programs',
+      '/warehouse/supplier-programs/p1',
+      '/warehouse/supplier-programs/p1/rebate/result',
+    ]) {
+      expect(shellRouteIsWarehouseFlow(p), isFalse, reason: p);
+    }
+  });
+
   test('shellRouteIsUnbounded', () {
     for (final p in [
       '/',
@@ -60,12 +91,17 @@ void main() {
       '/more/my-account',
       '/more/my-account/edit',
       '/more/einvoice',
+      '/more/payment-account',
       '/more/einvoice/issuance',
       '/products/items',
       '/products/items/p1',
       '/pricing',
       '/pricing/r1',
       '/orders',
+      '/sales/compose',
+      '/sales/drafts',
+      '/sales/checkout',
+      '/sales/orders/o1/returns/new',
       '/partner',
       '/partner/p1',
       '/more/users-and-roles',
@@ -86,6 +122,7 @@ void main() {
     }
     for (final p in [
       '/orders-x',
+      '/sales-x',
       '/partner-x',
       '/more',
       '/warehouse-x',
@@ -252,6 +289,35 @@ void main() {
               path: '/more/users/invite',
               builder: (context, state) => const Scaffold(
                 body: Center(child: Text('USERS_INVITE_PAGE')),
+              ),
+            ),
+            GoRoute(
+              path: '/warehouse/supplier-programs/new',
+              builder: (context, state) => InventoryFlowPage(
+                crumb: 'Kho · Giá trị kho',
+                onCrumb: () {},
+                title: 'Tạo chương trình',
+                body: const SizedBox(key: Key('flow_body'), height: 100),
+                footer: InventoryFlowFooter(
+                  leading: const Text('Hủy'),
+                  actions: [
+                    VButton(label: 'Lưu chương trình', onPressed: () {}),
+                  ],
+                ),
+              ),
+            ),
+            GoRoute(
+              path: '/warehouse/stocktakes/new',
+              builder: (context, state) => InventoryFlowPage(
+                crumb: 'Kho · Kiểm kê',
+                onCrumb: () {},
+                title: 'Form 720',
+                width: 720,
+                body: const SizedBox(key: Key('form_body'), height: 100),
+                footer: InventoryFlowFooter(
+                  leading: InventoryTextLink(label: 'Hủy', onTap: () {}),
+                  actions: [VButton(label: 'Lưu', onPressed: () {})],
+                ),
               ),
             ),
             GoRoute(
@@ -609,7 +675,7 @@ void main() {
       expect(tester.getSize(ring), const Size(48, 48));
     });
 
-    testWidgets('tap "Đăng xuất" signs out', (tester) async {
+    testWidgets('tap "Đăng xuất" asks first, signs out only after confirming', (tester) async {
       final repository = ownerRepo();
       final controller = SessionController(
         repository: repository,
@@ -619,6 +685,18 @@ void main() {
       final router = createTestRouter(repository: repository, initialLocation: '/orders');
       await pumpWide(tester, router);
       await tester.tap(inNav(find.text('Đăng xuất')));
+      await tester.pumpAndSettle();
+      expect(find.text('Đăng xuất khỏi Mosaic Retail?'), findsOneWidget);
+      expect(controller.state.authStatus, AuthStatus.signedIn);
+
+      await tester.tap(find.widgetWithText(VButton, 'Quay lại'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đăng xuất khỏi Mosaic Retail?'), findsNothing);
+      expect(controller.state.authStatus, AuthStatus.signedIn);
+
+      await tester.tap(inNav(find.text('Đăng xuất')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(VButton, 'Đăng xuất'));
       await tester.pumpAndSettle();
       expect(controller.state.authStatus, AuthStatus.signedOut);
       expect(find.text('LOGIN_PAGE'), findsOneWidget);
@@ -691,6 +769,58 @@ void main() {
       expect(
         tester.getSize(find.byKey(const ValueKey('page-/warehouse'))).width,
         1196,
+      );
+    });
+
+    testWidgets('1520: thanh dưới của trang Kho toàn màn kéo hết bề ngang, nội dung vẫn 1120', (tester) async {
+      final router = createTestRouter(
+        repository: ownerRepo(),
+        initialLocation: '/warehouse/supplier-programs/new',
+      );
+      await pumpWide(tester, router, width: 1520);
+
+      final footer = tester.getRect(find.byType(InventoryFlowFooter));
+      expect(footer.left, 84); // sát thanh menu
+      expect(footer.right, 1520); // sát mép phải
+      expect(footer.bottom, 900);
+
+      final body = tester.getRect(find.byKey(const Key('flow_body')));
+      expect(body.width, 1120 - 64);
+      expect(body.center.dx, closeTo((84 + 1520) / 2, 0.5));
+      expect(tester.getRect(find.byType(VButton)).right, closeTo(body.right, 0.5));
+      expect(tester.getRect(find.text('Hủy')).left, closeTo(body.left, 0.5));
+    });
+
+    for (final width in [1520.0, 1024.0]) {
+      testWidgets('${width.toInt()}: trang form 720, nút ở thanh dưới thẳng hai mép form', (tester) async {
+        final router = createTestRouter(
+          repository: ownerRepo(),
+          initialLocation: '/warehouse/stocktakes/new',
+        );
+        await pumpWide(tester, router, width: width);
+
+        final footer = tester.getRect(find.byType(InventoryFlowFooter));
+        expect((footer.left, footer.right), (84, width));
+
+        final form = tester.getRect(find.byKey(const Key('form_body')));
+        expect(form.width, 720);
+        expect(tester.getRect(find.text('Hủy')).left, closeTo(form.left, 0.5));
+        expect(tester.getRect(find.byType(VButton)).right, closeTo(form.right, 0.5));
+      });
+    }
+
+    testWidgets('1024: thanh dưới kéo hết bề ngang, nội dung vẫn bó 840', (tester) async {
+      final router = createTestRouter(
+        repository: ownerRepo(),
+        initialLocation: '/warehouse/supplier-programs/new',
+      );
+      await pumpWide(tester, router, width: 1024);
+
+      final footer = tester.getRect(find.byType(InventoryFlowFooter));
+      expect((footer.left, footer.right), (84, 1024));
+      expect(
+        tester.getSize(find.byKey(const Key('flow_body'))).width,
+        840 - 64,
       );
     });
 

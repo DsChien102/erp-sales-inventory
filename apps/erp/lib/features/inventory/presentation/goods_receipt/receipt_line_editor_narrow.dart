@@ -13,6 +13,8 @@ import 'package:erp/features/inventory/presentation/goods_receipt/widgets/receip
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../patterns/inventory_meta_text.dart';
+import '../patterns/lot_date_input_formatter.dart';
 
 /// Bước 2a chi tiết dòng hàng trên iPhone < 1024 (Q14 — `mReceiptEditor`, `receipt-mobile.js:79-105`).
 class ReceiptLineEditorNarrow extends StatefulWidget {
@@ -37,6 +39,12 @@ class _ReceiptLineEditorNarrowState extends State<ReceiptLineEditorNarrow> {
   final Set<String> _showMfgForLot = {};
 
   @override
+  void didUpdateWidget(ReceiptLineEditorNarrow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncAutoFilled(widget.line);
+  }
+
+  @override
   void dispose() {
     for (final c in _controllers.values) {
       c.dispose();
@@ -49,6 +57,24 @@ class _ReceiptLineEditorNarrowState extends State<ReceiptLineEditorNarrow> {
       id,
       () => TextEditingController(text: initial),
     );
+  }
+
+  String _freeText(ReceiptLineDraft line) =>
+      line.freeQty > 0 ? formatQuantity(line.freeQty.toDouble()) : '';
+
+  String _tierText(ReceiptLineDraft line) =>
+      line.tierPercent != null ? formatQuantity(line.tierPercent!) : '';
+
+  /// Ưu đãi NCC tự điền hàng tặng / % giảm: đưa số mới vào ô đang mở,
+  /// trừ khi người dùng đã tự sửa ô đó.
+  void _syncAutoFilled(ReceiptLineDraft line) {
+    if (!line.freeEdited) _setText('${line.key}_free', _freeText(line));
+    if (!line.tierEdited) _setText('${line.key}_tier', _tierText(line));
+  }
+
+  void _setText(String id, String text) {
+    final c = _controllers[id];
+    if (c != null && c.text != text) c.text = text;
   }
 
   int _parseInt(String s) {
@@ -65,8 +91,8 @@ class _ReceiptLineEditorNarrowState extends State<ReceiptLineEditorNarrow> {
     final p = line.product;
     final knownLots = widget.state.options?.lots ?? const [];
     final reason = lineInvalidReason(line, knownLots: knownLots);
-    final freeError = line.freeQty >= line.totalQuantity
-        ? 'SL tặng phải nhỏ hơn số lượng nhận'
+    final freeError = freeQtyExceeds(line)
+        ? 'Hàng tặng phải nhỏ hơn số lượng nhận'
         : null;
     final hasAmount = line.unitPriceVnd > 0 && line.totalQuantity > 0;
     final purchaseStr = hasAmount
@@ -75,7 +101,7 @@ class _ReceiptLineEditorNarrowState extends State<ReceiptLineEditorNarrow> {
 
     return ReceiptFlowScaffold(
       title: p.name,
-      subtitle: '${p.code} · ${line.unit.name}',
+      subtitle: joinMeta([p.code, line.unit.name]),
       leading: IconButton(
         tooltip: 'Quay lại',
         onPressed: widget.onDone,
@@ -213,15 +239,16 @@ class _ReceiptLineEditorNarrowState extends State<ReceiptLineEditorNarrow> {
               const SizedBox(width: 10), // t7.css:1819
               Expanded(
                 child: ReceiptFlowField(
-                  label: 'SL tặng',
+                  label: 'Trong đó hàng tặng',
                   isNumber: true,
                   suffix: line.unit.name,
-                  description: 'Gồm trong số lượng nhận.',
+                  description: 'Không tính tiền. Không có thì bỏ trống.',
                   errorText: freeError,
                   controller: _ctrl(
                     '${line.key}_free',
-                    formatQuantity(line.freeQty.toDouble()),
+                    _freeText(line),
                   ),
+                  hintText: '0',
                   keyboardType: TextInputType.number,
                   inputFormatters: const [DotMoneyInputFormatter()],
                   onChanged: (v) {
@@ -245,14 +272,12 @@ class _ReceiptLineEditorNarrowState extends State<ReceiptLineEditorNarrow> {
               suffix: '%',
               controller: _ctrl(
                 '${line.key}_tier',
-                line.tierPercent != null
-                    ? formatQuantity(line.tierPercent!)
-                    : '',
+                _tierText(line),
               ),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: (v) {
                 final trimmed = v.trim();
-                final parsed = double.tryParse(trimmed);
+                final parsed = double.tryParse(trimmed.replaceAll(',', '.'));
                 cubit.updateLine(
                   line.key,
                   (l) => trimmed.isEmpty
@@ -453,6 +478,8 @@ class _ReceiptLineEditorNarrowState extends State<ReceiptLineEditorNarrow> {
                   label: 'Hạn dùng',
                   required: line.product.expiryRequired,
                   hintText: 'dd/mm/yyyy',
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const [LotDateInputFormatter()],
                   controller: _ctrl(
                     '${line.key}_${lot.key}_exp',
                     lot.expiryText,
@@ -471,6 +498,8 @@ class _ReceiptLineEditorNarrowState extends State<ReceiptLineEditorNarrow> {
             ReceiptFlowField(
               label: 'Ngày sản xuất',
               hintText: 'dd/mm/yyyy',
+              keyboardType: TextInputType.number,
+              inputFormatters: const [LotDateInputFormatter()],
               controller: _ctrl(
                 '${line.key}_${lot.key}_mfg',
                 lot.manufactureText,
@@ -528,7 +557,13 @@ class _ReceiptLineEditorNarrowState extends State<ReceiptLineEditorNarrow> {
   Widget _buildHintBanner(VColorScheme colors, ReceiptLineDraft line) {
     final hint = line.hint!;
     final lines = <String>[
-      ...hintLines(hint, line.unit.name, paidQty: line.paidQuantity),
+      ...hintLines(
+        hint,
+        line.unit.name,
+        paidQty: line.paidQuantity,
+        entitledFree: entitledFreeBase(line),
+      ),
+      ?missingFreeHint(line),
       if (hint.kind == ProgramKind.volumeRebate)
         ...rebateEstimateLines(
           hint,

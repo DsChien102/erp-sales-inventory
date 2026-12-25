@@ -50,7 +50,7 @@ Deno.test('OPTIONS preflight returns 204 with CORS headers', () => {
   assertEquals(res.status, 204)
   assertEquals(res.headers.get('Access-Control-Allow-Origin'), '*')
   assertEquals(res.headers.get('Access-Control-Allow-Methods'), 'POST, OPTIONS')
-  assertEquals(res.headers.get('Access-Control-Allow-Headers'), 'authorization, x-client-info, apikey, content-type')
+  assertEquals(res.headers.get('Access-Control-Allow-Headers'), 'authorization, x-client-info, apikey, content-type, x-c45-app')
 })
 
 Deno.test('non-OPTIONS requests are not preflight', () => {

@@ -12,6 +12,7 @@ import 'package:erp/features/inventory/presentation/hub/warehouse_web_blocks.dar
 import 'package:erp/features/inventory/presentation/hub/warehouse_web_frame.dart';
 import 'package:erp/features/inventory/presentation/hub/warehouse_web_search_field.dart';
 import 'package:erp/features/inventory/presentation/reports/widgets/report_stat_strip.dart';
+import 'package:erp/features/inventory/presentation/reports/widgets/report_web_body.dart';
 import 'package:erp/features/inventory/presentation/reports/widgets/report_web_foot.dart';
 import 'package:erp/features/inventory/presentation/reports/widgets/report_web_toolbar.dart';
 import 'package:flutter/material.dart';
@@ -105,6 +106,7 @@ class _StockReportWideState extends State<StockReportWide> {
           : null,
     );
 
+    final hasTable = !isLoading && !isError && rows.isNotEmpty;
     Widget content;
     if (isLoading) {
       content = _LoadingTable(showAvailable: state.period.includesToday(today));
@@ -140,40 +142,37 @@ class _StockReportWideState extends State<StockReportWide> {
       final totalText = d.totalClosingValue == null
           ? '—'
           : moneyWithSpace(d.totalClosingValue!);
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ReportStatStrip(
-            valueSize: 16, // t7.css:1511
-            cells: [
-              ReportStatCell(label: 'Kỳ', value: range),
+      content = _StockReportTable(
+        top: ReportStatStrip(
+          valueSize: 16, // t7.css:1511
+          cells: [
+            ReportStatCell(label: 'Kỳ', value: range),
+            ReportStatCell(
+              label: 'Sản phẩm có biến động',
+              value: '$moved / ${rows.length}',
+            ),
+            if (!d.financialMasked)
               ReportStatCell(
-                label: 'Sản phẩm có biến động',
-                value: '$moved / ${rows.length}',
+                label: 'Tổng giá trị cuối kỳ',
+                value: totalText,
               ),
-              if (!d.financialMasked)
-                ReportStatCell(
-                  label: 'Tổng giá trị cuối kỳ',
-                  value: totalText,
-                ),
-              ReportStatCell(
-                label: 'Số liệu đến',
-                value: asOfText(d.asOf),
-              ),
-            ],
-          ),
-          _StockReportTable(
-            data: d,
-            rows: rows,
-            onTapRow: (r) => widget.onOpenProduct(r, state.period),
-          ),
-          _StockReportFooter(data: d),
-        ],
+            ReportStatCell(
+              label: 'Số liệu đến',
+              value: asOfText(d.asOf),
+            ),
+          ],
+        ),
+        foot: _StockReportFooter(data: d),
+        scrollKey: ValueKey((state.period, state.search)),
+        data: d,
+        rows: rows,
+        onTapRow: (r) => widget.onOpenProduct(r, state.period),
       );
     }
 
     return WarehouseWebFrame(
       active: WarehouseTab.reports,
+      fillChild: true,
       child: WarehouseWebCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -192,7 +191,9 @@ class _StockReportWideState extends State<StockReportWide> {
                   ),
                 ),
               ),
-            content,
+            Expanded(
+              child: hasTable ? content : SingleChildScrollView(child: content),
+            ),
           ],
         ),
       ),
@@ -245,11 +246,17 @@ class _StockReportFooter extends StatelessWidget {
 
 class _StockReportTable extends StatelessWidget {
   const _StockReportTable({
+    required this.top,
+    required this.foot,
+    required this.scrollKey,
     required this.data,
     required this.rows,
     required this.onTapRow,
   });
 
+  final Widget top;
+  final Widget foot;
+  final Key scrollKey;
   final StockReport data;
   final List<StockReportRow> rows;
   final ValueChanged<StockReportRow> onTapRow;
@@ -342,9 +349,10 @@ class _StockReportTable extends StatelessWidget {
     ];
     final qtyFlex = 0.95 + 0.9 + 0.9 + 1.0 + (showAvail ? 1.0 : 0);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
+    return ReportWebBody(
+      scrollKey: scrollKey,
+      head: [
+        top,
         // Tier 1 group header (colspan)
         IntrinsicHeight(
           child: Row(
@@ -370,7 +378,7 @@ class _StockReportTable extends StatelessWidget {
             ],
           ),
         ),
-        // Tier 2 + Body via Table
+        // Tier 2; các dòng ở bảng riêng cùng bề rộng cột để cuộn được.
         Table(
           columnWidths: colWidths,
           defaultVerticalAlignment: TableCellVerticalAlignment.middle,
@@ -387,12 +395,25 @@ class _StockReportTable extends StatelessWidget {
                 colHeaderCell(''),
               ],
             ),
-            for (final r in rows)
-              _buildDataRow(context, r,
-                  showAvail: showAvail, showVal: showVal, nQty: nQty),
           ],
         ),
       ],
+      rows: Table(
+        columnWidths: colWidths,
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          for (final (i, r) in rows.indexed)
+            _buildDataRow(
+              context,
+              r,
+              showAvail: showAvail,
+              showVal: showVal,
+              nQty: nQty,
+              divider: i < rows.length - 1,
+            ),
+        ],
+      ),
+      foot: foot,
     );
   }
 
@@ -402,6 +423,7 @@ class _StockReportTable extends StatelessWidget {
     required bool showAvail,
     required bool showVal,
     required int nQty,
+    required bool divider,
   }) {
     final colors = context.vColors;
     final idle = stockReportRowIdle(r);
@@ -438,7 +460,9 @@ class _StockReportTable extends StatelessWidget {
 
     return TableRow(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.borderDefault)),
+        border: divider
+            ? Border(bottom: BorderSide(color: colors.borderDefault))
+            : null,
       ),
       children: [
         cell(

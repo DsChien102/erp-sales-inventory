@@ -55,6 +55,10 @@ String stocktakeLineSub(StocktakeLine line) {
       ? 'Lô\u00a0${line.lotCode}'
       : 'Không\u00a0theo\u00a0lô';
   final state = line.isExpired ? 'Hết\u00a0hạn' : 'Bán\u00a0được';
-  return '${line.productCode} · $lot · $state';
+  return [
+    if (line.productCode.trim().isNotEmpty) line.productCode,
+    lot,
+    state,
+  ].join(' · ');
 }
 

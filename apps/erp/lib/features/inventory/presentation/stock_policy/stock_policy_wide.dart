@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 /// Tab Chính sách tồn trên web (>= 1024), đặt trong `WarehouseWebFrame` (Q11, Q12, Q14, Q17, Q28).
+/// Chiếm hết chiều cao khung cho: chỉ các dòng sản phẩm cuộn.
 class StockPolicyWide extends StatefulWidget {
   const StockPolicyWide({
     super.key,
@@ -198,18 +199,20 @@ class _StockPolicyWideState extends State<StockPolicyWide> {
                 ],
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.all(16), // t7.css:576
-              child: Column(
-                children: [
-                  VSkeleton(height: 48, borderRadius: 8),
-                  SizedBox(height: 12),
-                  VSkeleton(height: 48, borderRadius: 8),
-                  SizedBox(height: 12),
-                  VSkeleton(height: 48, borderRadius: 8),
-                  SizedBox(height: 12),
-                  VSkeleton(height: 48, borderRadius: 8),
-                ],
+            const Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16), // t7.css:576
+                child: Column(
+                  children: [
+                    VSkeleton(height: 48, borderRadius: 8),
+                    SizedBox(height: 12),
+                    VSkeleton(height: 48, borderRadius: 8),
+                    SizedBox(height: 12),
+                    VSkeleton(height: 48, borderRadius: 8),
+                    SizedBox(height: 12),
+                    VSkeleton(height: 48, borderRadius: 8),
+                  ],
+                ),
               ),
             ),
           ],
@@ -218,56 +221,58 @@ class _StockPolicyWideState extends State<StockPolicyWide> {
     }
 
     if (state.status == StockPolicyStatus.loadError) {
-      return _PolicyCard(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
-          child: Column(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: c.dangerBg,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Center(
-                  child: VIcon(
-                    icon: VIcons.error,
-                    size: 20,
-                    color: c.danger,
+      return SingleChildScrollView(
+        child: _PolicyCard(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
+            child: Column(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: c.dangerBg,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Center(
+                    child: VIcon(
+                      icon: VIcons.error,
+                      size: 20,
+                      color: c.danger,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Không thể tải chính sách',
-                textAlign: TextAlign.center,
-                style: VTypography.headingH3.copyWith(
-                  fontSize: 16,
-                  height: 24 / 16,
-                  fontWeight: FontWeight.w700,
-                  color: c.textPrimary,
+                const SizedBox(height: 6),
+                Text(
+                  'Không thể tải chính sách',
+                  textAlign: TextAlign.center,
+                  style: VTypography.headingH3.copyWith(
+                    fontSize: 16,
+                    height: 24 / 16,
+                    fontWeight: FontWeight.w700,
+                    color: c.textPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                state.saveError?.userMessage() ??
-                    'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.',
-                textAlign: TextAlign.center,
-                style: VTypography.bodyDefault.copyWith(
-                  fontSize: 14,
-                  height: 20 / 14,
-                  fontWeight: FontWeight.w400,
-                  color: c.textSecondary,
+                const SizedBox(height: 6),
+                Text(
+                  state.saveError?.userMessage() ??
+                      'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng.',
+                  textAlign: TextAlign.center,
+                  style: VTypography.bodyDefault.copyWith(
+                    fontSize: 14,
+                    height: 20 / 14,
+                    fontWeight: FontWeight.w400,
+                    color: c.textSecondary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              VButton(
-                variant: VButtonVariant.secondary,
-                label: 'Thử lại',
-                onPressed: widget.cubit.reload,
-              ),
-            ],
+                const SizedBox(height: 16),
+                VButton(
+                  variant: VButtonVariant.secondary,
+                  label: 'Thử lại',
+                  onPressed: widget.cubit.reload,
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -332,84 +337,104 @@ class _StockPolicyWideState extends State<StockPolicyWide> {
           ),
         ),
         if (visible.isEmpty)
-          _EmptyBlock(
-            title: 'Không còn sản phẩm nào chưa có ngưỡng',
-            description: 'Mọi sản phẩm đã có ngưỡng cảnh báo.',
-            actionLabel: 'Xem tất cả',
-            onAction: () => widget.cubit.setFilter(ThresholdFilter.all),
+          Expanded(
+            child: SingleChildScrollView(
+              child: _EmptyBlock(
+                title: 'Không còn sản phẩm nào chưa có ngưỡng',
+                description: 'Mọi sản phẩm đã có ngưỡng cảnh báo.',
+                actionLabel: 'Xem tất cả',
+                onAction: () => widget.cubit.setFilter(ThresholdFilter.all),
+              ),
+            ),
           )
         else
-          LayoutBuilder(
-            builder: (context, constraints) {
-              // Q12: thẻ đủ rộng (1280) dùng độ rộng cố định; hẹp (1024) co theo tỉ lệ để không tràn.
-              final fixedCols = constraints.maxWidth >= 960;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Header
-                  Container(
-                    height: 40, // t7.css:609
-                    decoration: BoxDecoration(
-                      color: c.background,
-                      border: Border(
-                        top: BorderSide(color: c.borderDefault),
-                        bottom: BorderSide(color: c.borderDefault),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Q12: thẻ đủ rộng (1280) dùng độ rộng cố định; hẹp (1024) co theo tỉ lệ để không tràn.
+                final fixedCols = constraints.maxWidth >= 960;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Header
+                    Container(
+                      height: 40, // t7.css:609
+                      decoration: BoxDecoration(
+                        color: c.background,
+                        border: Border(
+                          top: BorderSide(color: c.borderDefault),
+                          bottom: BorderSide(color: c.borderDefault),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          if (fixedCols) ...[
+                            Expanded(child: _th(c, 'Sản phẩm', leftPad: 16)),
+                            SizedBox(
+                              width: 140,
+                              child: _th(c, 'Khả dụng', rightAlign: true),
+                            ),
+                            SizedBox(
+                              width: 182,
+                              child: _th(c, 'Ngưỡng cảnh báo', rightAlign: true),
+                            ),
+                            SizedBox(
+                              width: 179,
+                              child: _th(c, 'Mức tồn mục tiêu', rightAlign: true),
+                            ),
+                            SizedBox(width: 242, child: _th(c, 'Chỉ báo')),
+                          ] else ...[
+                            Expanded(
+                              flex: 32,
+                              child: _th(c, 'Sản phẩm', leftPad: 16),
+                            ),
+                            Expanded(
+                              flex: 14,
+                              child: _th(c, 'Khả dụng', rightAlign: true),
+                            ),
+                            Expanded(
+                              flex: 18,
+                              child: _th(c, 'Ngưỡng cảnh báo', rightAlign: true),
+                            ),
+                            Expanded(
+                              flex: 18,
+                              child: _th(c, 'Mức tồn mục tiêu', rightAlign: true),
+                            ),
+                            Expanded(flex: 24, child: _th(c, 'Chỉ báo')),
+                          ],
+                          const SizedBox(width: 40),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        if (fixedCols) ...[
-                          Expanded(child: _th(c, 'Sản phẩm', leftPad: 16)),
-                          SizedBox(
-                            width: 140,
-                            child: _th(c, 'Khả dụng', rightAlign: true),
-                          ),
-                          SizedBox(
-                            width: 182,
-                            child: _th(c, 'Ngưỡng cảnh báo', rightAlign: true),
-                          ),
-                          SizedBox(
-                            width: 179,
-                            child: _th(c, 'Mức tồn mục tiêu', rightAlign: true),
-                          ),
-                          SizedBox(width: 242, child: _th(c, 'Chỉ báo')),
-                        ] else ...[
-                          Expanded(
-                            flex: 32,
-                            child: _th(c, 'Sản phẩm', leftPad: 16),
-                          ),
-                          Expanded(
-                            flex: 14,
-                            child: _th(c, 'Khả dụng', rightAlign: true),
-                          ),
-                          Expanded(
-                            flex: 18,
-                            child: _th(c, 'Ngưỡng cảnh báo', rightAlign: true),
-                          ),
-                          Expanded(
-                            flex: 18,
-                            child: _th(c, 'Mức tồn mục tiêu', rightAlign: true),
-                          ),
-                          Expanded(flex: 24, child: _th(c, 'Chỉ báo')),
-                        ],
-                        const SizedBox(width: 40),
-                      ],
+                    Expanded(
+                      child: ListView.builder(
+                        // Đổi bộ lọc thì danh sách về lại đầu.
+                        key: ValueKey(state.filter),
+                        padding: EdgeInsets.zero,
+                        itemCount: visible.length,
+                        itemBuilder: (_, i) {
+                          final p = visible[i];
+                          return _ThresholdRow(
+                            key: Key('policy_row_${p.productId}'),
+                            product: p,
+                            selected: p.productId == selectedId,
+                            fixedCols: fixedCols,
+                            divider: i < visible.length - 1,
+                            onTap: () => _openThresholdDialog(p),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                  for (final p in visible)
-                    _ThresholdRow(
-                      key: Key('policy_row_${p.productId}'),
-                      product: p,
-                      selected: p.productId == selectedId,
-                      fixedCols: fixedCols,
-                      onTap: () => _openThresholdDialog(p),
-                    ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
-        Padding(
+        Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), // t7.css:626
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: c.borderDefault)),
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -586,19 +611,27 @@ class _StockPolicyWideState extends State<StockPolicyWide> {
           ),
         ),
         if (allRows.isEmpty)
-          const _EmptyBlock(
-            title: 'Chưa có sản phẩm quản lý theo lô',
-            description: 'Số ngày cận hạn chỉ áp cho sản phẩm quản lý theo lô.',
+          const Expanded(
+            child: SingleChildScrollView(
+              child: _EmptyBlock(
+                title: 'Chưa có sản phẩm quản lý theo lô',
+                description: 'Số ngày cận hạn chỉ áp cho sản phẩm quản lý theo lô.',
+              ),
+            ),
           )
         else if (visible.isEmpty)
-          _EmptyBlock(
-            title: 'Không có kết quả phù hợp',
-            description: 'Thử tên, mã sản phẩm, mã lô hoặc chọn bộ lọc khác.',
-            actionLabel: 'Xóa tìm kiếm và bộ lọc',
-            onAction: () {
-              _searchController.clear();
-              setState(() => _expiryFilter = ExpiryFilter.all);
-            },
+          Expanded(
+            child: SingleChildScrollView(
+              child: _EmptyBlock(
+                title: 'Không có kết quả phù hợp',
+                description: 'Thử tên, mã sản phẩm, mã lô hoặc chọn bộ lọc khác.',
+                actionLabel: 'Xóa tìm kiếm và bộ lọc',
+                onAction: () {
+                  _searchController.clear();
+                  setState(() => _expiryFilter = ExpiryFilter.all);
+                },
+              ),
+            ),
           )
         else ...[
           Container(
@@ -635,16 +668,30 @@ class _StockPolicyWideState extends State<StockPolicyWide> {
               ],
             ),
           ),
-          for (final row in visible)
-            _ExpiryRow(
-              key: Key('expiry_row_${row.product.productId}'),
-              row: row,
-              selected: row.product.productId == _openExpiryProductId,
-              onTap: () => _openProductExpiryDialog(row.product),
+          Expanded(
+            child: ListView.builder(
+              // Đổi bộ lọc / từ khoá thì danh sách về lại đầu.
+              key: ValueKey((_expiryFilter, _searchController.text)),
+              padding: EdgeInsets.zero,
+              itemCount: visible.length,
+              itemBuilder: (_, i) {
+                final row = visible[i];
+                return _ExpiryRow(
+                  key: Key('expiry_row_${row.product.productId}'),
+                  row: row,
+                  selected: row.product.productId == _openExpiryProductId,
+                  divider: i < visible.length - 1,
+                  onTap: () => _openProductExpiryDialog(row.product),
+                );
+              },
             ),
+          ),
         ],
-        Padding(
+        Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: c.borderDefault)),
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -793,12 +840,14 @@ class _ThresholdRow extends StatefulWidget {
     required this.product,
     required this.selected,
     required this.fixedCols,
+    required this.divider,
     required this.onTap,
   });
 
   final StockPolicyProduct product;
   final bool selected;
   final bool fixedCols;
+  final bool divider;
   final VoidCallback onTap;
 
   @override
@@ -846,7 +895,9 @@ class _ThresholdRowState extends State<_ThresholdRow> {
             height: 56, // t7.css:733
             decoration: BoxDecoration(
               color: bg,
-              border: Border(bottom: BorderSide(color: c.borderDefault)),
+              border: widget.divider
+                  ? Border(bottom: BorderSide(color: c.borderDefault))
+                  : null,
             ),
             child: Row(
               children: [
@@ -965,17 +1016,18 @@ class _ThresholdRowState extends State<_ThresholdRow> {
               color: c.textPrimary,
             ),
           ),
-          Text(
-            p.code,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: VTypography.caption.copyWith(
-              fontSize: 12, // t7.css:693
-              height: 16 / 12,
-              fontWeight: FontWeight.w400,
-              color: c.textSecondary,
+          if (p.code.isNotEmpty)
+            Text(
+              p.code,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: VTypography.caption.copyWith(
+                fontSize: 12, // t7.css:693
+                height: 16 / 12,
+                fontWeight: FontWeight.w400,
+                color: c.textSecondary,
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -1021,11 +1073,13 @@ class _ExpiryRow extends StatefulWidget {
     super.key,
     required this.row,
     required this.selected,
+    required this.divider,
     required this.onTap,
   });
 
   final ExpiryRowView row;
   final bool selected;
+  final bool divider;
   final VoidCallback onTap;
 
   @override
@@ -1057,7 +1111,9 @@ class _ExpiryRowState extends State<_ExpiryRow> {
           height: 56,
           decoration: BoxDecoration(
             color: bg,
-            border: Border(bottom: BorderSide(color: c.borderDefault)),
+            border: widget.divider
+                ? Border(bottom: BorderSide(color: c.borderDefault))
+                : null,
           ),
           child: Row(
             children: [
@@ -1079,17 +1135,18 @@ class _ExpiryRowState extends State<_ExpiryRow> {
                           color: c.textPrimary,
                         ),
                       ),
-                      Text(
-                        p.code,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: VTypography.caption.copyWith(
-                          fontSize: 12,
-                          height: 16 / 12,
-                          fontWeight: FontWeight.w400,
-                          color: c.textSecondary,
+                      if (p.code.isNotEmpty)
+                        Text(
+                          p.code,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: VTypography.caption.copyWith(
+                            fontSize: 12,
+                            height: 16 / 12,
+                            fontWeight: FontWeight.w400,
+                            color: c.textSecondary,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

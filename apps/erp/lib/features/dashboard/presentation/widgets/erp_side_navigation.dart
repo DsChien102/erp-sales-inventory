@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:c45_design_system/design_system.dart';
 
 import '../../../../core/session/session_controller.dart';
+import '../../../iam/presentation/users/widgets/logout_confirmation_bottom_sheet.dart';
 import '../../../more/presentation/more_entries.dart';
 import '../../../more/presentation/more_logout.dart';
 import '../../../tenant_context/presentation/tenant_context_selector.dart';
@@ -82,7 +83,10 @@ class ErpSideNavigation extends StatelessWidget {
         icon: VIcons.logout,
         label: 'Đăng xuất',
         destructive: true,
-        onTap: () => signOutAndGoToLogin(context),
+        onTap: () => showLogoutConfirmationBottomSheet(
+          context: context,
+          onConfirm: () => signOutAndGoToLogin(context),
+        ),
       ),
       items: sideNavItems,
       onSelect: (itemIndex, childIndex) {

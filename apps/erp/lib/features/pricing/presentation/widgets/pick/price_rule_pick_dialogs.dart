@@ -407,7 +407,9 @@ class _PriceRuleUnitPickDialogState extends State<PriceRuleUnitPickDialog> {
                   currencyCode: currencyCode,
                   selected: units[index].productUnitId == widget.selectedId,
                   showBottomBorder: index < units.length - 1,
-                  onTap: () => _pick(units[index]),
+                  onTap: units[index].hasPriceBand
+                      ? () => _pick(units[index])
+                      : null,
                 ),
               );
 
@@ -437,7 +439,7 @@ class _UnitRow extends StatelessWidget {
   final String currencyCode;
   final bool selected;
   final bool showBottomBorder;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

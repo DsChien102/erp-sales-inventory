@@ -1,4 +1,5 @@
 import type { TableBlock } from '../types.ts'
+import { movementLabel } from './movement_labels.ts'
 import { redactPersonal } from './redact.ts'
 import { asArray, clampInt, isRecord, PERIOD_PROPERTIES, periodFromArgs, pickEnum, type Tool, UUID_RE } from './tool.ts'
 
@@ -117,6 +118,34 @@ export const stockOverviewTool: Tool = {
   },
 }
 
+const MAX_MOVEMENT_ROWS = 20
+
+/**
+ * Thẻ kho trả dòng theo thứ tự ghi sổ. Phiếu ghi bù ngày cũ làm bảng lộn ngày, nên xếp lại theo
+ * ngày nghiệp vụ (cùng ngày giữ thứ tự ghi sổ) và cộng dồn tồn từ tồn đầu kỳ theo thứ tự đó.
+ */
+function movementsByDate(rows: Record<string, unknown>[], opening: number) {
+  const sorted = [...rows].sort((a, b) => {
+    const [x, y] = [String(a.business_date ?? ''), String(b.business_date ?? '')]
+    return x < y ? -1 : x > y ? 1 : 0
+  })
+  let balance = opening
+  return sorted.map((r) => {
+    // Số lượng tối đa 6 chữ số lẻ; làm tròn để khỏi lộ sai số cộng số thực.
+    balance = Math.round((balance + (num(r.quantity_delta) ?? 0)) * 1e6) / 1e6
+    return {
+      ngay: String(r.business_date ?? ''),
+      loai: movementLabel(
+        String(r.movement_kind ?? ''),
+        typeof r.intent_type === 'string' ? r.intent_type : null,
+        typeof r.reason === 'string' ? r.reason : null,
+      ),
+      so_luong: num(r.quantity_delta),
+      ton_sau: balance,
+    }
+  })
+}
+
 export const stockMovementTool: Tool = {
   declaration: {
     name: 'bien_dong_kho',
@@ -168,24 +197,19 @@ export const stockMovementTool: Tool = {
       so_dong: rows.length,
     }
 
-    const recent = rows.slice(-20)
+    const movements = movementsByDate(rows, num(summary.opening_qty) ?? 0)
+    const recent = movements.slice(-MAX_MOVEMENT_ROWS)
+    const cut = movements.length > recent.length ? ` (${MAX_MOVEMENT_ROWS} dòng gần nhất)` : ''
     const block: TableBlock = {
       loai: 'bang',
-      tieu_de: `Biến động kho${typeof product.name === 'string' ? ` — ${product.name}` : ''}`,
+      tieu_de: `Biến động kho${typeof product.name === 'string' ? ` — ${product.name}` : ''}${cut}`,
       cot: [
         { khoa: 'ngay', ten: 'Ngày', kieu: 'ngay' },
         { khoa: 'loai', ten: 'Loại', kieu: 'chu' },
         { khoa: 'so_luong', ten: 'Số lượng', kieu: 'so' },
         { khoa: 'ton_sau', ten: 'Tồn sau', kieu: 'so' },
       ],
-      dong: recent.map((r) => ({
-        o: {
-          ngay: String(r.business_date ?? ''),
-          loai: String(r.movement_kind ?? ''),
-          so_luong: num(r.quantity_delta),
-          ton_sau: num(r.balance_after),
-        },
-      })),
+      dong: recent.map((o) => ({ o })),
     }
 
     return { kind: 'data', forModel: redactPersonal(forModel), block }

@@ -290,6 +290,59 @@ void main() {
       expect(find.byKey(const Key('policy_row_nob')), findsOneWidget);
     });
 
+    testWidgets('web_threshold_only_rows_scroll', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 500),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+
+      final fixed = [
+        find.byKey(const Key('warehouse_tab_policy')),
+        find.text('Chưa có ngưỡng'),
+        find.text('Mức tồn mục tiêu'),
+        find.text('Bấm một dòng để sửa ngưỡng'),
+      ];
+      final before = [for (final f in fixed) tester.getTopLeft(f)];
+      final row = find.byKey(const Key('policy_row_nob'));
+      final top = tester.getTopLeft(row).dy;
+
+      await tester.drag(row, const Offset(0, -40));
+      await tester.pumpAndSettle();
+
+      expect([for (final f in fixed) tester.getTopLeft(f)], before);
+      expect(tester.getTopLeft(row).dy, lessThan(top));
+    });
+
+    testWidgets('web_expiry_only_rows_scroll', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 540),
+        location: '/warehouse/stock-policy',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cận hạn'));
+      await tester.pumpAndSettle();
+
+      final fixed = [
+        find.byKey(const Key('warehouse_tab_policy')),
+        find.byKey(const Key('expiry_search_field')),
+        find.text('Số ngày cận hạn mặc định'),
+        find.text('Lô gần hạn nhất'),
+        find.text('Bấm một dòng để đặt số ngày riêng cho sản phẩm'),
+      ];
+      final before = [for (final f in fixed) tester.getTopLeft(f)];
+      final row = find.byKey(const Key('expiry_row_nob'));
+      final top = tester.getTopLeft(row).dy;
+
+      await tester.drag(row, const Offset(0, -40));
+      await tester.pumpAndSettle();
+
+      expect([for (final f in fixed) tester.getTopLeft(f)], before);
+      expect(tester.getTopLeft(row).dy, lessThan(top));
+    });
+
     testWidgets('web_threshold_wide_1024', (tester) async {
       await pumpInventoryApp(
         tester,

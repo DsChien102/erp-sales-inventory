@@ -1,3 +1,4 @@
+import 'package:erp/core/router/shell_navigation.dart';
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/di/injection.dart';
 import 'package:erp/features/inventory/data/supplier_program/supplier_program_models.dart';
@@ -156,7 +157,7 @@ class _ProgramDetailViewState extends State<_ProgramDetailView>
       onEnd: detail == null ? () {} : () => _onEnd(context, cubit, detail, false),
       onEdit: () => _onEdit(context, cubit),
       onRecordRebate: () => _onRecordRebate(context, cubit),
-      onOpenSupplier: (supId) => context.push('/partner/$supId'),
+      onOpenSupplier: (supId) => openShellLocation(context, '/partner/$supId'),
       onOpenProduct: (p) => context.push('/warehouse/stock/${p.productId}'),
       extraSections: extras,
     );

@@ -122,6 +122,7 @@ abstract final class SalesCatalogProductLookup {
       blockReason: product.blockReason,
       stockQuantity: _wholeQuantity(product.availableStockMicros),
       availabilityLabel: _availabilityLabel(product.availableStockMicros),
+      imageRef: product.primaryImageUrl,
     );
   }
 

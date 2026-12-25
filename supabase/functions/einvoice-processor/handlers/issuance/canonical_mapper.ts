@@ -187,6 +187,19 @@ function normalizeBuyerTaxCode(input: Record<string, unknown>): void {
     : compact
 }
 
+/**
+ * Mẫu máy tính tiền (ký hiệu có `M`, vd `2C26MMH`) chỉ có một dòng "Tên người mua" và MISA lấy
+ * từ BuyerLegalName; chỉ gửi BuyerFullName thì dòng này trống. Mẫu thường có hai dòng riêng
+ * (họ tên / tên đơn vị) nên giữ nguyên, không ghi tên cá nhân vào tên đơn vị.
+ */
+function fillMttBuyerName(input: Record<string, unknown>): void {
+  if (!classifyInvoiceSeries(String(input['invSeries']).trim())?.isMtt) return
+  const isBlank = (value: unknown) => typeof value !== 'string' || value.trim().length === 0
+  if (isBlank(input['buyerLegalName']) && !isBlank(input['buyerFullName'])) {
+    input['buyerLegalName'] = input['buyerFullName']
+  }
+}
+
 function normalizeLine(line: Record<string, unknown>): Record<string, unknown> {
   mirrorAmount(line, 'amount', 'amountOc')
   mirrorAmount(line, 'amountWithoutVat', 'amountWithoutVatOc')
@@ -346,6 +359,7 @@ function convertKeys(input: Record<string, unknown>): Record<string, unknown> {
 function toWireJsonBody(canonicalInvoice: Record<string, unknown>): Record<string, unknown> {
   const normalized = normalizeCanonicalAmounts(structuredClone(canonicalInvoice))
   normalizeBuyerTaxCode(normalized)
+  fillMttBuyerName(normalized)
   const wire = convertKeys(normalized)
   wire['OptionUserDefined'] = OPTION_USER_DEFINED
   return wire

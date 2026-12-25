@@ -250,6 +250,45 @@ void main() {
       expect(cubit.state.canCheckout, isTrue);
     });
 
+    test('sản phẩm ngừng bán: dòng báo lý do, giữ giá, chặn thanh toán', () async {
+      var blocked = false;
+      final cubit = composeTestCubit(
+        draftId: 'draft-new',
+        quantityPricingDebounceDuration: Duration.zero,
+        previewPricing: (request) async => blocked
+            ? _successFor(
+                request,
+                appliedMinor: 0,
+                blockingCodes: const ['PRODUCT_NOT_SELLABLE'],
+              )
+            : _successFor(request),
+      );
+      addTearDown(cubit.close);
+      await cubit.hydrate();
+      cubit.addOrIncrementLine(_selection);
+      await _flush();
+      cubit.updateQuantity(cubit.state.lines.single.identity.lineId, 2);
+      await _flush();
+      expect(cubit.state.lines.single.warningText, isNull);
+
+      blocked = true;
+      await cubit.refreshPricingPreview();
+
+      var line = cubit.state.lines.single;
+      expect(line.warningText, 'Sản phẩm đã ngừng kinh doanh.');
+      expect(line.warningLevel, SalesStockWarningLevel.out);
+      expect(line.pricing.appliedUnitPrice.amountMinor, 100000);
+      expect(line.lineTotalMinor, 200000);
+      expect(cubit.state.canCheckout, isFalse);
+
+      // Kinh doanh lại → hết báo, bán được.
+      blocked = false;
+      await cubit.refreshPricingPreview();
+      line = cubit.state.lines.single;
+      expect(line.warningText, isNull);
+      expect(cubit.state.canCheckout, isTrue);
+    });
+
     test('transport error preserves user intent and disables checkout', () async {
       final cubit = composeTestCubit(
         draftId: 'draft-new',

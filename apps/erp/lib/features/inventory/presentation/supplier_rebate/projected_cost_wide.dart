@@ -5,6 +5,7 @@ import 'package:erp/features/inventory/logic/supplier_program/supplier_program_r
 import 'package:erp/features/inventory/logic/supplier_rebate/projected_cost_state.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_filter_dropdown.dart';
 import 'package:flutter/material.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// Khối "Giá vốn dự kiến" web (Q12a, D4 — `program-detail-web.js:18-25`, `t7.css:1482-1484`).
 class ProjectedCostWide extends StatelessWidget {
@@ -101,7 +102,7 @@ class ProjectedCostWide extends StatelessWidget {
                 for (final p in products)
                   InventoryFilterOption(
                     title: p.name,
-                    subtitle: '${p.code} · ${p.baseUom}',
+                    subtitle: joinMeta([p.code, p.baseUom]),
                     value: p.productId,
                   ),
               ],

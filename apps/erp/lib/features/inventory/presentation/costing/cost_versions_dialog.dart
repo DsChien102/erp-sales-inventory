@@ -8,6 +8,7 @@ import 'package:erp/features/inventory/logic/costing/costing_rules.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_subroute_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// Hộp 640 "Lịch sử giá vốn" web (Q18; `stock-detail-web.js:74-101`, `t7.css:773-784, 1131-1146`).
 /// Trả về `runId` khi bấm một dòng có `runId`.
@@ -105,7 +106,7 @@ class _CostVersionsDialog extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2), // t7.css:777
                                 Text(
-                                  '$name · $code · giá vốn chính thức theo $uom',
+                                  joinMeta([name, code, 'giá vốn chính thức theo $uom']),
                                   style: VTypography.bodySmall.copyWith(
                                     fontSize: 13, // t7.css:777
                                     height: 20 / 13,
@@ -170,7 +171,7 @@ class _CostVersionsDialog extends StatelessWidget {
                               return _EmptyOrErrorBlock(
                                 title: 'Chưa có giá vốn chính thức',
                                 description:
-                                    'Sản phẩm đang dùng giá tạm theo ${methodLabel.toLowerCase()} cho tới lần công bố đầu tiên.',
+                                    'Sản phẩm đang dùng giá tạm theo bình quân liên hoàn cho tới lần công bố đầu tiên.',
                               );
                             }
 

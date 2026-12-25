@@ -123,8 +123,23 @@ Deno.test('previousPeriod', () => {
   assertEquals(
     previousPeriod('tuan_nay', { from: '2026-11-16', to: '2026-11-18' }),
     {
-      from: '2026-11-13',
+      from: '2026-11-09',
       to: '2026-11-15',
+    },
+  )
+  // Hỏi thứ Sáu 25/12: tuần trước là 14–20/12, không phải 5 ngày liền trước.
+  assertEquals(
+    previousPeriod('tuan_nay', { from: '2026-12-21', to: '2026-12-25' }),
+    {
+      from: '2026-12-14',
+      to: '2026-12-20',
+    },
+  )
+  assertEquals(
+    previousPeriod('tuan_truoc', { from: '2026-12-14', to: '2026-12-20' }),
+    {
+      from: '2026-12-07',
+      to: '2026-12-13',
     },
   )
   assertEquals(

@@ -3,17 +3,18 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/flow/flow_layout.dart';
 import '../auth_layout.dart';
+import 'no_organization_content.dart';
 
 /// Bố cục iPhone của Chưa thuộc tổ chức (prototype `app/verify.js` `noOrgPage`, `.t1-noorgm*`):
 /// biểu tượng + tiêu đề + mô tả canh giữa vùng trên, "Nhập mã lời mời" và "Đăng xuất" (link) ở đáy.
 class NoOrganizationNarrow extends StatelessWidget {
   const NoOrganizationNarrow({
     super.key,
-    required this.onEnterCode,
+    required this.content,
     required this.onSignOut,
   });
 
-  final VoidCallback onEnterCode;
+  final NoOrganizationContent content;
   final VoidCallback onSignOut;
 
   @override
@@ -47,12 +48,12 @@ class NoOrganizationNarrow extends StatelessWidget {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const FlowIcon.large(VIcons.apartment),
+                                FlowIcon.large(content.icon, tone: content.tone),
                                 const SizedBox(height: VSpacing.md),
                                 Semantics(
                                   header: true,
                                   child: VText(
-                                    'Bạn chưa thuộc tổ chức nào',
+                                    content.title,
                                     variant: VTextVariant.headingH2,
                                     color: colors.textPrimary,
                                     textAlign: TextAlign.center,
@@ -60,7 +61,7 @@ class NoOrganizationNarrow extends StatelessWidget {
                                 ),
                                 const SizedBox(height: VSpacing.sm),
                                 VText(
-                                  'Bạn chưa được cấp quyền truy cập tổ chức nào. Hãy kiểm tra lời mời hoặc liên hệ Chủ cửa hàng.',
+                                  content.description,
                                   variant: VTextVariant.bodyDefault,
                                   color: colors.textSecondary,
                                   textAlign: TextAlign.center,
@@ -70,10 +71,10 @@ class NoOrganizationNarrow extends StatelessWidget {
                           ),
                         ),
                         VButton(
-                          key: const Key('no_organization_invite'),
-                          label: 'Nhập mã lời mời',
+                          key: content.primaryKey,
+                          label: content.primaryLabel,
                           fullWidth: true,
-                          onPressed: onEnterCode,
+                          onPressed: content.onPrimary,
                         ),
                         const SizedBox(height: VSpacing.xs),
                         Center(

@@ -22,6 +22,8 @@ import 'package:erp/features/iam/data/invitation_repository.dart';
 import 'package:erp/features/iam/data/member_repository.dart';
 import 'package:erp/features/iam/data/organization_repository.dart';
 import 'package:erp/features/iam/presentation.dart';
+import 'package:erp/features/iam/data/payment_account_repository.dart';
+import 'package:erp/features/iam/presentation/payment_account/payment_account_page.dart';
 
 // Sales (typed routes via go_router_builder)
 import '../../features/sales/presentation/navigation/sales_typed_routes.dart';
@@ -769,21 +771,28 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/more/settings',
       name: 'more.settings',
-      builder: (context, state) => const SystemSettingsPage(),
+      builder: (context, state) => SystemSettingsPage(
+        canEditPaymentAccount: getIt<SessionController>().isOwner,
+      ),
+    ),
+    GoRoute(
+      path: '/more/payment-account',
+      name: 'more.payment-account',
+      builder: (context, state) {
+        if (!getIt<SessionController>().isOwner) {
+          return _permissionDeniedScaffold(
+            context,
+            message: 'Chỉ chủ cửa hàng được sửa tài khoản nhận tiền',
+          );
+        }
+        return PaymentAccountPage(repository: getIt<PaymentAccountRepository>());
+      },
     ),
     GoRoute(
       path: '/more/users-and-roles',
       name: 'more.users-and-roles',
       builder: (context, state) => UsersAndRolesPage(
         session: getIt<SessionController>(),
-      ),
-    ),
-    GoRoute(
-      path: '/more/users/invite',
-      name: 'more.users.invite',
-      builder: (context, state) => OrganizationInviteMemberPage(
-        session: getIt<SessionController>(),
-        invitations: getIt<InvitationRepository>(),
       ),
     ),
     GoRoute(
@@ -825,6 +834,16 @@ final appRouter = GoRouter(
             );
           },
           routes: [
+            // Phải nằm trong khung Người dùng: gửi xong trang này push chi tiết lời mời;
+            // để ngoài khung thì go_router nhân bản khung, trùng pageKey (màn đỏ).
+            GoRoute(
+              path: 'invite',
+              name: 'more.users.invite',
+              builder: (context, state) => OrganizationInviteMemberPage(
+                session: getIt<SessionController>(),
+                invitations: getIt<InvitationRepository>(),
+              ),
+            ),
             GoRoute(
               path: 'invitations/:invitationId',
               name: 'more.users.invitation-detail',
@@ -1192,10 +1211,54 @@ AskAssistantCubit _newAskAssistantCubit() => AskAssistantCubit(
 /// không thì tạo cuộc trò chuyện mới.
 Widget buildAskAssistantRoutePage(GoRouterState state, AskAssistantCubit Function() create) {
   final extra = state.extra;
-  if (extra is AskAssistantCubit && !extra.isClosed) {
-    return BlocProvider.value(value: extra, child: const AskAssistantPage());
+  return _AskAssistantRoute(shared: extra is AskAssistantCubit ? extra : null, create: create);
+}
+
+/// Giữ cubit theo vòng đời màn: nút Back của trình duyệt dựng lại màn từ lịch sử và làm mất
+/// `extra`, nên cuộc trò chuyện đang mở không được phụ thuộc vào `extra` ở mỗi lần build.
+class _AskAssistantRoute extends StatefulWidget {
+  const _AskAssistantRoute({required this.shared, required this.create});
+
+  final AskAssistantCubit? shared;
+  final AskAssistantCubit Function() create;
+
+  @override
+  State<_AskAssistantRoute> createState() => _AskAssistantRouteState();
+}
+
+class _AskAssistantRouteState extends State<_AskAssistantRoute> {
+  /// Cubit màn tự tạo (phải tự đóng); cubit từ `extra` thuộc về Trang chủ.
+  AskAssistantCubit? _owned;
+  late AskAssistantCubit _cubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _cubit = _usableShared ?? _createOwned();
   }
-  return BlocProvider(create: (_) => create(), child: const AskAssistantPage());
+
+  @override
+  void didUpdateWidget(_AskAssistantRoute oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_cubit.isClosed) _cubit = _usableShared ?? _createOwned();
+  }
+
+  @override
+  void dispose() {
+    _owned?.close();
+    super.dispose();
+  }
+
+  AskAssistantCubit? get _usableShared {
+    final shared = widget.shared;
+    return shared == null || shared.isClosed ? null : shared;
+  }
+
+  AskAssistantCubit _createOwned() => _owned = widget.create();
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocProvider.value(value: _cubit, child: const AskAssistantPage());
 }
 
 Widget _permissionDeniedScaffold(

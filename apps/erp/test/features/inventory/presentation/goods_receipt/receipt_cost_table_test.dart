@@ -68,6 +68,42 @@ void main() {
       expect(find.text('—'), findsNWidgets(2));
     });
 
+    testWidgets('cost_table_without_code', (tester) async {
+      ReceiptCostRowView row(String name, {required String code, String? offer}) =>
+          ReceiptCostRowView(
+            name: name,
+            code: code,
+            offer: offer,
+            lotLines: const [],
+            qtyLabel: '60 cái',
+            purchase: 600000,
+            freight: 0,
+            discount: 0,
+            landed: 600000,
+            unitCost: 10000,
+            baseUom: 'cái',
+          );
+      await tester.pumpWidget(
+        wrap(
+          ReceiptCostTable(
+            rows: [
+              row('Vòng cổ', code: ''),
+              row('Bát ăn', code: '', offer: 'Mua 10 tặng 1'),
+              row('Dây dắt', code: 'DD-01', offer: 'Mua 5 tặng 1'),
+            ],
+          ),
+        ),
+      );
+
+      // Không mã, không ưu đãi: "Không theo lô" nằm ngay dưới tên.
+      expect(
+        tester.getTopLeft(find.text('Không theo lô').first).dy,
+        tester.getBottomLeft(find.text('Vòng cổ')).dy + 2,
+      );
+      expect(find.text('Mua 10 tặng 1', findRichText: true), findsOneWidget);
+      expect(find.text('DD-01 · Mua 5 tặng 1', findRichText: true), findsOneWidget);
+    });
+
     testWidgets('paper_head_two_columns', (tester) async {
       await tester.pumpWidget(
         wrap(

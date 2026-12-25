@@ -54,7 +54,9 @@ String productProfileStockText(ProductStockCardDto stock) {
 }
 
 String productListPriceText(ProductPriceBandCardDto band) {
-  if (band.isMissing || band.listAfterVat == null) return 'Giá niêm yết: --';
+  if (band.isMissing || band.isPendingCalculation || band.listAfterVat == null) {
+    return 'Giá niêm yết: --';
+  }
   return 'Giá niêm yết: ${_money(band.listAfterVat)}';
 }
 
@@ -69,7 +71,9 @@ String? _priceBandMeta(ProductPriceBandCardDto band) {
 }
 
 String productPriceBandSubtitle(ProductPriceBandCardDto band) {
-  if (band.isPendingCalculation) return 'Đã cấu hình – chờ Giá cơ sở';
+  if (band.isPendingCalculation) {
+    return band.isWaitingStoreRule ? 'Chờ khung giá cửa hàng' : 'Đã cấu hình – chờ Giá cơ sở';
+  }
   if (band.isMissing) return band.missingMessage ?? 'Chưa thiết lập khung giá bán';
 
   final list = 'Niêm yết: ${_money(band.listAfterVat)}';
@@ -110,7 +114,12 @@ ProductRowValue productNarrowRowValue(ProductControlCenterDto pcc, ProductPccRow
           : _value(_money(amount));
     case ProductPccRow.priceBand:
       final band = pcc.priceBand;
-      if (band.isPendingCalculation) return _value('Chờ giá cơ sở', sub: 'Đã cấu hình');
+      if (band.isPendingCalculation) {
+        return _value(
+          band.isWaitingStoreRule ? 'Chờ khung cửa hàng' : 'Chờ giá cơ sở',
+          sub: 'Đã cấu hình',
+        );
+      }
       if (band.isMissing || band.listAfterVat == null) return _value('Thiếu', missing: true);
       final meta = _priceBandMeta(band);
       return _value(

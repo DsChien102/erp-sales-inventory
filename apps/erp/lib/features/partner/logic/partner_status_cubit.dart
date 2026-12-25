@@ -1,3 +1,4 @@
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -6,7 +7,7 @@ import '../data/partner_repository.dart';
 import 'partner_error_messages.dart';
 import 'partner_status_submit_state.dart';
 
-final class PartnerStatusCubit extends Cubit<PartnerStatusSubmitState> {
+final class PartnerStatusCubit extends Cubit<PartnerStatusSubmitState> with SafeEmit<PartnerStatusSubmitState> {
   PartnerStatusCubit({required PartnerRepository repository})
     : _repository = repository,
       super(const PartnerStatusSubmitState());

@@ -331,6 +331,74 @@ void main() {
     await revoked.close();
   });
 
+  test('suspended with no other organization keeps the suspension reason', () async {
+    final revoked = StreamController<String>.broadcast();
+    final repository = FakeSessionRepository(scenario: FakeIamScenario.tenantsSingle);
+    final cubit = controller(
+      repository: repository,
+      store: SessionStore(),
+      tenantAccessRevoked: revoked.stream,
+    );
+    await cubit.bootstrap();
+    repository.suspendMembership('org-001');
+
+    revoked.add(TenantAccessRevokedSignal.permissionDenied);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state.hasNoOrganization, isTrue);
+    expect(cubit.state.isMembershipSuspended, isTrue);
+    expect(cubit.state.current?.tenantName, 'Thú y Minh Phát');
+
+    await cubit.close();
+    await revoked.close();
+  });
+
+  test('suspended with another organization moves to that organization', () async {
+    final repository = FakeSessionRepository()..suspendMembership('org-001');
+    final cubit = controller(repository: repository, store: SessionStore());
+    await cubit.bootstrap();
+
+    expect(cubit.state.status, TenantLoadStatus.ready);
+    expect(cubit.state.current?.tenantId, 'org-002');
+    expect(cubit.state.isMembershipSuspended, isFalse);
+    final notice = cubit.state.accessLostNotice!;
+    expect(notice.lostTenantName, 'Thú y Minh Phát');
+    expect(notice.currentTenantName, 'Phòng khám Minh Tâm');
+    expect(notice.suspended, isTrue);
+
+    cubit.consumeAccessLostNotice();
+    await cubit.bootstrap();
+    expect(cubit.state.accessLostNotice, isNull);
+
+    await cubit.close();
+  });
+
+  test('cannot switch to a suspended organization and stays in the current one', () async {
+    final repository = FakeSessionRepository();
+    final cubit = controller(repository: repository, store: SessionStore());
+    await cubit.bootstrap();
+    repository.suspendMembership('org-002');
+
+    expect(await cubit.switchTo('org-002'), isFalse);
+    expect(cubit.state.current?.tenantId, 'org-001');
+    expect(cubit.tenantId, 'org-001');
+    expect(repository.lastSelectedTenantId, 'org-001');
+
+    await cubit.close();
+  });
+
+  test('suspension in an organization not in use changes nothing', () async {
+    final repository = FakeSessionRepository()..suspendMembership('org-002');
+    final cubit = controller(repository: repository, store: SessionStore());
+    await cubit.bootstrap();
+
+    expect(cubit.state.current?.tenantId, 'org-001');
+    expect(cubit.state.accessLostNotice, isNull);
+    expect(cubit.state.tenants.map((t) => t.id), isNot(contains('org-002')));
+
+    await cubit.close();
+  });
+
   test('two PERMISSION_DENIED signals within 30 seconds check context once', () async {
     var now = DateTime.utc(2026, 10, 10, 8);
     final revoked = StreamController<String>.broadcast();

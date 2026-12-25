@@ -14,6 +14,7 @@ import 'package:erp/features/inventory/presentation/patterns/inventory_text_link
 import 'package:erp/features/inventory/presentation/patterns/program_progress_cell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// P1 Chương trình NCC — web (≥ 1024) (Q5 — `programs-web.js`, `t7.css:1433-1442`).
 class ProgramListWide extends StatefulWidget {
@@ -262,7 +263,7 @@ class _ProgramListWideState extends State<ProgramListWide> {
                               for (final opt in s.productOptions)
                                 InventoryFilterOption(
                                   title: opt.name,
-                                  subtitle: '${opt.code} · ${opt.baseUom}',
+                                  subtitle: joinMeta([opt.code, opt.baseUom]),
                                   value: opt.productId,
                                 ),
                             ],

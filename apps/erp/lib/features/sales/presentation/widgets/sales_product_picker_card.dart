@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
 
 import '../models/shared/sales_sellable_product_vm.dart';
+import 'sales_product_thumbnail.dart';
 import 'package:erp/core/formatting/money_formatter.dart';
 class SalesProductPickerCard extends StatelessWidget {
   const SalesProductPickerCard({
@@ -42,13 +43,11 @@ class SalesProductPickerCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              VIconBox(
-                icon: VIcons.inventory,
+              SalesProductThumbnail(
                 size: 44,
                 iconSize: 22,
-                backgroundColor: colors.surfaceAlt,
-                iconColor: colors.textSecondary,
                 borderRadius: VRadius.card,
+                imageRef: product.imageRef,
               ),
               const VGap.horizontalSm(),
               Expanded(

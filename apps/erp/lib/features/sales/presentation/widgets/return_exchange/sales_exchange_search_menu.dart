@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../../models/shared/sales_sellable_product_vm.dart';
 import '../../support/sales_exchange_product_search.dart';
+import '../sales_product_thumbnail.dart';
 
 /// SG-12 web — Ô tìm hàng đổi + menu kết quả thả xuống (T5-F7 Q8, ← `.t5x-search` / `.t5x-menu`).
 class SalesExchangeSearchMenu extends StatefulWidget {
@@ -354,20 +355,11 @@ class _WebMenuProductRow extends StatelessWidget {
           padding: const EdgeInsets.all(8), // t5.css:1477
           child: Row(
             children: [
-              Container(
-                width: 40, // t5.css:1485
-                height: 40,
-                decoration: BoxDecoration(
-                  color: VColors.neutral150,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Center(
-                  child: VIcon(
-                    icon: VIcons.image,
-                    size: 20,
-                    color: colors.textMuted,
-                  ),
-                ),
+              SalesProductThumbnail(
+                icon: VIcons.image, // t5.css:1485
+                backgroundColor: VColors.neutral150,
+                iconColor: colors.textMuted,
+                imageRef: item.imageRef,
               ),
               const SizedBox(width: 12), // t5.css:1477
               Expanded(

@@ -210,7 +210,7 @@ class _RankList extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.vColors;
     final first = block.columns[0];
-    final numCol = block.columns[1];
+    final numCol = block.columns.last;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -296,7 +296,10 @@ class _RankRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            formatAssistantCell(numCol.kind, row.cells[numCol.key]),
+            [
+              formatAssistantCell(numCol.kind, row.cells[numCol.key]),
+              ?row.cells[unitColumnKey],
+            ].join(' '),
             style: VTypography.headingH4.copyWith(
               fontWeight: FontWeight.w700,
               color: c.textPrimary,

@@ -126,6 +126,7 @@ const List<MoreEntry> kMoreEntries = [
       '/more/settings',
       '/more/einvoice',
       '/more/product-settings',
+      '/more/payment-account',
     ],
   ),
   MoreEntry(

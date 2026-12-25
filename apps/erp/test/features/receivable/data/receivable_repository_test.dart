@@ -83,6 +83,7 @@ void main() {
     expect(it.allocations.first.orderCode, 'DH-002');
     expect(it.actorDisplayName, 'Nguyễn An');
     expect(it.externalReference, isNull);
+    expect(it.sourceContext, 'receivable_collection');
     expect(h.nextCursor, isNull);
   });
 

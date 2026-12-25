@@ -143,6 +143,50 @@ void main() {
       );
     });
 
+    testWidgets(
+      'wide_head_buttons_same_height_on_desktop',
+      (tester) async {
+        useInventoryTestSurface(const Size(1280, 900));
+        when(() => programRepo.get(kT7F8ProgMdTier))
+            .thenAnswer((_) async => t7f9Detail(kT7F8ProgMdTier));
+        await tester.pumpWidget(wrap(kT7F8ProgMdTier));
+        await tester.pumpAndSettle();
+
+        // Material: vùng nền + viền thật của nút, không tính vùng bấm.
+        Rect box(String label) => tester.getRect(
+              find
+                  .ancestor(of: find.text(label), matching: find.byType(Material))
+                  .first,
+            );
+        final end = box('Kết thúc chương trình');
+        final edit = box('Sửa');
+        expect(end.height, edit.height);
+        expect(end.top, edit.top);
+      },
+      // Flutter tự thu nhỏ nút Material trên máy tính.
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
+    testWidgets('wide_card_border_painted_over_total_row', (tester) async {
+      useInventoryTestSurface(const Size(1280, 900));
+      when(() => programRepo.get(kT7F8ProgPnRebateQ3))
+          .thenAnswer((_) async => t7f9Detail(kT7F8ProgPnRebateQ3));
+      await tester.pumpWidget(wrap(kT7F8ProgPnRebateQ3));
+      await tester.pumpAndSettle();
+
+      // Thẻ bo góc gần nhất bọc dòng tổng nền xám: viền phải vẽ sau nền.
+      final card = tester
+          .widgetList<Container>(
+            find.ancestor(
+              of: find.text('Căn cứ chiết khấu'),
+              matching: find.byType(Container),
+            ),
+          )
+          .firstWhere((c) => c.clipBehavior == Clip.antiAlias);
+      final border = card.foregroundDecoration as BoxDecoration?;
+      expect(border?.border, isNotNull);
+    });
+
     testWidgets('wide_recorded_bxgy_ended_and_info', (tester) async {
       useInventoryTestSurface(const Size(1280, 900));
       when(() => programRepo.get(kT7F8ProgPnRebateQ3))

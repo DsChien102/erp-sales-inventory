@@ -47,6 +47,7 @@ final class SalesExchangeLineEdit extends Equatable {
     required this.unitLabel,
     required this.unitPrice,
     required this.quantityMicros,
+    this.stockQuantity,
   });
 
   final String productId;
@@ -57,7 +58,14 @@ final class SalesExchangeLineEdit extends Equatable {
   final MoneyDto unitPrice;
   final int quantityMicros;
 
-  SalesExchangeLineEdit copyWith({int? quantityMicros, MoneyDto? unitPrice}) {
+  /// Tồn bán được theo đơn vị này lúc chọn hàng; `null` khi không rõ.
+  final int? stockQuantity;
+
+  SalesExchangeLineEdit copyWith({
+    int? quantityMicros,
+    MoneyDto? unitPrice,
+    int? stockQuantity,
+  }) {
     return SalesExchangeLineEdit(
       productId: productId,
       productUnitId: productUnitId,
@@ -66,6 +74,7 @@ final class SalesExchangeLineEdit extends Equatable {
       unitLabel: unitLabel,
       unitPrice: unitPrice ?? this.unitPrice,
       quantityMicros: quantityMicros ?? this.quantityMicros,
+      stockQuantity: stockQuantity ?? this.stockQuantity,
     );
   }
 
@@ -78,6 +87,7 @@ final class SalesExchangeLineEdit extends Equatable {
     unitLabel,
     unitPrice,
     quantityMicros,
+    stockQuantity,
   ];
 }
 
@@ -120,7 +130,36 @@ class SalesReturnExchangeSessionState extends Equatable {
         status != SalesReturnExchangeSessionStatus.stale) {
       return false;
     }
-    return returnEdits.any((edit) => edit.quantityMicros > 0);
+    return returnEdits.any((edit) => edit.quantityMicros > 0) && !hasExchangeShortage;
+  }
+
+  bool get hasExchangeShortage =>
+      exchangeEdits.any((edit) => exchangeShortageText(edit) != null);
+
+  /// Câu báo khi hàng đổi vượt tồn, `null` khi đủ hoặc chưa chắc chắn.
+  ///
+  /// Máy chủ nhập lại hàng trả trước khi xuất hàng đổi, nên số đang trả cùng
+  /// sản phẩm được cộng vào tồn. Trả bằng đơn vị khác thì để máy chủ kiểm.
+  String? exchangeShortageText(SalesExchangeLineEdit edit) {
+    final stock = edit.stockQuantity;
+    if (stock == null) return null;
+    var availableMicros = (stock < 0 ? 0 : stock) * QuantityDto.scale;
+    for (final returned in returnEdits) {
+      if (returned.quantityMicros <= 0) continue;
+      for (final line in returnableLines) {
+        if (line.unitId != returned.salesOrderLineId ||
+            line.product.productId != edit.productId) {
+          continue;
+        }
+        if (line.unit.productUnitId != edit.productUnitId) return null;
+        availableMicros += returned.quantityMicros;
+      }
+    }
+    if (edit.quantityMicros <= availableMicros) return null;
+    final available = availableMicros ~/ QuantityDto.scale;
+    return available == 0
+        ? 'Đã hết hàng.'
+        : 'Chỉ còn $available ${edit.unitLabel} bán được.';
   }
 
   SalesReturnExchangeSessionState copyWith({

@@ -1,5 +1,6 @@
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/costing/costing_models.dart';
+import 'package:erp/features/inventory/data/stock/stock_models.dart';
 import 'package:erp/features/inventory/logic/costing/cost_run_view.dart';
 import 'package:erp/features/inventory/logic/costing/costing_rules.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_dialog_frame.dart';
@@ -59,6 +60,21 @@ class CostCompareDialog extends StatelessWidget {
       ('Giá trị tồn cuối', run.totals.closingValue, alt.closing),
       ('Giá vốn xuất', run.totals.cogsValue, alt.cogs),
     ];
+
+    // Cột phương pháp đang dùng đứng trước, chênh lệch = cột sau − cột trước,
+    // như bảng tổng phía trên.
+    final periodicFirst = run.method == CostMethod.periodic;
+    final unitHeads =
+        periodicFirst ? ('Cuối kỳ', 'Liên hoàn') : ('Liên hoàn', 'Cuối kỳ');
+    (num?, num?) unitCosts(CostRunLineView l) {
+      final periodic = periodicUnitCostAfterRebate(l);
+      return periodicFirst
+          ? (periodic, l.movingAvgEnd)
+          : (l.movingAvgEnd, periodic);
+    }
+
+    String unitText(num? cost, String uom) =>
+        cost != null ? '${unitMoneyWithSpace(cost)}/$uom' : '—';
 
     return InventoryDialogFrame(
       width: 720,
@@ -216,7 +232,7 @@ class CostCompareDialog extends StatelessWidget {
                 Expanded(
                   flex: 22,
                   child: Text(
-                    'Liên hoàn',
+                    unitHeads.$1,
                     textAlign: TextAlign.right,
                     style: headStyle,
                   ),
@@ -224,7 +240,7 @@ class CostCompareDialog extends StatelessWidget {
                 Expanded(
                   flex: 22,
                   child: Text(
-                    'Cuối kỳ',
+                    unitHeads.$2,
                     textAlign: TextAlign.right,
                     style: headStyle,
                   ),
@@ -240,7 +256,8 @@ class CostCompareDialog extends StatelessWidget {
               ],
             ),
           ),
-          for (final l in run.lines)
+          for (final (l, (first, second))
+              in run.lines.map((l) => (l, unitCosts(l))))
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
@@ -265,7 +282,7 @@ class CostCompareDialog extends StatelessWidget {
                   Expanded(
                     flex: 22,
                     child: Text(
-                      '${moneyWithSpace(l.movingAvgEnd.round())}/${l.uom}',
+                      unitText(first, l.uom),
                       textAlign: TextAlign.right,
                       style: monoStyle,
                     ),
@@ -273,9 +290,7 @@ class CostCompareDialog extends StatelessWidget {
                   Expanded(
                     flex: 22,
                     child: Text(
-                      l.periodicAvg != null
-                          ? '${moneyWithSpace(l.periodicAvg!.round())}/${l.uom}'
-                          : '—',
+                      unitText(second, l.uom),
                       textAlign: TextAlign.right,
                       style: monoStyle,
                     ),
@@ -283,10 +298,8 @@ class CostCompareDialog extends StatelessWidget {
                   Expanded(
                     flex: 20,
                     child: Text(
-                      l.periodicAvg != null
-                          ? signedMoney(
-                              (l.periodicAvg! - l.movingAvgEnd).round(),
-                            )
+                      first != null && second != null
+                          ? unitMoneyWithSpace(second - first, signed: true)
                           : '—',
                       textAlign: TextAlign.right,
                       style: monoStyle,

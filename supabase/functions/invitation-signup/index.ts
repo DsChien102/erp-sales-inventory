@@ -14,9 +14,10 @@ import {
 // - anon: gọi iam.inspect_invitation_token / iam.accept_invitation — hai RPC này chỉ
 //   cấp EXECUTE cho anon, authenticated (không cấp cho service_role).
 
+// App gắn `X-C45-App` vào mọi request; thiếu ở đây thì trình duyệt chặn trước khi gọi.
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-c45-app',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 

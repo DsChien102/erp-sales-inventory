@@ -1,3 +1,4 @@
+import 'package:erp/core/router/shell_navigation.dart';
 import 'package:erp/core/config/wide_layout.dart';
 import 'package:erp/features/partner/data/models/partner_models.dart';
 import 'package:erp/features/partner/data/partner_repository.dart';
@@ -107,7 +108,7 @@ class _PartnerContactFormPageState extends State<PartnerContactFormPage> {
       },
       onOpenExisting: () {
         Navigator.of(context).pop();
-        context.push('/partner/${firstMatch.partnerId}');
+        openShellLocation(context, '/partner/${firstMatch.partnerId}');
       },
       onContinue: level == PartnerDuplicateMatchLevel.possible
           ? () {

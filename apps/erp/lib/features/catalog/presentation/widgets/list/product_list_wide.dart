@@ -637,7 +637,9 @@ class _ProductRowState extends State<_ProductRow> {
       child: Material(
         color: widget.selected ? colors.surfaceBrand : colors.surface,
         child: InkWell(
-          hoverColor: widget.selected ? Colors.transparent : VColors.neutral50,
+          // Không dùng màu trong suốt / null: InkHighlight giữ độ đục của màu cũ khi màu đổi
+          // lúc đang hover (bấm chọn dòng), nên `transparent` vẽ thành đen đặc.
+          hoverColor: widget.selected ? colors.surfaceBrand : VColors.neutral50,
           onHover: (value) => setState(() => _hover = value),
           onFocusChange: (value) => setState(() => _focus = value),
           onTap: widget.onTap,

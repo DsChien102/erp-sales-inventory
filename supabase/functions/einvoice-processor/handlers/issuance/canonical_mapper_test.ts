@@ -313,3 +313,31 @@ Deno.test('th08_hardening_resolve — SignType fail-closed publish uses SignType
   assertEquals(request.toJson()['SignType'], 5)
 })
 
+Deno.test('MeInvoiceCanonicalMapper mẫu máy tính tiền gửi tên cá nhân / khách lẻ vào BuyerLegalName', () => {
+  for (const name of ['Bán cho người tiêu dùng', 'Anh Tuấn']) {
+    const canonicalInvoice = baseCanonical({
+      invSeries: '2C26MMH',
+      signType: 5,
+      buyerLegalName: null,
+      buyerFullName: name,
+    })
+    assertEquals(toPreviewInvoice(canonicalInvoice).buyerLegalName, name)
+    assertEquals(
+      toPublishRequest({ canonicalInvoice, idempotencyKey: 'k' }).invoiceData[0].buyerLegalName,
+      name,
+    )
+    // Không sửa bản gốc (dùng để đối soát).
+    assertEquals(canonicalInvoice['buyerLegalName'], null)
+  }
+})
+
+Deno.test('MeInvoiceCanonicalMapper giữ tên đơn vị, và mẫu thường không chép tên cá nhân', () => {
+  const org = toPreviewInvoice(baseCanonical({ invSeries: '2C26MMH', signType: 5 }))
+  assertEquals(org.buyerLegalName, 'Công ty Test')
+
+  const person = toPreviewInvoice(
+    baseCanonical({ buyerLegalName: null, buyerFullName: 'Anh Tuấn' }),
+  )
+  assertEquals(person.buyerLegalName, null)
+  assertEquals(person.buyerFullName, 'Anh Tuấn')
+})

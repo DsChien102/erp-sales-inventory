@@ -119,6 +119,18 @@ class FakeSessionRepository implements SessionRepository {
     _tenants.removeWhere((tenant) => tenant.id == id);
   }
 
+  /// Bị tạm ngừng: ngữ cảnh invalidated, biến mất khỏi danh sách tới khi kích hoạt lại.
+  void suspendMembership(String id) {
+    removeMembership(id);
+    _contexts[id] = TenantContext(
+      status: TenantContextStatus.invalidated,
+      tenantId: id,
+      tenantName: _contexts[id]?.tenantName,
+      invalidationReason: TenantContextInvalidationReason.membershipInactive,
+      blockedErrorCode: 'MEMBERSHIP_INACTIVE',
+    );
+  }
+
   void _seed() {
     const minhPhat = _Seed('org-001', 'Thú y Minh Phát', 'Chủ cửa hàng');
     const minhTam = _Seed('org-002', 'Phòng khám Minh Tâm', 'Kế toán');

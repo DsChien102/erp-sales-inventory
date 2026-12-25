@@ -1,4 +1,6 @@
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/features/einvoice/presentation/pages/default_issuance_configuration_page.dart';
+import 'package:erp/features/einvoice/presentation/pages/provider_connection_page.dart';
 import 'package:erp/features/einvoice/presentation/routing/einvoice_settings_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,4 +96,52 @@ void main() {
     expect(countAfterConnection, 1);
     router.dispose();
   });
+
+  for (final (size, wide) in [
+    (const Size(1440, 900), true),
+    (const Size(390, 844), false),
+  ]) {
+    testWidgets('đổi mục ${wide ? 'web thay ngay' : 'iPhone vẫn có hiệu ứng'}', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(
+        initialLocation: '/more/einvoice/connection',
+        routes: einvoiceSettingsRoutes(
+          repository: T8F1FakeRepository.new,
+          hasPermission: (_) => true,
+        ),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: VTheme.lightTheme.copyWith(platform: TargetPlatform.iOS),
+          routerConfig: router,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ProviderConnectionPage), findsOneWidget);
+
+      router.go('/more/einvoice/issuance');
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(DefaultIssuanceConfigurationPage), findsOneWidget);
+      expect(
+        find.byType(ProviderConnectionPage),
+        wide ? findsNothing : findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+
+      if (wide) {
+        // Nội dung dài hơn thẻ: cuộn tới được nút Lưu, không tràn.
+        final save = find.byKey(const Key('default_issuance_save'));
+        await tester.ensureVisible(save);
+        await tester.pumpAndSettle();
+        final card = tester.getRect(find.byKey(const Key('wgt_einvoice_settings_card')));
+        expect(tester.getRect(save).bottom, lessThanOrEqualTo(card.bottom));
+      }
+    });
+  }
 }

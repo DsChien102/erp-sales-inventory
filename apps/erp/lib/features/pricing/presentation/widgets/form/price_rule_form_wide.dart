@@ -16,6 +16,8 @@ class PriceRuleFormWide extends StatelessWidget {
     super.key,
     required this.form,
     required this.priceController,
+    this.priceFocusNode,
+    this.isPriceEditing = false,
     required this.noteController,
     required this.onClose,
     required this.onCancel,
@@ -33,6 +35,10 @@ class PriceRuleFormWide extends StatelessWidget {
 
   final PriceRuleFormEditing form;
   final TextEditingController priceController;
+
+  /// Focus của ô giá; khi đang gõ thì chưa hiện banner dưới giá sàn.
+  final FocusNode? priceFocusNode;
+  final bool isPriceEditing;
   final TextEditingController noteController;
   final VoidCallback onClose;
   final VoidCallback onCancel;
@@ -129,7 +135,9 @@ class PriceRuleFormWide extends StatelessWidget {
           const SizedBox(height: 14), // t4.css:551
           const _WebSectionLabel('Mức giá áp dụng'),
           const SizedBox(height: 10), // t4.css:556
+          // Key giữ nguyên ô giá (và focus) khi banner / bảng so sánh chèn vào Column.
           Row(
+            key: const ValueKey('price_rule_web_price_row'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
@@ -137,6 +145,7 @@ class PriceRuleFormWide extends StatelessWidget {
                   key: const Key('price_rule_web_price_box'),
                   child: PriceRuleWebPriceField(
                     controller: priceController,
+                    focusNode: priceFocusNode,
                     onChanged: onPriceChanged,
                   ),
                 ),
@@ -252,7 +261,7 @@ class PriceRuleFormWide extends StatelessWidget {
         ),
       );
     }
-    if (form.isBelowFloor) {
+    if (form.isBelowFloor && !isPriceEditing) {
       out.add(const PriceRuleBelowFloorBanner());
     }
     if (form.conflictingRuleId != null) {

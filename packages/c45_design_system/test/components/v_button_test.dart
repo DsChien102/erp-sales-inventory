@@ -197,4 +197,56 @@ void main() {
       expect(find.byType(VIcon), findsOneWidget);
     });
   });
+
+  group('VButton cỡ gọn (web, cao 40)', () {
+    Future<Size> pump(WidgetTester tester, Widget child) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightThemeForDensity(VDensityMode.compact),
+          home: Scaffold(body: Align(alignment: Alignment.topLeft, child: child)),
+        ),
+      );
+      // Nền nút, không tính vùng chạm TextButton tự nới.
+      return tester.getSize(
+        find.descendant(of: find.byType(TextButton), matching: find.byType(Material)).first,
+      );
+    }
+
+    testWidgets('giãn hết bề ngang khi cha ép chặt', (tester) async {
+      final stretched = await pump(
+        tester,
+        SizedBox(
+          width: 260,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [VButton(label: 'Lưu', onPressed: () {})],
+          ),
+        ),
+      );
+      expect(stretched, const Size(260, 40));
+      expect(tester.getSize(find.byType(VButton)).height, greaterThanOrEqualTo(44)); // vùng chạm
+
+      final expanded = await pump(
+        tester,
+        SizedBox(
+          width: 300,
+          child: Row(children: [Expanded(child: VButton(label: 'Lưu', onPressed: () {}))]),
+        ),
+      );
+      expect(expanded.width, 300);
+    });
+
+    testWidgets('vẫn co theo chữ khi cha không ép; nút biểu tượng vẫn vuông', (tester) async {
+      final loose = await pump(tester, VButton(label: 'Lưu', onPressed: () {}));
+      expect(loose.width, lessThan(120));
+      expect(loose.height, 40);
+
+      final icon = await pump(
+        tester,
+        VButton.icon(icon: VIcons.add, semanticLabel: 'Thêm', onPressed: () {}),
+      );
+      expect(icon, const Size(40, 40));
+    });
+  });
 }

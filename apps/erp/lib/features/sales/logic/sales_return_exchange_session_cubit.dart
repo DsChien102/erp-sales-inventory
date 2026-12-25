@@ -195,6 +195,7 @@ class SalesReturnExchangeSessionCubit extends Cubit<SalesReturnExchangeSessionSt
       edits[index] = edits[index].copyWith(
         quantityMicros: edits[index].quantityMicros + QuantityDto.scale,
         unitPrice: unitPrice,
+        stockQuantity: selection.stockQuantity,
       );
     } else {
       edits.add(
@@ -206,6 +207,7 @@ class SalesReturnExchangeSessionCubit extends Cubit<SalesReturnExchangeSessionSt
           unitLabel: selection.unitLabel,
           unitPrice: unitPrice,
           quantityMicros: QuantityDto.scale,
+          stockQuantity: selection.stockQuantity,
         ),
       );
     }
@@ -270,7 +272,9 @@ class SalesReturnExchangeSessionCubit extends Cubit<SalesReturnExchangeSessionSt
     if (!state.canProceed) {
       emit(
         state.copyWith(
-          fieldError: 'Chọn ít nhất một dòng trả với số lượng hợp lệ.',
+          fieldError: state.hasExchangeShortage
+              ? 'Không đủ tồn kho để đổi hàng.'
+              : 'Chọn ít nhất một dòng trả với số lượng hợp lệ.',
         ),
       );
       return null;

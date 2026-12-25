@@ -197,6 +197,7 @@ class SalesReturnCreateWide extends StatelessWidget {
                               const SizedBox(height: 12),
                               _WebExchangeTable(
                                 edits: state.exchangeEdits,
+                                shortageTextOf: state.exchangeShortageText,
                                 isSaving: isSaving,
                                 compact: compact,
                                 onChanged: onExchangeQuantityChanged,
@@ -552,12 +553,14 @@ class _WebReturnRow extends StatelessWidget {
 class _WebExchangeTable extends StatelessWidget {
   const _WebExchangeTable({
     required this.edits,
+    required this.shortageTextOf,
     required this.isSaving,
     required this.compact,
     required this.onChanged,
   });
 
   final List<SalesExchangeLineEdit> edits;
+  final String? Function(SalesExchangeLineEdit edit) shortageTextOf;
   final bool isSaving;
   final bool compact;
   final void Function(String productUnitId, int quantityMicros) onChanged;
@@ -577,6 +580,7 @@ class _WebExchangeTable extends StatelessWidget {
             if (i > 0) Divider(height: 1, color: colors.borderDefault),
             _WebExchangeRow(
               edit: edits[i],
+              shortageText: shortageTextOf(edits[i]),
               isSaving: isSaving,
               compact: compact,
               onChanged: (qty) => onChanged(
@@ -594,12 +598,14 @@ class _WebExchangeTable extends StatelessWidget {
 class _WebExchangeRow extends StatelessWidget {
   const _WebExchangeRow({
     required this.edit,
+    required this.shortageText,
     required this.isSaving,
     required this.compact,
     required this.onChanged,
   });
 
   final SalesExchangeLineEdit edit;
+  final String? shortageText;
   final bool isSaving;
   final bool compact;
   final ValueChanged<int> onChanged;
@@ -635,6 +641,15 @@ class _WebExchangeRow extends StatelessWidget {
                     color: colors.textSecondary,
                   ),
                 ),
+                if (shortageText != null)
+                  Text(
+                    shortageText!,
+                    key: Key('txt_exchange_shortage_${edit.productUnitId}'),
+                    style: VTypography.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colors.danger,
+                    ),
+                  ),
               ],
             ),
           ),

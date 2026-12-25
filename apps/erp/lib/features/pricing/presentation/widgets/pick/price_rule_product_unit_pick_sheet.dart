@@ -225,7 +225,9 @@ class _ProductGroup extends StatelessWidget {
               unit: product.units[i],
               currencyCode: product.currencyCode,
               selected: product.units[i].productUnitId == selectedUnitId,
-              onTap: () => onPickUnit(product.units[i]),
+              onTap: product.units[i].hasPriceBand
+                  ? () => onPickUnit(product.units[i])
+                  : null,
             ),
           ],
       ],
@@ -244,15 +246,16 @@ class _UnitRow extends StatelessWidget {
   final PriceRuleUnitOption unit;
   final String currencyCode;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
     final floorLine = priceRuleUnitFloorLine(unit, currencyCode: currencyCode);
 
-    return Semantics(
-      button: true,
+    final row = Semantics(
+      button: onTap != null,
+      enabled: onTap != null,
       selected: selected,
       label: unit.unitName,
       child: Material(
@@ -361,7 +364,7 @@ class _UnitRow extends StatelessWidget {
                         ),
                       ] else
                         Text(
-                          'Chưa có giá',
+                          'Chưa có khung giá',
                           style: VTypography.caption.copyWith(
                             fontSize: 11, // t4.css:965
                             height: 14 / 11, // t4.css:965
@@ -385,5 +388,6 @@ class _UnitRow extends StatelessWidget {
         ),
       ),
     );
+    return onTap == null ? Opacity(opacity: 0.5, child: row) : row;
   }
 }

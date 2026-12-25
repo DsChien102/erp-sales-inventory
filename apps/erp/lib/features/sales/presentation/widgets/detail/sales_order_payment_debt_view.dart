@@ -73,7 +73,7 @@ class SalesOrderPaymentDebtNarrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
-    final got = payment.paidTotalMinor + payment.offsetMinor;
+    final got = payment.netPaidMinor;
     final ratio = payment.orderTotalMinor > 0
         ? (got / payment.orderTotalMinor).clamp(0.0, 1.0)
         : 1.0;
@@ -278,14 +278,14 @@ class SalesOrderPaymentDebtNarrow extends StatelessWidget {
                   ),
                   if (payment.originalOrderBreakdown!.paidCashMinor > 0)
                     _NarrowKvRow(
-                      label: 'Đã thanh toán (TM)',
+                      label: 'Đã thanh toán (Tiền mặt)',
                       value: MoneyFormatter.formatMinor(
                         payment.originalOrderBreakdown!.paidCashMinor,
                       ),
                     ),
                   if (payment.originalOrderBreakdown!.paidBankMinor > 0)
                     _NarrowKvRow(
-                      label: 'Đã thanh toán (CK)',
+                      label: 'Đã thanh toán (Chuyển khoản)',
                       value: MoneyFormatter.formatMinor(
                         payment.originalOrderBreakdown!.paidBankMinor,
                       ),
@@ -392,7 +392,7 @@ class SalesOrderPaymentDebtWide extends StatelessWidget {
       ),
       if (payment.paidCashAmountMinor > 0)
         (
-          label: 'Đã thanh toán (TM)',
+          label: 'Đã thanh toán (Tiền mặt)',
           value: MoneyFormatter.formatMinor(payment.paidCashAmountMinor),
           isText: false,
           warn: false,
@@ -400,7 +400,7 @@ class SalesOrderPaymentDebtWide extends StatelessWidget {
         ),
       if (payment.paidBankAmountMinor > 0)
         (
-          label: 'Đã thanh toán (CK)',
+          label: 'Đã thanh toán (Chuyển khoản)',
           value: MoneyFormatter.formatMinor(payment.paidBankAmountMinor),
           isText: false,
           warn: false,
@@ -409,7 +409,7 @@ class SalesOrderPaymentDebtWide extends StatelessWidget {
       if (payment.paidCashAmountMinor <= 0 && payment.paidBankAmountMinor <= 0)
         (
           label: 'Đã thanh toán',
-          value: MoneyFormatter.formatMinor(payment.paidTotalMinor),
+          value: MoneyFormatter.formatMinor(payment.netPaidMinor),
           isText: false,
           warn: false,
           key: null,
@@ -473,6 +473,7 @@ class SalesOrderPaymentDebtWide extends StatelessWidget {
                     if (row > 0) Divider(height: 1, thickness: 1, color: colors.borderDefault),
                     IntrinsicHeight(
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           for (var col = 0; col < 3; col++) ...[
                             if (col > 0)
@@ -494,7 +495,9 @@ class SalesOrderPaymentDebtWide extends StatelessWidget {
                                     horizontal: 14,
                                     vertical: 12,
                                   ),
+                                  // Nhãn dài xuống 2 dòng: số tiền vẫn thẳng hàng ở đáy ô.
                                   child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
@@ -550,7 +553,7 @@ class SalesOrderPaymentDebtWide extends StatelessWidget {
                   ),
                   if (payment.originalOrderBreakdown!.paidCashMinor > 0)
                     (
-                      label: 'Đã thanh toán (TM)',
+                      label: 'Đã thanh toán (Tiền mặt)',
                       value: MoneyFormatter.formatMinor(
                         payment.originalOrderBreakdown!.paidCashMinor,
                       ),
@@ -559,7 +562,7 @@ class SalesOrderPaymentDebtWide extends StatelessWidget {
                     ),
                   if (payment.originalOrderBreakdown!.paidBankMinor > 0)
                     (
-                      label: 'Đã thanh toán (CK)',
+                      label: 'Đã thanh toán (Chuyển khoản)',
                       value: MoneyFormatter.formatMinor(
                         payment.originalOrderBreakdown!.paidBankMinor,
                       ),
@@ -711,12 +714,15 @@ class _NarrowKvRow extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              style: VTypography.bodySmall.copyWith(
-                color: colors.textSecondary,
+            Expanded(
+              child: Text(
+                label,
+                style: VTypography.bodySmall.copyWith(
+                  color: colors.textSecondary,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             Text(
               value,
               style: VTypography.bodySmall.copyWith(

@@ -1,10 +1,11 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:erp/core/bloc/safe_emit.dart';
 
 import '../data/product_price_repository.dart';
 import 'catalog_error_messages.dart';
 import 'product_manual_base_price_state.dart';
 
-class ProductManualBasePriceCubit extends Cubit<ProductManualBasePriceState> {
+class ProductManualBasePriceCubit extends Cubit<ProductManualBasePriceState> with SafeEmit<ProductManualBasePriceState> {
   ProductManualBasePriceCubit({
     required ProductPriceRepository productPriceRepository,
   }) : _productPriceRepository = productPriceRepository,

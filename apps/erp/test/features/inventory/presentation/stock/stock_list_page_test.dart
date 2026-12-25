@@ -541,6 +541,99 @@ void main() {
       expect(tf.controller?.text, 'amox');
     });
 
+    testWidgets('web_product_without_code', (tester) async {
+      StockOverviewItem item(String id, String name, {required bool isLotTracked}) =>
+          StockOverviewItem(
+            productId: id,
+            name: name,
+            code: '',
+            barcode: '',
+            uom: 'lọ',
+            isLotTracked: isLotTracked,
+            physical: 1,
+            available: 1,
+            hasExpired: false,
+            hasNearExpiry: false,
+            threshold: null,
+          );
+      when(() => stockRepo.loadOverview()).thenAnswer(
+        (_) async => t7f1Overview(
+          products: [
+            item('lot', 'Nobivac', isLotTracked: true),
+            item('plain', 'Bát ăn', isLotTracked: false),
+          ],
+        ),
+      );
+      await pumpStock(tester, size: const Size(1280, 800));
+
+      expect(find.text('theo lô'), findsOneWidget);
+      expect(find.textContaining('· theo lô'), findsNothing);
+      // Không có dòng phụ thì tên nằm giữa dòng.
+      expect(
+        tester.getCenter(find.text('Bát ăn')).dy,
+        moreOrLessEquals(
+          tester.getCenter(find.byKey(const Key('stock_row_plain'))).dy,
+          epsilon: 1,
+        ),
+      );
+    });
+
+    testWidgets('web_only_rows_scroll', (tester) async {
+      await pumpStock(tester, size: const Size(1280, 560));
+
+      final fixed = [
+        find.text('Kho'),
+        find.byKey(const Key('warehouse_tab_stock')),
+        find.byType(WarehouseSegmented),
+        find.byKey(const Key('stock_search_field')),
+        find.text('Ngưỡng / mục tiêu'),
+        find.text('Hiển thị 8 / 8 sản phẩm'),
+      ];
+      final before = [for (final f in fixed) tester.getTopLeft(f)];
+      final firstRow = find.byKey(const Key('stock_row_enro'));
+      final firstRowTop = tester.getTopLeft(firstRow).dy;
+
+      await tester.drag(firstRow, const Offset(0, -50));
+      await tester.pumpAndSettle();
+
+      expect([for (final f in fixed) tester.getTopLeft(f)], before);
+      expect(tester.getTopLeft(firstRow).dy, lessThan(firstRowTop));
+
+      // Đổi từ khoá thì danh sách về lại đầu.
+      await tester.enterText(find.byKey(const Key('stock_search_field')), 'SP-');
+      await tester.pumpAndSettle();
+      expect(find.text('Hiển thị 8 / 8 sản phẩm'), findsOneWidget);
+      expect(tester.getTopLeft(firstRow).dy, firstRowTop);
+    });
+
+    testWidgets('web_table_scrolls_sideways_when_narrow', (tester) async {
+      tester.view.physicalSize = const Size(1024, 560);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightTheme,
+          home: const Scaffold(
+            body: Row(
+              children: [
+                SizedBox(width: 84), // chỗ của thanh bên
+                Expanded(child: StockListPage()),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final header = find.text('Sản phẩm');
+      final left = tester.getTopLeft(header).dx;
+      await tester.drag(header, const Offset(-60, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(header).dx, lessThan(left));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('web_no_aside', (tester) async {
       await pumpStock(tester, size: const Size(1280, 800));
 

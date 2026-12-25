@@ -13,6 +13,7 @@ import 'package:erp/features/inventory/presentation/hub/warehouse_web_blocks.dar
 import 'package:erp/features/inventory/presentation/hub/warehouse_web_frame.dart';
 import 'package:erp/features/inventory/presentation/reports/gross_profit_detail_dialog.dart';
 import 'package:erp/features/inventory/presentation/reports/reports_ui.dart';
+import 'package:erp/features/inventory/presentation/reports/widgets/report_web_body.dart';
 import 'package:erp/features/inventory/presentation/reports/widgets/report_web_foot.dart';
 import 'package:erp/features/inventory/presentation/reports/widgets/report_web_toolbar.dart';
 import 'package:flutter/material.dart';
@@ -79,6 +80,7 @@ class _GrossProfitWideState extends State<GrossProfitWide> {
       onPeriod: cubit.setPeriod,
     );
 
+    var hasTable = false;
     Widget content;
     if (isLoading) {
       content = const _GpLoadingBody();
@@ -106,46 +108,43 @@ class _GrossProfitWideState extends State<GrossProfitWide> {
           loss: t.loss,
           after: t.profitAfterLoss,
         );
-        content = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _GpBridge(
-              label: 'Lãi sau hao hụt',
-              value: t.profitAfterLoss,
-              subtitle:
-                  'trên doanh thu thuần ${moneyWithSpace(t.netRevenue)} · tỷ lệ lãi gộp ${marginText(t.marginPct)}',
-              mode: state.mode,
-              onMode: cubit.setMode,
-              barSegments: shares == null
-                  ? null
-                  : [
-                      (shares.cogs, context.vColors.textMuted),
-                      (shares.loss, context.vColors.danger),
-                      (shares.after, context.vColors.primary),
-                    ],
-              legend: [
-                (context.vColors.textMuted, 'Giá vốn', moneyWithSpace(t.cogsAfter)),
-                (context.vColors.danger, 'Hao hụt / huỷ', moneyWithSpace(t.loss)),
-                (
-                  context.vColors.primary,
-                  'Lãi sau hao hụt',
-                  moneyWithSpace(t.profitAfterLoss),
-                ),
-              ],
-              rightLegend: ('Lãi gộp', signedMoney(t.grossProfit)),
-            ),
-            _GpProductTable(
-              rows: data.rows,
-              selectedProductId: _selectedProductId,
-              onTapRow: (r) => _openProduct(r, state.period),
-            ),
-            ReportWebFoot(
-              left:
-                  '${reportPeriodRange(state.period)} · Số liệu đến ${asOfText(data.asOf)}',
-              right:
-                  'Hao hụt / huỷ ${moneyWithSpace(data.lossVnd)} không chia theo sản phẩm',
-            ),
-          ],
+        hasTable = true;
+        content = _GpProductTable(
+          top: _GpBridge(
+            label: 'Lãi sau hao hụt',
+            value: t.profitAfterLoss,
+            subtitle:
+                'trên doanh thu thuần ${moneyWithSpace(t.netRevenue)} · tỷ lệ lãi gộp ${marginText(t.marginPct)}',
+            mode: state.mode,
+            onMode: cubit.setMode,
+            barSegments: shares == null
+                ? null
+                : [
+                    (shares.cogs, context.vColors.textMuted),
+                    (shares.loss, context.vColors.danger),
+                    (shares.after, context.vColors.primary),
+                  ],
+            legend: [
+              (context.vColors.textMuted, 'Giá vốn', moneyWithSpace(t.cogsAfter)),
+              (context.vColors.danger, 'Hao hụt / huỷ', moneyWithSpace(t.loss)),
+              (
+                context.vColors.primary,
+                'Lãi sau hao hụt',
+                moneyWithSpace(t.profitAfterLoss),
+              ),
+            ],
+            rightLegend: ('Lãi gộp', signedMoney(t.grossProfit)),
+          ),
+          scrollKey: ValueKey(state.period),
+          rows: data.rows,
+          selectedProductId: _selectedProductId,
+          onTapRow: (r) => _openProduct(r, state.period),
+          foot: ReportWebFoot(
+            left:
+                '${reportPeriodRange(state.period)} · Số liệu đến ${asOfText(data.asOf)}',
+            right:
+                'Hao hụt / huỷ ${moneyWithSpace(data.lossVnd)} không chia theo sản phẩm',
+          ),
         );
       }
     } else {
@@ -163,57 +162,57 @@ class _GrossProfitWideState extends State<GrossProfitWide> {
           loss: 0,
           after: t.grossProfit,
         );
-        content = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _GpBridge(
-              label: 'Lãi gộp',
-              value: t.grossProfit,
-              subtitle:
-                  'trên doanh thu ${moneyWithSpace(t.revenue)} · ${data.rows.length} đơn · tỷ lệ ${marginText(t.marginPct)}',
-              mode: state.mode,
-              onMode: cubit.setMode,
-              barSegments: shares == null
-                  ? null
-                  : [
-                      (shares.cogs, context.vColors.textMuted),
-                      (shares.after, context.vColors.primary),
-                    ],
-              legend: [
-                (
-                  context.vColors.textMuted,
-                  'Giá vốn lúc bán',
-                  moneyWithSpace(t.cogs),
-                ),
-                (
-                  context.vColors.primary,
-                  'Lãi gộp',
-                  moneyWithSpace(t.grossProfit),
-                ),
-              ],
-            ),
-            _GpOrderTable(
-              rows: data.rows,
-              onTapRow: widget.onOpenOrder,
-            ),
-            ReportWebFoot(
-              left:
-                  '${reportPeriodRange(state.period)} · Số liệu đến ${asOfText(data.asOf)}',
-              right: 'Điều chỉnh giá vốn không chia xuống từng đơn.',
-            ),
-          ],
+        hasTable = true;
+        content = _GpOrderTable(
+          top: _GpBridge(
+            label: 'Lãi gộp',
+            value: t.grossProfit,
+            subtitle:
+                'trên doanh thu ${moneyWithSpace(t.revenue)} · ${data.rows.length} đơn · tỷ lệ ${marginText(t.marginPct)}',
+            mode: state.mode,
+            onMode: cubit.setMode,
+            barSegments: shares == null
+                ? null
+                : [
+                    (shares.cogs, context.vColors.textMuted),
+                    (shares.after, context.vColors.primary),
+                  ],
+            legend: [
+              (
+                context.vColors.textMuted,
+                'Giá vốn lúc bán',
+                moneyWithSpace(t.cogs),
+              ),
+              (
+                context.vColors.primary,
+                'Lãi gộp',
+                moneyWithSpace(t.grossProfit),
+              ),
+            ],
+          ),
+          scrollKey: ValueKey(state.period),
+          rows: data.rows,
+          onTapRow: widget.onOpenOrder,
+          foot: ReportWebFoot(
+            left:
+                '${reportPeriodRange(state.period)} · Số liệu đến ${asOfText(data.asOf)}',
+            right: 'Điều chỉnh giá vốn không chia xuống từng đơn.',
+          ),
         );
       }
     }
 
     return WarehouseWebFrame(
       active: WarehouseTab.reports,
+      fillChild: true,
       child: WarehouseWebCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             toolbar,
-            content,
+            Expanded(
+              child: hasTable ? content : SingleChildScrollView(child: content),
+            ),
           ],
         ),
       ),
@@ -495,11 +494,17 @@ Widget _gpHeaderCell(
 
 class _GpProductTable extends StatelessWidget {
   const _GpProductTable({
+    required this.top,
+    required this.foot,
+    required this.scrollKey,
     required this.rows,
     required this.selectedProductId,
     required this.onTapRow,
   });
 
+  final Widget top;
+  final Widget foot;
+  final Key scrollKey;
   final List<GrossProfitRow> rows;
   final String? selectedProductId;
   final ValueChanged<GrossProfitRow> onTapRow;
@@ -516,30 +521,45 @@ class _GpProductTable extends StatelessWidget {
       5: FixedColumnWidth(40),
     };
 
-    return Table(
-      columnWidths: colWidths,
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      children: [
-        TableRow(
+    return ReportWebBody(
+      scrollKey: scrollKey,
+      head: [
+        top,
+        Table(
+          columnWidths: colWidths,
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           children: [
-            _gpHeaderCell(context, 'Sản phẩm', first: true),
-            _gpHeaderCell(context, 'Doanh thu thuần', numeric: true),
-            _gpHeaderCell(context, 'Giá vốn sau điều chỉnh', numeric: true),
-            _gpHeaderCell(context, 'Lãi gộp', numeric: true),
-            _gpHeaderCell(context, 'Tỷ lệ', numeric: true),
-            _gpHeaderCell(context, ''),
+            TableRow(
+              children: [
+                _gpHeaderCell(context, 'Sản phẩm', first: true),
+                _gpHeaderCell(context, 'Doanh thu thuần', numeric: true),
+                _gpHeaderCell(context, 'Giá vốn sau điều chỉnh', numeric: true),
+                _gpHeaderCell(context, 'Lãi gộp', numeric: true),
+                _gpHeaderCell(context, 'Tỷ lệ', numeric: true),
+                _gpHeaderCell(context, ''),
+              ],
+            ),
           ],
         ),
-        for (final r in rows) _buildRow(context, colors, r),
       ],
+      rows: Table(
+        columnWidths: colWidths,
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          for (final (i, r) in rows.indexed)
+            _buildRow(context, colors, r, divider: i < rows.length - 1),
+        ],
+      ),
+      foot: foot,
     );
   }
 
   TableRow _buildRow(
     BuildContext context,
     VColorScheme colors,
-    GrossProfitRow r,
-  ) {
+    GrossProfitRow r, {
+    required bool divider,
+  }) {
     final selected = r.productId == selectedProductId;
     final bg = selected ? colors.surfaceBrand : Colors.transparent;
 
@@ -573,7 +593,9 @@ class _GpProductTable extends StatelessWidget {
     return TableRow(
       decoration: BoxDecoration(
         color: bg,
-        border: Border(bottom: BorderSide(color: colors.borderDefault)),
+        border: divider
+            ? Border(bottom: BorderSide(color: colors.borderDefault))
+            : null,
       ),
       children: [
         cell(
@@ -632,10 +654,16 @@ class _GpProductTable extends StatelessWidget {
 
 class _GpOrderTable extends StatelessWidget {
   const _GpOrderTable({
+    required this.top,
+    required this.foot,
+    required this.scrollKey,
     required this.rows,
     required this.onTapRow,
   });
 
+  final Widget top;
+  final Widget foot;
+  final Key scrollKey;
   final List<GrossProfitOrderRow> rows;
   final ValueChanged<GrossProfitOrderRow> onTapRow;
 
@@ -652,31 +680,46 @@ class _GpOrderTable extends StatelessWidget {
       6: FixedColumnWidth(40),
     };
 
-    return Table(
-      columnWidths: colWidths,
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      children: [
-        TableRow(
+    return ReportWebBody(
+      scrollKey: scrollKey,
+      head: [
+        top,
+        Table(
+          columnWidths: colWidths,
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           children: [
-            _gpHeaderCell(context, 'Đơn', first: true),
-            _gpHeaderCell(context, 'Ngày'),
-            _gpHeaderCell(context, 'Doanh thu', numeric: true),
-            _gpHeaderCell(context, 'Giá vốn lúc bán', numeric: true),
-            _gpHeaderCell(context, 'Lãi gộp', numeric: true),
-            _gpHeaderCell(context, 'Tỷ lệ', numeric: true),
-            _gpHeaderCell(context, ''),
+            TableRow(
+              children: [
+                _gpHeaderCell(context, 'Đơn', first: true),
+                _gpHeaderCell(context, 'Ngày'),
+                _gpHeaderCell(context, 'Doanh thu', numeric: true),
+                _gpHeaderCell(context, 'Giá vốn lúc bán', numeric: true),
+                _gpHeaderCell(context, 'Lãi gộp', numeric: true),
+                _gpHeaderCell(context, 'Tỷ lệ', numeric: true),
+                _gpHeaderCell(context, ''),
+              ],
+            ),
           ],
         ),
-        for (final r in rows) _buildRow(context, colors, r),
       ],
+      rows: Table(
+        columnWidths: colWidths,
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          for (final (i, r) in rows.indexed)
+            _buildRow(context, colors, r, divider: i < rows.length - 1),
+        ],
+      ),
+      foot: foot,
     );
   }
 
   TableRow _buildRow(
     BuildContext context,
     VColorScheme colors,
-    GrossProfitOrderRow r,
-  ) {
+    GrossProfitOrderRow r, {
+    required bool divider,
+  }) {
     Widget cell(
       Widget child, {
       bool first = false,
@@ -706,7 +749,9 @@ class _GpOrderTable extends StatelessWidget {
 
     return TableRow(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.borderDefault)),
+        border: divider
+            ? Border(bottom: BorderSide(color: colors.borderDefault))
+            : null,
       ),
       children: [
         cell(

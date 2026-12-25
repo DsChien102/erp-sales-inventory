@@ -20,10 +20,13 @@ import 'package:erp/features/sales/presentation/widgets/sales_exchange_product_p
 import 'package:erp/features/sales/presentation/widgets/sales_receivable_changed_dialog.dart';
 import 'package:erp/features/sales/presentation/widgets/sales_return_confirm_settlement_sheet.dart';
 import 'package:erp/features/sales/presentation/widgets/sales_return_discard_dialog.dart';
+import 'package:erp/features/sales/logic/sales_transfer_account_cubit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../iam/support/fake_payment_account_repository.dart';
 import '../../../inventory/support/inventory_test_surface.dart';
 import '../../../receivable/presentation/receivable_test_harness.dart'
     show loadInterFont, repoRoot;
@@ -153,7 +156,7 @@ Widget _settleWidget(SalesReturnExchangeSettlementState state, Size size) {
           state.status == SalesReturnExchangeSettlementStatus.stale ||
           state.status == SalesReturnExchangeSettlementStatus.retryableFailure ||
           state.status == SalesReturnExchangeSettlementStatus.confirming);
-  return wide
+  final page = wide
       ? SalesReturnSettleWide(
           state: state,
           onBack: () {},
@@ -179,6 +182,13 @@ Widget _settleWidget(SalesReturnExchangeSettlementState state, Size size) {
           onConfirm: () {},
           today: DateTime(2026, 11, 26),
         );
+  return BlocProvider(
+    create: (_) => SalesTransferAccountCubit(
+      repository: FakePaymentAccountRepository(account: samplePaymentAccount),
+      canSetUp: true,
+    )..load(),
+    child: page,
+  );
 }
 
 SalesExchangeProductSearch _searchFor(String kind) {

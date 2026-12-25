@@ -5,6 +5,7 @@ import 'package:erp/features/inventory/logic/supplier_program/supplier_program_r
 import 'package:erp/features/inventory/logic/supplier_rebate/projected_cost_state.dart';
 import 'package:erp/features/inventory/presentation/supplier_program/program_filter_sheet.dart';
 import 'package:flutter/material.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// Khối "Giá vốn dự kiến" iPhone (Q12b, D4 — `supplier.js:295-304`, `t7.css:2365-2378`).
 class ProjectedCostNarrow extends StatelessWidget {
@@ -49,7 +50,7 @@ class ProjectedCostNarrow extends StatelessWidget {
           ProgramFilterItem(
             id: p.productId,
             label: p.name,
-            subtitle: '${p.code} · ${p.baseUom}',
+            subtitle: joinMeta([p.code, p.baseUom]),
           ),
       ],
       selectedId: state.productId,

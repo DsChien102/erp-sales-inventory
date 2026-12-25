@@ -7,6 +7,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/session/session_repository.dart';
 import '../../../core/session/session_state.dart';
+import '../../../core/widgets/flow/content_width_cap.dart';
 import '../../tenant_context/presentation/tenant_context_selector.dart';
 import '../data/default_pair_repository.dart';
 import '../logic/default_pair_gate_cubit.dart';
@@ -29,9 +30,11 @@ const _unboundedPrefixes = <String>[
   '/more/my-account',
   '/more/product-settings',
   '/more/einvoice',
+  '/more/payment-account',
   '/products/items',
   '/pricing',
   '/orders',
+  '/sales',
   '/partner',
   '/more/users-and-roles',
   '/more/settings',
@@ -46,6 +49,19 @@ final _unboundedWarehouse = RegExp(
   r'costing(/runs/[^/]+/result)?|stock-policy(/product/[^/]+)?|movements/[^/]+|'
   r'reports/(stock|gross-profit|supplier-purchases)))?$',
 );
+
+/// Trang Kho toàn màn hình có thanh nút ở đáy: nhận hết bề ngang để nền thanh
+/// kéo tới mép, còn nội dung tự bó như [VContentWidth] mặc định (`CappedContent`).
+final _warehouseFlow = RegExp(
+  r'^/warehouse/('
+  r'receipts/new(/lines(/editor)?|/review)?|'
+  r'stocktakes/(new|[^/]+/(count|recount))|'
+  r'costing/(new|runs/[^/]+)|'
+  r'supplier-programs/(new|[^/]+/(edit|rebate)))$',
+);
+
+@visibleForTesting
+bool shellRouteIsWarehouseFlow(String path) => _warehouseFlow.hasMatch(path);
 
 /// `true` khi [path] là Trang chủ (`/`) hoặc nằm dưới một route Theme 1 tự bó
 /// cột. So khớp theo đoạn: `/more/users` không dính `/more/users-and-roles`.
@@ -157,6 +173,10 @@ class _StoreShellBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Đọc ngay từ lần dựng đầu (cả lúc còn màn chờ): go_router chỉ giữ trạng thái của trang
+    // đang đóng nếu trang từng đọc nó. Đọc muộn, khi guard đã chuyển sang `/no-organization`,
+    // thì ném GoError.
+    final path = GoRouterState.of(context).uri.path;
     return BlocBuilder<SessionController, SessionState>(
       builder: (context, state) {
         // Phiên đang nạp dùng chung màn chờ toàn màn hình với cổng kho mặc định,
@@ -166,7 +186,7 @@ class _StoreShellBody extends StatelessWidget {
           return _buildLoadingHold(context);
         }
         if (!state.isValid) {
-          return _buildLayout(context, child);
+          return _buildLayout(context, child, path);
         }
         return BlocProvider(
           key: ValueKey(state.current?.tenantId),
@@ -180,7 +200,7 @@ class _StoreShellBody extends StatelessWidget {
               if (gate.status != DefaultPairGateStatus.ready) {
                 return _buildGateHold(context, gate);
               }
-              return _buildLayout(context, child);
+              return _buildLayout(context, child, path);
             },
           ),
         );
@@ -210,7 +230,7 @@ class _StoreShellBody extends StatelessWidget {
     );
   }
 
-  Widget _buildLayout(BuildContext context, Widget content) {
+  Widget _buildLayout(BuildContext context, Widget content, String path) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= VBreakpoints.desktop;
@@ -220,7 +240,8 @@ class _StoreShellBody extends StatelessWidget {
         // Trang chủ (10-8b) và route Theme 1 (T1-F1) tự bó cột thân; route khác
         // giữ bó 1120 đến khi theme của nó được rà. Luôn bọc VContentWidth, chỉ
         // đổi bề ngang tối đa: đổi hình dạng cây sẽ dựng lại Navigator và mất state.
-        final unbounded = shellRouteIsUnbounded(GoRouterState.of(context).uri.path);
+        final flow = shellRouteIsWarehouseFlow(path);
+        final unbounded = flow || shellRouteIsUnbounded(path);
 
         return Material(
           color: context.vColors.background,
@@ -232,7 +253,14 @@ class _StoreShellBody extends StatelessWidget {
                 child: VBackButtonScope(
                   child: VContentWidth(
                     maxWidth: unbounded ? _unboundedWidth : null,
-                    child: content,
+                    child: VResponsive(
+                      builder: (context, breakpoint) => ContentWidthCap(
+                        maxWidth: flow
+                            ? VContentWidth.defaultMaxWidth.resolve(breakpoint)
+                            : null,
+                        child: content,
+                      ),
+                    ),
                   ),
                 ),
               ),

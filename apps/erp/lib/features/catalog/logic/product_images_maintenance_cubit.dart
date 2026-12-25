@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:erp/core/bloc/safe_emit.dart';
 
 import '../data/models.dart';
 import '../data/product_repository.dart';
@@ -87,7 +88,7 @@ class ProductImagesMaintenanceState extends Equatable {
   List<Object?> get props => [images, status, errorMessage];
 }
 
-class ProductImagesMaintenanceCubit extends Cubit<ProductImagesMaintenanceState> {
+class ProductImagesMaintenanceCubit extends Cubit<ProductImagesMaintenanceState> with SafeEmit<ProductImagesMaintenanceState> {
   ProductImagesMaintenanceCubit({
     required ProductRepository productRepository,
     required this.productId,

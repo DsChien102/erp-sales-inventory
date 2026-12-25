@@ -419,9 +419,13 @@ class VButton extends StatelessWidget {
               ? double.infinity
               : (_iconOnly ? VSpacing.minTouchTarget : VSpacing.minTouchTarget),
         ),
-        child: Center(
-          widthFactor: fullWidth ? null : 1.0,
-          heightFactor: 1.0,
+        // Vùng chạm cao 44, nút vẫn cao [height]. Bề ngang cha ép chặt (`Expanded`, cột
+        // `stretch`) phải truyền xuống nút, nếu không nút co theo chữ và trôi ra giữa.
+        child: ConstraintsTransformBox(
+          constraintsTransform: (c) => c.copyWith(
+            minWidth: !_iconOnly && c.hasTightWidth ? c.minWidth : 0,
+            minHeight: 0,
+          ),
           child: buttonWidget,
         ),
       );

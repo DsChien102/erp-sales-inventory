@@ -382,6 +382,9 @@ abstract final class SalesDraftBackend {
     }
 
     final unit = _findUnit(product, saved.productUnitId);
+    final line = base.copyWith(
+      identity: base.identity.copyWith(imageRef: product.primaryImageUrl),
+    );
     if (unit == null || !unit.isActive || !unit.isSellable) {
       issues.add(
         SalesDraftRestoreIssue(
@@ -390,11 +393,11 @@ abstract final class SalesDraftBackend {
           message: 'Đơn vị bán của "${saved.productName}" không còn hợp lệ.',
         ),
       );
-      return base
+      return line
           .withMergedBlockingCodes(['UNIT_UNAVAILABLE'])
           .withCatalogSnapshot(
             listUnitPrice: MoneyDto(
-              amountMinor: unit?.listPriceMinor ?? base.resolvedListPrice.amountMinor,
+              amountMinor: unit?.listPriceMinor ?? line.resolvedListPrice.amountMinor,
               currencyCode: currencyCode,
             ),
             floorUnitPrice: unit?.floorPriceMinor == null
@@ -404,14 +407,14 @@ abstract final class SalesDraftBackend {
                     currencyCode: currencyCode,
                   ),
             stockQuantity: unit == null
-                ? base.stock?.availableQuantity
+                ? line.stock?.availableQuantity
                 : (unit.availableStockMicros == null
                       ? null
                       : unit.availableStockMicros! ~/ QuantityDto.scale),
           );
     }
 
-    return base.withCatalogSnapshot(
+    return line.withCatalogSnapshot(
       listUnitPrice: MoneyDto(
         amountMinor: unit.listPriceMinor,
         currencyCode: currencyCode,

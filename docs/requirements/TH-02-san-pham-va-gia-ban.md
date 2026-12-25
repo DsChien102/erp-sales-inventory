@@ -1013,7 +1013,7 @@ Scenario: SC-03 — Gửi lại sau mất mạng
 - FR-02: Nhập "Tên đơn vị cơ sở" (gợi ý "hộp, chai, gói, lọ, kg..." từ danh mục), dòng "Sẽ lưu ở dạng chữ thường: `<tên>`", "Huỷ" / "Lưu".
 - FR-03: Lưu → `set_product_base_unit` (đơn vị có sẵn hoặc tên mới); "Đã lưu đơn vị cơ sở".
 - FR-04: Đã có: hiện tên, 🔧 dòng phụ "Đơn vị cơ sở không đổi được sau khi đã đặt." (KI-17); không có nút sửa.
-- FR-05: 🔧 "Lưu thay đổi" ở chân màn lưu biểu mẫu đang mở (ĐVT cơ sở hoặc đơn vị quy đổi đang gõ) rồi đóng màn; không có biểu mẫu mở thì chỉ đóng. Trước đây nút chỉ đóng và làm mất chữ đang gõ.
+- FR-05: 🔧 Màn **không có chân** "Huỷ / Lưu thay đổi" ở cả web lẫn iPhone (bỏ 2026-12-20): "Lưu" / "Thêm" trong biểu mẫu đã ghi ngay và màn vẫn mở. Đóng bằng × (web) / ← (iPhone); chữ đang gõ mà chưa bấm lưu thì bỏ.
 
 **Quy tắc:** BR-10, BR-15, BR-16.
 

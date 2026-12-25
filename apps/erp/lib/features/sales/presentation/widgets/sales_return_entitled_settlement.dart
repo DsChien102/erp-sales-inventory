@@ -211,7 +211,7 @@ class SalesReturnEntitledSettlement extends StatelessWidget {
             const SizedBox(height: VSpacing.space2),
             VSegmentedControl(
               key: const Key('seg_sg12_settlement_method'),
-              segments: const ['Tiền mặt', 'CK'],
+              segments: const ['Tiền mặt', 'Chuyển khoản'],
               selectedIndex: _methods.indexOf(method).clamp(0, _methods.length - 1),
               tone: VComponentTone.success,
               onChanged: (index) => onMethodChanged?.call(_methods[index]),

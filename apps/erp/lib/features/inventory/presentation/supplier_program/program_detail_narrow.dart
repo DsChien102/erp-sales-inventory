@@ -11,6 +11,7 @@ import 'package:erp/features/inventory/presentation/patterns/inventory_more_menu
 import 'package:erp/features/inventory/presentation/patterns/inventory_states.dart';
 import 'package:erp/features/inventory/presentation/supplier_rebate/projected_cost_section.dart';
 import 'package:flutter/material.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// P3 Chi tiết chương trình — iPhone (< 1024) (Q11 — `supplier.js:271-321`, `t7.css:2339-2385`).
 class ProgramDetailNarrow extends StatelessWidget {
@@ -474,7 +475,7 @@ class ProgramDetailNarrow extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${p.code} · ${p.baseUom}',
+                                joinMeta([p.code, p.baseUom]),
                                 style: VTypography.monoNumeric.copyWith(
                                   fontSize: 12, // t7.css:2351
                                   fontWeight: FontWeight.w400, // t7.css:2351

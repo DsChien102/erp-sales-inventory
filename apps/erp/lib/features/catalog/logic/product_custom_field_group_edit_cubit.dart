@@ -1,3 +1,4 @@
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -6,7 +7,7 @@ import '../data/models.dart';
 import 'catalog_error_messages.dart';
 import 'product_custom_field_group_edit_state.dart';
 
-class ProductCustomFieldGroupEditCubit extends Cubit<ProductCustomFieldGroupEditState> {
+class ProductCustomFieldGroupEditCubit extends Cubit<ProductCustomFieldGroupEditState> with SafeEmit<ProductCustomFieldGroupEditState> {
   ProductCustomFieldGroupEditCubit({
     required CustomFieldRepository customFieldRepository,
   }) : _customFieldRepository = customFieldRepository,

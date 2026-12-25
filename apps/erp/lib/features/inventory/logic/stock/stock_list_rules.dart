@@ -1,3 +1,4 @@
+import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/stock/stock_models.dart';
 import 'package:erp/features/inventory/logic/stock/stock_indicator_rules.dart';
 
@@ -27,11 +28,13 @@ enum StockFilter {
       };
 }
 
-/// Tìm kiếm theo tên, mã sản phẩm hoặc mã vạch (`bj01.js:59-60`).
+/// Tìm kiếm theo tên, mã sản phẩm hoặc mã vạch (`bj01.js:59-60`), không phân biệt hoa thường và dấu.
 bool matchesSearch(StockOverviewItem p, String query) {
-  final q = query.trim().toLowerCase();
+  final q = VTextNormalizer.normalizeForSearch(query.trim());
   if (q.isEmpty) return true;
-  return '${p.name} ${p.code} ${p.barcode}'.toLowerCase().contains(q);
+  return VTextNormalizer.normalizeForSearch(
+    '${p.name} ${p.code} ${p.barcode}',
+  ).contains(q);
 }
 
 /// Lọc theo chip và từ khoá; khi `f == StockFilter.all` sắp ổn định theo `urgencyRank` (`bj01.js:217`).

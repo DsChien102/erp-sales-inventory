@@ -1,4 +1,5 @@
 import 'package:c45_design_system/design_system.dart';
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_models.dart';
@@ -6,7 +7,7 @@ import 'package:erp/features/inventory/data/stocktake/stocktake_repository.dart'
 import 'package:erp/features/inventory/logic/stocktake/stocktake_list_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class StocktakeListCubit extends Cubit<StocktakeListState> {
+class StocktakeListCubit extends Cubit<StocktakeListState> with SafeEmit<StocktakeListState> {
   StocktakeListCubit({required StocktakeRepository repository})
     : _repository = repository,
       super(const StocktakeListState());

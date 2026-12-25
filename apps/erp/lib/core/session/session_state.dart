@@ -22,6 +22,21 @@ enum OrganizationEmptyStateType {
   unauthorized,
 }
 
+/// Vừa mất quyền ở tổ chức [lostTenantName] và app đã tự chuyển sang tổ chức khác.
+final class TenantAccessLostNotice {
+  const TenantAccessLostNotice({
+    required this.lostTenantName,
+    required this.currentTenantName,
+    required this.suspended,
+  });
+
+  final String lostTenantName;
+  final String currentTenantName;
+
+  /// `true`: bị tạm ngừng; `false`: bị loại.
+  final bool suspended;
+}
+
 final class SessionState {
   const SessionState({
     this.authStatus = AuthStatus.unknown,
@@ -40,6 +55,7 @@ final class SessionState {
     this.tenantsLoading = false,
     this.isSwitching = false,
     this.openSelectorRequested = false,
+    this.accessLostNotice,
   });
 
   final AuthStatus authStatus;
@@ -62,6 +78,9 @@ final class SessionState {
   final bool isSwitching;
   final bool openSelectorRequested;
 
+  /// Chờ giao diện báo cho người dùng; báo xong thì xoá.
+  final TenantAccessLostNotice? accessLostNotice;
+
   bool get isValid =>
       status == TenantLoadStatus.ready && current?.status == TenantContextStatus.valid;
 
@@ -71,6 +90,11 @@ final class SessionState {
   bool get hasNoOrganization =>
       status == TenantLoadStatus.blocked &&
       emptyStateType == OrganizationEmptyStateType.noAuthorizedOrganizations;
+
+  /// Bị tạm ngừng ở tổ chức đang dùng và không còn tổ chức nào khác.
+  bool get isMembershipSuspended =>
+      hasNoOrganization &&
+      current?.invalidationReason == TenantContextInvalidationReason.membershipInactive;
 
   SessionState copyWith({
     AuthStatus? authStatus,
@@ -90,6 +114,8 @@ final class SessionState {
     bool? tenantsLoading,
     bool? isSwitching,
     bool? openSelectorRequested,
+    TenantAccessLostNotice? accessLostNotice,
+    bool clearAccessLostNotice = false,
     bool clearContextFailure = false,
     bool clearSelectorFailure = false,
     bool clearSwitchFailure = false,
@@ -118,6 +144,7 @@ final class SessionState {
       tenantsLoading: tenantsLoading ?? this.tenantsLoading,
       isSwitching: isSwitching ?? this.isSwitching,
       openSelectorRequested: openSelectorRequested ?? this.openSelectorRequested,
+      accessLostNotice: clearAccessLostNotice ? null : (accessLostNotice ?? this.accessLostNotice),
     );
   }
 }

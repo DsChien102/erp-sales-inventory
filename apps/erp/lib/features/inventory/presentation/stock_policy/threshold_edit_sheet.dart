@@ -11,6 +11,7 @@ import 'package:erp/features/inventory/presentation/stock_policy/policy_fields.d
 import 'package:erp/features/inventory/presentation/stock_policy/policy_rulers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../patterns/inventory_meta_text.dart';
 
 /// Sheet sửa ngưỡng một SP trên iPhone `.t7tem` (Q15, Q23, `t7.css:2657-2690`).
 class ThresholdEditSheet extends StatefulWidget {
@@ -144,7 +145,7 @@ class _ThresholdEditSheetState extends State<ThresholdEditSheet> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${p.code} · Khả dụng ${formatQuantity(p.available.toDouble())} ${p.uom}',
+                              joinMeta([p.code, 'Khả dụng ${formatQuantity(p.available.toDouble())} ${p.uom}']),
                               style: VTypography.bodySmall.copyWith(
                                 fontSize: 13, // t7.css:2660
                                 height: 18 / 13,

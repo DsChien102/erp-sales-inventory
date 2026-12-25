@@ -201,6 +201,7 @@ class PriceRuleWebPriceField extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onChanged,
+    this.focusNode,
     this.label = 'Giá riêng cho khách',
     this.isRequired = true,
     this.enabled = true,
@@ -209,6 +210,7 @@ class PriceRuleWebPriceField extends StatelessWidget {
 
   final TextEditingController controller;
   final ValueChanged<int?> onChanged;
+  final FocusNode? focusNode;
   final String label;
   final bool isRequired;
   final bool enabled;
@@ -236,6 +238,7 @@ class PriceRuleWebPriceField extends StatelessWidget {
                   child: TextField(
                     key: const Key('input_price_rule_price'),
                     controller: controller,
+                    focusNode: focusNode,
                     enabled: enabled,
                     keyboardType: TextInputType.number,
                     inputFormatters: [

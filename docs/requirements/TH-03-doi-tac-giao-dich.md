@@ -189,7 +189,7 @@ Số BR giữ nguyên từ bản 2.1.
 |---|---|---|
 | BR-13 | Trong cùng tổ chức, bỏ qua hồ sơ `deleted` và chính hồ sơ đang sửa, hệ thống so trùng: SĐT (bằng nhau sau khi bỏ khoảng trắng hai đầu), email (không phân biệt hoa thường), MST (bằng nhau), **tên + SĐT** (tên bằng nhau không phân biệt hoa thường **và** cùng SĐT) | `check_duplicate` |
 | BR-14 | Phía server: có trùng mà không gửi `confirm_duplicate = true` thì báo `DUPLICATE_WARNING` (message là mảng JSON các bản trùng). Có gửi thì vẫn lưu và trả `warnings` | `_guard_duplicates` |
-| BR-15 | **Quy tắc chính thức.** App kiểm trùng **trước khi lưu** (tạo, sửa, form người liên hệ; khi tạo tổ chức thì kiểm cả người liên hệ chính). Trùng SĐT, email hoặc MST thì báo "Trùng khớp hoàn toàn", **không cho lưu**, chỉ cho "Đi đến hồ sơ". Chỉ trùng tên thì báo "Có thể là hồ sơ trùng" và cho "Tiếp tục". Cờ `confirm_duplicate` của RPC chỉ được gửi trong trường hợp này | `partner_read_rpc_mapper._deriveMatchLevel`, `partner_create_cubit` |
+| BR-15 | **Quy tắc chính thức.** App kiểm trùng **trước khi lưu** (tạo, sửa, form người liên hệ; khi tạo tổ chức thì kiểm cả người liên hệ chính). Trùng SĐT, email hoặc MST thì báo "Trùng khớp hoàn toàn", **không cho lưu**, chỉ cho "Đi đến hồ sơ". Chỉ trùng tên thì báo "Có thể là hồ sơ trùng" và cho "Tiếp tục". Cờ `confirm_duplicate` của RPC chỉ được gửi trong trường hợp này. **Ghi chú 2026-12-19:** theo BR-13, trùng tên chỉ tính khi cùng cả SĐT, mà cùng SĐT đã là trùng tuyệt đối, nên nhánh "Có thể là hồ sơ trùng" hiện không xảy ra; chỉ trùng tên thì lưu luôn, không hỏi (người dùng chốt giữ như code) | `partner_read_rpc_mapper._deriveMatchLevel`, `partner_create_cubit` |
 
 **Người liên hệ**
 

@@ -175,6 +175,7 @@ final class ProductPriceBandCardDto {
     this.unitName,
     this.isMissing = false,
     this.isPendingCalculation = false,
+    this.isWaitingStoreRule = false,
     this.missingMessage,
     this.sourceType,
     this.storePriceRuleName,
@@ -191,6 +192,9 @@ final class ProductPriceBandCardDto {
   final String? unitName;
   final bool isMissing;
   final bool isPendingCalculation;
+
+  /// Khung chờ vì cửa hàng chưa có khung giá (sản phẩm đã có giá cơ sở).
+  final bool isWaitingStoreRule;
   final String? missingMessage;
   final PriceBandSourceType? sourceType;
   final String? storePriceRuleName;

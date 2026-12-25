@@ -306,6 +306,32 @@ void main() {
       );
     });
 
+    testWidgets('list_wide_only_rows_scroll', (tester) async {
+      await pumpInventoryApp(
+        tester,
+        size: const Size(1280, 500),
+        location: '/warehouse/stocktakes',
+      );
+      await tester.pumpAndSettle();
+
+      final fixed = [
+        find.byKey(const Key('warehouse_tab_stocktakes')),
+        find.byKey(const Key('stocktake_search_field')),
+        find.text('Tạo phiên kiểm kê'),
+        find.text('Tiến độ / Kết quả'),
+        find.text('Phiên đã kết thúc giữ 30 ngày gần nhất'),
+      ];
+      final before = [for (final f in fixed) tester.getTopLeft(f)];
+      final row = find.byKey(const Key('stocktake_row_$kT7F6Session1Id'));
+      final top = tester.getTopLeft(row).dy;
+
+      await tester.drag(row, const Offset(0, -40));
+      await tester.pumpAndSettle();
+
+      expect([for (final f in fixed) tester.getTopLeft(f)], before);
+      expect(tester.getTopLeft(row).dy, lessThan(top));
+    });
+
     testWidgets('list_wide_1024', (tester) async {
       await pumpInventoryApp(
         tester,

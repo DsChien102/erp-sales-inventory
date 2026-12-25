@@ -7,6 +7,7 @@ import 'package:erp/features/inventory/presentation/patterns/expiry_date_field.d
 import 'package:erp/features/inventory/presentation/patterns/inventory_states.dart';
 import 'package:flutter/material.dart';
 import 'package:c45_design_system/design_system.dart';
+import '../../patterns/inventory_meta_text.dart';
 
 /// Sheet "Thêm hàng thực tế" cho SCR-044 (Q-5-5: chỉ sản phẩm đã có giá vốn, không tình trạng).
 Future<StocktakeLine?> showStocktakeUnexpectedSheet(
@@ -221,7 +222,7 @@ class _StocktakeUnexpectedSheetBodyState
                   final product = filtered[index];
                   return VListRow(
                     title: product.name,
-                    subtitle: '${product.code} · ${product.uom}',
+                    subtitle: joinMeta([product.code, product.uom]),
                     onTap: _submitting
                         ? null
                         : () {

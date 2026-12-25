@@ -1,3 +1,4 @@
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/inventory/data/core/idempotency_key.dart';
 import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
@@ -6,7 +7,7 @@ import 'package:erp/features/inventory/data/stock_policy/stock_policy_repository
 import 'package:erp/features/inventory/logic/stock_policy/stock_policy_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class StockPolicyCubit extends Cubit<StockPolicyState> {
+class StockPolicyCubit extends Cubit<StockPolicyState> with SafeEmit<StockPolicyState> {
   final StockPolicyRepository _repository;
   final String Function() _newKey;
 

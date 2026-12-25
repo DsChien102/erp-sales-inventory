@@ -56,20 +56,16 @@ SalesOrderDetailMoney orderDetailMoney({
     );
   }
 
+  // Chỉ tab "Đơn gốc" của đơn đã đổi/trả mới hiện số lúc bán. Còn lại là số hiện
+  // tại, gồm các khoản thu nợ và cấn trừ sau khi bán.
+  final breakdown = payment.originalOrderBreakdown;
   final int paid;
   final int outstanding;
-  if (showCurrentHoldings && (vm.currentItems.isNotEmpty || hasReturns)) {
-    final currentTotalMinor = currentHoldingsTotal > 0
-        ? currentHoldingsTotal
-        : payment.orderTotalMinor;
-    paid = payment.paidTotalMinor;
-    outstanding = currentTotalMinor > paid ? currentTotalMinor - paid : 0;
-  } else if (payment.originalOrderBreakdown != null) {
-    final breakdown = payment.originalOrderBreakdown!;
+  if (!showCurrentHoldings && hasReturns && breakdown != null) {
     paid = breakdown.paidCashMinor + breakdown.paidBankMinor;
     outstanding = breakdown.outstandingMinor;
   } else {
-    paid = payment.paidTotalMinor;
+    paid = payment.netPaidMinor;
     outstanding = payment.outstandingMinor;
   }
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_repository.dart';
@@ -9,7 +10,7 @@ import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft.dart';
 import 'package:erp/features/inventory/logic/goods_receipt/receipt_draft_state.dart';
 import 'package:erp/features/inventory/logic/goods_receipt/receipt_line_rules.dart';
 
-class ReceiptDraftCubit extends Cubit<ReceiptDraftState> {
+class ReceiptDraftCubit extends Cubit<ReceiptDraftState> with SafeEmit<ReceiptDraftState> {
   ReceiptDraftCubit({
     required GoodsReceiptRepository repository,
     required SupplierProgramRepository programs,
@@ -146,35 +147,46 @@ class ReceiptDraftCubit extends Cubit<ReceiptDraftState> {
     return lineKey;
   }
 
+  bool _isInvalid(ReceiptLineDraft line) =>
+      lineInvalidReason(line, knownLots: state.options?.lots ?? const []) != null;
+
   void selectLine(String? key) {
+    final left = state.editingLine;
+    final abandoned = left != null && left.key != key && _isInvalid(left);
     emit(state.copyWith(
       selectedLineKey: key,
       clearSelectedLineKey: key == null,
+      abandonedLineKeys:
+          abandoned ? {...state.abandonedLineKeys, left.key} : null,
     ));
   }
 
+  /// Vào lại bước 2: các dòng còn thiếu từ lần trước tính là bỏ dở.
   void openLines() {
-    final knownLots = state.options?.lots ?? const [];
-    final firstInvalid = state.draft.lines
-        .where((l) => lineInvalidReason(l, knownLots: knownLots) != null)
-        .firstOrNull;
-    selectLine(firstInvalid?.key);
+    final invalid = state.draft.lines.where(_isInvalid).toList();
+    emit(state.copyWith(
+      abandonedLineKeys: {for (final l in invalid) l.key},
+    ));
+    selectLine(invalid.firstOrNull?.key);
   }
 
   void saveLineAndNext() {
-    final knownLots = state.options?.lots ?? const [];
     final currentKey = state.selectedLineKey;
     final nextInvalid = state.draft.lines
-        .where(
-          (l) =>
-              l.key != currentKey &&
-              lineInvalidReason(l, knownLots: knownLots) != null,
-        )
+        .where((l) => l.key != currentKey && _isInvalid(l))
         .firstOrNull;
     selectLine(nextInvalid?.key);
   }
 
+  void _clearAbandoned(String lineKey) {
+    if (!state.abandonedLineKeys.contains(lineKey)) return;
+    emit(state.copyWith(
+      abandonedLineKeys: {...state.abandonedLineKeys}..remove(lineKey),
+    ));
+  }
+
   void addLot(String lineKey) {
+    _clearAbandoned(lineKey); // lô mới còn trống, chưa báo đỏ
     updateLine(lineKey, (line) {
       final newLot = ReceiptLotEntry(
         key: 'lot_${_lotSeq++}',
@@ -246,6 +258,7 @@ class ReceiptDraftCubit extends Cubit<ReceiptDraftState> {
       draft: state.draft.copyWith(lines: updatedLines),
       clearIdempotencyKey: true,
     ));
+    if (!_isInvalid(newLine)) _clearAbandoned(key);
 
     // Debounce lấy gợi ý ưu đãi khi số lượng hoặc đơn giá thay đổi
     final qtyChanged = oldLine.paidQuantity != newLine.paidQuantity;

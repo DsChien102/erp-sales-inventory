@@ -486,7 +486,9 @@ void main() {
       ]) {
         appRouter.go(target.$1);
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+        // Chờ hết hiệu ứng chuyển trang: quay lại cùng một khung khi trang cũ chưa đóng
+        // xong thì trùng GlobalKey của Navigator trong khung.
+        await tester.pump(const Duration(milliseconds: 500));
         expect(appRouter.routerDelegate.currentConfiguration.uri.toString(), target.$2);
       }
     });

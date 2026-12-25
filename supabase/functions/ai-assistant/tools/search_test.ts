@@ -58,6 +58,22 @@ Deno.test('khach_hang dùng p_role customer, bỏ SĐT / email', async () => {
   assertEquals(out.block?.dong[0].mo, { loai: 'khach_hang', id: 'c1' })
 })
 
+Deno.test('khach_hang không thấy nhưng là nhà cung cấp ⇒ báo cho model, không có bảng', async () => {
+  const roles: unknown[] = []
+  const rpc = (_s: string, _f: string, args: Record<string, unknown>) => {
+    roles.push(args.p_role)
+    const items = args.p_role === 'supplier' ? [{ partner_id: 's1', display_name: 'NCC B', phone: '0988' }] : []
+    return Promise.resolve([{ items, page: 1, limit: 5, total: items.length }])
+  }
+  const out = await searchTool.run({ loai: 'khach_hang', tu_khoa: 'NCC B' }, makeCtx(rpc))
+  if (out.kind !== 'data') throw new Error('expected data')
+  assertEquals(roles, ['customer', 'supplier'])
+  assertEquals(out.block, undefined)
+  const model = out.forModel as { ket_qua: unknown[]; nha_cung_cap: string[]; ghi_chu: string }
+  assertEquals([model.ket_qua, model.nha_cung_cap], [[], ['NCC B']])
+  assertEquals(model.ghi_chu.includes('no_nha_cung_cap'), true)
+})
+
 Deno.test('san_pham gọi catalog.search_products', async () => {
   const { rpc, calls } = fakeRpc({
     'catalog.search_products': [{

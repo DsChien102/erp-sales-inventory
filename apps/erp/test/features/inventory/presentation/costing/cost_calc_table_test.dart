@@ -3,13 +3,18 @@ import 'package:erp/features/inventory/data/costing/costing_models.dart';
 import 'package:erp/features/inventory/data/stock/stock_models.dart';
 import 'package:erp/features/inventory/presentation/costing/widgets/cost_calc_table.dart';
 import 'package:erp/features/inventory/presentation/costing/widgets/cost_detail_sheet.dart';
+import 'package:erp/features/inventory/presentation/costing/widgets/cost_product_table.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/inventory_test_surface.dart';
 import '../../support/t7f8_test_fonts.dart';
 
-CostRunView _buildRun({required bool balanceOk, required int balanceDiff}) {
+CostRunView _buildRun({
+  required bool balanceOk,
+  required int balanceDiff,
+  String code = 'SP-01',
+}) {
   return CostRunView(
     runId: 'run-1',
     code: 'GV-2611-01',
@@ -40,7 +45,7 @@ CostRunView _buildRun({required bool balanceOk, required int balanceDiff}) {
       CostRunLineView(
         productId: 'p1',
         name: 'Nobivac DHPPi',
-        code: 'SP-01',
+        code: code,
         uom: 'liều',
         oldOfficialUnitCost: 11250,
         newUnitCost: 11000,
@@ -100,6 +105,73 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('calc_table_keeps_product_column_when_scrolled', (tester) async {
+      useInventoryTestSurface(const Size(1024, 800));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VTheme.lightTheme,
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 800,
+                child: CostCalcTable(
+                  run: _buildRun(balanceOk: true, balanceDiff: 0),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const pinned = ['Sản phẩm', 'Nobivac DHPPi', 'liều', 'Tổng'];
+      final before = [
+        for (final t in pinned) tester.getTopLeft(find.text(t)),
+      ];
+      final openBefore = tester.getTopLeft(find.text('Tồn đầu')).dx;
+
+      await tester.drag(find.text('Xuất bán'), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('Tồn đầu')).dx,
+        lessThan(openBefore - 100),
+      );
+      expect(
+        [for (final t in pinned) tester.getTopLeft(find.text(t))],
+        before,
+      );
+    });
+
+    testWidgets('product_table_without_code_centers_name', (tester) async {
+      useInventoryTestSurface(const Size(1280, 800));
+      Future<void> pump(String code) => tester.pumpWidget(
+            MaterialApp(
+              theme: VTheme.lightTheme,
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: CostProductTable(
+                    lines: _buildRun(
+                      balanceOk: true,
+                      balanceDiff: 0,
+                      code: code,
+                    ).lines,
+                  ),
+                ),
+              ),
+            ),
+          );
+
+      await pump('');
+      expect(
+        tester.getCenter(find.text('Nobivac DHPPi')).dy,
+        moreOrLessEquals(tester.getCenter(find.text('80 liều')).dy, epsilon: 1),
+      );
+
+      await pump('SP-01');
+      expect(find.text('SP-01'), findsOneWidget);
     });
 
     testWidgets('detail_sheet_balance_off renders mobile groups and Lệch badge',

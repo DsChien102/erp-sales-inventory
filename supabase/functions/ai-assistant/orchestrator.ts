@@ -1,10 +1,17 @@
-import { MESSAGES } from './messages.ts'
+import { MESSAGES, UNSUPPORTED_REASONS } from './messages.ts'
 import type { ModelClient, ModelTurn, Usage } from './model/model_client.ts'
 import { findTool } from './tools/registry.ts'
 import { RpcError, type Tool, type ToolContext } from './tools/tool.ts'
 import type { Status, TableBlock, Turn } from './types.ts'
 
 export const MAX_TOOL_CALLS = 5
+
+/** Nhắc một lần khi trợ lý trả lời có số mà chưa tra dữ liệu (thường là chép số từ lượt trước). */
+const NUDGE_USE_TOOL =
+  'Câu trả lời vừa rồi có số nhưng bạn chưa gọi công cụ. Hãy gọi công cụ phù hợp để lấy số hiện tại rồi trả lời lại câu hỏi. Đừng nhắc tới lời nhắc này.'
+
+/** Công cụ tra tên ra id; bảng của nó chỉ là bước trung gian nếu id được dùng tiếp. */
+const LOOKUP_TOOL = 'tim_kiem'
 
 export type OrchestratorResult = {
   status: Status
@@ -24,20 +31,17 @@ export async function answerQuestion(i: {
   signal?: AbortSignal
 }): Promise<OrchestratorResult> {
   const turns: ModelTurn[] = i.history.map((t): ModelTurn =>
-    t.role === 'user'
-      ? { role: 'user', text: t.text }
-      : { role: 'model_text', text: t.text }
+    t.role === 'user' ? { role: 'user', text: t.text } : { role: 'model_text', text: t.text }
   )
   turns.push({ role: 'user', text: i.question })
 
-  const tp = Date.now()
   await Promise.all(i.tools.map((t) => t.prepare?.(i.ctx)))
-  console.log('ai-trace prepare', `${Date.now() - tp}ms`)
   const declarations = i.tools.map((t) => t.declaration)
-  const blocks: TableBlock[] = []
+  let blocks: { tool: string; block: TableBlock }[] = []
   const toolCalls: OrchestratorResult['toolCalls'] = []
   const usage: Usage = { inputTokens: 0, outputTokens: 0 }
   let dataCount = 0
+  let nudged = false
 
   const finish = (
     status: Status,
@@ -46,27 +50,18 @@ export async function answerQuestion(i: {
   ): OrchestratorResult => ({
     status,
     answer,
-    blocks: withBlocks ? blocks : [],
+    blocks: withBlocks ? blocks.map((b) => b.block) : [],
     toolCalls,
     usage,
   })
 
   while (true) {
-    const t0 = Date.now()
-    console.log('ai-trace model start', `turns=${turns.length}`)
     const result = await i.model.generate({
       system: i.system,
       turns,
       tools: declarations,
       signal: i.signal,
     })
-    // Dấu vết chẩn đoán (không có câu hỏi / dữ liệu khách; chỉ tên công cụ, tham số, thời gian).
-    console.log(
-      'ai-trace model',
-      `${Date.now() - t0}ms`,
-      result.kind,
-      result.kind === 'tool_calls' ? result.calls.map((c) => c.name).join(',') : '',
-    )
     usage.inputTokens += result.usage.inputTokens
     usage.outputTokens += result.usage.outputTokens
 
@@ -77,10 +72,15 @@ export async function answerQuestion(i: {
       // Không có số liệu nào từ công cụ: câu trả lời có chữ số là bịa số ⇒ chặn.
       // Tên sản phẩm "Mosaic Retail" có chữ số nhưng không phải số liệu ⇒ bỏ ra trước khi dò.
       if (/\d/.test(answer.replace(/Mosaic Retail/gi, ''))) {
-        // Chưa gọi công cụ nào nên câu trả lời không chứa dữ liệu cửa hàng — log được để chẩn đoán.
-        console.log('ai-trace blocked_digits', JSON.stringify(answer.slice(0, 300)))
+        if (!nudged && toolCalls.length === 0) {
+          nudged = true
+          turns.push({ role: 'model', raw: result.raw }, { role: 'user', text: NUDGE_USE_TOOL })
+          continue
+        }
         return finish('chua_ho_tro', MESSAGES.chua_ho_tro, false)
       }
+      // Tự viết "chưa hỗ trợ" thay vì gọi bao_khong_ho_tro ⇒ vẫn là câu chưa hỗ trợ (nền vàng).
+      if (/chưa hỗ trợ/i.test(answer)) return finish('chua_ho_tro', MESSAGES.chua_ho_tro, false)
       return finish(
         toolCalls.length === 0 ? 'tro_chuyen' : 'chua_ho_tro',
         answer,
@@ -107,19 +107,11 @@ export async function answerQuestion(i: {
       }
 
       try {
-        const t1 = Date.now()
         const outcome = await tool.run(call.args, i.ctx)
-        console.log(
-          'ai-trace tool',
-          call.name,
-          `${Date.now() - t1}ms`,
-          outcome.kind,
-          JSON.stringify(call.args).slice(0, 400),
-          outcome.kind === 'bad_args' ? outcome.chi_tiet.slice(0, 200) : '',
-        )
         if (outcome.kind === 'unsupported') {
           toolCalls.push({ name: call.name, args: call.args, ok: true })
-          return finish(outcome.status, MESSAGES[outcome.status], false)
+          const answer = outcome.reason ? UNSUPPORTED_REASONS[outcome.reason] : MESSAGES[outcome.status]
+          return finish(outcome.status, answer, false)
         }
         if (outcome.kind === 'bad_args') {
           toolCalls.push({ name: call.name, args: call.args, ok: false })
@@ -131,7 +123,15 @@ export async function answerQuestion(i: {
         }
         toolCalls.push({ name: call.name, args: call.args, ok: true })
         dataCount++
-        if (outcome.block) blocks.push(outcome.block)
+        if (outcome.block) {
+          if (call.name !== LOOKUP_TOOL) {
+            const args = JSON.stringify(call.args)
+            blocks = blocks.filter((b) =>
+              b.tool !== LOOKUP_TOOL || !b.block.dong.some((d) => d.mo && args.includes(d.mo.id))
+            )
+          }
+          blocks.push({ tool: call.name, block: outcome.block })
+        }
         results.push({ name: call.name, response: outcome.forModel })
       } catch (e) {
         toolCalls.push({ name: call.name, args: call.args, ok: false })

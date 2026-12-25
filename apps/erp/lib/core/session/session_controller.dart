@@ -57,6 +57,9 @@ final class SessionController extends Cubit<SessionState> {
   DateTime? _lastRecheckAt;
   bool _holdSignedIn = false;
 
+  /// Tổ chức đang dùng mà lần bootstrap này phát hiện đã mất quyền.
+  TenantContext? _lostContext;
+
   /// Gọi 1 lần trong initDependencies.
   void start() {
     final auth = _auth;
@@ -273,6 +276,7 @@ final class SessionController extends Cubit<SessionState> {
     );
 
     try {
+      _lostContext = null;
       final context = await _bootstrapFromLastSelected();
       if (isClosed) return;
 
@@ -298,6 +302,17 @@ final class SessionController extends Cubit<SessionState> {
       final context = await _repository.getTenantContext(bootstrapId);
       if (context.status == TenantContextStatus.valid && context.tenantId != null) {
         return _adoptTenant(context, remember: lastSelected == null);
+      }
+      final suspended =
+          context.invalidationReason == TenantContextInvalidationReason.membershipInactive;
+      if (suspended ||
+          context.invalidationReason == TenantContextInvalidationReason.membershipRemoved) {
+        final fallback = await _fallbackAccessibleTenant();
+        // Còn tổ chức khác: chuyển sang đó và báo cho người dùng biết.
+        if (fallback.status == TenantContextStatus.valid) _lostContext = context;
+        // Bị tạm ngừng và không còn tổ chức khác: giữ lý do để màn chặn nói đúng.
+        if (suspended && fallback.status == TenantContextStatus.none) return context;
+        return fallback;
       }
     }
     return _fallbackAccessibleTenant();
@@ -448,6 +463,23 @@ final class SessionController extends Cubit<SessionState> {
     }
   }
 
+  TenantAccessLostNotice? _takeLostNotice(TenantContext current) {
+    final lost = _lostContext;
+    _lostContext = null;
+    final name = _blankToNull(lost?.tenantName);
+    if (lost == null || name == null) return null;
+    return TenantAccessLostNotice(
+      lostTenantName: name,
+      currentTenantName: current.tenantName ?? '',
+      suspended: lost.invalidationReason == TenantContextInvalidationReason.membershipInactive,
+    );
+  }
+
+  void consumeAccessLostNotice() {
+    if (isClosed || state.accessLostNotice == null) return;
+    emit(state.copyWith(clearAccessLostNotice: true));
+  }
+
   void consumeOpenSelectorRequest() {
     if (isClosed || !state.openSelectorRequested) return;
     emit(state.copyWith(openSelectorRequested: false));
@@ -557,6 +589,7 @@ final class SessionController extends Cubit<SessionState> {
             clearContextFailure: true,
             clearBlockedErrorCode: true,
             openSelectorRequested: false,
+            accessLostNotice: _takeLostNotice(context),
           ),
         );
         break;

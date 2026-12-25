@@ -29,6 +29,7 @@ class _ReceiptListPageState extends State<ReceiptListPage> {
     if (wide) {
       return WarehouseWebFrame(
         active: WarehouseTab.receipts,
+        fillChild: true,
         child: ReceiptListWide(
           searchController: _searchController,
           searchFocusNode: _searchFocusNode,

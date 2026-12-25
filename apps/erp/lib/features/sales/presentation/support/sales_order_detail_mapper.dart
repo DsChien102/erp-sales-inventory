@@ -70,6 +70,9 @@ final class SalesOrderDetailMapper {
     return SalesOrderPaymentVm(
       orderTotalMinor: summary.orderTotal.amountMinor,
       paidTotalMinor: summary.paidTotal.amountMinor,
+      netPaidMinor:
+          summary.netCollectedTotal?.amountMinor ??
+          summary.paidTotal.amountMinor - (summary.refundedTotal?.amountMinor ?? 0),
       outstandingMinor: summary.outstandingTotal.amountMinor,
       paidCashAmountMinor: cash,
       paidBankAmountMinor: bank,

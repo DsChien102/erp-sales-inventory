@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:erp/features/inventory/data/core/idempotency_key.dart';
 import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
@@ -13,7 +14,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 const _versionConflictOverride =
     'Chương trình đã được sửa ở nơi khác. Tải lại để xem bản mới.';
 
-class ProgramFormCubit extends Cubit<ProgramFormState> {
+class ProgramFormCubit extends Cubit<ProgramFormState> with SafeEmit<ProgramFormState> {
   final SupplierProgramRepository _repository;
   final String Function() _newKey;
 

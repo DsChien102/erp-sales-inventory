@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/router/app_router.dart' show buildAskAssistantRoutePage;
@@ -100,6 +101,10 @@ void main() {
             created.add(c);
             return c;
           }),
+        ),
+        GoRoute(
+          path: '/partner/:id/view',
+          builder: (_, state) => Scaffold(body: Text('KH ${state.pathParameters['id']}')),
         ),
         ShellRoute(
           builder: (context, state, child) => StoreShell(repository: _session(), child: child),
@@ -210,6 +215,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hôm nay bán 8.420.000 ₫'), findsOneWidget);
     expect(created, hasLength(1));
+    handle.dispose();
+  });
+
+  // Nút Back/Forward của trình duyệt dựng lại màn từ lịch sử (JSON), `extra` chứa cubit bị rơi mất.
+  testWidgets('browser back to /ask keeps conversation; forward to /ask does not crash', (tester) async {
+    stubAsk().thenAnswer((_) async => _reply);
+    final history = <Map<String, Object?>>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.navigation, (call) async {
+      if (call.method != 'routeInformationUpdated') return null;
+      final entry = jsonDecode(jsonEncode(call.arguments)) as Map<String, Object?>;
+      if (entry['replace'] == true && history.isNotEmpty) history.removeLast();
+      history.add(entry);
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.navigation, null),
+    );
+    final handle = tester.ensureSemantics();
+    final router = await pump(tester, const Size(1280, 800));
+    Future<void> visit(Map<String, Object?> entry) async {
+      await router.routeInformationProvider.didPushRouteInformation(
+        RouteInformation(uri: Uri.parse(entry['uri']! as String), state: entry['state']),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(fab('Hỏi Mosaic Retail').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Khách nào đang nợ?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Mở toàn màn hình'));
+    await tester.pumpAndSettle();
+    final home = history.first;
+    final ask = history.last;
+    router.push('/partner/c1/view');
+    await tester.pumpAndSettle();
+    expect(find.text('KH c1'), findsOneWidget);
+
+    await visit(ask);
+    expect(tester.takeException(), isNull);
+    expect(find.text('KH c1'), findsNothing);
+    expect(find.byType(AskAssistantPage), findsOneWidget);
+    expect(find.text('Hôm nay bán 8.420.000 ₫'), findsOneWidget);
+    expect(created, hasLength(1));
+
+    await visit(home);
+    expect(find.byType(AskAssistantPage), findsNothing);
+    await visit(ask);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(AskAssistantPage), findsOneWidget);
     handle.dispose();
   });
 

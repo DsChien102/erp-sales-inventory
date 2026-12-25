@@ -13,6 +13,7 @@ import 'package:erp/features/inventory/presentation/hub/warehouse_web_blocks.dar
 import 'package:erp/features/inventory/presentation/patterns/inventory_decimal_formatter.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_flow_page.dart';
 import 'package:erp/features/inventory/presentation/patterns/inventory_text_link.dart';
+import 'package:erp/features/inventory/presentation/patterns/widest_label.dart';
 import 'package:erp/features/inventory/presentation/stocktake/widgets/stocktake_chip.dart';
 import 'package:flutter/material.dart';
 
@@ -359,7 +360,8 @@ class StocktakeRecountWide extends StatelessWidget {
           // Bảng cuộn ngang dưới 1280 (D3: tối thiểu 1054)
           LayoutBuilder(
             builder: (context, constraints) {
-              final tableWidth = math.max(constraints.maxWidth, 1054.0);
+              final cols = _RecountColumns.of(context, state.session?.lines ?? const []);
+              final tableWidth = math.max(constraints.maxWidth, cols.minTableWidth);
               return SingleChildScrollView(
                 key: const Key('recount_wide_hscroll'),
                 scrollDirection: Axis.horizontal,
@@ -368,10 +370,15 @@ class StocktakeRecountWide extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _buildTableHeader(context, isMatchedOnly: isMatchedOnly),
+                      _buildTableHeader(
+                        context,
+                        cols: cols,
+                        isMatchedOnly: isMatchedOnly,
+                      ),
                       for (final line in visible)
                         _RecountTableRow(
                           key: ValueKey(line.lineId),
+                          cols: cols,
                           line: line,
                           inputText: state.inputs[line.lineId] ?? '',
                           selectedReason: state.reasons[line.lineId],
@@ -395,6 +402,7 @@ class StocktakeRecountWide extends StatelessWidget {
 
   Widget _buildTableHeader(
     BuildContext context, {
+    required _RecountColumns cols,
     required bool isMatchedOnly,
   }) {
     final colors = context.vColors;
@@ -422,35 +430,35 @@ class StocktakeRecountWide extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 124,
+            width: _RecountColumns._lot,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text('Lô', style: thStyle),
             ),
           ),
           SizedBox(
-            width: 81,
+            width: cols.book,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text('Theo sổ', style: thStyle, textAlign: TextAlign.right),
             ),
           ),
           SizedBox(
-            width: 101,
+            width: cols.first,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text('Đếm đầu', style: thStyle, textAlign: TextAlign.right),
             ),
           ),
           SizedBox(
-            width: 137,
+            width: _RecountColumns._variance,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text('Chênh lệch', style: thStyle),
             ),
           ),
           SizedBox(
-            width: 206,
+            width: cols.recount,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
@@ -461,7 +469,7 @@ class StocktakeRecountWide extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 279,
+            width: cols.reason,
             child: Padding(
               padding: const EdgeInsets.only(left: 12, right: 20), // t7.css:1344
               child: Text(isMatchedOnly ? '' : 'Lý do', style: thStyle),
@@ -473,9 +481,86 @@ class StocktakeRecountWide extends StatelessWidget {
   }
 }
 
+TextStyle _qtyStyle(VColorScheme colors) => VTypography.bodyDefault.copyWith(
+  fontSize: 14,
+  height: 20 / 14,
+  fontWeight: FontWeight.w400,
+  fontFamily: VTypography.monoFontFamily,
+  fontFeatures: const [FontFeature.tabularFigures()],
+  color: colors.textPrimary,
+);
+
+/// Bề rộng các cột số: đủ cho số dài nhất nằm trọn một dòng ("1200 cái", "Vẫn 1200").
+/// Phần nới thêm lấy từ chỗ dư của cột Lý do trước, rồi mới tới cột Sản phẩm.
+class _RecountColumns {
+  const _RecountColumns({
+    required this.book,
+    required this.first,
+    required this.recount,
+    required this.reason,
+  });
+
+  factory _RecountColumns.of(BuildContext context, List<StocktakeLine> lines) {
+    final colors = context.vColors;
+    // Chữ số đơn cách rộng bằng nhau nên chỉ cần đo mỗi kiểu độ dài một lần.
+    String shape(num? n, String uom) =>
+        stocktakeQtyUom(n ?? 0, uom).replaceAll(RegExp(r'\d'), '0');
+    final qtyStyle = _qtyStyle(colors);
+    final book = math.max(
+      81.0,
+      24 + widestLabel(context, {for (final l in lines) shape(l.bookQty, l.uom)}, qtyStyle),
+    );
+    final first = math.max(
+      101.0,
+      24 + widestLabel(context, {for (final l in lines) shape(l.firstQty, l.uom)}, qtyStyle),
+    );
+    final recount = math.max(
+      206.0,
+      24 +
+          _RecountNumberInput.width +
+          _keepGap +
+          widestLabel(
+            context,
+            {
+              for (final l in lines)
+                if (l.needsRecount) stocktakeKeepLabel(l, web: true),
+            },
+            InventoryTextLink.labelStyle(colors.textBrand),
+          ),
+    );
+    final extra = (book - 81) + (first - 101) + (recount - 206);
+    return _RecountColumns(
+      book: book,
+      first: first,
+      recount: recount,
+      reason: math.max(279 - extra, _reasonMin),
+    );
+  }
+
+  static const _lot = 124.0;
+  static const _variance = 137.0;
+  static const _keepGap = 10.0; // t7.css:1347
+  static const _productMin = 100.0;
+
+  /// Vừa đủ ba chip Thất thoát / Hỏng / Hết hạn ở cỡ thật, gồm lề ô.
+  static const _reasonMin = 260.0;
+
+  final double book;
+  final double first;
+  final double recount;
+  final double reason;
+
+  /// Hẹp hơn mức này thì bảng cuộn ngang (D3: tối thiểu 1054).
+  double get minTableWidth => math.max(
+    1054.0,
+    _productMin + _lot + book + first + _variance + recount + reason,
+  );
+}
+
 class _RecountTableRow extends StatefulWidget {
   const _RecountTableRow({
     super.key,
+    required this.cols,
     required this.line,
     required this.inputText,
     required this.selectedReason,
@@ -487,6 +572,7 @@ class _RecountTableRow extends StatefulWidget {
     required this.onSelectReason,
   });
 
+  final _RecountColumns cols;
   final StocktakeLine line;
   final String inputText;
   final StocktakeLossReason? selectedReason;
@@ -538,14 +624,7 @@ class _RecountTableRowState extends State<_RecountTableRow> {
         ? colors.surfaceBrand
         : (_hovered ? colors.background : Colors.transparent);
 
-    final mono14 = VTypography.bodyDefault.copyWith(
-      fontSize: 14,
-      height: 20 / 14,
-      fontWeight: FontWeight.w400,
-      fontFamily: VTypography.monoFontFamily,
-      fontFeatures: const [FontFeature.tabularFigures()],
-      color: colors.textPrimary,
-    );
+    final mono14 = _qtyStyle(colors);
 
     final needsReason =
         line.needsRecount && stocktakeNeedsReason(line, widget.inputText);
@@ -582,23 +661,24 @@ class _RecountTableRowState extends State<_RecountTableRow> {
                         color: colors.textPrimary,
                       ),
                     ),
-                    Text(
-                      line.productCode,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: VTypography.caption.copyWith(
-                        fontSize: 12,
-                        height: 1.55, // shared/components.css:256
-                        fontWeight: FontWeight.w400,
-                        color: colors.textSecondary,
+                    if (line.productCode.trim().isNotEmpty)
+                      Text(
+                        line.productCode,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: VTypography.caption.copyWith(
+                          fontSize: 12,
+                          height: 1.55, // shared/components.css:256
+                          fontWeight: FontWeight.w400,
+                          color: colors.textSecondary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
             ),
             SizedBox(
-              width: 124,
+              width: _RecountColumns._lot,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: line.lotCode != null
@@ -615,7 +695,7 @@ class _RecountTableRowState extends State<_RecountTableRow> {
               ),
             ),
             SizedBox(
-              width: 81,
+              width: widget.cols.book,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
@@ -626,7 +706,7 @@ class _RecountTableRowState extends State<_RecountTableRow> {
               ),
             ),
             SizedBox(
-              width: 101,
+              width: widget.cols.first,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
@@ -637,7 +717,7 @@ class _RecountTableRowState extends State<_RecountTableRow> {
               ),
             ),
             SizedBox(
-              width: 137,
+              width: _RecountColumns._variance,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Align(
@@ -657,7 +737,7 @@ class _RecountTableRowState extends State<_RecountTableRow> {
               ),
             ),
             SizedBox(
-              width: 206,
+              width: widget.cols.recount,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: line.needsRecount
@@ -673,7 +753,7 @@ class _RecountTableRowState extends State<_RecountTableRow> {
                             onChanged: widget.onChanged,
                             onSubmitted: widget.onSubmitted,
                           ),
-                          const SizedBox(width: 10), // t7.css:1347
+                          const SizedBox(width: _RecountColumns._keepGap),
                           Flexible(
                             child: InventoryTextLink(
                               label: stocktakeKeepLabel(line, web: true),
@@ -686,7 +766,7 @@ class _RecountTableRowState extends State<_RecountTableRow> {
               ),
             ),
             SizedBox(
-              width: 279,
+              width: widget.cols.reason,
               child: Padding(
                 padding: const EdgeInsets.only(left: 12, right: 20),
                 child: needsReason
@@ -739,6 +819,8 @@ class _RecountNumberInput extends StatelessWidget {
     required this.onSubmitted,
   });
 
+  static const width = 120.0; // t7.css:1345
+
   final String lineId;
   final String uom;
   final TextEditingController controller;
@@ -751,7 +833,7 @@ class _RecountNumberInput extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.vColors;
     return Container(
-      width: 120, // t7.css:1345
+      width: width,
       height: 36, // t7.css:1214
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(

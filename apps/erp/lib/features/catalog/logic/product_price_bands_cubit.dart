@@ -1,3 +1,4 @@
+import 'package:erp/core/bloc/safe_emit.dart';
 import 'package:erp/core/errors/app_exception.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -6,7 +7,7 @@ import '../data/product_price_repository.dart';
 import 'catalog_error_messages.dart';
 import 'product_price_bands_state.dart';
 
-class ProductPriceBandsCubit extends Cubit<ProductPriceBandsState> {
+class ProductPriceBandsCubit extends Cubit<ProductPriceBandsState> with SafeEmit<ProductPriceBandsState> {
   ProductPriceBandsCubit({
     required ProductPriceRepository productPriceRepository,
     required this.productId,

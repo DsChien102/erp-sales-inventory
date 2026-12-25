@@ -8,6 +8,7 @@ import '../pages/einvoice_configuration_overview_page.dart';
 import '../pages/provider_connection_page.dart';
 import 'einvoice_leave_guard.dart';
 import 'einvoice_settings_area_shell.dart';
+import 'einvoice_settings_subpage.dart';
 
 /// Cây route của khu thiết lập HĐĐT (`/more/einvoice*`) — đặt trong `ShellRoute(StoreShell)` (Q3).
 List<RouteBase> einvoiceSettingsRoutes({
@@ -25,7 +26,7 @@ List<RouteBase> einvoiceSettingsRoutes({
         GoRoute(
           path: '/more/einvoice',
           name: 'more.einvoice.overview',
-          builder: (context, state) {
+          pageBuilder: (context, state) {
             void goBack() {
               if (context.canPop()) {
                 context.pop();
@@ -34,45 +35,61 @@ List<RouteBase> einvoiceSettingsRoutes({
               }
             }
 
-            return EInvoiceConfigurationOverviewPage(
-              repository: repository(),
-              onBack: goBack,
-              onConnectionTap: () =>
-                  context.push<String?>('/more/einvoice/connection'),
-              onIssuanceTap: () =>
-                  context.push<String?>('/more/einvoice/issuance'),
-              onAutomationTap: () =>
-                  context.push<String?>('/more/einvoice/automation'),
+            return EInvoiceSettingsSubpage(
+              key: state.pageKey,
+              name: state.name,
+              child: EInvoiceConfigurationOverviewPage(
+                repository: repository(),
+                onBack: goBack,
+                onConnectionTap: () =>
+                    context.push<String?>('/more/einvoice/connection'),
+                onIssuanceTap: () =>
+                    context.push<String?>('/more/einvoice/issuance'),
+                onAutomationTap: () =>
+                    context.push<String?>('/more/einvoice/automation'),
+              ),
             );
           },
         ),
         GoRoute(
           path: '/more/einvoice/connection',
           name: 'more.einvoice.connection',
-          builder: (context, state) => ProviderConnectionPage(
-            repository: repository(),
-            onCancel: () => context.pop(),
-            onBack: () => context.pop(),
+          pageBuilder: (context, state) => EInvoiceSettingsSubpage(
+            key: state.pageKey,
+            name: state.name,
+            child: ProviderConnectionPage(
+              repository: repository(),
+              onCancel: () => context.pop(),
+              onBack: () => context.pop(),
+            ),
           ),
         ),
         GoRoute(
           path: '/more/einvoice/issuance',
           name: 'more.einvoice.issuance',
           onExit: EInvoiceLeaveGuard.onExit,
-          builder: (context, state) => DefaultIssuanceConfigurationPage(
-            repository: repository(),
-            onCancel: () => context.pop(),
-            onBack: () => context.pop(),
+          pageBuilder: (context, state) => EInvoiceSettingsSubpage(
+            key: state.pageKey,
+            name: state.name,
+            child: DefaultIssuanceConfigurationPage(
+              repository: repository(),
+              onCancel: () => context.pop(),
+              onBack: () => context.pop(),
+            ),
           ),
         ),
         GoRoute(
           path: '/more/einvoice/automation',
           name: 'more.einvoice.automation',
           onExit: EInvoiceLeaveGuard.onExit,
-          builder: (context, state) => AutomationPolicyPage(
-            repository: repository(),
-            onCancel: () => context.pop(),
-            onBack: () => context.pop(),
+          pageBuilder: (context, state) => EInvoiceSettingsSubpage(
+            key: state.pageKey,
+            name: state.name,
+            child: AutomationPolicyPage(
+              repository: repository(),
+              onCancel: () => context.pop(),
+              onBack: () => context.pop(),
+            ),
           ),
         ),
       ],

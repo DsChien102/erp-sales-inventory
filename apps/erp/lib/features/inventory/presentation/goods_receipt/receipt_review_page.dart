@@ -36,12 +36,12 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
     _freightController = TextEditingController(
       text: draft.freightVnd > 0
           ? MoneyFormatter.formatMinorPlain(draft.freightVnd)
-          : '0',
+          : '',
     );
     _discountController = TextEditingController(
       text: draft.discountVnd > 0
           ? MoneyFormatter.formatMinorPlain(draft.discountVnd)
-          : '0',
+          : '',
     );
   }
 

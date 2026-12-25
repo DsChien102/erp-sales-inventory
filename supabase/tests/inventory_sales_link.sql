@@ -1237,18 +1237,24 @@ begin
   -- -------------------------------------------------------------------------
   -- S10: Catalog lookups read ledger available stock
   -- -------------------------------------------------------------------------
+  -- Hàm tra SP bán được chỉ trả SP có hồ sơ giá nhập. Trigger tính lại độ sẵn
+  -- sàng nên đặt lại như đầu tệp.
+  insert into catalog.product_base_price_profiles (product_id, tenant_id, base_price_before_vat, base_price_after_vat)
+  values (v_pa, v_t, 10000, 10000), (v_pd, v_t, 10000, 10000);
+  update catalog.products set is_ready_to_sell = true where id in (v_pa, v_pd);
+
   -- 1) search_sellable_products
   v_lookup := catalog.search_sellable_products(v_t, v_store, 'SP_A');
   v_avail_micros := (v_lookup -> 'items' -> 0 ->> 'available_stock_micros')::bigint;
-  if v_avail_micros <> (v_bal2 * 1000000)::bigint then
+  if v_avail_micros is distinct from (v_bal2 * 1000000)::bigint then
     raise exception 'FAIL [S10]: search_sellable_products available_stock_micros expected %, got %',
       (v_bal2 * 1000000)::bigint, v_avail_micros;
   end if;
 
   -- 2) resolve_sellable_products
   v_lookup := catalog.resolve_sellable_products(v_t, v_store, array[v_pa]);
-  v_avail_micros := (v_lookup -> 'items' -> 0 ->> 'available_stock_micros')::bigint;
-  if v_avail_micros <> (v_bal2 * 1000000)::bigint then
+  v_avail_micros := (v_lookup -> 'items' -> 0 -> 'product' ->> 'available_stock_micros')::bigint;
+  if v_avail_micros is distinct from (v_bal2 * 1000000)::bigint then
     raise exception 'FAIL [S10]: resolve_sellable_products available_stock_micros expected %, got %',
       (v_bal2 * 1000000)::bigint, v_avail_micros;
   end if;
@@ -1256,16 +1262,40 @@ begin
   -- 3) list_sellable_product_units
   v_lookup := catalog.list_sellable_product_units(v_t, v_store, v_pa);
   v_avail_micros := (v_lookup -> 'units' -> 0 ->> 'available_stock_micros')::bigint;
-  if v_avail_micros <> (v_bal2 * 1000000)::bigint then
+  if v_avail_micros is distinct from (v_bal2 * 1000000)::bigint then
     raise exception 'FAIL [S10]: list_sellable_product_units available_stock_micros expected %, got %',
       (v_bal2 * 1000000)::bigint, v_avail_micros;
   end if;
 
   -- 4) SP_D out of stock -> 10 (vì vừa nhập thêm 10 ở S7b)
   v_lookup := catalog.resolve_sellable_products(v_t, v_store, array[v_pd]);
-  v_avail_micros := (v_lookup -> 'items' -> 0 ->> 'available_stock_micros')::bigint;
-  if v_avail_micros <> 10000000 then
+  v_avail_micros := (v_lookup -> 'items' -> 0 -> 'product' ->> 'available_stock_micros')::bigint;
+  if v_avail_micros is distinct from 10000000 then
     raise exception 'FAIL [S10]: SP_D after restock expected 10000000, got %', v_avail_micros;
+  end if;
+
+  -- 5) Ảnh chính (20261221002): chưa có ảnh -> null; có ảnh -> ảnh is_primary
+  v_lookup := catalog.search_sellable_products(v_t, v_store, 'SP_A');
+  if jsonb_array_length(v_lookup -> 'items') <> 1
+     or (v_lookup -> 'items' -> 0 ->> 'primary_image_url') is not null then
+    raise exception 'FAIL [S10]: expected one item without image, got %', v_lookup;
+  end if;
+  update catalog.products set barcode = '8930000099999' where id = v_pa;
+  insert into catalog.product_images (tenant_id, product_id, storage_key, is_primary, sort_order)
+  values (v_t, v_pa, 'k/phu.jpg', false, 0), (v_t, v_pa, 'k/chinh.jpg', true, 1);
+  -- Trigger ảnh tính lại độ sẵn sàng; SP mẫu thiếu dữ liệu khác nên đặt lại như đầu tệp.
+  update catalog.products set is_ready_to_sell = true where id = v_pa;
+  v_lookup := catalog.search_sellable_products(v_t, v_store, 'SP_A');
+  if (v_lookup -> 'items' -> 0 ->> 'primary_image_url') is distinct from 'k/chinh.jpg' then
+    raise exception 'FAIL [S10]: search_sellable_products primary_image_url got %', v_lookup;
+  end if;
+  v_lookup := catalog.resolve_sellable_barcode(v_t, v_store, '8930000099999');
+  if (v_lookup -> 'items' -> 0 ->> 'primary_image_url') is distinct from 'k/chinh.jpg' then
+    raise exception 'FAIL [S10]: resolve_sellable_barcode primary_image_url got %', v_lookup;
+  end if;
+  v_lookup := catalog.resolve_sellable_products(v_t, v_store, array[v_pa]);
+  if (v_lookup -> 'items' -> 0 -> 'product' ->> 'primary_image_url') is distinct from 'k/chinh.jpg' then
+    raise exception 'FAIL [S10]: resolve_sellable_products primary_image_url got %', v_lookup;
   end if;
 
   raise notice 'inventory_sales_link Task 2 & Task 3 (S1-S11): OK';

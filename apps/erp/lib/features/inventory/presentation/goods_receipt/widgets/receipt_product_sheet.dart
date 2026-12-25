@@ -2,6 +2,7 @@ import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/goods_receipt/goods_receipt_models.dart';
 import 'package:erp/features/inventory/logic/inventory_format.dart';
 import 'package:flutter/material.dart';
+import '../../patterns/inventory_meta_text.dart';
 
 /// Sheet chọn sản phẩm + (nếu > 1 đv) sheet chọn đơn vị nhập (Q15 — `productSheet`, `unitSheet`).
 Future<void> showReceiptProductSheet(
@@ -149,7 +150,7 @@ class _ProductPickerBodyState extends State<_ProductPickerBody> {
                                   ),
                                 ),
                                 Text(
-                                  '${p.code} · $unitsText',
+                                  joinMeta([p.code, unitsText]),
                                   style: VTypography.caption.copyWith(
                                     fontSize: 12,
                                     color: colors.textSecondary,

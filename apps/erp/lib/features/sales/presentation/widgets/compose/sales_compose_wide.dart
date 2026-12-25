@@ -434,7 +434,10 @@ class _CartRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(VRadius.r8),
                     child: Row(
                       children: [
-                        const SalesProductThumbnail(size: 40),
+                        SalesProductThumbnail(
+                          size: 40,
+                          imageRef: line.identity.imageRef,
+                        ),
                         const SizedBox(width: 12), // t5.css:611
                         Expanded(
                           child: Column(

@@ -58,7 +58,11 @@ String webScopeHelp(StocktakeScopeKind k, StocktakeFormOptions o) => switch (k) 
     final lotSegment = lotCodes.isNotEmpty
         ? 'Lô ${lotCodes.join(', ')}'
         : 'Không theo lô';
-    final detail = '${p.code} · $lotSegment · ${p.lineCount} mặt hàng';
+    final detail = [
+      if (p.code.isNotEmpty) p.code,
+      lotSegment,
+      '${p.lineCount} mặt hàng',
+    ].join(' · ');
     return (title: p.name, detail: detail, expiredIcon: false);
   }
   if (s.scopeKind == StocktakeScopeKind.lot) {

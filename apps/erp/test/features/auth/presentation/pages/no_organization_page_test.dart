@@ -1,8 +1,12 @@
+import 'package:erp/core/session/session_controller.dart';
+import 'package:erp/core/session/session_state.dart';
+import 'package:erp/core/session/models/tenant_context.dart';
 import 'package:erp/core/widgets/flow/flow_layout.dart';
 import 'package:erp/features/auth/presentation/pages/no_organization_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c45_design_system/design_system.dart';
+import '../../../../core/session/fake_session_repository.dart';
 import '../../../receivable/presentation/receivable_test_harness.dart' show loadInterFont;
 import '../../support/scripted_auth.dart';
 import '../../support/test_router.dart';
@@ -151,4 +155,44 @@ void main() {
     final signOut = tester.getRect(find.byKey(const Key('no_organization_sign_out')));
     expect(invite.left, greaterThan(signOut.right));
   });
+
+  for (final size in const [Size(390, 844), Size(1280, 800)]) {
+    testWidgets('${size.width.toInt()}: suspended member sees the reason and can recheck', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final session = SessionController(
+        repository: FakeSessionRepository(),
+        initialState: const SessionState(
+          authStatus: AuthStatus.signedIn,
+          status: TenantLoadStatus.blocked,
+          emptyStateType: OrganizationEmptyStateType.noAuthorizedOrganizations,
+          current: TenantContext(
+            status: TenantContextStatus.invalidated,
+            tenantId: 'org-001',
+            tenantName: 'Đất',
+            invalidationReason: TenantContextInvalidationReason.membershipInactive,
+          ),
+        ),
+      );
+      addTearDown(session.close);
+      await tester.pumpWidget(
+        MaterialApp(theme: VTheme.lightTheme, home: NoOrganizationPage(session: session)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bạn đã bị tạm ngừng truy cập'), findsOneWidget);
+      expect(find.textContaining('tổ chức "Đất"'), findsOneWidget);
+      expect(find.text('Nhập mã lời mời'), findsNothing);
+      expect(find.text('Đăng xuất'), findsOneWidget);
+
+      // Đã được kích hoạt lại: kiểm tra lại thì có tổ chức.
+      await tester.tap(find.text('Kiểm tra lại'));
+      await tester.pumpAndSettle();
+      expect(session.state.status, TenantLoadStatus.ready);
+    });
+  }
 }

@@ -176,6 +176,7 @@ Map<String, dynamic> get historyJson => {
       'amountMinor': 2000000,
       'paymentMethodCode': 'cash',
       'externalReference': null,
+      'sourceContext': 'receivable_collection',
       'actorId': 'u-1',
       'actorDisplayName': 'Nguyễn An',
       'salesOrderId': null,

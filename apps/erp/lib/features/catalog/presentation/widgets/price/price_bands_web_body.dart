@@ -217,7 +217,7 @@ class _ActionButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(VRadius.button),
-        hoverColor: setup ? null : VColors.neutral50,
+        hoverColor: setup ? colors.surfaceBrand : VColors.neutral50,
         // Nút vừa chữ (← `.t2pb-act`): `Container(alignment:)` sẽ giãn hết ô 96.
         child: Container(
           height: 32,

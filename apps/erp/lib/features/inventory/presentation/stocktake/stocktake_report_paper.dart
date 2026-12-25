@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/features/inventory/data/stocktake/stocktake_models.dart';
 import 'package:erp/features/inventory/logic/inventory_format.dart';
 import 'package:erp/features/inventory/logic/stocktake/stocktake_result_view.dart';
 import 'package:erp/features/inventory/logic/stocktake/stocktake_rules.dart';
 import 'package:erp/features/inventory/presentation/goods_receipt/receipt_cost_table.dart';
+import 'package:erp/features/inventory/presentation/patterns/widest_label.dart';
 import 'package:flutter/material.dart';
 
 /// Tờ biên bản kiểm kê trong hộp 960 web (Q12 — `.t7ln4-paper.t7rd-paper`, `t7.css:1232-1251, 1301-1302, 1351-1356`).
@@ -23,6 +26,7 @@ class StocktakeReportPaper extends StatelessWidget {
     final refNow = now ?? DateTime.now();
     final outcome = stocktakeOutcome(session);
     final adjustedLines = stocktakeAdjustedLines(session);
+    final cols = _PaperColumns.of(context, adjustedLines);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20), // t7.css:1301
@@ -70,8 +74,9 @@ class StocktakeReportPaper extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8), // t7.css:1239
-            _buildTableHeader(colors),
-            for (final line in adjustedLines) _buildTableRow(colors, line),
+            _buildTableHeader(colors, cols),
+            for (final line in adjustedLines)
+              _buildTableRow(colors, cols, line),
             const SizedBox(height: 16), // t7.css:1290
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -204,7 +209,7 @@ class StocktakeReportPaper extends StatelessWidget {
     );
   }
 
-  Widget _buildTableHeader(VColorScheme colors) {
+  Widget _buildTableHeader(VColorScheme colors, _PaperColumns cols) {
     final thStyle = VTypography.caption.copyWith(
       fontSize: 12,
       height: 1.55, // shared/components.css:256
@@ -234,21 +239,21 @@ class StocktakeReportPaper extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 43,
+            width: cols.book,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text('Sổ', style: thStyle, textAlign: TextAlign.right),
             ),
           ),
           SizedBox(
-            width: 98,
+            width: cols.first,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text('Đếm đầu', style: thStyle, textAlign: TextAlign.right),
             ),
           ),
           SizedBox(
-            width: 79,
+            width: cols.recount,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text('Đếm lại', style: thStyle, textAlign: TextAlign.right),
@@ -262,14 +267,14 @@ class StocktakeReportPaper extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 136,
+            width: cols.reason,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text('Lý do', style: thStyle),
             ),
           ),
           SizedBox(
-            width: 98,
+            width: cols.value,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text('Giá trị', style: thStyle, textAlign: TextAlign.right),
@@ -280,17 +285,13 @@ class StocktakeReportPaper extends StatelessWidget {
     );
   }
 
-  Widget _buildTableRow(VColorScheme colors, StocktakeLine line) {
-    final cellStyle = VTypography.bodySmall.copyWith(
-      fontSize: 13,
-      height: 1.55, // shared/components.css:256
-      fontWeight: FontWeight.w400,
-      color: colors.textPrimary,
-    );
-    final monoStyle = cellStyle.copyWith(
-      fontFamily: VTypography.monoFontFamily,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+  Widget _buildTableRow(
+    VColorScheme colors,
+    _PaperColumns cols,
+    StocktakeLine line,
+  ) {
+    final cellStyle = _cellStyle(colors);
+    final monoStyle = _monoStyle(colors);
 
     return CustomPaint(
       painter: ReceiptDashedDividerPainter(
@@ -312,15 +313,16 @@ class StocktakeReportPaper extends StatelessWidget {
                       line.productName,
                       style: cellStyle.copyWith(fontWeight: FontWeight.w600), // t7.css:1243
                     ),
-                    Text(
-                      line.productCode,
-                      style: VTypography.caption.copyWith(
-                        fontSize: 12,
-                        height: 1.55, // shared/components.css:256
-                        fontWeight: FontWeight.w400,
-                        color: colors.textSecondary,
+                    if (line.productCode.trim().isNotEmpty)
+                      Text(
+                        line.productCode,
+                        style: VTypography.caption.copyWith(
+                          fontSize: 12,
+                          height: 1.55, // shared/components.css:256
+                          fontWeight: FontWeight.w400,
+                          color: colors.textSecondary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -338,35 +340,33 @@ class StocktakeReportPaper extends StatelessWidget {
               ),
             ),
             SizedBox(
-              width: 43,
+              width: cols.book,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
-                  formatQuantity((line.bookQty ?? 0).toDouble()),
+                  _bookText(line),
                   style: monoStyle,
                   textAlign: TextAlign.right,
                 ),
               ),
             ),
             SizedBox(
-              width: 98,
+              width: cols.first,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
-                  formatQuantity((line.firstQty ?? 0).toDouble()),
+                  _firstText(line),
                   style: monoStyle,
                   textAlign: TextAlign.right,
                 ),
               ),
             ),
             SizedBox(
-              width: 79,
+              width: cols.recount,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
-                  formatQuantity(
-                    (line.recountQty ?? line.firstQty ?? 0).toDouble(),
-                  ),
+                  _recountText(line),
                   style: monoStyle,
                   textAlign: TextAlign.right,
                 ),
@@ -387,7 +387,7 @@ class StocktakeReportPaper extends StatelessWidget {
               ),
             ),
             SizedBox(
-              width: 136,
+              width: cols.reason,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
@@ -397,7 +397,7 @@ class StocktakeReportPaper extends StatelessWidget {
               ),
             ),
             SizedBox(
-              width: 98,
+              width: cols.value,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
@@ -412,4 +412,61 @@ class StocktakeReportPaper extends StatelessWidget {
       ),
     );
   }
+}
+
+TextStyle _cellStyle(VColorScheme colors) => VTypography.bodySmall.copyWith(
+  fontSize: 13,
+  height: 1.55, // shared/components.css:256
+  fontWeight: FontWeight.w400,
+  color: colors.textPrimary,
+);
+
+TextStyle _monoStyle(VColorScheme colors) => _cellStyle(colors).copyWith(
+  fontFamily: VTypography.monoFontFamily,
+  fontFeatures: const [FontFeature.tabularFigures()],
+);
+
+String _bookText(StocktakeLine line) =>
+    formatQuantity((line.bookQty ?? 0).toDouble());
+
+String _firstText(StocktakeLine line) =>
+    formatQuantity((line.firstQty ?? 0).toDouble());
+
+String _recountText(StocktakeLine line) =>
+    formatQuantity((line.recountQty ?? line.firstQty ?? 0).toDouble());
+
+/// Bề rộng các cột số của biên bản: đủ cho số dài nhất nằm trọn một dòng.
+/// Phần nới thêm lấy từ chỗ dư của cột Lý do trước, rồi mới tới cột Sản phẩm.
+class _PaperColumns {
+  const _PaperColumns({
+    required this.book,
+    required this.first,
+    required this.recount,
+    required this.reason,
+    required this.value,
+  });
+
+  factory _PaperColumns.of(BuildContext context, List<StocktakeLine> lines) {
+    final style = _monoStyle(context.vColors);
+    double fit(double min, String Function(StocktakeLine) text) =>
+        math.max(min, 24 + widestLabel(context, lines.map(text), style));
+    final book = fit(43, _bookText);
+    final first = fit(98, _firstText);
+    final recount = fit(79, _recountText);
+    final value = fit(98, (l) => stocktakeWebMoney(l.adjustValueVnd));
+    final extra = (book - 43) + (first - 98) + (recount - 79) + (value - 98);
+    return _PaperColumns(
+      book: book,
+      first: first,
+      recount: recount,
+      reason: math.max(136 - extra, 100), // vừa "Thất thoát" kèm lề ô
+      value: value,
+    );
+  }
+
+  final double book;
+  final double first;
+  final double recount;
+  final double reason;
+  final double value;
 }

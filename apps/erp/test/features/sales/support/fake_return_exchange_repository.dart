@@ -47,7 +47,7 @@ class FakeReturnExchangeRepository implements ReturnExchangeRepository {
   ReturnExchangeValuationDto? evaluateResult;
   final evaluateResults = <ReturnExchangeValuationDto>[];
   Object? evaluateError;
-  final evaluateCalls = <({String returnExchangeId, int expectedSourceVersion})>[];
+  final evaluateCalls = <({String returnExchangeId, int? expectedSourceVersion})>[];
 
   @override
   Future<ReturnExchangePrecheckDto> precheck({
@@ -200,7 +200,7 @@ class FakeReturnExchangeRepository implements ReturnExchangeRepository {
   @override
   Future<ReturnExchangeValuationDto> evaluate({
     required String returnExchangeId,
-    required int expectedSourceVersion,
+    int? expectedSourceVersion,
   }) async {
     evaluateCalls.add((
       returnExchangeId: returnExchangeId,

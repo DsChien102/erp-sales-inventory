@@ -76,6 +76,17 @@ class ValuationWide extends StatelessWidget {
       );
     }
 
+    if (state.status == CostOverviewStatus.denied) {
+      return const WarehouseWebCard(
+        child: InventoryCenterCard(
+          icon: VIcons.lock,
+          tone: InventoryIconTone.neutral,
+          title: 'Bạn chưa có quyền xem giá vốn',
+          description: 'Liên hệ chủ cửa hàng nếu cần.',
+        ),
+      );
+    }
+
     if (state.status == CostOverviewStatus.error || data == null) {
       return WarehouseWebCard(
         child: InventoryCenterCard(

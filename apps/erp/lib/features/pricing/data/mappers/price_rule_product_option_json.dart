@@ -33,14 +33,20 @@ List<PriceRuleProductOption> priceRuleProductOptionsFromJson(Object? payload) {
         if (unitId == null || unitName == null) {
           continue;
         }
+        // BR-05: khung giá chờ lưu giá 0 (TH-02 2.4.3) → coi như chưa có khung giá.
+        final listPriceMinor = _asInt(rawUnit['list_price_minor']);
+        final hasPriceBand = listPriceMinor != null && listPriceMinor > 0;
         units.add(
           PriceRuleUnitOption(
             productUnitId: unitId,
             unitName: unitName,
             isBase: rawUnit['is_base_unit'] == true,
-            listPriceMinor: _asInt(rawUnit['list_price_minor']),
-            floorPriceMinor: _asInt(rawUnit['floor_price_minor']),
-            floorPriceHidden: rawUnit['floor_price_hidden'] == true,
+            listPriceMinor: hasPriceBand ? listPriceMinor : null,
+            floorPriceMinor: hasPriceBand
+                ? _asInt(rawUnit['floor_price_minor'])
+                : null,
+            floorPriceHidden:
+                hasPriceBand && rawUnit['floor_price_hidden'] == true,
           ),
         );
       }

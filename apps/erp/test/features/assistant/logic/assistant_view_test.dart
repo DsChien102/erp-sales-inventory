@@ -58,6 +58,9 @@ void main() {
     expect(isRankTable([ten, doanhThu]), isTrue);
     expect(isRankTable([ten, dvt]), isFalse);
     expect(isRankTable([ten, ton, dvt]), isFalse);
+    expect(isRankTable([ten, dvt, ton]), isTrue);
+    expect(isRankTable([ten, ngay, ton]), isFalse);
+    expect(isRankTable([]), isFalse);
     expect(isRankTable([ten]), isFalse);
   });
 

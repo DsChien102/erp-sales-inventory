@@ -1,4 +1,6 @@
+import '../../iam/support/fake_payment_account_repository.dart';
 import '../../iam/support/iam_test_session.dart';
+import 'package:erp/features/iam/data/payment_account_repository.dart';
 import 'package:erp/features/sales/data/sales_checkout_repository.dart';
 import '../support/fake_sales_checkout_repository.dart';
 import '../support/sales_contract_error.dart';
@@ -61,6 +63,9 @@ void main() {
     capturedExtra = null;
 
     GetIt.instance.registerSingleton<SalesCheckoutRepository>(checkoutRepo);
+    GetIt.instance.registerSingleton<PaymentAccountRepository>(
+      FakePaymentAccountRepository(account: samplePaymentAccount),
+    );
     GetIt.instance.registerSingleton<SalesDraftRepository>(FakeSalesDraftRepository());
     GetIt.instance.registerSingleton<AccountRepository>(accounts);
     GetIt.instance.registerSingleton<SessionController>(session);
@@ -369,6 +374,9 @@ void main() {
   testWidgets(
     'payment edits do not finalize without confirmation',
     (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       checkoutRepo.precheckResult = _readyResult();
       final checkoutRouter = GoRouter(
         initialLocation: '/sales/checkout',
@@ -546,7 +554,10 @@ void main() {
       expect(find.byKey(const Key('wgt_sg05_attempt_panel')), findsNothing);
     });
 
-    testWidgets('checkout_transfer_shows_no_qr', (tester) async {
+    testWidgets('checkout_transfer_shows_store_qr', (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await pumpCheckout(tester);
 
       await _tapVisible(tester, find.text('Chuyển khoản'));
@@ -554,6 +565,8 @@ void main() {
 
       expect(find.text('Mosaic Retail · ACB'), findsNothing);
       expect(find.textContaining('1028 6888'), findsNothing);
+      expect(find.byKey(const Key('wgt_transfer_qr')), findsOneWidget);
+      expect(find.text('0071001234567'), findsOneWidget);
       expect(find.byKey(const Key('input_sg05_transaction_code')), findsOneWidget);
     });
 

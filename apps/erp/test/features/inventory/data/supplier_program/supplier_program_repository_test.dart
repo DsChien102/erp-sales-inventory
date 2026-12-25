@@ -317,6 +317,41 @@ void main() {
       expect(hints[1], isNull);
     });
 
+    test('timestamps_are_local_dates_stay_as_is', () {
+      final detail = ProgramDetail.fromJson({
+        'program': {
+          'program_id': 'prog-1',
+          'started_on': '2026-12-24',
+          'reached_at': '2026-12-24T18:30:00+00:00',
+          'ended_at': '2026-12-24T19:30:00+00:00',
+        },
+        'receipts': [
+          {
+            'receipt_line_id': 'line-1',
+            'created_at': '2026-12-24T17:30:00+00:00',
+          },
+        ],
+        'rebate': {
+          'rebate_id': 'reb-1',
+          'document_date': '2026-12-24',
+          'recorded_at': '2026-12-24T15:55:00+00:00',
+        },
+      });
+      expect(detail.reachedAt, DateTime.utc(2026, 12, 24, 18, 30).toLocal());
+      expect(detail.endedAt, DateTime.utc(2026, 12, 24, 19, 30).toLocal());
+      expect(detail.row.endedAt, detail.endedAt);
+      expect(
+        detail.receipts.single.createdAt,
+        DateTime.utc(2026, 12, 24, 17, 30).toLocal(),
+      );
+      expect(
+        detail.rebate!.recordedAt,
+        DateTime.utc(2026, 12, 24, 15, 55).toLocal(),
+      );
+      expect(detail.row.startedOn, DateTime(2026, 12, 24));
+      expect(detail.rebate!.documentDate, DateTime(2026, 12, 24));
+    });
+
     test('row_parses_ended_at', () async {
       when(() => mockRpc.query('list_supplier_programs')).thenAnswer(
         (_) async => {
@@ -360,7 +395,7 @@ void main() {
       );
 
       final rows = await repository.list();
-      expect(rows[0].endedAt, DateTime.utc(2026, 8, 31, 10));
+      expect(rows[0].endedAt, DateTime.utc(2026, 8, 31, 10).toLocal());
       expect(rows[1].endedAt, isNull);
     });
   });

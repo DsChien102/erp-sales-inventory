@@ -1,7 +1,9 @@
 import 'package:c45_design_system/design_system.dart';
 import 'package:erp/core/errors/app_exception.dart';
+import 'package:erp/features/inventory/data/core/inventory_error_codes.dart';
 import 'package:erp/features/inventory/data/costing/costing_models.dart';
 import 'package:erp/features/inventory/data/costing/costing_repository.dart';
+import 'package:erp/features/inventory/data/stock/stock_models.dart';
 import 'package:erp/features/inventory/presentation/costing/cost_run_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -15,9 +17,22 @@ class _FakeCostingRepo implements CostingRepository {
   CostRunView? createResult;
   CostRunView? publishResult;
   Object? getError;
+  Object? overviewError;
+  CostMethod method = CostMethod.moving;
   Object? publishError;
   int publishCalls = 0;
   int discardCalls = 0;
+
+  @override
+  Future<CostOverview> overview() async {
+    if (overviewError != null) throw overviewError!;
+    return CostOverview(
+      method: method,
+      methodLocked: false,
+      hasPendingRun: false,
+      runs: const [],
+    );
+  }
 
   @override
   Future<CostRunView> getRun(String runId) async {
@@ -190,6 +205,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Thời điểm chốt'), findsNothing);
   });
+
+  for (final size in const [Size(1280, 900), Size(390, 844)]) {
+    testWidgets('draft dùng phương pháp của cửa hàng ${size.width}',
+        (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = _FakeCostingRepo()..method = CostMethod.periodic;
+      await tester.pumpWidget(
+        _wrap(
+          size: size,
+          repo: repo,
+          child: const CostRunPage(kind: CostRunKind.midPeriod),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Bình quân cuối kỳ'), findsOneWidget);
+      expect(find.textContaining('Bình quân liên hoàn —'), findsNothing);
+    });
+
+    testWidgets('draft không có quyền ${size.width}', (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = _FakeCostingRepo()
+        ..overviewError =
+            const AppException(InventoryErrorCode.permissionDenied);
+      await tester.pumpWidget(
+        _wrap(
+          size: size,
+          repo: repo,
+          child: const CostRunPage(kind: CostRunKind.midPeriod),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Bạn chưa có quyền xem giá vốn'), findsOneWidget);
+      expect(find.text('Tính giá vốn'), findsNothing);
+    });
+  }
 
   testWidgets('wide_blocked_strip and cleared and stale and superseded and error',
       (tester) async {

@@ -14,6 +14,14 @@ class InventoryTextLink extends StatelessWidget {
   final VoidCallback? onTap;
   final bool danger;
 
+  /// Kiểu chữ của nhãn, để nơi dùng đo trước bề rộng cần chừa.
+  static TextStyle labelStyle(Color color) => VTypography.bodySmall.copyWith(
+    fontSize: 13,
+    height: 20 / 13, // t7.css:544
+    fontWeight: FontWeight.w600,
+    color: color,
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.vColors;
@@ -35,12 +43,7 @@ class InventoryTextLink extends StatelessWidget {
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.ellipsis,
-            style: VTypography.bodySmall.copyWith(
-              fontSize: 13,
-              height: 20 / 13, // t7.css:544
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
+            style: labelStyle(color),
           ),
         ),
       ),

@@ -282,7 +282,7 @@ class _PriceRuleEffectiveToDialogState
                     _unlimited = false;
                     _selected = date;
                   }),
-            hoverColor: selected ? null : VColors.neutral50,
+            hoverColor: selected ? colors.primary : VColors.neutral50,
             child: Center(
               child: Text(
                 '$day',

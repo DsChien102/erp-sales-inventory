@@ -20,6 +20,7 @@ import '../pages/sales_return_exchange_slip_preview_page.dart';
 import '../pages/sales_transaction_result_page.dart';
 import '../routing/sales_subroute_page.dart';
 import '../support/sales_checkout_exit_guard.dart';
+import '../support/sales_compose_leave_guard.dart';
 
 part 'sales_typed_routes.g.dart';
 
@@ -103,6 +104,10 @@ class SalesComposeRoute extends GoRouteData with $SalesComposeRoute {
   });
 
   final String? draftId;
+
+  @override
+  Future<bool> onExit(BuildContext context, GoRouterState state) =>
+      SalesComposeLeaveGuard.confirmExit();
 
   @override
   Widget build(BuildContext context, GoRouterState state) {

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:erp/core/bloc/safe_emit.dart';
 
 import '../data/product_repository.dart';
 import 'catalog_error_messages.dart';
@@ -36,7 +37,7 @@ class ProductNoteEditState extends Equatable {
 
 /// Lưu ghi chú: RPC `update_product_profile` ghi đè cả hồ sơ, nên gửi đủ trường hồ sơ hiện tại
 /// (trang truyền từ snapshot PCC vừa tải) để không đè hồ sơ bằng dữ liệu cũ.
-class ProductNoteEditCubit extends Cubit<ProductNoteEditState> {
+class ProductNoteEditCubit extends Cubit<ProductNoteEditState> with SafeEmit<ProductNoteEditState> {
   ProductNoteEditCubit({
     required ProductRepository productRepository,
     required this.productId,
