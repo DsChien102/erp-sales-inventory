@@ -39,11 +39,12 @@ Code đã xong, báo cáo đồ án đã nộp. Đang ở bước **kiểm thử
 
 - **Lãi gộp, giá vốn:** chỉ chủ cửa hàng xem được, đúng báo cáo đã nộp. Áp cho cả báo cáo lãi gộp và trợ lý AI (`20261216001`).
 - **Hoá đơn điện tử:** MISA đã bỏ môi trường thử, Dev dùng tài khoản thật. Demo chỉ tới **xem trước**, giữ `MISA_MEINVOICE_PUBLISH_ENABLED=false`. Vận hành: [RUNBOOK-einvoice](operations/RUNBOOK-einvoice.md).
-- **Migration:** không gộp, không sửa file đã áp. Dev đang có dữ liệu test, nên mọi sửa đổi DB là migration mới rồi `supabase db push` (hỏi người dùng trước).
+- **Migration:** không gộp, không sửa file đã áp. Dev là database chính thức, nên mọi sửa đổi DB là migration mới rồi `supabase db push` (hỏi người dùng trước).
 - **Giao diện:** người dùng tự kiểm UI trên app; không chạy đợt chỉnh giao diện mới. Prototype trong `specs/` là bản đã chốt.
 - **Thiết bị:** iPhone và web đều là thiết bị chính ([PRODUCT.md](../PRODUCT.md)).
 - **Ảnh mẫu golden:** ở `apps/erp/test/goldens/`, không lưu git, **không xoá**.
-- **Prod** (`xodvjcaaxtubnkibmrmn`): chưa dùng, không đụng tới.
+- **Database chính thức (chốt 2026-12-25):** `pzlsjedtsntkarkivhve`, tài liệu quen gọi là "Dev". Project Prod cũ đã bỏ. Không chạy `supabase db reset --linked`.
+- **Web prod (2026-12-25):** <https://mosaic-retail-erp.vercel.app>, deploy tay lên Vercel ([cách làm](operations/environments.md#web-prod-vercel)).
 
 ## Theme 7: phạm vi đã rút gọn (chốt 2026-11-09)
 

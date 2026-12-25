@@ -19,7 +19,7 @@
 
 ## Chuẩn bị
 
-**Môi trường:** Dev (`pzlsjedtsntkarkivhve`). Không dùng Prod.
+**Môi trường:** Dev (`pzlsjedtsntkarkivhve`), từ 2026-12-25 là database chính thức. Chỉ test trong tổ chức thử, không đụng dữ liệu của tổ chức khác.
 
 **Tài khoản**
 

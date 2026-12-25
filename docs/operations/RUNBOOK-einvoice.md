@@ -24,7 +24,7 @@ Thứ tự an toàn khi chuyển Dev sang tài khoản thật:
    supabase secrets set MISA_MEINVOICE_PUBLISH_ENABLED=false MISA_MEINVOICE_EMAIL_DELIVERY_ENABLED=false
    ```
 
-3. `supabase db reset --linked` để xoá lệnh `einvoice.publish_invoice` cũ còn trong hàng đợi.
+3. Kiểm tra lệnh `einvoice.publish_invoice` cũ còn trong hàng đợi `einvoice.internal_commands` (câu SQL ở mục 4). Còn thì hỏi người dùng cách xử lý, **không chạy `supabase db reset --linked`**: đây là database chính thức.
 4. Sau cùng mới trỏ sang môi trường thật:
 
    ```bash
@@ -78,10 +78,10 @@ where name in ('project_url', 'service_role_key', 'einvoice_credential_key');
 
 ## 3. Triển khai lên Dev (Hỏi người dùng trước khi chạy)
 
-Vì đợt refactor có cập nhật các migration gốc (`20261031008`, `20261031013`) và thêm migration cron mới (`20261108001`), áp dụng bằng:
+Từ 2026-12-25 đây là database chính thức: chỉ thêm migration mới rồi `db push`, **không chạy `supabase db reset --linked`**.
 
 ```bash
-supabase db reset --linked
+supabase db push
 supabase functions deploy einvoice-processor
 ```
 

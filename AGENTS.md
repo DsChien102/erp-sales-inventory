@@ -42,12 +42,15 @@ apps/erp/lib/
 | Môi trường | Project | Ghi chú |
 |---|---|---|
 | Local | `supabase start` | `supabase db reset` dựng lại từ `supabase/migrations/` |
-| Dev | `pzlsjedtsntkarkivhve` (Đồ án tốt nghiệp - Dev) | Đang link; app đọc URL và key từ `apps/erp/.env` (tạo tay) |
-| Prod | `xodvjcaaxtubnkibmrmn` (Đồ án tốt nghiệp - Prod) | **Không đụng** |
+| **Chính thức** | `pzlsjedtsntkarkivhve` (Đồ án tốt nghiệp) | Đang link; app và web prod đều dùng; URL và key đọc từ `apps/erp/.env` (tạo tay) |
+
+- Từ 2026-12-25 chỉ còn một database remote và nó là **database chính thức**. Tài liệu và script còn ghi "Dev" là chỉ database này. Project Prod cũ đã bỏ.
+- **Không bao giờ chạy `supabase db reset --linked`**: lệnh xoá sạch dữ liệu chính thức. Thử nghiệm thì dùng local.
 
 - Migration mới: `supabase/migrations/YYYYMMDDxxx_<scope>_<mô_tả>.sql`, không sửa migration đã áp.
 - `supabase db push` / `supabase config push` ghi lên remote: **hỏi người dùng trước**. `config push` áp ngay, không có bước xem trước.
 - Không in hay commit key; file `apps/*/.env*` đã nằm trong `.gitignore`.
+- Web prod: <https://mosaic-retail-erp.vercel.app>, deploy tay, **hỏi người dùng trước**: [docs/operations/environments.md](docs/operations/environments.md#web-prod-vercel). Đổi chữ ký RPC thì phải deploy lại web.
 
 ## Lệnh hay dùng
 

@@ -64,10 +64,10 @@ Kiểm: `dig +short CNAME send.mail.dschienerp.me @dns1.registrar-servers.com` (
 
    Tên secret phải đúng `project_url` và `email_webhook_secret`. Thiếu một trong hai thì trigger không gọi HTTP; cron gửi lại sau khi Vault đủ.
 
-5. Đưa migration và function lên Dev — hỏi trước khi chạy. Đợt kiểm IAM dùng `db reset --linked` (đã sửa migration gốc, xem PLAN "Quy tắc migration"); về sau, khi chỉ thêm migration mới, dùng `db push`:
+5. Đưa migration và function lên Dev — hỏi trước khi chạy. Chỉ dùng `db push`; **không chạy `supabase db reset --linked`** vì đây là database chính thức, lệnh đó xoá sạch dữ liệu:
 
    ```bash
-   supabase db reset --linked
+   supabase db push
    supabase functions deploy send-email
    supabase functions deploy invitation-signup
    ```
@@ -94,7 +94,7 @@ supabase functions serve invitation-signup --no-verify-jwt   # khi chạy app v�
 
 ## Prod
 
-Không cấu hình trước P10. Cùng các bước Dev, với project `xodvjcaaxtubnkibmrmn`; tạo API key riêng `erp-prod` trên cùng tên miền.
+Không có project riêng: từ 2026-12-25 "Dev" (`pzlsjedtsntkarkivhve`) là database chính thức, cấu hình ở mục 1 và 2 là cấu hình chính thức.
 
 ## Vận hành
 
